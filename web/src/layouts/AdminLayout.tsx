@@ -1,11 +1,14 @@
 import { BellOutlined } from '@ant-design/icons'
-import { Button, Layout, Menu, type MenuProps, Tooltip } from 'antd'
+import { Alert, Button, Layout, Menu, type MenuProps, Tooltip } from 'antd'
 import { createElement, useMemo } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { BRAND } from '../app/brand.ts'
-import { NAV, findNavLeaf, isGroup } from '../app/navigation.ts'
+import { findNavLeaf, isGroup, visibleNav } from '../app/navigation.ts'
+import { useDemoSession } from '../auth/demoSession.ts'
+import { usePermissions, useToggleServerError } from '../auth/usePermissions.ts'
 import { CtaButton } from '../components/CtaButton.tsx'
 import { Logo } from '../components/Logo.tsx'
+import { HeaderSearch } from './HeaderSearch.tsx'
 import { StoreChip } from './StoreChip.tsx'
 import { UserMenu } from './UserMenu.tsx'
 
@@ -15,10 +18,13 @@ const BAR_BORDER = `1px solid ${BRAND.borderSecondary}`
 export function AdminLayout() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { can } = usePermissions()
+  const { giaLapLoiMayChu } = useDemoSession()
+  const toggleError = useToggleServerError()
 
   const items = useMemo<MenuProps['items']>(
     () =>
-      NAV.map((item) =>
+      visibleNav(can).map((item) =>
         isGroup(item)
           ? {
               key: item.key,
@@ -28,7 +34,7 @@ export function AdminLayout() {
             }
           : { key: item.path, label: item.label, icon: createElement(item.icon) },
       ),
-    [],
+    [can],
   )
   const selected = findNavLeaf(location.pathname)?.path
 
@@ -53,11 +59,12 @@ export function AdminLayout() {
             borderBottom: BAR_BORDER,
           }}
         >
-          <Link to="/tong-quan" aria-label="RSMart — Tổng quan" style={{ display: 'inline-flex' }}>
+          <Link to="/" aria-label="RSMart — Trang chủ" style={{ display: 'inline-flex' }}>
             <Logo />
           </Link>
           <StoreChip />
           <span style={{ flex: 1 }} />
+          {can('HANG_HOA_XEM') ? <HeaderSearch /> : null}
           <Tooltip title="Thông báo (Phase 2)">
             <Button type="text" icon={<BellOutlined />} aria-label="Thông báo" disabled />
           </Tooltip>
@@ -74,8 +81,20 @@ export function AdminLayout() {
             onClick={({ key }) => navigate(key)}
             style={{ flex: 1, minWidth: 0, borderBottom: 'none', lineHeight: '44px' }}
           />
-          <CtaButton />
+          {can('BAN_HANG') ? <CtaButton /> : null}
         </nav>
+        {giaLapLoiMayChu ? (
+          <Alert
+            banner
+            type="warning"
+            title="Đang giả lập lỗi máy chủ — mọi API dữ liệu trả lỗi 500 để kiểm tra giao diện."
+            action={
+              <Button size="small" onClick={() => toggleError(false)}>
+                Tắt giả lập
+              </Button>
+            }
+          />
+        ) : null}
       </header>
       <Layout.Content style={{ padding: 16 }}>
         <Outlet />

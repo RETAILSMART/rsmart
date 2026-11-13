@@ -137,20 +137,21 @@ npm run lint && npm run build
   | Copy nguyên 5 envelope `ai/outputs/*.json` | AI Center |
   - **DoD:** chạy lại 2 lần cho kết quả giống hệt; kích thước tổng fixture < 15 MB; có test kiểm tra check digit EAN-13 và quy đổi ngày (ví dụ `2027-03-02T19:00:00Z` → `2027-03-03`).
 
-### Phase 1 — Khung ứng dụng & component dùng chung (3 ngày)
+### Phase 1 — Khung ứng dụng & component dùng chung (3 ngày) — ✅ 13/11/2026
 
-- [ ] **1.1 `AdminLayout`** (bố cục tham khảo KiotViet Web):
+- [x] **1.1 `AdminLayout`** (bố cục tham khảo KiotViet Web): ✅ header 2 tầng (đã duyệt ở Phase 0) + **ô tìm nhanh hàng hóa** (phím `/`, gõ không dấu, quét mã vạch; chọn gợi ý → trang chi tiết, Enter → danh sách đã lọc) + menu tài khoản. Menu ngang **lọc theo quyền**; nút "Bán hàng" chỉ hiện khi có quyền `BAN_HANG`. Khác plan: chưa có ô chọn chi nhánh (đã chốt 1 cửa hàng); tìm hóa đơn/khách hàng thêm khi có màn hình đó; chuông thông báo vẫn khóa tới khi có AI-02 (Sprint UI-4).
   - Header: logo RetailSmart · chọn chi nhánh (`CH001`) · ô tìm nhanh toàn cục (hàng hóa/hóa đơn/khách hàng) · chuông thông báo (đếm cảnh báo AI-02 P1/P2) · menu tài khoản.
   - Menu ngang: **Tổng quan · Hàng hóa ▾ · Giao dịch ▾ · Đối tác ▾ · Khuyến mại · Sổ quỹ · Báo cáo ▾ · AI ▾ · Thiết lập**. Nút nổi bật **"Bán hàng"** mở POS ở tab mới.
-- [ ] **1.2 `ListPage` template**, dùng cho mọi trang danh sách:
+- [x] **1.2 `ListPage` template** (`web/src/components/list/`), dùng cho mọi trang danh sách: ✅ panel lọc trái thu gọn được (nhớ theo người xem), thanh công cụ, chọn cột hiển thị (nhớ theo người xem), **bấm dòng mở chi tiết dạng tab ngay dưới dòng**, thanh tổng hợp, phân trang `pageSize/currentItem`; bộ lọc/trang/sắp xếp lưu trên URL (gửi link được). Khác plan: không ảo hóa bảng (API phân trang tối đa 100 dòng/trang nên không cần); "dòng tổng" đặt thành thanh tổng hợp phía trên và tính trên **toàn bộ kết quả lọc**, không chỉ trang đang xem.
   - Panel lọc bên trái (thu gọn được): cây nhóm hàng, khoảng thời gian, trạng thái…
   - Thanh công cụ: tìm kiếm, `+ Thêm mới`, `Import`, `Xuất file`, chọn cột hiển thị.
   - Bảng AntD (ảo hóa khi > 200 dòng), **click dòng để mở chi tiết dạng tab ngay dưới dòng** (kiểu KiotViet), dòng tổng (tổng tồn, tổng giá trị), phân trang `pageSize/currentItem`.
-- [ ] **1.3 Component nền:** `MoneyText` (`1.225.000 ₫`), `QtyText` (theo `choPhepSoLe`), `DateText` (`dd/MM/yyyy`), `ExpiryBadge`, `StatusTag`, `ProvenanceBanner` ("Dữ liệu mô phỏng", "Dữ liệu cũ hơn 36 giờ"), `RoleGate`, `EmptyState`, `useHotkeys`.
-- [ ] **1.4 MSW + API client + TanStack Query**; độ trễ giả; nút giả lỗi mạng (để thiết kế sẵn trạng thái lỗi/loading).
-- [ ] **1.5 Bộ chuyển vai trò (chỉ trong môi trường dev):** Chủ cửa hàng / Quản lý / Thu ngân / Thủ kho. Ví dụ: thu ngân không thấy giá vốn và lợi nhuận; chỉ Quản lý trở lên mới duyệt đề xuất AI.
-- [ ] **1.6 `domain/*` + unit test:** `money`, `date`, `uom`, `fefo`, `pricing`. Test `pricing` phải cho cùng kết quả với `ai/src/pricing/discount_engine.py` trên 10 ca mẫu.
-- **DoD:** đi được mọi menu (trang chưa làm hiển thị placeholder); trang Hàng hóa hiển thị đủ 691 SKU thật, lọc theo danh mục và tìm theo tên/mã vạch; đổi vai trò thì cột giá vốn ẩn/hiện đúng.
+- [x] **1.3 Component nền:** ✅ `MoneyText`, `QtyText`, `DateText`, `ExpiryTag` (= ExpiryBadge), `BrandTag` (= StatusTag), `HsdCell`, `ProvenanceBanner` (dữ liệu mô phỏng + cảnh báo cũ hơn N giờ), `RoleGate`, `RequirePermission`, `EmptyState`, `QueryError`, `useHotkey`.
+- [x] **1.4 MSW + API client + TanStack Query**; độ trễ giả; ✅ công tắc **"Giả lập lỗi máy chủ"** trong menu tài khoản (mọi API dữ liệu trả 500 `LOI_MAY_CHU_GIA_LAP`, có banner nhắc và nút tắt).
+- [x] **1.5 Bộ chuyển vai trò (chỉ khi chạy API giả lập):** ✅ Chủ cửa hàng / Quản lý / Thu ngân / Thủ kho, quyền lấy từ `Vai_tro` trong database. **API giả lập tự ẩn giá vốn, giá nhập, giá trị thẻ kho** khi vai trò không có `GIA_VON_XEM` (đúng nguyên tắc "quyền thật kiểm ở backend"); menu và trang lọc theo quyền (không có quyền → trang 403; "/" → trang đầu tiên được phép). Đổi vai trò xóa sạch bộ nhớ đệm dữ liệu.
+- [x] **1.6 `domain/*` + unit test:** ✅ `money`, `date`, `uom`, `decimal` (cộng/trừ chính xác), `fefo` (lô còn bán được, thứ tự xuất, tồn khả dụng, phân bổ), `pricing` (giá an toàn, trần, sàn biên, làm tròn). `pricing` khớp `ai/src/pricing/discount_engine.py` trên **13 ca** sinh từ chính code Python; 2 ca điểm giữa khác do Python làm tròn kiểu ngân hàng → ghi **F-16** (CLAUDE.md §13.3). Độ phủ `src/domain`: 100% dòng.
+- **DoD:** ✅ đi được mọi menu (trang chưa làm hiển thị placeholder); ✅ trang Hàng hóa hiển thị đủ **696 SKU** (seed sau khi gộp 18 cặp trùng và thêm 23 sản phẩm), lọc theo nhóm hàng (gồm nhóm con) và tìm theo tên/mã/mã vạch; ✅ đổi vai trò thì cột giá vốn ẩn/hiện đúng (kiểm bằng test ở cả API lẫn giao diện).
+- **Làm sớm từ Sprint UI-1 (phần xem):** lọc theo tồn kho / hạn sử dụng / thương hiệu / trạng thái, cột "Có thể bán" và "HSD gần nhất" tính theo FEFO, xuất CSV; trang chi tiết `/hang-hoa/:maSKU` với 5 tab (Thông tin · Đơn vị & mã vạch · Tồn kho & lô · Thẻ kho · Lịch sử giá). Còn lại cho UI-1: form thêm/sửa, lọc theo định mức tồn (định mức hiện đều `null`), tab AI.
 
 ### Phase 2 — Màn hình nghiệp vụ (4 sprint UI, mỗi sprint ~1 tuần)
 
@@ -158,8 +159,8 @@ npm run lint && npm run build
 > **Liên thông là bắt buộc:** bán ở POS làm tồn kho, thẻ kho, báo cáo cuối ngày thay đổi ngay. Giao diện phải phản ánh hệ thống thật, không phải ảnh tĩnh.
 
 #### Sprint UI-1 — Hàng hóa & kho
-- [ ] **2.1 Danh sách hàng hóa:** lọc theo nhóm hàng (cây), tồn kho (hết hàng / dưới định mức / vượt định mức), thương hiệu, trạng thái kinh doanh, có theo dõi HSD. Cột: mã hàng, mã vạch, tên, nhóm, giá bán, giá vốn (theo vai trò), tồn, khả dụng, HSD sớm nhất.
-- [ ] **2.2 Chi tiết hàng hóa (tab):** Thông tin · Đơn vị & mã vạch · **Lô/HSD** (FEFO, màu theo hạn) · **Thẻ kho** (lịch sử nhập/xuất) · Lịch sử giá · **AI** (dự báo 7 ngày + cảnh báo + đề xuất của SKU này).
+- [ ] **2.1 Danh sách hàng hóa** *(phần xem đã làm ở Phase 1; còn lọc theo định mức tồn)*: lọc theo nhóm hàng (cây), tồn kho (hết hàng / dưới định mức / vượt định mức), thương hiệu, trạng thái kinh doanh, có theo dõi HSD. Cột: mã hàng, mã vạch, tên, nhóm, giá bán, giá vốn (theo vai trò), tồn, khả dụng, HSD sớm nhất.
+- [ ] **2.2 Chi tiết hàng hóa (tab)** *(5 tab đã làm ở Phase 1; còn tab AI)*: Thông tin · Đơn vị & mã vạch · **Lô/HSD** (FEFO, màu theo hạn) · **Thẻ kho** (lịch sử nhập/xuất) · Lịch sử giá · **AI** (dự báo 7 ngày + cảnh báo + đề xuất của SKU này).
 - [ ] **2.3 Form thêm/sửa hàng hóa:** đa đơn vị tính (đơn vị cơ bản + quy đổi + giá theo đơn vị), nhiều mã vạch, nhóm hàng (chỉ chọn cấp lá, xem D-06), thương hiệu, có theo dõi HSD, dễ hỏng, định mức tồn min/max. *Form này sẽ cho thấy các field DB còn thiếu, cần ghi vào `data-model-changes.md`.*
 - [ ] **2.4 Thiết lập giá:** bảng giá chung, sửa nhanh hàng loạt, xem trước biên lợi nhuận, chặn biên < 5%.
 - [ ] **2.5 Kiểm kho:** phiếu tạm → nhập số thực tế theo lô (hỗ trợ quét mã vạch) → xem chênh lệch → "Cân bằng kho".
@@ -291,7 +292,7 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 ## 8. Checklist tiến độ tổng
 
 - [x] Phase 0 — Chuẩn bị (13/11/2026)
-- [ ] Phase 1 — Khung ứng dụng
+- [x] Phase 1 — Khung ứng dụng (13/11/2026)
 - [ ] Phase 2 / UI-1 — Hàng hóa & kho
 - [ ] Phase 2 / UI-2 — POS & hóa đơn
 - [ ] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ

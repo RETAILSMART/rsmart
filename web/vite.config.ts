@@ -30,7 +30,8 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     css: false,
-    env: { VITE_MOCK_DELAY_MS: '0', VITE_DEMO_TODAY: '' },
+    // Cố định "hôm nay" = ngày khởi tạo dữ liệu demo +1: trạng thái HSD của lô đổi theo ngày, test không được phụ thuộc đồng hồ
+    env: { VITE_MOCK_DELAY_MS: '0', VITE_DEMO_TODAY: '2026-11-13' },
     coverage: {
       provider: 'v8',
       include: ['src/domain/**/*.ts'],

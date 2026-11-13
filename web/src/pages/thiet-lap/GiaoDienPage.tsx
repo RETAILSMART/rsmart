@@ -20,11 +20,11 @@ import { useToday } from '../../app/useToday.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { CtaButton } from '../../components/CtaButton.tsx'
 import { ExpiryTag } from '../../components/ExpiryTag.tsx'
+import { HsdCell } from '../../components/HsdCell.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
 import { DateText, MoneyText, QtyText } from '../../components/format.tsx'
 import { formatLocalDate } from '../../domain/date.ts'
 import { isPositiveDecimal } from '../../domain/decimal.ts'
-import { expiryStatus } from '../../domain/expiry.ts'
 import { formatQuantity } from '../../domain/uom.ts'
 
 const PAGE_SIZE = 20
@@ -159,37 +159,18 @@ function ProductTable() {
       render: (v: number) => <MoneyText value={v} />,
     },
     {
-      title: 'Tồn kho',
-      dataIndex: 'soLuongTon',
+      title: 'Có thể bán',
+      dataIndex: 'soLuongCoTheBan',
       align: 'right',
       width: 110,
       render: (v: string) =>
         isPositiveDecimal(v) ? <QtyText value={v} /> : <BrandTag tone="neutral">Hết hàng</BrandTag>,
     },
     {
-      title: 'HSD sớm nhất',
-      dataIndex: 'hsdSomNhat',
-      width: 210,
-      render: (v: string | null, r) => {
-        if (!rules) return '…'
-        // 3 trường hợp khác nhau: không theo dõi HSD / theo dõi nhưng chưa có lô còn hàng / có lô (tính trạng thái)
-        if (!r.theoDoiHanSuDung) return <ExpiryTag status="KHONG_THEO_DOI" hsd={null} today={today} />
-        if (!v) {
-          return (
-            <Tooltip title="Sản phẩm có theo dõi HSD nhưng hiện chưa có lô nào còn hàng">
-              <span>
-                <BrandTag tone="neutral">Chưa có lô</BrandTag>
-              </span>
-            </Tooltip>
-          )
-        }
-        return (
-          <Space size={8}>
-            <ExpiryTag status={expiryStatus(v, today, rules)} hsd={v} today={today} />
-            <DateText date={v} />
-          </Space>
-        )
-      },
+      title: 'HSD gần nhất',
+      dataIndex: 'hsdGanNhat',
+      width: 230,
+      render: (_: unknown, r) => (rules ? <HsdCell item={r} today={today} rules={rules} /> : '…'),
     },
   ]
 

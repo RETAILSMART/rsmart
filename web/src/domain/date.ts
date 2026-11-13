@@ -81,3 +81,10 @@ export function startOfBusinessDay(value: LocalDate): IsoInstant {
   assertLocalDate(value)
   return new Date(Date.parse(`${value}T00:00:00Z`) - VN_OFFSET_MS).toISOString()
 }
+
+/** Thời điểm `instant` đã cũ hơn `hours` giờ so với `now` chưa (dùng cho cảnh báo dữ liệu cũ, INV-02). */
+export function isOlderThanHours(instant: IsoInstant, now: Date, hours: number): boolean {
+  const t = Date.parse(instant)
+  if (Number.isNaN(t)) throw new Error(`Thời điểm không hợp lệ: "${instant}"`)
+  return now.getTime() - t > hours * 3_600_000
+}

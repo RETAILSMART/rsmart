@@ -29,3 +29,8 @@ export function expiryStatus(
 export function daysUntilExpiry(hanSuDung: LocalDate, today: LocalDate): number {
   return diffDays(hanSuDung, today)
 }
+
+/** Quy tắc HSD áp cho một SKU: số ngày cảnh báo riêng của SKU (nếu có) thay cho cấu hình chung (DATA_MODEL §7). */
+export function expiryRulesForSku(rules: ExpiryRules, soNgayCanhBaoHSD: number | null): ExpiryRules {
+  return soNgayCanhBaoHSD === null ? rules : { ...rules, soNgayCanhBaoHetHan: soNgayCanhBaoHSD }
+}

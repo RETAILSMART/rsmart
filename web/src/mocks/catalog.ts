@@ -1,0 +1,108 @@
+/**
+ * Dựng "bản đọc" hàng hóa cho API giả lập: ghép San_pham với nhóm hàng, thương hiệu, đơn vị, tồn kho, lô.
+ * Tồn kho có thể bán / hết hạn tính bằng domain/fefo.ts — cùng một logic mà backend thật phải dùng.
+ */
+import type { CauHinh, DonViHienThi, LocalDate, SanPhamListItem } from '../api/types.ts'
+import { isPositiveDecimal, sumDecimal } from '../domain/decimal.ts'
+import { availableQuantity, isLotExpired, sellableLotsFefo } from '../domain/fefo.ts'
+import { collection } from './db.ts'
+import type { DanhMucRecord, LoHangRecord, SanPhamRecord, TonKhoRecord } from './records.ts'
+
+export interface CatalogContext {
+  today: LocalDate
+  cauHinh: CauHinh
+  sanPham: SanPhamRecord[]
+  danhMucBy: Map<string, DanhMucRecord>
+  /** maDanhMuc → mọi mã nhóm con (kể cả chính nó). */
+  danhMucDescendants: (maDanhMuc: string) => Set<string>
+  thuongHieuBy: Map<string, { tenThuongHieu: string }>
+  donViBy: Map<string, DonViHienThi>
+  tonBy: Map<string, TonKhoRecord>
+  lotsBy: Map<string, LoHangRecord[]>
+  nccBy: Map<string, string>
+}
+
+export async function loadCatalog(today: LocalDate): Promise<CatalogContext> {
+  const [cauHinhList, sanPham, danhMuc, thuongHieu, donViTinh, tonKho, loHang, ncc] = await Promise.all([
+    collection('Cau_hinh'),
+    collection('San_pham'),
+    collection('Danh_muc'),
+    collection('Thuong_hieu'),
+    collection('Don_vi_tinh'),
+    collection('Ton_kho'),
+    collection('Lo_hang'),
+    collection('Nha_cung_cap'),
+  ])
+  const cauHinh = cauHinhList[0]
+  if (!cauHinh) throw new Error('Thiếu Cau_hinh trong dữ liệu demo')
+  const children = new Map<string, string[]>()
+  for (const d of danhMuc) {
+    if (!d.maDanhMucCha) continue
+    children.set(d.maDanhMucCha, [...(children.get(d.maDanhMucCha) ?? []), d.maDanhMuc])
+  }
+  const descendants = (ma: string): Set<string> => {
+    const out = new Set<string>([ma])
+    const stack = [ma]
+    while (stack.length) {
+      for (const c of children.get(stack.pop() as string) ?? []) {
+        if (!out.has(c)) {
+          out.add(c)
+          stack.push(c)
+        }
+      }
+    }
+    return out
+  }
+  const lotsBy = new Map<string, LoHangRecord[]>()
+  for (const lot of loHang) lotsBy.set(lot.maSKU, [...(lotsBy.get(lot.maSKU) ?? []), lot])
+  return {
+    today,
+    cauHinh,
+    sanPham,
+    danhMucBy: new Map(danhMuc.map((d) => [d.maDanhMuc, d])),
+    danhMucDescendants: descendants,
+    thuongHieuBy: new Map(thuongHieu.map((t) => [t.maThuongHieu, t])),
+    donViBy: new Map(
+      donViTinh.map((d) => [
+        d.maDonVi,
+        {
+          maDonVi: d.maDonVi,
+          tenDonVi: d.tenDonVi,
+          choPhepSoLe: d.choPhepSoLe,
+          soChuSoThapPhan: d.soChuSoThapPhan,
+        },
+      ]),
+    ),
+    tonBy: new Map(tonKho.map((t) => [t.maSKU, t])),
+    lotsBy,
+    nccBy: new Map(ncc.map((n) => [n.maNhaCungCap, n.tenNhaCungCap])),
+  }
+}
+
+/** Một dòng danh sách hàng hóa. `withCost` = vai trò có quyền GIA_VON_XEM. */
+export function toListItem(ctx: CatalogContext, sp: SanPhamRecord, withCost: boolean): SanPhamListItem {
+  const { giaVonThamKhao: _cost, donViQuyDoi, ...rest } = sp
+  void _cost
+  const rules = { soNgayNgungBanTruocHSD: ctx.cauHinh.tonKho.soNgayNgungBanTruocHSD }
+  const lots = ctx.lotsBy.get(sp.maSKU) ?? []
+  const ton = ctx.tonBy.get(sp.maSKU)
+  const expiredLots = lots.filter((l) => isPositiveDecimal(l.soLuongTon) && isLotExpired(l, ctx.today, rules))
+  const dm = ctx.danhMucBy.get(sp.maDanhMuc)
+  const unit = (ma: string): DonViHienThi =>
+    ctx.donViBy.get(ma) ?? { maDonVi: ma, tenDonVi: ma, choPhepSoLe: false, soChuSoThapPhan: 0 }
+  const item: SanPhamListItem = {
+    ...rest,
+    tenDanhMuc: dm?.tenDanhMuc ?? sp.maDanhMuc,
+    tenDanhMucCha: dm?.maDanhMucCha ? (ctx.danhMucBy.get(dm.maDanhMucCha)?.tenDanhMuc ?? null) : null,
+    tenThuongHieu: sp.maThuongHieu ? (ctx.thuongHieuBy.get(sp.maThuongHieu)?.tenThuongHieu ?? null) : null,
+    donVi: unit(sp.maDonVi),
+    donViQuyDoi: donViQuyDoi.map((d) => ({ ...d, tenDonVi: unit(d.maDonVi).tenDonVi })),
+    soLuongTon: ton?.soLuongTon ?? '0',
+    soLuongCoTheBan: availableQuantity(lots, ton?.soLuongDaGiuCho ?? '0', ctx.today, rules),
+    soLuongHetHan: sumDecimal(expiredLots.map((l) => l.soLuongTon)),
+    soLoHetHanConTon: expiredLots.length,
+    hsdGanNhat: sellableLotsFefo(lots, ctx.today, rules)[0]?.hanSuDung ?? null,
+  }
+  if (withCost) item.giaVonBinhQuan = ton?.giaVonBinhQuan ?? null
+  return item
+}

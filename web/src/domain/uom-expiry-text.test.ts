@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysUntilExpiry, expiryStatus } from './expiry.ts'
+import { daysUntilExpiry, expiryRulesForSku, expiryStatus } from './expiry.ts'
 import { matchesQuery, normalizeVi } from './text.ts'
 import { formatQuantity, isQuantityValidForUnit } from './uom.ts'
 
@@ -56,5 +56,15 @@ describe('tìm kiếm tiếng Việt không dấu', () => {
     expect(matchesQuery('Bia Tiger lon 330ml', 'tiger 330')).toBe(true)
     expect(matchesQuery('Bia Tiger lon 330ml', 'tiger chai')).toBe(false)
     expect(matchesQuery('bất kỳ', '   ')).toBe(true)
+  })
+})
+
+describe('quy tắc HSD theo SKU', () => {
+  it('số ngày cảnh báo riêng của SKU thay cấu hình chung; null → giữ cấu hình chung', () => {
+    const chung = { soNgayCanhBaoHetHan: 7, soNgayNgungBanTruocHSD: 0 }
+    expect(expiryRulesForSku(chung, null)).toBe(chung)
+    expect(expiryRulesForSku(chung, 2)).toEqual({ soNgayCanhBaoHetHan: 2, soNgayNgungBanTruocHSD: 0 })
+    expect(expiryStatus('2026-11-17', '2026-11-12', expiryRulesForSku(chung, 2))).toBe('CON_HAN')
+    expect(expiryStatus('2026-11-17', '2026-11-12', chung)).toBe('SAP_HET_HAN')
   })
 })

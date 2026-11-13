@@ -10,8 +10,8 @@ export function NotFoundPage() {
         title="Không tìm thấy trang"
         subTitle="Đường dẫn này không tồn tại trong RSMart."
         extra={
-          <Button type="primary" onClick={() => navigate('/tong-quan')}>
-            Về Tổng quan
+          <Button type="primary" onClick={() => navigate('/')}>
+            Về trang chủ
           </Button>
         }
       />

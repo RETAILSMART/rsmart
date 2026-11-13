@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { type Page, expect, test } from '@playwright/test'
 
 const SHOTS = 'screenshots'
@@ -77,4 +78,90 @@ test('màn hình POS dùng bố cục riêng', async ({ page }) => {
   await expect(page.getByText('120 Tôn Đức Thắng, Đà Nẵng')).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/06-pos-1366.png` })
   expect(log.errors, log.errors.join('\n')).toEqual([])
+})
+
+test('hàng hóa: danh sách, lọc nhóm hàng, mở chi tiết, xuất CSV', async ({ page }) => {
+  const log = watchConsole(page)
+  await page.goto('/hang-hoa')
+  await expect(page.locator('tr[data-row-key]')).toHaveCount(20)
+  const summary = page.getByRole('status', { name: 'Tổng hợp' })
+  await expect(summary).toContainText('696 hàng hóa')
+  await expect(page.getByText(/Dữ liệu demo — tồn kho/)).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/07-hang-hoa-1366.png` })
+
+  // Lọc nhóm hàng qua cây (tìm "bia" trong ô tìm nhóm)
+  await page.getByRole('searchbox', { name: 'Tìm nhóm hàng' }).fill('bia')
+  await page
+    .getByRole('tree')
+    .getByText(/^Bia \(\d+\)$/)
+    .click()
+  await expect(page).toHaveURL(/maDanhMuc=DM_BIA/)
+  await expect(page.locator('tr[data-row-key]')).toHaveCount(6)
+  await expect(summary).toContainText('6 hàng hóa')
+  await page.screenshot({ path: `${SHOTS}/08-loc-bia-1366.png` })
+
+  // Xuất CSV theo bộ lọc
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: /Xuất file/ }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/^RSMart_hang-hoa_\d{4}-\d{2}-\d{2}\.csv$/)
+  const csv = readFileSync(await download.path(), 'utf8')
+  expect(csv.charCodeAt(0)).toBe(0xfeff)
+  expect(csv.trimEnd().split('\r\n')).toHaveLength(7)
+
+  // Bỏ lọc, mở chi tiết ngay dưới dòng
+  await page.getByRole('button', { name: 'Bỏ lọc nhóm hàng' }).click()
+  await expect(page.locator('tr[data-row-key]')).toHaveCount(20)
+  await page.locator('tr[data-row-key="SP000001"]').getByText('SP000001').click()
+  await page.getByRole('tab', { name: /Tồn kho & lô/ }).click()
+  await expect(page.getByText('Bán trước')).toBeVisible()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${SHOTS}/09-chi-tiet-ton-kho-1366.png` })
+
+  expect(log.errors, log.errors.join('\n')).toEqual([])
+  if (log.warnings.length) console.log('Cảnh báo console:\n' + log.warnings.join('\n'))
+})
+
+test('vai trò & tìm nhanh: thu ngân không thấy giá vốn; phím "/" mở chi tiết', async ({ page }) => {
+  const log = watchConsole(page)
+  await page.goto('/hang-hoa')
+  await expect(page.locator('thead th', { hasText: 'Giá vốn' })).toHaveCount(1)
+  await expect(page.locator('tr[data-row-key]')).toHaveCount(20)
+  await page.getByRole('button', { name: 'Tài khoản' }).click()
+  await expect(page.getByRole('menuitem', { name: /Thu ngân/ })).toBeVisible()
+  await page.waitForTimeout(300) // chờ hiệu ứng mở menu
+  await page.screenshot({ path: `${SHOTS}/10-menu-vai-tro-1366.png` })
+  await page.getByRole('menuitem', { name: /Thu ngân/ }).click()
+  await expect(page.getByText('Thu ngân 1 · Thu ngân')).toBeVisible()
+  await expect(page.locator('tr[data-row-key]')).toHaveCount(20)
+  await expect(page.locator('thead th', { hasText: 'Giá vốn' })).toHaveCount(0)
+  const nav = page.getByRole('navigation', { name: 'Menu chính' })
+  await expect(nav.getByText('Tổng quan')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Xuất file/ })).toBeEnabled()
+  await page.waitForTimeout(600) // chờ hiệu ứng mờ dần của vòng "đang tải" kết thúc rồi mới chụp
+  await page.screenshot({ path: `${SHOTS}/11-thu-ngan-hang-hoa-1366.png` })
+
+  // Vai trò được nhớ khi tải lại trang
+  await page.reload()
+  await expect(page.getByText('Thu ngân 1 · Thu ngân')).toBeVisible()
+
+  await page.keyboard.press('/')
+  await page.keyboard.type('bia tiger')
+  await page.locator('.ant-select-item-option', { hasText: 'Bia Tiger lon 330ml' }).click()
+  await expect(page).toHaveURL(/\/hang-hoa\/SP\d{6}$/)
+  await expect(page.getByRole('heading', { name: 'Bia Tiger lon 330ml' })).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/12-chi-tiet-bia-1366.png` })
+
+  // Giả lập lỗi máy chủ
+  await page.goto('/hang-hoa')
+  await page.getByRole('button', { name: 'Tài khoản' }).click()
+  await page.getByRole('menuitem', { name: /Giả lập lỗi máy chủ/ }).click()
+  await expect(page.getByText('Không tải được danh sách hàng hóa')).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/13-gia-lap-loi-1366.png` })
+  await page.getByRole('button', { name: 'Tắt giả lập' }).click()
+  await expect(page.locator('tr[data-row-key]')).toHaveCount(20)
+
+  // Lỗi 500 do chính ta giả lập được trình duyệt log ra console — không tính là lỗi ứng dụng
+  const unexpected = log.errors.filter((e) => !/status of 500/.test(e))
+  expect(unexpected, unexpected.join('\n')).toEqual([])
 })

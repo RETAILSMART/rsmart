@@ -1,6 +1,7 @@
 /**
  * Sơ đồ màn hình (plan.md Phụ lục B) — NGUỒN DUY NHẤT cho menu & route.
  * `phase` ghi rõ màn hình được xây ở phase nào; `done` = đã có giao diện thật.
+ * `quyen` quyết định ai thấy menu/mở được trang — chỉ để HIỂN THỊ; API vẫn tự kiểm quyền (CLAUDE.md §9).
  */
 import {
   AppstoreOutlined,
@@ -14,12 +15,15 @@ import {
   WalletOutlined,
 } from '@ant-design/icons'
 import type { ComponentType } from 'react'
+import type { Quyen } from '../api/types.ts'
 
 export interface NavLeaf {
   path: string
   label: string
   phase: string
   done?: boolean
+  /** Quyền cần để thấy mục menu & mở trang (Vai_tro.quyen). Không đặt = mọi vai trò. */
+  quyen?: Quyen
 }
 export interface NavGroup {
   key: string
@@ -38,7 +42,7 @@ const UI3 = 'Phase 2 · Sprint UI-3 (Mua hàng, đối tác, khuyến mại, s�
 const UI4 = 'Phase 2 · Sprint UI-4 (Tổng quan, báo cáo, AI, thiết lập)'
 
 export const NAV: NavItem[] = [
-  { path: '/tong-quan', label: 'Tổng quan', phase: UI4, icon: DashboardOutlined },
+  { path: '/tong-quan', label: 'Tổng quan', phase: UI4, quyen: 'BAO_CAO_XEM', icon: DashboardOutlined },
   {
     key: 'hang-hoa',
     label: 'Hàng hóa',
@@ -47,11 +51,13 @@ export const NAV: NavItem[] = [
       {
         path: '/hang-hoa',
         label: 'Danh sách hàng hóa',
-        phase: 'Phase 1 (khung danh sách) → hoàn thiện ở Sprint UI-1',
+        phase: 'Phase 1 (xem) → thêm/sửa ở Sprint UI-1',
+        done: true,
+        quyen: 'HANG_HOA_XEM',
       },
-      { path: '/hang-hoa/thiet-lap-gia', label: 'Thiết lập giá', phase: UI1 },
-      { path: '/hang-hoa/kiem-kho', label: 'Kiểm kho', phase: UI1 },
-      { path: '/hang-hoa/xuat-huy', label: 'Xuất hủy', phase: UI1 },
+      { path: '/hang-hoa/thiet-lap-gia', label: 'Thiết lập giá', phase: UI1, quyen: 'GIA_BAN_SUA' },
+      { path: '/hang-hoa/kiem-kho', label: 'Kiểm kho', phase: UI1, quyen: 'KIEM_KHO' },
+      { path: '/hang-hoa/xuat-huy', label: 'Xuất hủy', phase: UI1, quyen: 'XUAT_HUY' },
     ],
   },
   {
@@ -59,11 +65,11 @@ export const NAV: NavItem[] = [
     label: 'Giao dịch',
     icon: SwapOutlined,
     children: [
-      { path: '/giao-dich/hoa-don', label: 'Hóa đơn', phase: UI2 },
-      { path: '/giao-dich/tra-hang', label: 'Trả hàng', phase: UI2 },
-      { path: '/giao-dich/dat-hang-nhap', label: 'Đặt hàng nhập', phase: UI3 },
-      { path: '/giao-dich/nhap-hang', label: 'Nhập hàng', phase: UI3 },
-      { path: '/giao-dich/tra-hang-nhap', label: 'Trả hàng nhập', phase: UI3 },
+      { path: '/giao-dich/hoa-don', label: 'Hóa đơn', phase: UI2, quyen: 'BAN_HANG' },
+      { path: '/giao-dich/tra-hang', label: 'Trả hàng', phase: UI2, quyen: 'TRA_HANG' },
+      { path: '/giao-dich/dat-hang-nhap', label: 'Đặt hàng nhập', phase: UI3, quyen: 'DAT_HANG_NHAP' },
+      { path: '/giao-dich/nhap-hang', label: 'Nhập hàng', phase: UI3, quyen: 'NHAP_HANG' },
+      { path: '/giao-dich/tra-hang-nhap', label: 'Trả hàng nhập', phase: UI3, quyen: 'TRA_HANG_NHAP' },
     ],
   },
   {
@@ -71,20 +77,20 @@ export const NAV: NavItem[] = [
     label: 'Đối tác',
     icon: TeamOutlined,
     children: [
-      { path: '/doi-tac/khach-hang', label: 'Khách hàng', phase: UI3 },
-      { path: '/doi-tac/nha-cung-cap', label: 'Nhà cung cấp', phase: UI3 },
+      { path: '/doi-tac/khach-hang', label: 'Khách hàng', phase: UI3, quyen: 'KHACH_HANG_QUAN_LY' },
+      { path: '/doi-tac/nha-cung-cap', label: 'Nhà cung cấp', phase: UI3, quyen: 'NHA_CUNG_CAP_QUAN_LY' },
     ],
   },
-  { path: '/khuyen-mai', label: 'Khuyến mại', phase: UI3, icon: GiftOutlined },
-  { path: '/so-quy', label: 'Sổ quỹ', phase: UI3, icon: WalletOutlined },
+  { path: '/khuyen-mai', label: 'Khuyến mại', phase: UI3, quyen: 'KHUYEN_MAI_QUAN_LY', icon: GiftOutlined },
+  { path: '/so-quy', label: 'Sổ quỹ', phase: UI3, quyen: 'SO_QUY_XEM', icon: WalletOutlined },
   {
     key: 'bao-cao',
     label: 'Báo cáo',
     icon: BarChartOutlined,
     children: [
-      { path: '/bao-cao/cuoi-ngay', label: 'Cuối ngày', phase: UI4 },
-      { path: '/bao-cao/ban-hang', label: 'Bán hàng', phase: UI4 },
-      { path: '/bao-cao/hang-hoa', label: 'Hàng hóa', phase: UI4 },
+      { path: '/bao-cao/cuoi-ngay', label: 'Cuối ngày', phase: UI4, quyen: 'BAO_CAO_XEM' },
+      { path: '/bao-cao/ban-hang', label: 'Bán hàng', phase: UI4, quyen: 'BAO_CAO_XEM' },
+      { path: '/bao-cao/hang-hoa', label: 'Hàng hóa', phase: UI4, quyen: 'BAO_CAO_XEM' },
     ],
   },
   {
@@ -92,11 +98,11 @@ export const NAV: NavItem[] = [
     label: 'AI',
     icon: RobotOutlined,
     children: [
-      { path: '/ai/du-bao', label: 'Dự báo nhu cầu', phase: UI4 },
-      { path: '/ai/canh-bao-ton-kho', label: 'Cảnh báo tồn kho', phase: UI4 },
-      { path: '/ai/de-xuat-nhap-hang', label: 'Đề xuất nhập hàng', phase: UI4 },
-      { path: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá', phase: UI4 },
-      { path: '/ai/hieu-qua-khuyen-mai', label: 'Hiệu quả khuyến mại', phase: UI4 },
+      { path: '/ai/du-bao', label: 'Dự báo nhu cầu', phase: UI4, quyen: 'AI_XEM' },
+      { path: '/ai/canh-bao-ton-kho', label: 'Cảnh báo tồn kho', phase: UI4, quyen: 'AI_XEM' },
+      { path: '/ai/de-xuat-nhap-hang', label: 'Đề xuất nhập hàng', phase: UI4, quyen: 'AI_XEM' },
+      { path: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá', phase: UI4, quyen: 'AI_XEM' },
+      { path: '/ai/hieu-qua-khuyen-mai', label: 'Hiệu quả khuyến mại', phase: UI4, quyen: 'AI_XEM' },
     ],
   },
   {
@@ -104,18 +110,28 @@ export const NAV: NavItem[] = [
     label: 'Thiết lập',
     icon: SettingOutlined,
     children: [
-      { path: '/thiet-lap/cua-hang', label: 'Cửa hàng', phase: UI4 },
-      { path: '/thiet-lap/nguoi-dung', label: 'Người dùng & phân quyền', phase: UI4 },
-      { path: '/thiet-lap/quy-tac-kinh-doanh', label: 'Quy tắc kinh doanh', phase: UI4 },
-      { path: '/thiet-lap/mau-in', label: 'Mẫu in', phase: UI4 },
+      { path: '/thiet-lap/cua-hang', label: 'Cửa hàng', phase: UI4, quyen: 'CAU_HINH_SUA' },
+      {
+        path: '/thiet-lap/nguoi-dung',
+        label: 'Người dùng & phân quyền',
+        phase: UI4,
+        quyen: 'NGUOI_DUNG_QUAN_LY',
+      },
+      {
+        path: '/thiet-lap/quy-tac-kinh-doanh',
+        label: 'Quy tắc kinh doanh',
+        phase: UI4,
+        quyen: 'CAU_HINH_SUA',
+      },
+      { path: '/thiet-lap/mau-in', label: 'Mẫu in', phase: UI4, quyen: 'CAU_HINH_SUA' },
       { path: '/thiet-lap/giao-dien', label: 'Giao diện & màu sắc', phase: 'Phase 0', done: true },
     ],
   },
 ]
 
 export const POS_NAV: NavLeaf[] = [
-  { path: '/ban-hang', label: 'Bán hàng (POS)', phase: UI2 },
-  { path: '/ban-hang/ket-ca', label: 'Kết ca', phase: UI2 },
+  { path: '/ban-hang', label: 'Bán hàng (POS)', phase: UI2, quyen: 'BAN_HANG' },
+  { path: '/ban-hang/ket-ca', label: 'Kết ca', phase: UI2, quyen: 'KET_CA' },
 ]
 
 export function isGroup(item: NavItem): item is NavGroup {
@@ -131,4 +147,22 @@ export function findNavLeaf(pathname: string): NavLeaf | undefined {
   return [...NAV_LEAVES]
     .sort((a, b) => b.path.length - a.path.length)
     .find((l) => pathname.startsWith(`${l.path}/`))
+}
+
+type Can = (quyen: NonNullable<NavLeaf['quyen']>) => boolean
+
+export const canOpen = (leaf: NavLeaf, can: Can) => !leaf.quyen || can(leaf.quyen)
+
+/** Menu theo quyền: bỏ mục không có quyền, bỏ nhóm không còn mục con nào. */
+export function visibleNav(can: Can): NavItem[] {
+  return NAV.flatMap((item): NavItem[] => {
+    if (!isGroup(item)) return canOpen(item, can) ? [item] : []
+    const children = item.children.filter((c) => canOpen(c, can))
+    return children.length ? [{ ...item, children }] : []
+  })
+}
+
+/** Trang đầu tiên người dùng được mở (đích của "/"). */
+export function firstAllowedPath(can: Can): string | undefined {
+  return NAV_LEAVES.find((l) => canOpen(l, can))?.path
 }

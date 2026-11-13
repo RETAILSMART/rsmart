@@ -326,14 +326,14 @@ Số lượng tính bằng thư viện thập phân (decimal.js / big.js) rồi 
 | Lô hết hạn | `hanSuDung ≤ hôm nay + soNgayNgungBanTruocHSD` (mặc định N = 0, tức ngừng bán ngay trong ngày HSD) |
 | Lô sắp hết hạn | còn bán được và `hanSuDung ≤ hôm nay + (soNgayCanhBaoHSD của SKU ?? soNgayCanhBaoHetHan)` |
 | Tồn khả dụng | `Σ soLuongTon(lô còn bán được) − Ton_kho.soLuongDaGiuCho` (**tính khi đọc**, không lưu) |
-| FEFO | Sắp lô còn bán được theo `hanSuDung` tăng dần (null xếp cuối), rồi `ngayNhap`, rồi `maLoHang` |
+| FEFO | Sắp lô còn bán được theo `hanSuDung` tăng dần (null xếp cuối), rồi `ngayNhap`, rồi `maLoHang`. Hiện thực chuẩn: `web/src/domain/fefo.ts` |
 | Giá vốn bình quân di động (khi nhập) | `BQ_mới = round((tồn_cũ × BQ_cũ + SL_nhập × giá_nhập_thực) / (tồn_cũ + SL_nhập))`; nếu `tồn_cũ ≤ 0` thì `BQ_mới = giá_nhập_thực`. `giá_nhập_thực = (thành tiền − giảm giá phân bổ + chi phí nhập phân bổ) / SL quy đổi` |
 | Giá vốn khi bán / trả / hủy | Dùng `Ton_kho.giaVonBinhQuan` tại thời điểm giao dịch; trả hàng dùng lại `giaVonDonVi` của dòng hóa đơn gốc |
 | Thành tiền dòng | `round(soLuong × donGia)` (làm tròn 0,5 lên) − `giamGiaDong` − Σ tiền KM trên dòng |
 | Tiền giảm của KM % | `min(floor(thanhTienTruocGiam × % / 100), giamToiDaMoiDong)` (làm tròn xuống, có lợi cho cửa hàng) |
 | Tiền giảm của KM cố định / dòng | `min(soTienGiam, thanhTienTruocGiam)` |
 | Phân bổ giảm giá hóa đơn | Theo tỷ lệ thành tiền dòng, phần dư chia theo phương pháp phần dư lớn nhất để `Σ = giamGiaHoaDon` đúng tuyệt đối |
-| Giá sau giảm (đề xuất AI-03) | `round(giá × (1 − d))` theo `donViLamTronGia`; nếu biên < sàn thì làm tròn **lên** |
+| Giá sau giảm (đề xuất AI-03) | `round(giá × (1 − d))` về bội `donViLamTronGia`, **0,5 lên**; nếu vượt trần giảm hoặc biên < sàn thì làm tròn **lên** tới mức an toàn; không vượt giá gốc. Tính bằng số nguyên (VND, % nguyên, mức giảm theo bps). Hiện thực chuẩn: `web/src/domain/pricing.ts` |
 | Hiệu lực KM | `hieuLucTu ≤ now ≤ hieuLucDen` và `trangThai = KICH_HOAT` và đúng `thuTrongTuan` / `khungGio` (giờ VN) |
 | Phạm vi KM theo nhóm | Nhóm được chọn + mọi nhóm con (nếu `baoGomDanhMucCon`) − `maDanhMucLoaiTru` (KM đồ uống cũ loại trừ `DM_BIA`) |
 

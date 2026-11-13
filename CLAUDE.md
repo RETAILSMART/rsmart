@@ -2,7 +2,7 @@
 
 > Nền tảng quản lý bán lẻ (POS · kho · mua hàng · khuyến mại · công nợ · báo cáo) **tương đương KiotViet** cho tạp hóa / siêu thị mini / cửa hàng tiện lợi Việt Nam, cộng thêm **lớp AI vận hành**: dự báo nhu cầu 7 ngày, cảnh báo tồn kho, đề xuất nhập hàng, đề xuất giảm giá, đánh giá hiệu quả khuyến mãi.
 >
-> Cập nhật lần cuối: **2026-11-12**. Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
+> Cập nhật lần cuối: **2026-11-13**. Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
 
 ---
 
@@ -480,6 +480,7 @@ Thứ tự module và trạng thái chạy: `export_ai_outputs.py` → `outputs/
 | F-13 | MEDIUM | Python đọc Mongo bằng cách sinh script `node -e` trong `backend/`, rồi đọc snapshot JSON: giòn, khó test, phụ thuộc cấu trúc backend. | `*/db_reader.py` | `pymongo` với user read-only, hoặc endpoint export chỉ đọc của backend |
 | F-14 | HIGH | Quy ước ngày lẫn lộn. `Khuyen_mai.ngayBatDau = "…T00:00:00.000Z"`, tức 07:00 giờ VN, nên KM lệch 7 giờ. `Lo_hang` dùng giờ 15:00Z/17:00Z/19:00Z/23:00Z: **445/820 `hanSuDung` (54%) có ngày UTC khác ngày giờ VN**, mà AI cắt `[:10]` nên đọc HSD lệch 1 ngày. | `promotions_snapshot.json`, `inventory_snapshot.json`; plan.md Phụ lục A (D-04) | INV-06; parse ngày theo `Asia/Ho_Chi_Minh` trong mọi `db_reader`; migration M1 (plan.md) |
 | F-15 | LOW | Vệ sinh repo: `ai.zip` chứa `.env` có mật khẩu Mongo, `.venv` (58k file), Favorita trùng 2 bản (~244 MB), notebook rỗng; pipeline Favorita legacy lẫn với code production. | Danh sách file zip | Đổi mật khẩu `retailsmart_ai`; `.gitignore`; chuyển legacy sang `ai/legacy/`; dữ liệu lớn đưa vào storage/DVC |
+| F-16 | MEDIUM | AI-03 (`round_discounted_price_safely`) làm tròn giá sau giảm bằng `round()` của Python trên số thực. `round()` làm tròn kiểu ngân hàng (0,5 về số chẵn), trong khi quy tắc hệ thống (DATA_MODEL §7) là 0,5 lên. Ở đúng điểm giữa, giá AI đề xuất khác giá hệ thống sẽ áp khi tạo KM: 25.000đ giảm 15% → AI 21.200đ, hệ thống 21.300đ; 13.000đ giảm 15% → 11.000đ so với 11.100đ. Cả hai giá vẫn qua rào chắn biên, nhưng số trên màn hình duyệt sẽ lệch số thực thi. | `web/src/domain/pricing.test.ts`: 13 ca sinh từ chính code Python khớp, 2 ca điểm giữa lệch (13/11/2026) | Python tính bằng số nguyên (VND × bps) và làm tròn 0,5 lên như `web/src/domain/pricing.ts`; thêm 2 ca điểm giữa vào test AI-03 |
 
 ---
 
@@ -491,7 +492,7 @@ Thứ tự module và trạng thái chạy: `export_ai_outputs.py` → `outputs/
 | **S2: Dữ liệu thật** (2 tuần, song song Phase 1 POS) | `build_sku_daily_sales.py` từ hóa đơn; cờ kiểm duyệt từ `Su_kien_het_hang`; ETL import KiotViet; `pymongo` read-only | F-01, F-13 |
 | **S3: Dự báo xác suất** (2 tuần) | Quantile/conformal; phân loại Syntetos–Boylan + statsforecast cho intermittent; horizon 21 ngày; feature KM tương lai + âm lịch + thời tiết dự báo; Optuna + early stopping; champion/challenger | F-05, F-08, F-10, F-12 |
 | **S4: Tồn kho & nhập hàng** (2 tuần) | AI-02 xác suất hết hàng; AI-04 quantile order-up-to + newsvendor + ABC-XYZ + `NCC_San_pham` + PO nháp theo NCC; mô phỏng trên ledger | F-09 |
-| **S5: Giá & KM** (3 tuần) | Độ co giãn (prior ngoài → dữ liệu thật); AI-03 tối ưu kỳ vọng + overstock + giờ vàng; AI-05 baseline AI-01 + cannibalization/pull-forward + CI + placebo | F-06, F-07 |
+| **S5: Giá & KM** (3 tuần) | Độ co giãn (prior ngoài → dữ liệu thật); AI-03 tối ưu kỳ vọng + overstock + giờ vàng; AI-05 baseline AI-01 + cannibalization/pull-forward + CI + placebo; làm tròn giá bằng số nguyên 0,5 lên | F-06, F-07, F-16 |
 | **S6: Vận hành** | Shadow mode → advisory; đo adoption từ `AI_phan_hoi`; drift monitoring (PSI feature, WAPE theo tuần); retrain hằng tuần | — |
 
 Thư viện đề xuất thêm (ghim version khi thêm): `statsforecast`, `mlforecast` (tùy chọn, thay feature pipeline tự viết), `mapie`, `optuna`, `pymongo`; tùy chọn `chronos-forecasting` (cold-start), `tfp-causalimpact`, `econml`.

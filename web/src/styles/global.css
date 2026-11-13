@@ -30,3 +30,38 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
 }
+
+/* Khung trang danh sách: panel lọc trái 240px + nội dung; dưới 992px panel lọc nằm trên */
+.rs-list-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.rs-list-layout.is-collapsed {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+.rs-list-layout:not(:has(.rs-list-filters)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rs-list-filters {
+  position: sticky;
+  top: 110px;
+  max-height: calc(100vh - 126px);
+  overflow-y: auto;
+}
+@media (max-width: 991px) {
+  .rs-list-layout,
+  .rs-list-layout.is-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rs-list-filters {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* Dòng bảng bấm được để mở chi tiết */
+.rs-clickable-rows .ant-table-tbody > tr.ant-table-row {
+  cursor: pointer;
+}

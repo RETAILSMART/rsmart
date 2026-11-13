@@ -56,3 +56,57 @@ export function isPositiveDecimal(value: DecimalString): boolean {
 export function groupThousandsVi(digits: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
+
+// ---------- Phép tính chính xác (BigInt) ----------
+
+function align(a: ParsedDecimal, b: ParsedDecimal): { ua: bigint; ub: bigint; scale: number } {
+  const scale = Math.max(a.scale, b.scale)
+  return {
+    ua: a.units * 10n ** BigInt(scale - a.scale),
+    ub: b.units * 10n ** BigInt(scale - b.scale),
+    scale,
+  }
+}
+
+/** Chuỗi chuẩn từ (units, scale), bỏ số 0 vô nghĩa: (12500n, 3) → "12.5"; (-0n, 2) → "0". */
+export function formatDecimal({ units, scale }: ParsedDecimal): DecimalString {
+  const negative = units < 0n
+  const digits = (negative ? -units : units).toString().padStart(scale + 1, '0')
+  const intPart = digits.slice(0, digits.length - scale)
+  const fracPart = digits.slice(digits.length - scale).replace(/0+$/, '')
+  const body = fracPart ? `${intPart}.${fracPart}` : intPart
+  return negative && body !== '0' ? `-${body}` : body
+}
+
+/** Dạng chuẩn của một số thập phân: "007.50" → "7.5", "-0.0" → "0". */
+export function normalizeDecimal(value: DecimalString): DecimalString {
+  return formatDecimal(parseDecimal(value))
+}
+
+export function addDecimal(a: DecimalString, b: DecimalString): DecimalString {
+  const { ua, ub, scale } = align(parseDecimal(a), parseDecimal(b))
+  return formatDecimal({ units: ua + ub, scale })
+}
+
+export function subDecimal(a: DecimalString, b: DecimalString): DecimalString {
+  const { ua, ub, scale } = align(parseDecimal(a), parseDecimal(b))
+  return formatDecimal({ units: ua - ub, scale })
+}
+
+export function sumDecimal(values: Iterable<DecimalString>): DecimalString {
+  let total: DecimalString = '0'
+  for (const v of values) total = addDecimal(total, v)
+  return total
+}
+
+export function minDecimal(a: DecimalString, b: DecimalString): DecimalString {
+  return compareDecimal(a, b) <= 0 ? normalizeDecimal(a) : normalizeDecimal(b)
+}
+
+export function maxDecimal(a: DecimalString, b: DecimalString): DecimalString {
+  return compareDecimal(a, b) >= 0 ? normalizeDecimal(a) : normalizeDecimal(b)
+}
+
+export function isZeroDecimal(value: DecimalString): boolean {
+  return compareDecimal(value, '0') === 0
+}

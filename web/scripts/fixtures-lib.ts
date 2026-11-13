@@ -20,6 +20,11 @@ export const REQUIRED_COLLECTIONS = [
   'San_pham',
   'Ton_kho',
   'Lo_hang',
+  'The_kho',
+  'Lich_su_gia',
+  'Vai_tro',
+  'Nguoi_dung',
+  'Nha_cung_cap',
 ] as const
 
 export interface FixtureManifest {

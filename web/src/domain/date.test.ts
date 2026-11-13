@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
+  isOlderThanHours,
   businessDate,
   diffDays,
   formatInstant,
@@ -47,5 +48,14 @@ describe('ngày nghiệp vụ theo giờ Việt Nam (UTC+7)', () => {
     expect(isValidLocalDate('2026-13-01')).toBe(false)
     expect(isValidLocalDate('2026-1-01')).toBe(false)
     expect(() => formatLocalDate('2026-02-30')).toThrow()
+  })
+})
+
+describe('isOlderThanHours', () => {
+  it('so với ngưỡng giờ (cảnh báo dữ liệu AI cũ hơn 36 giờ)', () => {
+    const now = new Date('2026-11-13T12:00:00.000Z')
+    expect(isOlderThanHours('2026-11-12T00:00:00.000Z', now, 36)).toBe(false) // đúng 36 giờ: chưa cũ
+    expect(isOlderThanHours('2026-11-11T23:59:59.000Z', now, 36)).toBe(true)
+    expect(() => isOlderThanHours('khong-phai-ngay', now, 36)).toThrow()
   })
 })

@@ -1,19 +1,30 @@
 import type { ReactNode } from 'react'
-import { Navigate, type RouteObject } from 'react-router'
+import type { RouteObject } from 'react-router'
+import { HomeRedirect, RequirePermission } from '../auth/RequirePermission.tsx'
 import { ComingSoon } from '../components/ComingSoon.tsx'
 import { AdminLayout } from '../layouts/AdminLayout.tsx'
 import { PosLayout } from '../layouts/PosLayout.tsx'
+import { HangHoaListPage } from '../pages/hang-hoa/HangHoaListPage.tsx'
+import { SanPhamDetailPage } from '../pages/hang-hoa/SanPhamDetailPage.tsx'
 import { NotFoundPage } from '../pages/NotFoundPage.tsx'
 import { RouteErrorPage } from '../pages/RouteErrorPage.tsx'
 import { GiaoDienPage } from '../pages/thiet-lap/GiaoDienPage.tsx'
-import { NAV_LEAVES, POS_NAV } from './navigation.ts'
+import { type NavLeaf, NAV_LEAVES, POS_NAV } from './navigation.ts'
 
 /** Màn hình đã có giao diện thật. Màn hình còn lại hiển thị ComingSoon kèm phase. */
 const IMPLEMENTED: Record<string, ReactNode> = {
+  '/hang-hoa': <HangHoaListPage />,
   '/thiet-lap/giao-dien': <GiaoDienPage />,
 }
 
 const relative = (path: string, base: string) => path.slice(base.length).replace(/^\//, '')
+
+/** Mỗi trang được bọc kiểm quyền (hiển thị 403 nếu vai trò không có quyền của mục menu). */
+const page = (leaf: NavLeaf) => (
+  <RequirePermission quyen={leaf.quyen}>
+    {IMPLEMENTED[leaf.path] ?? <ComingSoon label={leaf.label} phase={leaf.phase} />}
+  </RequirePermission>
+)
 
 export const appRoutes: RouteObject[] = [
   {
@@ -22,11 +33,8 @@ export const appRoutes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: POS_NAV.map((leaf) =>
       leaf.path === '/ban-hang'
-        ? { index: true, element: <ComingSoon label={leaf.label} phase={leaf.phase} /> }
-        : {
-            path: relative(leaf.path, '/ban-hang'),
-            element: <ComingSoon label={leaf.label} phase={leaf.phase} />,
-          },
+        ? { index: true, element: page(leaf) }
+        : { path: relative(leaf.path, '/ban-hang'), element: page(leaf) },
     ),
   },
   {
@@ -34,11 +42,16 @@ export const appRoutes: RouteObject[] = [
     element: <AdminLayout />,
     errorElement: <RouteErrorPage />,
     children: [
-      { index: true, element: <Navigate to="/tong-quan" replace /> },
-      ...NAV_LEAVES.map((leaf) => ({
-        path: relative(leaf.path, ''),
-        element: IMPLEMENTED[leaf.path] ?? <ComingSoon label={leaf.label} phase={leaf.phase} />,
-      })),
+      { index: true, element: <HomeRedirect /> },
+      ...NAV_LEAVES.map((leaf) => ({ path: relative(leaf.path, ''), element: page(leaf) })),
+      {
+        path: 'hang-hoa/:maSKU',
+        element: (
+          <RequirePermission quyen="HANG_HOA_XEM">
+            <SanPhamDetailPage />
+          </RequirePermission>
+        ),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

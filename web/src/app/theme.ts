@@ -41,6 +41,11 @@ export const appTheme: ThemeConfig = {
     },
     Table: { headerBg: BRAND.tableHeaderBg, rowSelectedBg: BRAND.greenBg, rowHoverBg: BRAND.tableHeaderBg },
     Button: { primaryShadow: 'none' },
+    Tree: {
+      nodeSelectedBg: BRAND.greenBgStrong,
+      nodeSelectedColor: BRAND.text,
+      nodeHoverBg: BRAND.neutralBg,
+    },
   },
 }
 
