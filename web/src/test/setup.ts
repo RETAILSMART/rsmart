@@ -1,7 +1,11 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
+import { resetDemoData } from '../mocks/db.ts'
 import { server } from '../mocks/server.ts'
+
+// Nhiều file test chạy song song → máy chậm hơn; chờ tối đa 5 s thay vì 1 s mặc định (test qua nhanh vẫn kết thúc ngay)
+configure({ asyncUtilTimeout: 5000 })
 
 // jsdom thiếu một số API trình duyệt mà Ant Design dùng
 if (typeof window !== 'undefined') {
@@ -34,5 +38,6 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
   server.resetHandlers()
   cleanup()
+  resetDemoData() // mỗi test bắt đầu lại từ dữ liệu demo gốc
 })
 afterAll(() => server.close())

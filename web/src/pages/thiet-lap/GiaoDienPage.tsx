@@ -18,7 +18,7 @@ import { BRAND } from '../../app/brand.ts'
 import { WCAG_AA_TEXT, contrastRatio } from '../../app/contrast.ts'
 import { useToday } from '../../app/useToday.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
-import { CtaButton } from '../../components/CtaButton.tsx'
+import { BanHangButton } from '../../components/CtaButton.tsx'
 import { ExpiryTag } from '../../components/ExpiryTag.tsx'
 import { HsdCell } from '../../components/HsdCell.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
@@ -246,7 +246,7 @@ export function GiaoDienPage() {
           <Button type="primary" icon={<SaveOutlined />}>
             Lưu
           </Button>
-          <CtaButton />
+          <BanHangButton />
           <Button>Hủy</Button>
           <Button type="dashed" icon={<PlusOutlined />}>
             Thêm dòng

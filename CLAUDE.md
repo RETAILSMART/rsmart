@@ -41,6 +41,7 @@ retailsmart/                      ← thư mục làm việc hiện tại
 ├── CLAUDE.md                     ← file này
 ├── DATA_MODEL.md                 ← thiết kế database (nguồn sự thật)
 ├── plan.md                       ← lộ trình thực thi
+├── docs/data-model-changes.md    ← thay đổi database đề xuất, phát hiện khi xây giao diện (quyết định ở Phase 3)
 ├── database/                     ← schema_def.py, build/check/init scripts, schema JSON, seed, báo cáo kiểm chứng
 ├── web/                          ← giao diện React + Ant Design (prototype trên dữ liệu demo qua MSW) — xem web/README.md
 ├── ai.zip                        ← bản gốc (242 MB, gồm cả .venv 58k file và .env — xem F-15)

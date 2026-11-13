@@ -1,9 +1,24 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { apiGet } from './client.ts'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiGet, apiSend } from './client.ts'
 import type {
+  CapNhatGiaBody,
+  CapNhatGiaKetQua,
   CauHinh,
   CuaHang,
   DanhMuc,
+  DonViHienThi,
+  LoHangListItem,
+  LoHangListMeta,
+  LoHangListParams,
+  PhieuKiemKho,
+  PhieuKiemKhoBody,
+  PhieuKiemKhoTomTat,
+  PhieuListParams,
+  PhieuXuatHuy,
+  PhieuXuatHuyBody,
+  PhieuXuatHuyTomTat,
+  SanPhamInput,
+  SanPhamUpdateBody,
   ItemResponse,
   LichSuGiaDong,
   ListParams,
@@ -29,6 +44,12 @@ export const queryKeys = {
   sanPham: (maSKU: string) => ['san-pham', 'chi-tiet', maSKU] as const,
   theKho: (maSKU: string, p: ListParams) => ['san-pham', 'the-kho', maSKU, p] as const,
   lichSuGia: (maSKU: string) => ['san-pham', 'lich-su-gia', maSKU] as const,
+  donViTinh: ['don-vi-tinh'] as const,
+  loHang: (p: LoHangListParams) => ['lo-hang', p] as const,
+  phieuKiemKhoList: (p: PhieuListParams) => ['phieu-kiem-kho', 'list', p] as const,
+  phieuKiemKho: (ma: string) => ['phieu-kiem-kho', 'chi-tiet', ma] as const,
+  phieuXuatHuyList: (p: PhieuListParams) => ['phieu-xuat-huy', 'list', p] as const,
+  phieuXuatHuy: (ma: string) => ['phieu-xuat-huy', 'chi-tiet', ma] as const,
 }
 
 /** Tham số danh sách hàng hóa → query string (bỏ giá trị rỗng). */
@@ -147,5 +168,190 @@ export function useLichSuGia(maSKU: string) {
         { pageSize: 100, currentItem: 0 },
         signal,
       ),
+  })
+}
+
+export function useDonViTinhList() {
+  return useQuery({
+    queryKey: queryKeys.donViTinh,
+    queryFn: ({ signal }) => apiGet<ItemResponse<DonViHienThi[]>>('/don-vi-tinh', undefined, signal),
+    select: (r) => r.data,
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+// ---------- Lô hàng ----------
+const loHangQuery = (p: LoHangListParams) => ({
+  pageSize: p.pageSize,
+  currentItem: p.currentItem,
+  maSKU: p.maSKU,
+  maDanhMuc: p.maDanhMuc,
+  hanDung: p.hanDung,
+  conTon: p.conTon,
+  q: p.q,
+})
+
+export function fetchLoHangList(p: LoHangListParams, signal?: AbortSignal) {
+  return apiGet<ListResponse<LoHangListItem, LoHangListMeta>>('/lo-hang', loHangQuery(p), signal)
+}
+
+/** Tải toàn bộ lô khớp bộ lọc (theo từng trang 100), tối đa `max` lô. */
+export async function fetchAllLoHang(
+  p: Omit<LoHangListParams, 'pageSize' | 'currentItem'>,
+  max = 2000,
+): Promise<LoHangListItem[]> {
+  const rows: LoHangListItem[] = []
+  for (let currentItem = 0; ; currentItem += 100) {
+    const page = await fetchLoHangList({ ...p, pageSize: 100, currentItem })
+    rows.push(...page.data)
+    if (rows.length >= page.meta.total || !page.data.length) return rows
+    if (rows.length >= max) throw new Error(`Quá ${max} lô — hãy lọc hẹp hơn`)
+  }
+}
+
+export function useLoHangList(params: LoHangListParams, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.loHang(params),
+    queryFn: ({ signal }) => fetchLoHangList(params, signal),
+    placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
+  })
+}
+
+// ---------- Phiếu kiểm kho / xuất hủy ----------
+const phieuQuery = (p: PhieuListParams) => ({
+  pageSize: p.pageSize,
+  currentItem: p.currentItem,
+  trangThai: p.trangThai,
+  q: p.q,
+})
+
+export function usePhieuKiemKhoList(params: PhieuListParams) {
+  return useQuery({
+    queryKey: queryKeys.phieuKiemKhoList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<PhieuKiemKhoTomTat>>('/phieu-kiem-kho', phieuQuery(params), signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePhieuKiemKho(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.phieuKiemKho(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<PhieuKiemKho>>(
+        `/phieu-kiem-kho/${encodeURIComponent(ma ?? '')}`,
+        undefined,
+        signal,
+      ),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+export function usePhieuXuatHuyList(params: PhieuListParams) {
+  return useQuery({
+    queryKey: queryKeys.phieuXuatHuyList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<PhieuXuatHuyTomTat>>('/phieu-xuat-huy', phieuQuery(params), signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePhieuXuatHuy(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.phieuXuatHuy(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<PhieuXuatHuy>>(
+        `/phieu-xuat-huy/${encodeURIComponent(ma ?? '')}`,
+        undefined,
+        signal,
+      ),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+// ---------- Ghi dữ liệu ----------
+/**
+ * Sau khi ghi: làm mới mọi dữ liệu liên quan để các màn hình liên thông (tồn kho, thẻ kho, lô, danh sách phiếu)
+ * hiển thị ngay số mới — plan.md Phase 2 "Liên thông là bắt buộc".
+ */
+function useInvalidate(prefixes: readonly string[]) {
+  const qc = useQueryClient()
+  return () => Promise.all(prefixes.map((p) => qc.invalidateQueries({ queryKey: [p] })))
+}
+
+const PRODUCT_KEYS = ['san-pham', 'lo-hang', 'danh-muc', 'thuong-hieu'] as const
+const STOCK_KEYS = ['san-pham', 'lo-hang', 'phieu-kiem-kho', 'phieu-xuat-huy'] as const
+
+export function useCreateSanPham() {
+  const invalidate = useInvalidate(PRODUCT_KEYS)
+  return useMutation({
+    mutationFn: (input: SanPhamInput) =>
+      apiSend<ItemResponse<SanPhamChiTiet>>('POST', '/san-pham', input).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateSanPham() {
+  const invalidate = useInvalidate(PRODUCT_KEYS)
+  return useMutation({
+    mutationFn: ({ maSKU, body }: { maSKU: string; body: SanPhamUpdateBody }) =>
+      apiSend<ItemResponse<SanPhamChiTiet>>('PUT', `/san-pham/${encodeURIComponent(maSKU)}`, body).then(
+        (r) => r.data,
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+export function useCapNhatGia() {
+  const invalidate = useInvalidate(['san-pham'])
+  return useMutation({
+    mutationFn: (body: CapNhatGiaBody) =>
+      apiSend<ItemResponse<CapNhatGiaKetQua>>('PATCH', '/bang-gia', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useSavePhieuKiemKho() {
+  const invalidate = useInvalidate(STOCK_KEYS)
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: PhieuKiemKhoBody }) =>
+      (ma
+        ? apiSend<ItemResponse<PhieuKiemKho>>('PUT', `/phieu-kiem-kho/${encodeURIComponent(ma)}`, body)
+        : apiSend<ItemResponse<PhieuKiemKho>>('POST', '/phieu-kiem-kho', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useHuyPhieuKiemKho() {
+  const invalidate = useInvalidate(STOCK_KEYS)
+  return useMutation({
+    mutationFn: (ma: string) =>
+      apiSend<ItemResponse<PhieuKiemKhoTomTat>>('POST', `/phieu-kiem-kho/${encodeURIComponent(ma)}/huy`),
+    onSuccess: invalidate,
+  })
+}
+
+export function useSavePhieuXuatHuy() {
+  const invalidate = useInvalidate(STOCK_KEYS)
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: PhieuXuatHuyBody }) =>
+      (ma
+        ? apiSend<ItemResponse<PhieuXuatHuy>>('PUT', `/phieu-xuat-huy/${encodeURIComponent(ma)}`, body)
+        : apiSend<ItemResponse<PhieuXuatHuy>>('POST', '/phieu-xuat-huy', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useHuyPhieuXuatHuy() {
+  const invalidate = useInvalidate(STOCK_KEYS)
+  return useMutation({
+    mutationFn: (ma: string) =>
+      apiSend<ItemResponse<PhieuXuatHuyTomTat>>('POST', `/phieu-xuat-huy/${encodeURIComponent(ma)}/huy`),
+    onSuccess: invalidate,
   })
 }

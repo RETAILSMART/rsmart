@@ -1,5 +1,5 @@
 import { type DefaultBodyType, HttpResponse, type PathParams, http } from 'msw'
-import type { ApiErrorBody, DanhMuc, ItemResponse, ThuongHieu } from '../../api/types.ts'
+import type { ApiErrorBody, DanhMuc, DonViHienThi, ItemResponse, ThuongHieu } from '../../api/types.ts'
 import { collection } from '../db.ts'
 import { apiPath, authorize, simulateLatency } from './http.ts'
 
@@ -57,6 +57,26 @@ export const danhMucHandlers = [
         .filter((t) => t.soSanPham > 0)
         .sort((a, b) => collator.compare(a.tenThuongHieu, b.tenThuongHieu))
       return HttpResponse.json<ItemResponse<ThuongHieu[]>>({ data })
+    },
+  ),
+
+  /** Đơn vị tính (sắp theo tên). */
+  http.get<PathParams, DefaultBodyType, ItemResponse<DonViHienThi[]> | ApiErrorBody>(
+    apiPath('/don-vi-tinh'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'HANG_HOA_XEM' })
+      if (session instanceof Response) return session
+      const collator = new Intl.Collator('vi', { sensitivity: 'base' })
+      const data = (await collection('Don_vi_tinh'))
+        .map(({ maDonVi, tenDonVi, choPhepSoLe, soChuSoThapPhan }) => ({
+          maDonVi,
+          tenDonVi,
+          choPhepSoLe,
+          soChuSoThapPhan,
+        }))
+        .sort((a, b) => collator.compare(a.tenDonVi, b.tenDonVi))
+      return HttpResponse.json<ItemResponse<DonViHienThi[]>>({ data })
     },
   ),
 ]

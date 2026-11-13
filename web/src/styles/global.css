@@ -65,3 +65,23 @@ body {
 .rs-clickable-rows .ant-table-tbody > tr.ant-table-row {
   cursor: pointer;
 }
+
+/* Màn hình lập chứng từ: danh sách dòng + cột tổng hợp 320px bên phải; dưới 1200px xếp chồng */
+.rs-doc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+.rs-doc-summary {
+  position: sticky;
+  top: 110px;
+}
+@media (max-width: 1199px) {
+  .rs-doc-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rs-doc-summary {
+    position: static;
+  }
+}

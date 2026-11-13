@@ -51,13 +51,19 @@ export const NAV: NavItem[] = [
       {
         path: '/hang-hoa',
         label: 'Danh sách hàng hóa',
-        phase: 'Phase 1 (xem) → thêm/sửa ở Sprint UI-1',
+        phase: 'Phase 1 (xem) + Phase 2 · Sprint UI-1 (thêm/sửa)',
         done: true,
         quyen: 'HANG_HOA_XEM',
       },
-      { path: '/hang-hoa/thiet-lap-gia', label: 'Thiết lập giá', phase: UI1, quyen: 'GIA_BAN_SUA' },
-      { path: '/hang-hoa/kiem-kho', label: 'Kiểm kho', phase: UI1, quyen: 'KIEM_KHO' },
-      { path: '/hang-hoa/xuat-huy', label: 'Xuất hủy', phase: UI1, quyen: 'XUAT_HUY' },
+      {
+        path: '/hang-hoa/thiet-lap-gia',
+        label: 'Thiết lập giá',
+        phase: UI1,
+        quyen: 'GIA_BAN_SUA',
+        done: true,
+      },
+      { path: '/hang-hoa/kiem-kho', label: 'Kiểm kho', phase: UI1, quyen: 'KIEM_KHO', done: true },
+      { path: '/hang-hoa/xuat-huy', label: 'Xuất hủy', phase: UI1, quyen: 'XUAT_HUY', done: true },
     ],
   },
   {

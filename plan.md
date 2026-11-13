@@ -158,14 +158,16 @@ npm run lint && npm run build
 > Thứ tự theo giá trị: dữ liệu lõi (hàng hóa/kho) → bán hàng → mua hàng/đối tác → tổng quan/báo cáo/AI.
 > **Liên thông là bắt buộc:** bán ở POS làm tồn kho, thẻ kho, báo cáo cuối ngày thay đổi ngay. Giao diện phải phản ánh hệ thống thật, không phải ảnh tĩnh.
 
-#### Sprint UI-1 — Hàng hóa & kho
-- [ ] **2.1 Danh sách hàng hóa** *(phần xem đã làm ở Phase 1; còn lọc theo định mức tồn)*: lọc theo nhóm hàng (cây), tồn kho (hết hàng / dưới định mức / vượt định mức), thương hiệu, trạng thái kinh doanh, có theo dõi HSD. Cột: mã hàng, mã vạch, tên, nhóm, giá bán, giá vốn (theo vai trò), tồn, khả dụng, HSD sớm nhất.
-- [ ] **2.2 Chi tiết hàng hóa (tab)** *(5 tab đã làm ở Phase 1; còn tab AI)*: Thông tin · Đơn vị & mã vạch · **Lô/HSD** (FEFO, màu theo hạn) · **Thẻ kho** (lịch sử nhập/xuất) · Lịch sử giá · **AI** (dự báo 7 ngày + cảnh báo + đề xuất của SKU này).
-- [ ] **2.3 Form thêm/sửa hàng hóa:** đa đơn vị tính (đơn vị cơ bản + quy đổi + giá theo đơn vị), nhiều mã vạch, nhóm hàng (chỉ chọn cấp lá, xem D-06), thương hiệu, có theo dõi HSD, dễ hỏng, định mức tồn min/max. *Form này sẽ cho thấy các field DB còn thiếu, cần ghi vào `data-model-changes.md`.*
-- [ ] **2.4 Thiết lập giá:** bảng giá chung, sửa nhanh hàng loạt, xem trước biên lợi nhuận, chặn biên < 5%.
-- [ ] **2.5 Kiểm kho:** phiếu tạm → nhập số thực tế theo lô (hỗ trợ quét mã vạch) → xem chênh lệch → "Cân bằng kho".
-- [ ] **2.6 Xuất hủy:** gợi ý sẵn **209 lô đã hết hạn** (5.147 đơn vị), chọn lý do (`HET_HAN`/`HONG`/`MAT`/`KHAC`), tổng giá trị hủy.
-- **DoD sprint:** tạo được 1 SKU mới có 2 đơn vị và mã vạch; hủy 1 lô hết hạn thì tồn và thẻ kho cập nhật; kiểm kho lệch thì sinh điều chỉnh.
+#### Sprint UI-1 — Hàng hóa & kho — ✅ 13/11/2026
+- [x] **2.1 Danh sách hàng hóa:** ✅ (Phase 1) + lọc **dưới / vượt định mức tồn** (dưới = có thể bán < tối thiểu; vượt = tồn kho > tối đa) + nút "Thêm mới". Cột: mã hàng, mã vạch, tên, nhóm, giá bán, giá vốn (theo vai trò), tồn, có thể bán, HSD gần nhất.
+- [x] **2.2 Chi tiết hàng hóa (tab):** ✅ Thông tin · Đơn vị & mã vạch · Lô/HSD (FEFO) · Thẻ kho · Lịch sử giá + nút **Sửa**. Khác plan: **tab AI dời sang UI-4**, làm cùng AI Center (cần phần đọc envelope AI và ánh xạ mã cũ `SP_201` → `SP000201`).
+- [x] **2.3 Form thêm/sửa hàng hóa:** ✅ ngăn kéo bên phải; nhiều đơn vị quy đổi (hệ số, giá, mã vạch), mã hàng + mã vạch nội bộ EAN-13 tự sinh (`200…`, `201…`), mã vạch phụ, nhóm hàng chỉ chọn nhóm lá, theo dõi HSD / dễ hỏng / bảo quản / cảnh báo HSD riêng, định mức tồn, PLU cho hàng KG, bia tự giới hạn 18 tuổi. Lỗi hiện ngay tại ô nhập bằng cùng bộ quy tắc với API (`domain/sanPhamRules.ts`). Sửa có chống ghi đè (409 khi người khác vừa sửa), không đổi đơn vị cơ bản / theo dõi HSD khi đã có lô. Các điểm database cần đổi: **`docs/data-model-changes.md`**.
+- [x] **2.4 Thiết lập giá:** ✅ sửa từng giá (mỗi SKU × đơn vị một dòng), điều chỉnh hàng loạt theo % hoặc số tiền (làm tròn 0,5 lên về bội 100), xem trước biên lãi, chặn biên < 5% và giá đơn vị quy đổi > giá lẻ × hệ số; lưu một lần (tất cả hợp lệ mới lưu), ghi lịch sử giá; hỏi lại khi rời trang còn thay đổi chưa lưu.
+- [x] **2.5 Kiểm kho:** ✅ phiếu tạm → cân bằng kho; thêm hàng bằng tìm/quét mã vạch hoặc **cả nhóm hàng**; nhập số đếm theo lô; tồn hệ thống tính lại lúc cân bằng; chỉ dòng lệch sinh thẻ kho `KIEM_KHO`; chặn đếm vượt số đã nhập của lô (B-04, xem DMC-02); hủy phiếu tạm.
+- [x] **2.6 Xuất hủy:** ✅ chọn lý do (1 lý do/phiếu theo schema); "Thêm tất cả lô hết hạn" gợi ý đủ **209 lô**; lý do "Hết hạn" chỉ nhận lô đã hết hạn; "Khác" bắt buộc ghi chú; tổng giá trị theo giá vốn bình quân; hoàn thành → thẻ kho `XUAT_HUY`, mở sự kiện hết hàng nếu hết hàng bán được.
+- **Hạ tầng:** API giả lập **ghi được** (giao dịch nguyên tử; lỗi giữa chừng không ghi gì); lớp dịch vụ `web/src/mocks/services/` (ghi sổ kho dùng chung, cùng thứ tự với DATA_MODEL §6) để backend Phase 5 port lại; thay đổi demo lưu trong trình duyệt, có mục "Khôi phục dữ liệu demo gốc".
+- **DoD sprint:** ✅ tạo SKU mới có 2 đơn vị và mã vạch; ✅ hủy lô hết hạn làm tồn và thẻ kho cập nhật; ✅ kiểm kho lệch sinh điều chỉnh. Kiểm bằng test hợp đồng (bất biến sổ kho kiểm lại trên toàn bộ dữ liệu sau mỗi thao tác) và test Chromium.
+- **Để sau:** tải trang theo nhu cầu (route lazy-loading) để giảm JS tải lần đầu (Ant Design ≈ 300 KB gzip); quản lý thương hiệu (DMC-03).
 
 #### Sprint UI-2 — Bán hàng (POS) & hóa đơn
 - [ ] **2.7 Màn hình POS** (`/ban-hang`, toàn màn hình):
@@ -293,7 +295,7 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 
 - [x] Phase 0 — Chuẩn bị (13/11/2026)
 - [x] Phase 1 — Khung ứng dụng (13/11/2026)
-- [ ] Phase 2 / UI-1 — Hàng hóa & kho
+- [x] Phase 2 / UI-1 — Hàng hóa & kho (13/11/2026)
 - [ ] Phase 2 / UI-2 — POS & hóa đơn
 - [ ] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ
 - [ ] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập

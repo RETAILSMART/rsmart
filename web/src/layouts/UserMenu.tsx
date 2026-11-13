@@ -1,5 +1,6 @@
 import { CheckOutlined, DownOutlined, UserOutlined } from '@ant-design/icons'
-import { Avatar, Button, Dropdown, type MenuProps, Space, Switch } from 'antd'
+import { useQueryClient } from '@tanstack/react-query'
+import { App, Avatar, Button, Dropdown, type MenuProps, Space, Switch } from 'antd'
 import { useVaiTroList } from '../api/hooks.ts'
 import { BRAND } from '../app/brand.ts'
 import { useDemoSession } from '../auth/demoSession.ts'
@@ -16,6 +17,24 @@ export function UserMenu() {
   const vaiTroList = useVaiTroList(ENV.useMock)
   const switchRole = useSwitchDemoRole()
   const toggleError = useToggleServerError()
+  const queryClient = useQueryClient()
+  const { modal, message } = App.useApp()
+
+  const resetData = () =>
+    modal.confirm({
+      title: 'Khôi phục dữ liệu demo gốc?',
+      content:
+        'Mọi thay đổi đã làm trong demo (hàng hóa thêm/sửa, giá, kiểm kho, xuất hủy) sẽ bị xóa, dữ liệu quay về bản gốc từ database/seed.',
+      okText: 'Khôi phục',
+      okButtonProps: { danger: true },
+      cancelText: 'Không',
+      onOk: async () => {
+        const { resetDemoData } = await import('../mocks/db.ts')
+        resetDemoData()
+        await queryClient.resetQueries()
+        message.success('Đã khôi phục dữ liệu demo gốc')
+      },
+    })
 
   const demoItems: MenuProps['items'] = ENV.useMock
     ? [
@@ -37,6 +56,7 @@ export function UserMenu() {
             </Space>
           ),
         },
+        { key: 'khoi-phuc', label: 'Khôi phục dữ liệu demo gốc…' },
         { type: 'divider' },
       ]
     : []
@@ -60,6 +80,7 @@ export function UserMenu() {
         onClick: ({ key }) => {
           if (key.startsWith('vai-tro:')) switchRole(key.slice('vai-tro:'.length))
           if (key === 'gia-lap-loi') toggleError(!session.giaLapLoiMayChu)
+          if (key === 'khoi-phuc') resetData()
         },
       }}
     >

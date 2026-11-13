@@ -1,5 +1,6 @@
-import { ExportOutlined } from '@ant-design/icons'
+import { EditOutlined, ExportOutlined } from '@ant-design/icons'
 import {
+  Button,
   Descriptions,
   type DescriptionsProps,
   Flex,
@@ -20,6 +21,7 @@ import type { LichSuGiaDong, LoHangChiTiet, SanPhamChiTiet, TheKhoDong } from '.
 import { BRAND } from '../../app/brand.ts'
 import { BAO_QUAN_LABEL, LOAI_GIAO_DICH_LABEL, LOAI_HANG_LABEL, NGUON_GIA_LABEL } from '../../app/labels.ts'
 import { useToday } from '../../app/useToday.ts'
+import { usePermissions } from '../../auth/usePermissions.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
 import { ExpiryTag } from '../../components/ExpiryTag.tsx'
@@ -29,6 +31,7 @@ import { compareDecimal, isPositiveDecimal } from '../../domain/decimal.ts'
 import { type ExpiryRules, expiryRulesForSku, expiryStatus } from '../../domain/expiry.ts'
 import { grossMarginBps } from '../../domain/pricing.ts'
 import { formatQuantity } from '../../domain/uom.ts'
+import { SanPhamFormDrawer } from './SanPhamFormDrawer.tsx'
 
 const yesNo = (v: boolean) => (v ? 'Có' : 'Không')
 const formatBps = (bps: number) => `${(bps / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`
@@ -420,6 +423,8 @@ function LichSuGiaTab({ sp }: { sp: SanPhamChiTiet }) {
 export function SanPhamDetail({ maSKU, embedded = false }: { maSKU: string; embedded?: boolean }) {
   const q = useSanPham(maSKU)
   const cauHinh = useCauHinh()
+  const { can } = usePermissions()
+  const [editing, setEditing] = useState(false)
   const rules = cauHinh.data
     ? {
         soNgayCanhBaoHetHan: cauHinh.data.tonKho.soNgayCanhBaoHetHan,
@@ -436,26 +441,36 @@ export function SanPhamDetail({ maSKU, embedded = false }: { maSKU: string; embe
   const sp = q.data
   const rulesForSku = rules ? expiryRulesForSku(rules, sp.soNgayCanhBaoHSD) : undefined
   return (
-    <Tabs
-      size="small"
-      tabBarExtraContent={
-        embedded ? (
-          <Link to={`/hang-hoa/${encodeURIComponent(sp.maSKU)}`}>
-            <ExportOutlined /> Mở trang chi tiết
-          </Link>
-        ) : undefined
-      }
-      items={[
-        { key: 'thong-tin', label: 'Thông tin', children: <ThongTinTab sp={sp} rules={rulesForSku} /> },
-        { key: 'don-vi', label: 'Đơn vị & mã vạch', children: <DonViTab sp={sp} /> },
-        {
-          key: 'ton-kho',
-          label: `Tồn kho & lô (${sp.lo.length})`,
-          children: <TonKhoTab sp={sp} rules={rulesForSku} />,
-        },
-        { key: 'the-kho', label: 'Thẻ kho', children: <TheKhoTab sp={sp} /> },
-        { key: 'lich-su-gia', label: 'Lịch sử giá', children: <LichSuGiaTab sp={sp} /> },
-      ]}
-    />
+    <>
+      <SanPhamFormDrawer open={editing} sanPham={sp} onClose={() => setEditing(false)} />
+      <Tabs
+        size="small"
+        tabBarExtraContent={
+          <Space size={12}>
+            {can('HANG_HOA_SUA') ? (
+              <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(true)}>
+                Sửa
+              </Button>
+            ) : null}
+            {embedded ? (
+              <Link to={`/hang-hoa/${encodeURIComponent(sp.maSKU)}`}>
+                <ExportOutlined /> Mở trang chi tiết
+              </Link>
+            ) : null}
+          </Space>
+        }
+        items={[
+          { key: 'thong-tin', label: 'Thông tin', children: <ThongTinTab sp={sp} rules={rulesForSku} /> },
+          { key: 'don-vi', label: 'Đơn vị & mã vạch', children: <DonViTab sp={sp} /> },
+          {
+            key: 'ton-kho',
+            label: `Tồn kho & lô (${sp.lo.length})`,
+            children: <TonKhoTab sp={sp} rules={rulesForSku} />,
+          },
+          { key: 'the-kho', label: 'Thẻ kho', children: <TheKhoTab sp={sp} /> },
+          { key: 'lich-su-gia', label: 'Lịch sử giá', children: <LichSuGiaTab sp={sp} /> },
+        ]}
+      />
+    </>
   )
 }

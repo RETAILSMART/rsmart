@@ -12,7 +12,7 @@ npm install          # lần đầu
 npm run dev          # http://127.0.0.1:5173  (tự sinh dữ liệu demo trước khi chạy)
 ```
 
-Trang nên xem: **Hàng hóa → Danh sách hàng hóa** (`/hang-hoa`) và **Thiết lập → Giao diện & màu sắc** (`/thiet-lap/giao-dien`).
+Trang nên xem: **Hàng hóa** (`/hang-hoa`: danh sách, thêm/sửa, thiết lập giá, kiểm kho, xuất hủy) và **Thiết lập → Giao diện & màu sắc** (`/thiet-lap/giao-dien`).
 
 ### Công cụ demo (chỉ khi chạy API giả lập)
 
@@ -20,6 +20,7 @@ Bấm vào tên tài khoản ở góc phải trên:
 
 - **Đổi vai trò:** Chủ cửa hàng / Quản lý / Thu ngân / Thủ kho. Quyền lấy từ `Vai_tro` trong database. Ví dụ: thu ngân không thấy giá vốn, không thấy menu Tổng quan/Báo cáo/AI. Vai trò được nhớ khi tải lại trang.
 - **Giả lập lỗi máy chủ:** mọi API dữ liệu trả lỗi 500 để xem các trạng thái lỗi. Khi bật có banner cam kèm nút "Tắt giả lập".
+- **Khôi phục dữ liệu demo gốc:** API giả lập ghi được (thêm hàng, đổi giá, kiểm kho, xuất hủy) và **lưu thay đổi trong trình duyệt**, tải lại trang vẫn còn. Mục này xóa mọi thay đổi, quay về `database/seed`.
 
 Phím tắt: `/` để tìm nhanh hàng hóa từ bất kỳ trang nào.
 
@@ -53,7 +54,7 @@ src/
 ├── api/          # ★ hợp đồng dữ liệu (types.ts), client, hook TanStack Query
 ├── domain/       # ★ logic nghiệp vụ thuần, độ phủ test 100%: tiền, số thập phân, ngày giờ VN, hạn dùng, FEFO, giá sau giảm an toàn
 ├── lib/          # tiện ích không thuộc nghiệp vụ: csv.ts (xuất CSV cho Excel), storage.ts (localStorage an toàn)
-├── mocks/        # API giả lập MSW: handlers/ (kèm xác thực & phân quyền), catalog.ts, db.ts (nạp lười fixtures)
+├── mocks/        # API giả lập MSW: handlers/ (xác thực, phân quyền, kiểm kiểu body), services/ (★ lớp dịch vụ: ghi sổ kho, hàng hóa, kiểm kho, xuất hủy — backend Phase 5 port lại), db.ts (giao dịch nguyên tử + lưu thay đổi)
 ├── config/       # biến môi trường
 └── test/         # thiết lập test, renderApp()
 scripts/          # build-fixtures.ts (chạy trực tiếp bằng Node, không cần build)
@@ -75,16 +76,27 @@ e2e/              # Playwright
 
 ## API giả lập hiện có
 
-| Endpoint                                              | Quyền          | Ghi chú                                                                                                                                                                      |
-| ----------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /tai-khoan/hien-tai`, `GET /vai-tro`             | đã đăng nhập   | Không bị ảnh hưởng bởi công tắc giả lập lỗi                                                                                                                                  |
-| `GET /cua-hang/hien-tai`, `GET /cau-hinh`             | đã đăng nhập   |                                                                                                                                                                              |
-| `GET /san-pham`                                       | `HANG_HOA_XEM` | Lọc `q`, `maDanhMuc` (gồm nhóm con), `maThuongHieu`, `tonKho`, `hanDung`, `dangKinhDoanh`; sắp xếp `orderBy`, `orderDirection`; `meta.tongHop` tính trên toàn bộ kết quả lọc |
-| `GET /san-pham/:maSKU` (+ `/the-kho`, `/lich-su-gia`) | `HANG_HOA_XEM` | Lô theo thứ tự FEFO; giá vốn/giá nhập chỉ có khi có `GIA_VON_XEM`                                                                                                            |
-| `GET /danh-muc`, `GET /thuong-hieu`                   | `HANG_HOA_XEM` | Kèm số sản phẩm                                                                                                                                                              |
+| Endpoint                                                                    | Quyền                                        | Ghi chú                                                                                                                                                                      |
+| --------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /tai-khoan/hien-tai`, `GET /vai-tro`                                   | đã đăng nhập                                 | Không bị ảnh hưởng bởi công tắc giả lập lỗi                                                                                                                                  |
+| `GET /cua-hang/hien-tai`, `GET /cau-hinh`                                   | đã đăng nhập                                 |                                                                                                                                                                              |
+| `GET /san-pham`                                                             | `HANG_HOA_XEM`                               | Lọc `q`, `maDanhMuc` (gồm nhóm con), `maThuongHieu`, `tonKho`, `hanDung`, `dangKinhDoanh`; sắp xếp `orderBy`, `orderDirection`; `meta.tongHop` tính trên toàn bộ kết quả lọc |
+| `GET /san-pham/:maSKU` (+ `/the-kho`, `/lich-su-gia`)                       | `HANG_HOA_XEM`                               | Lô theo thứ tự FEFO; giá vốn/giá nhập chỉ có khi có `GIA_VON_XEM`                                                                                                            |
+| `GET /danh-muc`, `GET /thuong-hieu`                                         | `HANG_HOA_XEM`                               | Kèm số sản phẩm                                                                                                                                                              |
+| `GET /don-vi-tinh`, `GET /lo-hang`                                          | `HANG_HOA_XEM`                               | Lô lọc theo `maSKU` (nhiều mã), `maDanhMuc`, `hanDung`, `conTon`; thứ tự FEFO                                                                                                |
+| `POST /san-pham`, `PUT /san-pham/:maSKU`                                    | `HANG_HOA_SUA` (+ `GIA_BAN_SUA` nếu đổi giá) | PUT cần `phienBan` (409 nếu người khác vừa sửa)                                                                                                                              |
+| `PATCH /bang-gia`                                                           | `GIA_BAN_SUA`                                | Đổi giá hàng loạt, tất cả hợp lệ mới lưu                                                                                                                                     |
+| `GET/POST /phieu-kiem-kho`, `GET/PUT /phieu-kiem-kho/:ma`, `POST …/:ma/huy` | `KIEM_KHO`                                   | `canBang: true` → cân bằng kho                                                                                                                                               |
+| `GET/POST /phieu-xuat-huy`, `GET/PUT /phieu-xuat-huy/:ma`, `POST …/:ma/huy` | `XUAT_HUY`                                   | `hoanThanh: true` → trừ kho                                                                                                                                                  |
 
-Lỗi: `401 CHUA_DANG_NHAP` · `403 KHONG_CO_QUYEN` · `400 THAM_SO_KHONG_HOP_LE` · `404 KHONG_TIM_THAY_*` · `500 LOI_MAY_CHU_GIA_LAP`.
+Lỗi: `401 CHUA_DANG_NHAP` · `403 KHONG_CO_QUYEN` · `400 THAM_SO_KHONG_HOP_LE` (sai kiểu) · `400 DU_LIEU_KHONG_HOP_LE` (sai nghiệp vụ, kèm `details.truongLoi` theo field) · `404 KHONG_TIM_THAY_*` · `409` (`XUNG_DOT_PHIEN_BAN`, `TON_KHO_KHONG_DU`, `PHIEU_DA_CHOT`…) · `500 LOI_MAY_CHU_GIA_LAP`.
 Vai trò demo gửi qua header `X-Demo-Vai-Tro` (chỉ khi `VITE_USE_MOCK` khác `false`); Phase 5 thay bằng token đăng nhập.
+
+## Thao tác ghi (API giả lập)
+
+- Mọi thay đổi đi qua `transaction()` trong `mocks/db.ts`: hàm nghiệp vụ chạy đồng bộ, ném lỗi thì không ghi gì (như `session.withTransaction` của MongoDB).
+- Mọi biến động tồn kho đi qua **một** hàm `postMovements()` (`mocks/services/inventory.ts`): cập nhật lô + tồn kho + thẻ kho + sự kiện hết hàng, tự kiểm B-03/B-04.
+- Test `src/mocks/api-write.test.ts` kiểm lại bất biến sổ kho trên **toàn bộ** dữ liệu sau mỗi thao tác.
 
 ## Thêm một API mới
 

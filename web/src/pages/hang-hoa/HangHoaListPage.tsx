@@ -15,6 +15,7 @@ import { useCauHinh, useSanPhamList } from '../../api/hooks.ts'
 import {
   type LocHanDung,
   type LocTonKho,
+  LOC_TON_KHO,
   MAX_PAGE_SIZE,
   SAN_PHAM_ORDER_BY,
   type SanPhamListItem,
@@ -39,9 +40,10 @@ import { downloadTextFile } from '../../lib/csv.ts'
 import { exportFileName, fetchAllSanPham, sanPhamToCsv } from './exportCsv.ts'
 import { HangHoaFilters } from './HangHoaFilters.tsx'
 import { SanPhamDetail } from './SanPhamDetail.tsx'
+import { SanPhamFormDrawer } from './SanPhamFormDrawer.tsx'
 
 const PAGE_SIZES = [20, 50, 100]
-const PHASE_2 = 'Có ở Phase 2 · Sprint UI-1'
+const IMPORT_LATER = 'Import từ Excel/KiotViet có ở Phase 4 (plan.md §6.7)'
 
 /** Đọc bộ lọc từ URL (URL là dữ liệu người dùng gõ được → giá trị lạ bị bỏ qua, không gửi lên API). */
 function readParams(params: URLSearchParams): SanPhamListParams & { page: number } {
@@ -57,7 +59,7 @@ function readParams(params: URLSearchParams): SanPhamListParams & { page: number
     q: params.get('q')?.trim() || undefined,
     maDanhMuc: params.get('maDanhMuc') || undefined,
     maThuongHieu: params.get('maThuongHieu') || undefined,
-    tonKho: enumParam<LocTonKho>(params, 'tonKho', ['CON_HANG', 'HET_HANG']),
+    tonKho: enumParam<LocTonKho>(params, 'tonKho', LOC_TON_KHO),
     hanDung: enumParam<LocHanDung>(params, 'hanDung', ['CO_LO_HET_HAN', 'SAP_HET_HAN', 'KHONG_THEO_DOI']),
     dangKinhDoanh: kd === 'true' ? true : kd === 'false' ? false : undefined,
     orderBy: enumParam<SanPhamOrderBy>(params, 'orderBy', SAN_PHAM_ORDER_BY),
@@ -77,6 +79,7 @@ export function HangHoaListPage() {
   const canSeeCost = can('GIA_VON_XEM')
   const [expanded, setExpanded] = useState<string[]>([])
   const [exporting, setExporting] = useState(false)
+  const [creating, setCreating] = useState(false)
 
   const columnOptions: ColumnOption[] = [
     { key: 'maSKU', title: 'Mã hàng', required: true },
@@ -288,12 +291,12 @@ export function HangHoaListPage() {
               patch({ q: v.trim() || undefined })
             }}
           />
-          <Tooltip title={PHASE_2}>
-            <Button type="primary" icon={<PlusOutlined />} disabled>
+          {can('HANG_HOA_SUA') ? (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
               Thêm mới
             </Button>
-          </Tooltip>
-          <Tooltip title={PHASE_2}>
+          ) : null}
+          <Tooltip title={IMPORT_LATER}>
             <Button icon={<ImportOutlined />} disabled>
               Import
             </Button>
@@ -397,6 +400,14 @@ export function HangHoaListPage() {
           }}
         />
       )}
+      <SanPhamFormDrawer
+        open={creating}
+        onClose={() => setCreating(false)}
+        onSaved={(sp) => {
+          patch({ q: sp.maSKU })
+          setExpanded([sp.maSKU])
+        }}
+      />
     </ListPageLayout>
   )
 }

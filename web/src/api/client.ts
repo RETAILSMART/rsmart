@@ -24,12 +24,22 @@ function requestHeaders(): HeadersInit {
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  readonly details?: unknown
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details?: unknown) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
+  }
+
+  /** Lỗi theo field (400 DU_LIEU_KHONG_HOP_LE) — để hiện ngay dưới ô nhập. */
+  get fieldErrors(): Record<string, string> {
+    const d = this.details as { truongLoi?: unknown } | undefined
+    return d && typeof d.truongLoi === 'object' && d.truongLoi !== null
+      ? (d.truongLoi as Record<string, string>)
+      : {}
   }
 }
 
@@ -43,9 +53,7 @@ export function buildApiUrl(path: string, query: Query = {}): URL {
   return url
 }
 
-/** GET JSON; lỗi HTTP → ApiError mang mã lỗi nghiệp vụ từ body { error: { code, message } }. */
-export async function apiGet<T>(path: string, query?: Query, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(buildApiUrl(path, query), { headers: requestHeaders(), signal })
+async function parse<T>(response: Response): Promise<T> {
   const body: unknown = await response.json().catch(() => null)
   if (!response.ok) {
     const err = (body as ApiErrorBody | null)?.error
@@ -53,7 +61,29 @@ export async function apiGet<T>(path: string, query?: Query, signal?: AbortSigna
       response.status,
       err?.code ?? 'LOI_KHONG_XAC_DINH',
       err?.message ?? `Lỗi máy chủ (${response.status})`,
+      err?.details,
     )
   }
   return body as T
+}
+
+/** GET JSON; lỗi HTTP → ApiError mang mã lỗi nghiệp vụ từ body { error: { code, message, details } }. */
+export async function apiGet<T>(path: string, query?: Query, signal?: AbortSignal): Promise<T> {
+  return parse<T>(await fetch(buildApiUrl(path, query), { headers: requestHeaders(), signal }))
+}
+
+/** POST/PUT/PATCH JSON. */
+export async function apiSend<T>(
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const headers = { ...(requestHeaders() as Record<string, string>), 'Content-Type': 'application/json' }
+  return parse<T>(
+    await fetch(buildApiUrl(path), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  )
 }

@@ -2,9 +2,22 @@
  * Dựng "bản đọc" hàng hóa cho API giả lập: ghép San_pham với nhóm hàng, thương hiệu, đơn vị, tồn kho, lô.
  * Tồn kho có thể bán / hết hạn tính bằng domain/fefo.ts — cùng một logic mà backend thật phải dùng.
  */
-import type { CauHinh, DonViHienThi, LocalDate, SanPhamListItem } from '../api/types.ts'
+import type {
+  CauHinh,
+  DonViHienThi,
+  LoHangChiTiet,
+  LocalDate,
+  SanPhamChiTiet,
+  SanPhamListItem,
+} from '../api/types.ts'
 import { isPositiveDecimal, sumDecimal } from '../domain/decimal.ts'
-import { availableQuantity, isLotExpired, sellableLotsFefo } from '../domain/fefo.ts'
+import {
+  availableQuantity,
+  compareFefo,
+  isLotExpired,
+  isLotSellable,
+  sellableLotsFefo,
+} from '../domain/fefo.ts'
 import { collection } from './db.ts'
 import type { DanhMucRecord, LoHangRecord, SanPhamRecord, TonKhoRecord } from './records.ts'
 
@@ -103,6 +116,50 @@ export function toListItem(ctx: CatalogContext, sp: SanPhamRecord, withCost: boo
     soLoHetHanConTon: expiredLots.length,
     hsdGanNhat: sellableLotsFefo(lots, ctx.today, rules)[0]?.hanSuDung ?? null,
   }
-  if (withCost) item.giaVonBinhQuan = ton?.giaVonBinhQuan ?? null
+  if (withCost) {
+    item.giaVonBinhQuan = ton?.giaVonBinhQuan ?? null
+    item.giaVonKiemSanBien = Math.max(sp.giaVonThamKhao, ton?.giaVonBinhQuan ?? 0)
+  }
   return item
+}
+
+/** Chi tiết một hàng hóa (GET /san-pham/:maSKU, và phản hồi sau khi thêm/sửa). */
+export function toDetail(ctx: CatalogContext, sp: SanPhamRecord, withCost: boolean): SanPhamChiTiet {
+  const rules = { soNgayNgungBanTruocHSD: ctx.cauHinh.tonKho.soNgayNgungBanTruocHSD }
+  const lots = ctx.lotsBy.get(sp.maSKU) ?? []
+  const fefoOrder = new Map(sellableLotsFefo(lots, ctx.today, rules).map((l, i) => [l.maLoHang, i + 1]))
+  const ton = ctx.tonBy.get(sp.maSKU)
+  const base = toListItem(ctx, sp, withCost)
+  const lo: LoHangChiTiet[] = [...lots].sort(compareFefo).map((l) => {
+    const row: LoHangChiTiet = {
+      maLoHang: l.maLoHang,
+      maNhaCungCap: l.maNhaCungCap,
+      tenNhaCungCap: l.maNhaCungCap ? (ctx.nccBy.get(l.maNhaCungCap) ?? null) : null,
+      ngayNhap: l.ngayNhap,
+      ngaySanXuat: l.ngaySanXuat,
+      hanSuDung: l.hanSuDung,
+      soLuongNhap: l.soLuongNhap,
+      soLuongTon: l.soLuongTon,
+      trangThai: l.trangThai,
+      banDuoc: isLotSellable(l, ctx.today, rules),
+      thuTuFefo: fefoOrder.get(l.maLoHang) ?? null,
+      loaiDuLieu: l.loaiDuLieu,
+    }
+    if (withCost) row.giaNhap = l.giaNhap
+    return row
+  })
+  const data: SanPhamChiTiet = {
+    ...base,
+    tonKho: {
+      soLuongTon: ton?.soLuongTon ?? '0',
+      soLuongDaGiuCho: ton?.soLuongDaGiuCho ?? '0',
+      soLuongDatHangChoNhap: ton?.soLuongDatHangChoNhap ?? '0',
+      soLuongCoTheBan: base.soLuongCoTheBan,
+      mucTonToiThieu: ton?.mucTonToiThieu ?? null,
+      mucTonToiDa: ton?.mucTonToiDa ?? null,
+    },
+    lo,
+  }
+  if (withCost) data.giaVonThamKhao = sp.giaVonThamKhao
+  return data
 }

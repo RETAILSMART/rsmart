@@ -7,8 +7,10 @@
 import type { DecimalString } from '../domain/decimal.ts'
 import type { IsoInstant, LocalDate } from '../domain/date.ts'
 import type { Vnd } from '../domain/money.ts'
+import type { SanPhamInput } from '../domain/sanPhamRules.ts'
 
 export type { DecimalString, IsoInstant, LocalDate, Vnd }
+export type { DonViQuyDoiInput, FieldErrors, SanPhamInput } from '../domain/sanPhamRules.ts'
 
 // ---------- Khung phản hồi ----------
 export interface ListMeta {
@@ -200,9 +202,12 @@ export interface SanPhamListItem extends Omit<SanPham, 'giaVonThamKhao' | 'donVi
   /** HSD của lô sẽ bán tiếp theo (lô FEFO đầu tiên còn bán được); null nếu không có. */
   hsdGanNhat: LocalDate | null
   giaVonBinhQuan?: Vnd | null
+  /** Giá vốn dùng để kiểm sàn biên khi đặt giá = max(giá vốn tham khảo, giá vốn bình quân). Chỉ có khi có GIA_VON_XEM. */
+  giaVonKiemSanBien?: Vnd
 }
 
-export type LocTonKho = 'CON_HANG' | 'HET_HANG'
+export type LocTonKho = 'CON_HANG' | 'HET_HANG' | 'DUOI_DINH_MUC' | 'VUOT_DINH_MUC'
+export const LOC_TON_KHO: readonly LocTonKho[] = ['CON_HANG', 'HET_HANG', 'DUOI_DINH_MUC', 'VUOT_DINH_MUC']
 export type LocHanDung = 'CO_LO_HET_HAN' | 'SAP_HET_HAN' | 'KHONG_THEO_DOI'
 export const SAN_PHAM_ORDER_BY = [
   'maSKU',
@@ -220,7 +225,10 @@ export interface SanPhamListParams extends ListParams {
   /** Nhóm hàng — gồm mọi nhóm con. */
   maDanhMuc?: string
   maThuongHieu?: string
-  /** CON_HANG: còn hàng bán được (soLuongCoTheBan > 0) · HET_HANG: không còn hàng bán được. */
+  /**
+   * CON_HANG: còn hàng bán được (soLuongCoTheBan > 0) · HET_HANG: không còn hàng bán được ·
+   * DUOI_DINH_MUC: có thể bán < định mức tối thiểu · VUOT_DINH_MUC: tồn kho > định mức tối đa (chỉ SKU đã đặt định mức).
+   */
   tonKho?: LocTonKho
   /** CO_LO_HET_HAN: còn lô hết hạn chờ hủy · SAP_HET_HAN: lô bán tiếp theo sắp hết hạn · KHONG_THEO_DOI. */
   hanDung?: LocHanDung
@@ -336,4 +344,151 @@ export interface ThuongHieu {
   tenThuongHieu: string
   laNhanHangRieng: boolean
   soSanPham: number
+}
+
+// ---------- Ghi dữ liệu (Phase 2 · Sprint UI-1) ----------
+
+/** Lỗi 400 DU_LIEU_KHONG_HOP_LE kèm lỗi theo field (đường dẫn như "donViQuyDoi.0.giaBan"). */
+export interface ValidationDetails {
+  truongLoi?: Record<string, string>
+}
+
+/** PUT /san-pham/:maSKU — `phienBan` = ngayCapNhat client đang xem (chống ghi đè thay đổi của người khác → 409). */
+export interface SanPhamUpdateBody extends SanPhamInput {
+  phienBan: IsoInstant
+}
+
+/** PATCH /bang-gia — đổi giá hàng loạt; tất cả hợp lệ mới lưu. */
+export interface CapNhatGiaBody {
+  thayDoi: Array<{ maSKU: string; maDonVi: string; giaBan: Vnd }>
+  ghiChu: string | null
+}
+export interface CapNhatGiaKetQua {
+  soThayDoi: number
+}
+
+// ---------- Lô hàng (GET /lo-hang) ----------
+export type LocHanLo = 'HET_HAN' | 'SAP_HET_HAN' | 'CON_HAN'
+
+export interface LoHangListItem {
+  maLoHang: string
+  maSKU: string
+  tenSanPham: string
+  donVi: DonViHienThi
+  theoDoiHanSuDung: boolean
+  soNgayCanhBaoHSD: number | null
+  maNhaCungCap: string | null
+  tenNhaCungCap: string | null
+  ngayNhap: IsoInstant
+  ngaySanXuat: LocalDate | null
+  hanSuDung: LocalDate | null
+  soLuongNhap: DecimalString
+  soLuongTon: DecimalString
+  trangThai: 'HOAT_DONG' | 'TAM_KHOA'
+  banDuoc: boolean
+  hetHan: boolean
+  /** Chỉ có khi có quyền GIA_VON_XEM. */
+  giaVonBinhQuan?: Vnd | null
+  loaiDuLieu: LoaiDuLieu
+}
+
+export interface LoHangListParams extends ListParams {
+  /** Nhiều mã cách nhau bằng dấu phẩy (tối đa 100). */
+  maSKU?: string
+  maDanhMuc?: string
+  hanDung?: LocHanLo
+  conTon?: boolean
+  q?: string
+}
+
+export interface LoHangListMeta extends ListMeta {
+  tongHop: { soLo: number; giaTriTheoGiaVon?: Vnd }
+}
+
+// ---------- Kiểm kho ----------
+export type TrangThaiKiemKho = 'PHIEU_TAM' | 'DA_CAN_BANG' | 'DA_HUY'
+
+export interface PhieuKiemKhoDong {
+  maSKU: string
+  tenSanPham: string
+  donVi: DonViHienThi
+  maLoHang: string
+  hanSuDung: LocalDate | null
+  tonHeThong: DecimalString
+  tonThucTe: DecimalString
+  chenhLech: DecimalString
+  /** Chỉ có khi có quyền GIA_VON_XEM. */
+  giaVonDonVi?: Vnd
+  giaTriChenhLech?: Vnd
+}
+
+export interface PhieuKiemKhoTomTat {
+  maPhieuKiemKho: string
+  trangThai: TrangThaiKiemKho
+  soDong: number
+  soDongLech: number
+  tongChenhLechTang: DecimalString
+  tongChenhLechGiam: DecimalString
+  /** Chỉ có khi có quyền GIA_VON_XEM. */
+  tongGiaTriChenhLech?: Vnd
+  ngayNghiepVu: LocalDate
+  thoiDiemCanBang: IsoInstant | null
+  ghiChu: string | null
+  nguoiTao: string
+  thoiDiemTao: IsoInstant
+}
+
+export interface PhieuKiemKho extends PhieuKiemKhoTomTat {
+  chiTiet: PhieuKiemKhoDong[]
+}
+
+export interface PhieuKiemKhoBody {
+  chiTiet: Array<{ maSKU: string; maLoHang: string; tonThucTe: DecimalString }>
+  ghiChu: string | null
+  canBang: boolean
+}
+
+// ---------- Xuất hủy ----------
+export type LyDoXuatHuy = 'HET_HAN' | 'HONG' | 'MAT' | 'KHAC'
+export type TrangThaiXuatHuy = 'PHIEU_TAM' | 'HOAN_THANH' | 'DA_HUY'
+
+export interface PhieuXuatHuyDong {
+  maSKU: string
+  tenSanPham: string
+  donVi: DonViHienThi
+  maLoHang: string
+  hanSuDung: LocalDate | null
+  soLuongQuyDoi: DecimalString
+  /** Chỉ có khi có quyền GIA_VON_XEM. */
+  giaVonDonVi?: Vnd
+  giaTri?: Vnd
+}
+
+export interface PhieuXuatHuyTomTat {
+  maPhieuXuatHuy: string
+  lyDo: LyDoXuatHuy
+  trangThai: TrangThaiXuatHuy
+  soDong: number
+  /** Chỉ có khi có quyền GIA_VON_XEM. */
+  tongGiaTri?: Vnd
+  ngayNghiepVu: LocalDate
+  ghiChu: string | null
+  nguoiTao: string
+  thoiDiemTao: IsoInstant
+}
+
+export interface PhieuXuatHuy extends PhieuXuatHuyTomTat {
+  chiTiet: PhieuXuatHuyDong[]
+}
+
+export interface PhieuXuatHuyBody {
+  lyDo: LyDoXuatHuy
+  chiTiet: Array<{ maSKU: string; maLoHang: string; soLuongQuyDoi: DecimalString }>
+  ghiChu: string | null
+  hoanThanh: boolean
+}
+
+export interface PhieuListParams extends ListParams {
+  trangThai?: string
+  q?: string
 }

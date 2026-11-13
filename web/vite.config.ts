@@ -6,7 +6,7 @@ export default defineConfig({
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
   build: {
-    // Ngưỡng có chủ đích: vendor-antd ≈ 830 KB (≈ 265 KB gzip) là kích thước vốn có của Ant Design sau tree-shaking;
+    // Ngưỡng có chủ đích: Ant Design ≈ 950 KB (≈ 300 KB gzip) sau tree-shaking, chia 2 chunk vendor-antd + vendor-rc;
     // San_pham/Lo_hang ≈ 500 KB là dữ liệu demo nạp lười (chỉ tải khi màn hình cần). Code ứng dụng < 50 KB.
     chunkSizeWarningLimit: 900,
     rolldownOptions: {
@@ -14,11 +14,14 @@ export default defineConfig({
         // Tách thư viện ra chunk riêng: trình duyệt cache lâu dài, sửa code ứng dụng không bắt tải lại Ant Design/React
         codeSplitting: {
           groups: [
-            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
             {
-              name: 'vendor-antd',
-              test: /node_modules[\\/](antd|@ant-design|@rc-component|rc-[^\\/]+)[\\/]/,
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+              priority: 3,
             },
+            // Ant Design tách 2 chunk (antd + bộ component nền @rc-component) để mỗi chunk < 900 KB; tổng dung lượng không đổi
+            { name: 'vendor-rc', test: /node_modules[\\/](@rc-component|rc-[^\\/]+)[\\/]/, priority: 2 },
+            { name: 'vendor-antd', test: /node_modules[\\/](antd|@ant-design)[\\/]/, priority: 1 },
             { name: 'vendor-query', test: /node_modules[\\/]@tanstack[\\/]/ },
           ],
         },

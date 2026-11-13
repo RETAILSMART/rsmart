@@ -6,7 +6,7 @@ import { BRAND } from '../app/brand.ts'
 import { findNavLeaf, isGroup, visibleNav } from '../app/navigation.ts'
 import { useDemoSession } from '../auth/demoSession.ts'
 import { usePermissions, useToggleServerError } from '../auth/usePermissions.ts'
-import { CtaButton } from '../components/CtaButton.tsx'
+import { BanHangButton } from '../components/CtaButton.tsx'
 import { Logo } from '../components/Logo.tsx'
 import { HeaderSearch } from './HeaderSearch.tsx'
 import { StoreChip } from './StoreChip.tsx'
@@ -81,7 +81,7 @@ export function AdminLayout() {
             onClick={({ key }) => navigate(key)}
             style={{ flex: 1, minWidth: 0, borderBottom: 'none', lineHeight: '44px' }}
           />
-          {can('BAN_HANG') ? <CtaButton /> : null}
+          {can('BAN_HANG') ? <BanHangButton /> : null}
         </nav>
         {giaLapLoiMayChu ? (
           <Alert

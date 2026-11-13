@@ -3,9 +3,10 @@ import { DEMO_ERROR_HEADER, DEMO_ROLE_HEADER } from '../../api/client.ts'
 import type { ApiErrorBody, ListParams, Quyen } from '../../api/types.ts'
 import { MAX_PAGE_SIZE } from '../../api/types.ts'
 import { ENV } from '../../config/env.ts'
-import { type LocalDate, todayVN } from '../../domain/date.ts'
-import { collection } from '../db.ts'
-import type { NguoiDungRecord, VaiTroRecord } from '../records.ts'
+import { type IsoInstant, type LocalDate, businessDate, diffDays, todayVN } from '../../domain/date.ts'
+import { type Tx, collection, transaction } from '../db.ts'
+import type { CollectionName, NguoiDungRecord, VaiTroRecord } from '../records.ts'
+import { BusinessError, type ServiceContext } from '../services/core.ts'
 
 export const apiPath = (path: string) => `*/api/v1${path}`
 
@@ -13,6 +14,16 @@ export const simulateLatency = () => delay(ENV.mockDelayMs)
 
 /** "Hôm nay" của máy chủ giả lập (giờ VN, hoặc VITE_DEMO_TODAY). */
 export const serverToday = (): LocalDate => todayVN(new Date(), ENV.demoToday)
+
+/**
+ * "Bây giờ" của máy chủ giả lập: giờ thật; nếu đặt VITE_DEMO_TODAY thì dời sang ngày demo, giữ nguyên giờ trong ngày
+ * → thời điểm chứng từ và ngày nghiệp vụ luôn khớp nhau.
+ */
+export function serverNow(): IsoInstant {
+  const real = new Date()
+  const shift = ENV.demoToday ? diffDays(ENV.demoToday, todayVN(real)) : 0
+  return new Date(real.getTime() + shift * 86_400_000).toISOString()
+}
 
 export function errorResponse(status: number, code: string, message: string) {
   return HttpResponse.json<ApiErrorBody>({ error: { code, message } }, { status })
@@ -92,4 +103,60 @@ export async function authorize(
     )
   }
   return { nguoiDung, vaiTro, can: (q) => quyen.has(q) }
+}
+
+/** Đọc body JSON (object); sai → null. */
+export async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const body: unknown = await request.json()
+    return typeof body === 'object' && body !== null && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null
+  } catch {
+    return null
+  }
+}
+
+export function businessErrorResponse(e: unknown) {
+  if (e instanceof BusinessError) {
+    return HttpResponse.json<ApiErrorBody>(
+      {
+        error: {
+          code: e.code,
+          message: e.message,
+          ...(e.details === undefined ? {} : { details: e.details }),
+        },
+      },
+      { status: e.status },
+    )
+  }
+  throw e
+}
+
+/**
+ * Chạy một thao tác ghi: xác thực + kiểm quyền → giao dịch → lỗi nghiệp vụ thành phản hồi HTTP.
+ * Trả `{ session, result }` hoặc Response lỗi.
+ */
+export async function runWrite<T>(
+  request: Request,
+  quyen: Quyen,
+  collections: readonly CollectionName[],
+  fn: (tx: Tx, ctx: ServiceContext) => T,
+): Promise<{ session: MockSession; result: T } | Response> {
+  const session = await authorize(request, { quyen })
+  if (session instanceof Response) return session
+  const [store] = await collection('Cua_hang')
+  const now = serverNow()
+  const ctx: ServiceContext = {
+    maCuaHang: store?.maCuaHang ?? 'CH001',
+    maNguoiDung: session.nguoiDung.maNguoiDung,
+    can: session.can,
+    now,
+    today: businessDate(now),
+  }
+  try {
+    return { session, result: await transaction(collections, (tx) => fn(tx, ctx)) }
+  } catch (e) {
+    return businessErrorResponse(e)
+  }
 }

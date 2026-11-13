@@ -6,7 +6,7 @@ import {
   type ListResponse,
   type LocHanDung,
   type LocTonKho,
-  type LoHangChiTiet,
+  LOC_TON_KHO,
   type OrderDirection,
   SAN_PHAM_ORDER_BY,
   type SanPhamChiTiet,
@@ -17,10 +17,9 @@ import {
 } from '../../api/types.ts'
 import { compareDecimal, isPositiveDecimal } from '../../domain/decimal.ts'
 import { expiryRulesForSku, expiryStatus } from '../../domain/expiry.ts'
-import { compareFefo, isLotSellable, sellableLotsFefo } from '../../domain/fefo.ts'
 import { lineAmount } from '../../domain/money.ts'
 import { matchesQuery } from '../../domain/text.ts'
-import { type CatalogContext, loadCatalog, toListItem } from '../catalog.ts'
+import { type CatalogContext, loadCatalog, toDetail, toListItem } from '../catalog.ts'
 import { collection } from '../db.ts'
 import {
   apiPath,
@@ -87,7 +86,7 @@ export const sanPhamHandlers = [
       const search = new URL(request.url).searchParams
       const page = parseListParams(search)
       if ('error' in page) return badRequest(page.error)
-      const tonKho = parseEnumParam<LocTonKho>(search, 'tonKho', ['CON_HANG', 'HET_HANG'])
+      const tonKho = parseEnumParam<LocTonKho>(search, 'tonKho', LOC_TON_KHO)
       const hanDung = parseEnumParam<LocHanDung>(search, 'hanDung', [
         'CO_LO_HET_HAN',
         'SAP_HET_HAN',
@@ -129,6 +128,19 @@ export const sanPhamHandlers = [
         .filter((it) => {
           if (tonKho === 'CON_HANG' && !isPositiveDecimal(it.soLuongCoTheBan)) return false
           if (tonKho === 'HET_HANG' && isPositiveDecimal(it.soLuongCoTheBan)) return false
+          if (tonKho === 'DUOI_DINH_MUC' || tonKho === 'VUOT_DINH_MUC') {
+            const ton = ctx.tonBy.get(it.maSKU)
+            if (
+              tonKho === 'DUOI_DINH_MUC' &&
+              !(ton?.mucTonToiThieu && compareDecimal(it.soLuongCoTheBan, ton.mucTonToiThieu) < 0)
+            )
+              return false
+            if (
+              tonKho === 'VUOT_DINH_MUC' &&
+              !(ton?.mucTonToiDa && compareDecimal(it.soLuongTon, ton.mucTonToiDa) > 0)
+            )
+              return false
+          }
           if (hanDung === 'CO_LO_HET_HAN' && it.soLoHetHanConTon === 0) return false
           if (hanDung === 'KHONG_THEO_DOI' && it.theoDoiHanSuDung) return false
           if (hanDung === 'SAP_HET_HAN') {
@@ -169,43 +181,7 @@ export const sanPhamHandlers = [
       const ctx = await loadCatalog(serverToday())
       const sp = ctx.sanPham.find((s) => s.maSKU === params.maSKU)
       if (!sp) return errorResponse(404, 'KHONG_TIM_THAY_SAN_PHAM', `Không tìm thấy hàng hóa ${params.maSKU}`)
-      const withCost = session.can('GIA_VON_XEM')
-      const rules = { soNgayNgungBanTruocHSD: ctx.cauHinh.tonKho.soNgayNgungBanTruocHSD }
-      const lots = ctx.lotsBy.get(sp.maSKU) ?? []
-      const fefoOrder = new Map(sellableLotsFefo(lots, ctx.today, rules).map((l, i) => [l.maLoHang, i + 1]))
-      const ton = ctx.tonBy.get(sp.maSKU)
-      const base = toListItem(ctx, sp, withCost)
-      const lo: LoHangChiTiet[] = [...lots].sort(compareFefo).map((l) => {
-        const row: LoHangChiTiet = {
-          maLoHang: l.maLoHang,
-          maNhaCungCap: l.maNhaCungCap,
-          tenNhaCungCap: l.maNhaCungCap ? (ctx.nccBy.get(l.maNhaCungCap) ?? null) : null,
-          ngayNhap: l.ngayNhap,
-          ngaySanXuat: l.ngaySanXuat,
-          hanSuDung: l.hanSuDung,
-          soLuongNhap: l.soLuongNhap,
-          soLuongTon: l.soLuongTon,
-          trangThai: l.trangThai,
-          banDuoc: isLotSellable(l, ctx.today, rules),
-          thuTuFefo: fefoOrder.get(l.maLoHang) ?? null,
-          loaiDuLieu: l.loaiDuLieu,
-        }
-        if (withCost) row.giaNhap = l.giaNhap
-        return row
-      })
-      const data: SanPhamChiTiet = {
-        ...base,
-        tonKho: {
-          soLuongTon: ton?.soLuongTon ?? '0',
-          soLuongDaGiuCho: ton?.soLuongDaGiuCho ?? '0',
-          soLuongDatHangChoNhap: ton?.soLuongDatHangChoNhap ?? '0',
-          soLuongCoTheBan: base.soLuongCoTheBan,
-          mucTonToiThieu: ton?.mucTonToiThieu ?? null,
-          mucTonToiDa: ton?.mucTonToiDa ?? null,
-        },
-        lo,
-      }
-      if (withCost) data.giaVonThamKhao = sp.giaVonThamKhao
+      const data = toDetail(ctx, sp, session.can('GIA_VON_XEM'))
       return HttpResponse.json<ItemResponse<SanPhamChiTiet>>({ data })
     },
   ),

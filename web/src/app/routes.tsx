@@ -6,6 +6,11 @@ import { AdminLayout } from '../layouts/AdminLayout.tsx'
 import { PosLayout } from '../layouts/PosLayout.tsx'
 import { HangHoaListPage } from '../pages/hang-hoa/HangHoaListPage.tsx'
 import { SanPhamDetailPage } from '../pages/hang-hoa/SanPhamDetailPage.tsx'
+import { ThietLapGiaPage } from '../pages/hang-hoa/ThietLapGiaPage.tsx'
+import { KiemKhoEditorPage } from '../pages/kho/KiemKhoEditorPage.tsx'
+import { KiemKhoListPage } from '../pages/kho/KiemKhoListPage.tsx'
+import { XuatHuyEditorPage } from '../pages/kho/XuatHuyEditorPage.tsx'
+import { XuatHuyListPage } from '../pages/kho/XuatHuyListPage.tsx'
 import { NotFoundPage } from '../pages/NotFoundPage.tsx'
 import { RouteErrorPage } from '../pages/RouteErrorPage.tsx'
 import { GiaoDienPage } from '../pages/thiet-lap/GiaoDienPage.tsx'
@@ -14,6 +19,9 @@ import { type NavLeaf, NAV_LEAVES, POS_NAV } from './navigation.ts'
 /** Màn hình đã có giao diện thật. Màn hình còn lại hiển thị ComingSoon kèm phase. */
 const IMPLEMENTED: Record<string, ReactNode> = {
   '/hang-hoa': <HangHoaListPage />,
+  '/hang-hoa/thiet-lap-gia': <ThietLapGiaPage />,
+  '/hang-hoa/kiem-kho': <KiemKhoListPage />,
+  '/hang-hoa/xuat-huy': <XuatHuyListPage />,
   '/thiet-lap/giao-dien': <GiaoDienPage />,
 }
 
@@ -44,6 +52,22 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, element: <HomeRedirect /> },
       ...NAV_LEAVES.map((leaf) => ({ path: relative(leaf.path, ''), element: page(leaf) })),
+      {
+        path: 'hang-hoa/kiem-kho/:ma',
+        element: (
+          <RequirePermission quyen="KIEM_KHO">
+            <KiemKhoEditorPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'hang-hoa/xuat-huy/:ma',
+        element: (
+          <RequirePermission quyen="XUAT_HUY">
+            <XuatHuyEditorPage />
+          </RequirePermission>
+        ),
+      },
       {
         path: 'hang-hoa/:maSKU',
         element: (

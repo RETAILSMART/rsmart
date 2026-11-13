@@ -43,7 +43,7 @@ function parentKeys(nodes: TreeDataNode[]): Key[] {
   return nodes.flatMap((n) => (n.children?.length ? [n.key, ...parentKeys(n.children)] : []))
 }
 
-function CategoryFilter({ value, onChange }: { value?: string; onChange: (ma?: string) => void }) {
+export function CategoryFilter({ value, onChange }: { value?: string; onChange: (ma?: string) => void }) {
   const danhMuc = useDanhMucList()
   const [keyword, setKeyword] = useState('')
   const tree = useMemo(() => buildTree(danhMuc.data ?? [], keyword.trim()), [danhMuc.data, keyword])
@@ -137,6 +137,8 @@ export function HangHoaFilters({
             { value: '', label: 'Tất cả' },
             { value: 'CON_HANG', label: 'Còn hàng bán được' },
             { value: 'HET_HANG', label: 'Hết hàng bán được' },
+            { value: 'DUOI_DINH_MUC', label: 'Dưới định mức tồn' },
+            { value: 'VUOT_DINH_MUC', label: 'Vượt định mức tồn' },
           ]}
         />
       </FilterSection>

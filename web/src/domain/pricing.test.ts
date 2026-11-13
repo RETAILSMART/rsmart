@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   type DiscountRules,
+  adjustPrice,
   grossMarginBps,
   maxSafeDiscountBps,
+  meetsMarginFloor,
+  minListPrice,
   minSafePrice,
   safeDiscountedPrice,
 } from './pricing.ts'
@@ -150,5 +153,47 @@ describe('pricing — rào chắn tài chính', () => {
     expect(() => maxSafeDiscountBps(10000, 5000, { ...RULES, bienLaiGopToiThieuPhanTram: 100 })).toThrow()
     expect(() => minSafePrice(5000, { ...RULES, tranGiamToiDaPhanTram: 101 })).toThrow()
     expect(() => minSafePrice(5000, { ...RULES, donViLamTronGia: 0 })).toThrow()
+  })
+})
+
+describe('pricing — sàn biên giá niêm yết & điều chỉnh hàng loạt', () => {
+  it('sàn biên chính xác, kể cả đơn vị quy đổi có hệ số thập phân', () => {
+    expect(meetsMarginFloor(10000, 9500, 5)).toBe(true) // biên đúng 5%
+    expect(meetsMarginFloor(10000, 9501, 5)).toBe(false)
+    expect(meetsMarginFloor(288000, 11000, 5, '24')).toBe(true) // thùng 24 lon: vốn 264.000
+    expect(meetsMarginFloor(276000, 11000, 5, '24')).toBe(false) // biên 4,35%
+    expect(meetsMarginFloor(50000, 47500, 5, '1.0')).toBe(true)
+    expect(meetsMarginFloor(16000, 30000, 5, '0.5')).toBe(true) // nửa kg: vốn 15.000, biên 6,25%
+    expect(meetsMarginFloor(0, 0, 5)).toBe(false)
+    expect(() => meetsMarginFloor(1000, 500, 5, 'abc')).toThrow()
+  })
+
+  it('giá niêm yết tối thiểu theo bội làm tròn', () => {
+    expect(minListPrice(15000, 5, 100)).toBe(15800) // 15.789,47 → 15.800
+    expect(minListPrice(9500, 5, 100)).toBe(10000)
+    expect(minListPrice(11000, 5, 100, '24')).toBe(277900) // 264.000 / 0,95 = 277.894,7 → 277.900
+    expect(minListPrice(0, 5, 100)).toBe(100)
+    for (const [c, f] of [
+      [15000, '1'],
+      [11000, '24'],
+      [7333, '2.5'],
+    ] as const) {
+      const p = minListPrice(c, 5, 100, f)
+      expect(meetsMarginFloor(p, c, 5, f)).toBe(true)
+      expect(meetsMarginFloor(p - 100, c, 5, f)).toBe(false)
+    }
+  })
+
+  it('điều chỉnh % hoặc số tiền, làm tròn 0,5 lên, không về 0', () => {
+    expect(adjustPrice(22000, { kieu: 'PHAN_TRAM', bps: 500 }, 100)).toBe(23100)
+    expect(adjustPrice(25000, { kieu: 'PHAN_TRAM', bps: -1500 }, 100)).toBe(21300) // 21.250 → 21.300 (0,5 lên)
+    expect(adjustPrice(22000, { kieu: 'PHAN_TRAM', bps: 333 }, 500)).toBe(22500) // 22.732,6 → 22.500
+    expect(adjustPrice(22000, { kieu: 'SO_TIEN', vnd: 1050 }, 100)).toBe(23100) // 23.050 → 23.100
+    expect(adjustPrice(22000, { kieu: 'SO_TIEN', vnd: -30000 }, 100)).toBe(100)
+    expect(adjustPrice(300, { kieu: 'PHAN_TRAM', bps: -9000 }, 100)).toBe(100)
+    expect(() => adjustPrice(22000, { kieu: 'PHAN_TRAM', bps: -10000 }, 100)).toThrow()
+    expect(() => adjustPrice(22000, { kieu: 'PHAN_TRAM', bps: 1.5 }, 100)).toThrow()
+    expect(() => adjustPrice(22000, { kieu: 'SO_TIEN', vnd: 10.5 }, 100)).toThrow()
+    expect(() => adjustPrice(22000, { kieu: 'SO_TIEN', vnd: 100 }, 0)).toThrow()
   })
 })

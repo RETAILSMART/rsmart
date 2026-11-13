@@ -25,6 +25,9 @@ export const REQUIRED_COLLECTIONS = [
   'Vai_tro',
   'Nguoi_dung',
   'Nha_cung_cap',
+  'Bo_dem',
+  'Audit_log',
+  'Su_kien_het_hang',
 ] as const
 
 export interface FixtureManifest {

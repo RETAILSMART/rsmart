@@ -27,17 +27,17 @@ test('khung ứng dụng: header, cửa hàng từ API, menu, điều hướng',
   await expect(cta).toHaveAttribute('target', '_blank')
   await page.screenshot({ path: `${SHOTS}/01-tong-quan-1366.png`, fullPage: true })
 
-  await nav.getByText('Hàng hóa', { exact: true }).hover()
-  await page.getByRole('menuitem', { name: 'Kiểm kho' }).click()
-  await expect(page).toHaveURL(/\/hang-hoa\/kiem-kho$/)
-  await expect(page.getByText(/Sprint UI-1/)).toBeVisible()
-  // Đúng 1 mục cấp trên được chọn: nhóm "Hàng hóa"; "Tổng quan" không còn được chọn
+  await nav.getByText('Giao dịch', { exact: true }).hover()
+  await page.getByRole('menuitem', { name: 'Hóa đơn' }).click()
+  await expect(page).toHaveURL(/\/giao-dich\/hoa-don$/)
+  await expect(page.getByText(/Sprint UI-2/)).toBeVisible()
+  // Đúng 1 mục cấp trên được chọn: nhóm "Giao dịch"; "Tổng quan" không còn được chọn
   await page.mouse.move(683, 600)
   await expect(nav.locator('.ant-menu-submenu-selected')).toHaveCount(1)
-  await expect(nav.locator('.ant-menu-submenu-selected')).toContainText('Hàng hóa')
+  await expect(nav.locator('.ant-menu-submenu-selected')).toContainText('Giao dịch')
   await expect(nav.locator('.ant-menu-item-selected')).toHaveCount(0)
   await page.waitForTimeout(400) // chờ hiệu ứng gạch chân (0,3 s) của Ant Design kết thúc rồi mới chụp
-  await page.screenshot({ path: `${SHOTS}/02-menu-hang-hoa-1366.png` })
+  await page.screenshot({ path: `${SHOTS}/02-menu-giao-dich-1366.png` })
 
   expect(log.errors, log.errors.join('\n')).toEqual([])
   if (log.warnings.length) console.log('Cảnh báo console:\n' + log.warnings.join('\n'))

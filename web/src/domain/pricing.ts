@@ -141,3 +141,71 @@ export function safeDiscountedPrice(
 
   return result(Number(gia), lyDo)
 }
+
+// ---------- Sàn biên cho giá niêm yết (DATA_MODEL B-07, check_seed I-04) ----------
+
+function scaledCost(giaVonDonViCoBan: Vnd, heSoQuyDoi: string): { cost: bigint; scale: bigint } {
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(heSoQuyDoi)
+  if (!m) throw new Error(`Hệ số quy đổi không hợp lệ: ${heSoQuyDoi}`)
+  const frac = m[2] ?? ''
+  const scale = 10n ** BigInt(frac.length)
+  return { cost: BigInt(giaVonDonViCoBan) * BigInt((m[1] ?? '0') + frac), scale }
+}
+
+/**
+ * Giá bán của một đơn vị (hệ số `heSoQuyDoi` đơn vị cơ bản) có giữ được biên ≥ sàn không — tính chính xác:
+ * (P − C × hệ số) × 100 ≥ P × m.
+ */
+export function meetsMarginFloor(
+  giaBan: Vnd,
+  giaVonDonViCoBan: Vnd,
+  bienToiThieuPhanTram: number,
+  heSoQuyDoi = '1',
+): boolean {
+  assertVnd(giaBan, 'Giá bán')
+  assertVnd(giaVonDonViCoBan, 'Giá vốn')
+  if (giaBan <= 0) return false
+  const { cost, scale } = scaledCost(giaVonDonViCoBan, heSoQuyDoi)
+  const P = BigInt(giaBan) * scale
+  return (P - cost) * 100n >= P * BigInt(bienToiThieuPhanTram)
+}
+
+/** Giá thấp nhất là bội `donViLamTron` vẫn đạt sàn biên (gợi ý cho người nhập giá). */
+export function minListPrice(
+  giaVonDonViCoBan: Vnd,
+  bienToiThieuPhanTram: number,
+  donViLamTron: number,
+  heSoQuyDoi = '1',
+): Vnd {
+  assertVnd(giaVonDonViCoBan, 'Giá vốn')
+  const { cost, scale } = scaledCost(giaVonDonViCoBan, heSoQuyDoi)
+  const keep = BigInt(100 - bienToiThieuPhanTram) * scale
+  const unit = BigInt(donViLamTron)
+  const min = ceilDiv(cost * 100n, keep * unit) * unit
+  return Number(min < unit ? unit : min)
+}
+
+export type DieuChinhGia = { kieu: 'PHAN_TRAM'; bps: number } | { kieu: 'SO_TIEN'; vnd: Vnd }
+
+/**
+ * Điều chỉnh giá hàng loạt: +/− % (bps) hoặc +/− số tiền, làm tròn 0,5 lên về bội `donViLamTron`,
+ * không thấp hơn 1 đơn vị làm tròn. Không tự kiểm tra sàn biên — người gọi dùng meetsMarginFloor.
+ */
+export function adjustPrice(giaBan: Vnd, dieuChinh: DieuChinhGia, donViLamTron: number): Vnd {
+  assertVnd(giaBan, 'Giá bán')
+  if (!Number.isInteger(donViLamTron) || donViLamTron <= 0)
+    throw new Error(`Đơn vị làm tròn không hợp lệ: ${donViLamTron}`)
+  const unit = BigInt(donViLamTron)
+  let scaled: bigint // giá mới × 10000
+  if (dieuChinh.kieu === 'PHAN_TRAM') {
+    if (!Number.isInteger(dieuChinh.bps) || dieuChinh.bps <= -10_000)
+      throw new Error(`Mức điều chỉnh không hợp lệ: ${dieuChinh.bps}`)
+    scaled = BigInt(giaBan) * (FULL_BPS + BigInt(dieuChinh.bps))
+  } else {
+    assertVnd(dieuChinh.vnd, 'Số tiền điều chỉnh')
+    scaled = (BigInt(giaBan) + BigInt(dieuChinh.vnd)) * FULL_BPS
+  }
+  if (scaled <= 0n) return donViLamTron
+  const rounded = roundHalfUpDiv(scaled, unit * FULL_BPS) * unit
+  return Number(rounded < unit ? unit : rounded)
+}
