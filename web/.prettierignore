@@ -1,0 +1,9 @@
+dist
+coverage
+node_modules
+src/mocks/fixtures
+public/mockServiceWorker.js
+playwright-report
+test-results
+screenshots
+package-lock.json

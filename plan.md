@@ -1,0 +1,378 @@
+# PLAN.md — Lộ trình xây dựng RETAILSMART
+
+> **Chiến lược:** *UI-first, contract-driven.* Dựng giao diện click được trước (tham khảo bố cục và luồng nghiệp vụ của KiotViet Web), chạy trên **dữ liệu thật của dự án**: 691 SKU, 1.000 lô, 34 khuyến mại, 5 file output AI. Chủ dự án nhìn và chỉnh cho tới khi hài lòng, **sau đó** mới chuẩn hóa database và viết backend theo đúng hợp đồng mà giao diện đã chốt.
+>
+> Lập ngày: 2026-11-12 · Quy tắc nền tảng: [CLAUDE.md](CLAUDE.md) · Đánh giá database: [Phụ lục A](#phụ-lục-a--đánh-giá-database-chuoi_ban_le-2026-11-12)
+>
+> Cách dùng file này: đánh dấu `[x]` khi xong một việc; mỗi phase chỉ được bắt đầu khi **Gate** của phase trước đã đạt.
+
+---
+
+## 0. Tóm tắt điều hành
+
+| Câu hỏi | Trả lời ngắn |
+|---|---|
+| Database đã ổn chưa? | **Đã thiết kế lại & kiểm chứng (12/11/2026): xem [DATA_MODEL.md](DATA_MODEL.md)** — 32 collection, seed 696 SKU, 0 lỗi trên 24 bất biến, test âm trên MongoDB thật. Đánh giá DB cũ (lý do phải làm lại) giữ ở Phụ lục A. Bản đánh giá gốc: **Chưa.** Dùng làm *dữ liệu mẫu cho AI* thì đạt: toàn vẹn tham chiếu 100%, không trùng khóa, tiền VND nguyên, tồn kho khớp lô 691/691. Dùng cho *hệ thống bán lẻ kiểu KiotViet* thì chưa đạt: thiếu ~70% collection nghiệp vụ, không có mã vạch, không có đa đơn vị tính, quy ước ngày lệch (54% hạn sử dụng bị đọc lệch 1 ngày), cây danh mục không nhất quán, trùng SKU. Chi tiết 17 mục ở Phụ lục A. |
+| Vì sao chưa sửa DB ngay? | Giao diện sẽ cho thấy chính xác cần field/collection nào (form đa đơn vị, mã vạch, khuyến mại…). Sửa DB **sau khi chốt UI** thì chỉ migrate một lần. Trong lúc đó, script tạo fixture sẽ chuẩn hóa dữ liệu cho giao diện mà **không đụng DB thật**. |
+| Prototype có bị vứt đi không? | **Không.** Code giao diện viết trên stack thật (React + TypeScript), gọi API qua một lớp client có kiểu dữ liệu. Ở giai đoạn đầu, API được giả lập bằng MSW (Mock Service Worker). Phần type và mock handler **chính là hợp đồng API** để backend làm theo. Khi backend xong module nào thì tắt mock module đó. |
+| Bao lâu? (1 dev full-time + Claude Code) | Phase 0–3 (giao diện tới khi chốt): **~5–6 tuần**. Phase 4 (database): ~1,5 tuần. Phase 5 (backend MVP): ~6–8 tuần. AI chạy song song từ Phase 4. Pilot: 2–4 tuần. |
+
+---
+
+## 1. Nguyên tắc thực thi
+
+1. **UI-first nhưng contract-driven.** Mọi màn hình lấy dữ liệu qua `web/src/api/*` (fetch `/api/v1/...`). Không import thẳng file JSON vào component.
+2. **Dữ liệu prototype là dữ liệu thật của dự án**, được chuẩn hóa trong `web/scripts/build-fixtures`. Không dùng lorem ipsum. Dữ liệu sinh thêm (hóa đơn, khách hàng) được gắn nhãn *mô phỏng*.
+3. **Không đổi MongoDB trong Phase 0–3.** Mọi nhu cầu field mới ghi vào `docs/data-model-changes.md`.
+4. **Logic nghiệp vụ mock phải đúng như thật.** Các luật FEFO, làm tròn 100đ, biên ≥ 5%, đơn vị rời là số nguyên, ngày theo giờ VN (xem CLAUDE.md §3) nằm trong các hàm thuần TypeScript có unit test. Sau này backend dùng lại các hàm này hoặc dùng chúng làm đặc tả.
+5. **Tham khảo KiotViet về bố cục và luồng nghiệp vụ; nhận diện là của riêng mình.** Tên, logo, màu thương hiệu, icon và hình ảnh đều tự làm. Không chụp/copy asset, không dùng tên "KiotViet" trong sản phẩm.
+6. **Mỗi bước có Definition of Done đo được.** Chưa demo được bước này thì chưa sang bước sau.
+7. **Commit nhỏ, mỗi bước một nhánh.** Thư mục hiện tại chưa phải git repo, nên đó là việc đầu tiên của Phase 0.
+
+---
+
+## 2. Quyết định cần chốt trước khi code
+
+| # | Quyết định | Đề xuất | Lý do | Chốt |
+|---|---|---|---|---|
+| Q1 | Cấu trúc repo | **Hệ thống mới, độc lập.** Thư mục này là gốc repo: `web/`, `backend/`, `database/`, `ai/`, `docs/` | Một nguồn sự thật; AI, backend và web dùng chung `config/business-rules.json` | ✅ 12/11 |
+| Q2 | Stack giao diện | React + TypeScript + Vite; **Ant Design 5** (bảng/form dày, có sẵn locale `vi_VN`); React Router; TanStack Query; Zustand (giỏ hàng POS); **MSW** (giả lập API); dayjs (+ `utc`, `timezone`, locale `vi`); ECharts cho biểu đồ | Phù hợp kiểu giao diện quản trị nhiều bảng như KiotViet; MSW cho phép giữ nguyên code fetch khi backend thật xuất hiện | ✅ React + Ant Design |
+| Q3 | Nếu repo đầy đủ đã có frontend | Không áp dụng (hệ thống mới, không có frontend cũ) | Tránh 2 frontend song song | ✅ |
+| Q4 | POS | Cùng app, route `/ban-hang` với layout toàn màn hình riêng; PWA/offline ở Phase 5 | Dùng chung type, API client, component | ✅ áp dụng (route `/ban-hang`, layout riêng) |
+| Q5 | Ngôn ngữ giao diện | Chỉ tiếng Việt, chưa làm i18n | YAGNI; đối tượng là cửa hàng VN | ✅ áp dụng |
+| Q6 | Nhận diện | Tên **RetailSmart / RSMart**; **nền trắng chủ đạo, xanh lá = màu chính (nút, menu active, trạng thái tốt), cam = điểm nhấn (CTA "Bán hàng", khuyến mại, cảnh báo sắp hết hạn)**; đỏ chỉ cho lỗi/hết hạn; font Be Vietnam Pro hoặc Inter | Khác biệt với KiotViet | ✅ trắng + xanh lá + cam |
+| Q7 | Màn hình mục tiêu | Quản trị: desktop ≥ 1366×768. POS: 1366×768 và 1920×1080. Mobile: chỉ xem báo cáo (sau) | Thực tế quầy thu ngân | ✅ áp dụng (kiểm 1366 & 1920 bằng Playwright) |
+| Q8 | "Ngày hệ thống" của demo | `VITE_DEMO_TODAY` **tùy chọn** (mặc định = đồng hồ, giờ VN). Lịch sử bán demo dời sang Phase 2 (dashboard/AI) để khớp sổ kho | Dữ liệu bán dừng ở 31/08. Dịch bội số 7 ngày thì giữ đúng thứ trong tuần | ✅ điều chỉnh khi duyệt Phase 0 |
+| Q9 | Thương hiệu WinMart trong dữ liệu | Đổi toàn bộ WinMart/VinMart → **RSMart** ngay trong database seed (`TH_RSMART_GOOD/HOME/COOK/CARE`) | 59% SKU mang nhãn riêng của WinMart, dễ bị hiểu là có liên kết (D-15) | ✅ đã làm (0 lần còn lại) |
+
+---
+
+## 3. Kiến trúc thư mục `web/`
+
+```
+web/
+├── index.html
+├── package.json                 # scripts: dev, build, test, lint, fixtures
+├── scripts/
+│   └── build-fixtures.mjs       # đọc ai/data/processed/*.json + ai/outputs/*.json → src/mocks/fixtures/*.json
+└── src/
+    ├── app/                     # router.tsx, providers.tsx (AntD ConfigProvider vi_VN, QueryClient), theme.ts
+    ├── layouts/
+    │   ├── AdminLayout.tsx      # header + menu ngang + nội dung
+    │   └── PosLayout.tsx        # toàn màn hình cho thu ngân
+    ├── pages/                   # 1 thư mục / module, route tiếng Việt không dấu (Phụ lục B)
+    │   ├── tong-quan/  hang-hoa/  giao-dich/  doi-tac/  khuyen-mai/
+    │   ├── so-quy/  bao-cao/  ai/  thiet-lap/  ban-hang/
+    ├── components/              # ListPage, FilterPanel, DetailTabs, MoneyText, QtyText, DateText,
+    │                            # ExpiryBadge, StatusTag, ProvenanceBanner, RoleGate, HotkeyHint…
+    ├── api/
+    │   ├── types.ts             # ★ HỢP ĐỒNG DỮ LIỆU (đặt tên field khớp MongoDB: maSKU, soLuongTon…)
+    │   ├── client.ts            # fetch wrapper: envelope {data, meta} / {error}, pageSize/currentItem
+    │   └── endpoints/*.ts       # sanPham.ts, loHang.ts, hoaDon.ts, ai.ts…
+    ├── domain/                  # ★ LOGIC NGHIỆP VỤ THUẦN, có unit test
+    │   ├── money.ts             # VND integer, làm tròn 100đ, format "1.225.000 ₫"
+    │   ├── date.ts              # Asia/Ho_Chi_Minh: businessDate(), daysUntilExpiry()
+    │   ├── uom.ts               # choPhepSoLe, quy đổi đơn vị
+    │   ├── fefo.ts              # chọn lô, trừ tồn theo lô
+    │   ├── pricing.ts           # maxSafeDiscount, roundDiscountedPriceSafely (khớp ai/src/pricing)
+    │   └── promotion.ts         # đánh giá KM cho giỏ hàng (P1)
+    ├── mocks/
+    │   ├── browser.ts           # MSW worker; độ trễ giả 200–600ms; công tắc giả lỗi
+    │   ├── db.ts                # kho dữ liệu trong bộ nhớ, lưu IndexedDB, nút "Reset dữ liệu demo"
+    │   ├── handlers/*.ts        # 1 file / module, dùng domain/* để cập nhật tồn khi bán/nhập/hủy
+    │   └── fixtures/*.json      # do build-fixtures sinh ra (không sửa tay)
+    ├── stores/posCart.ts
+    └── test/                    # Vitest + Testing Library
+```
+
+**Lệnh dự kiến** (sau Phase 0):
+```bash
+cd web
+npm install
+npm run fixtures     # sinh lại fixture từ ai/data + ai/outputs (deterministic, seed 42)
+npm run dev          # http://localhost:5173
+npm test             # unit test domain/* + component
+npm run lint && npm run build
+```
+
+---
+
+## 4. Lộ trình tổng thể
+
+| Phase | Nội dung | Thời lượng | Sản phẩm bàn giao | Gate để qua phase |
+|---|---|---|---|---|
+| **0** | Chuẩn bị: repo, quyết định, scaffold, fixture | 1–2 ngày | `web/` chạy được, fixture sinh tự động | `npm run dev` lên khung trống; fixture deterministic |
+| **1** | Khung ứng dụng và component dùng chung | 3 ngày | Layout kiểu KiotViet Web, ListPage mẫu, MSW, phân vai | Đi được mọi menu; danh sách 691 SKU lọc được |
+| **2** | Màn hình nghiệp vụ (4 sprint UI) | 3–4 tuần | ~30 màn hình click được, dữ liệu liên thông | Kịch bản "Một ngày ở cửa hàng" (Phụ lục C) chạy trọn vẹn |
+| **3** | Review và chốt giao diện | 1 tuần (lặp) | `ui-feedback.md`, **UI freeze**, `api-contract`, `data-model-changes.md` | Chủ dự án ký duyệt danh sách màn hình và luồng |
+| **4** | Chuẩn hóa database — **v1 đã làm sớm theo yêu cầu (DATA_MODEL.md)**; phase này chỉ còn bổ sung field phát sinh từ UI freeze | 1–1,5 tuần → ~2–3 ngày | Script migration, validator, index, seed mới | Audit chạy lại = 0 lỗi blocking; 163+ test AI PASS |
+| **5** | Backend MVP theo hợp đồng | 6–8 tuần | API thật thay mock từng module | Contract test + e2e PASS; UI không còn mock ở module P0 |
+| **6** | AI trên dữ liệu chuẩn hóa/thật | song song từ Phase 4 | Sửa F-01…F-15 (CLAUDE.md §13–14) | Quality gates CLAUDE.md §16.3 |
+| **7** | Pilot tại 1 cửa hàng | 2–4 tuần | Vận hành thật, AI ở shadow mode | Lệch tồn ≤ 2%, bán 1 hóa đơn 5 món < 30 giây |
+
+---
+
+## 5. Chi tiết từng phase
+
+### Phase 0 — Chuẩn bị (1–2 ngày)
+
+- [x] **0.1 Repo & bảo mật** — ✅ 13/11: `git init` (nhánh `main`), `.gitignore` chặn `.env*`, `database/local/.env.local`, `ai.zip` (bỏ qua bằng gitignore, không xóa), Favorita lớn, `node_modules`. ⚠️ Đổi mật khẩu MongoDB cũ là việc của chủ dự án (nếu còn dùng hệ thống cũ).
+  - `git init`; `.gitignore`: `.env`, `**/.venv/`, `**/__pycache__/`, `node_modules/`, `ai/data/raw/`, `ai/outputs/`, `*.zip`, `.DS_Store`.
+  - Đổi mật khẩu user Mongo `retailsmart_ai` (mật khẩu cũ nằm trong `ai.zip`). Chuyển `ai.zip` ra ngoài repo.
+  - Quyết định Q1: hợp nhất với `~/RETAILSMART/` hay dùng thư mục này làm gốc.
+- [x] **0.2 Chốt Q1–Q9** — ✅ xem bảng mục 2.
+- [x] **0.3 Scaffold** `web/` — ✅ Vite 8 + React 19 + TypeScript 6 (strict) + Ant Design 6 (`vi_VN`) + React Router 8 + TanStack Query 5 + MSW 3 + dayjs `vi`; ESLint, Prettier, Vitest, Playwright. Khác plan: **không dùng alias `@/`** — dùng đường dẫn tương đối có đuôi `.ts` để cùng file chạy được trong Vite lẫn Node.
+- [x] **0.4 Design tokens** — ✅ `app/brand.ts` (nguồn duy nhất) + `app/theme.ts`: xanh lá `#15803D`, cam `#C2410C`; hết hạn = đỏ, **sắp hết hạn = cam** (theo bộ màu đã duyệt, thay cho vàng), còn hạn = xanh; font Be Vietnam Pro đóng gói kèm app; mọi cặp chữ/nền ≥ 4.5:1 có test tự động.
+- [x] **0.5 `build-fixtures`** — ✅ `scripts/build-fixtures.ts`: 20 collection, 2,31 MB, deterministic, có test đối chiếu seed. **Lịch sử bán & hóa đơn demo dời sang Phase 2** (đã nêu khi duyệt). Ghi chú gốc: đọc **`database/seed/*.json`** (đã chuẩn hóa: ngày giờ VN, mã vạch EAN-13, đơn vị quy đổi, RSMart, nhóm lá — các dòng D-xx bên dưới **đã xử lý trong seed**), chỉ còn sinh lịch sử bán & hóa đơn demo:
+  | Việc | Lý do (mã lỗi DB) |
+  |---|---|
+  | Quy mọi ngày (`hanSuDung`, `ngaySanXuat`, `ngayNhap`, `ngayBatDau/KetThuc`) về ngày theo giờ VN dạng `YYYY-MM-DD` | D-04 |
+  | Sinh **mã vạch nội bộ EAN-13** tiền tố `2xx` (dải GS1 dành cho lưu hành nội bộ), có check digit đúng; mã hiển thị `SP000201` (giữ `maSKU` làm khóa) | D-02, D-13 |
+  | Sinh **đơn vị quy đổi mẫu** cho nhóm đồ uống/sữa/mì (thùng = 24 lon, lốc = 4 hộp…) | D-03 |
+  | Lô đã hết hạn còn tồn → trạng thái hiển thị "Hết hạn – chờ xuất hủy" | D-09 |
+  | Gắn cờ 10 cặp SKU trùng tên | D-07 |
+  | Đổi nhãn thương hiệu WinMart sang nhãn hư cấu (nếu chốt Q9) | D-15 |
+  | **Sinh lịch sử bán** từ `sku_daily_sales.csv` (dịch +70 ngày): aggregate ngày × SKU cho 90 ngày (báo cáo); **hóa đơn chi tiết chỉ 7 ngày gần nhất** (~1.500 hóa đơn, giỏ 3–6 món, seed 42) để giữ fixture nhỏ | Báo cáo/POS cần dữ liệu |
+  | Sinh 26 nhà cung cấp (theo mã NCC trong `Lo_hang`), ~300 khách hàng giả (tên/SĐT giả, gắn `MO_PHONG`) | D-01 |
+  | Copy nguyên 5 envelope `ai/outputs/*.json` | AI Center |
+  - **DoD:** chạy lại 2 lần cho kết quả giống hệt; kích thước tổng fixture < 15 MB; có test kiểm tra check digit EAN-13 và quy đổi ngày (ví dụ `2027-03-02T19:00:00Z` → `2027-03-03`).
+
+### Phase 1 — Khung ứng dụng & component dùng chung (3 ngày)
+
+- [ ] **1.1 `AdminLayout`** (bố cục tham khảo KiotViet Web):
+  - Header: logo RetailSmart · chọn chi nhánh (`CH001`) · ô tìm nhanh toàn cục (hàng hóa/hóa đơn/khách hàng) · chuông thông báo (đếm cảnh báo AI-02 P1/P2) · menu tài khoản.
+  - Menu ngang: **Tổng quan · Hàng hóa ▾ · Giao dịch ▾ · Đối tác ▾ · Khuyến mại · Sổ quỹ · Báo cáo ▾ · AI ▾ · Thiết lập**. Nút nổi bật **"Bán hàng"** mở POS ở tab mới.
+- [ ] **1.2 `ListPage` template**, dùng cho mọi trang danh sách:
+  - Panel lọc bên trái (thu gọn được): cây nhóm hàng, khoảng thời gian, trạng thái…
+  - Thanh công cụ: tìm kiếm, `+ Thêm mới`, `Import`, `Xuất file`, chọn cột hiển thị.
+  - Bảng AntD (ảo hóa khi > 200 dòng), **click dòng để mở chi tiết dạng tab ngay dưới dòng** (kiểu KiotViet), dòng tổng (tổng tồn, tổng giá trị), phân trang `pageSize/currentItem`.
+- [ ] **1.3 Component nền:** `MoneyText` (`1.225.000 ₫`), `QtyText` (theo `choPhepSoLe`), `DateText` (`dd/MM/yyyy`), `ExpiryBadge`, `StatusTag`, `ProvenanceBanner` ("Dữ liệu mô phỏng", "Dữ liệu cũ hơn 36 giờ"), `RoleGate`, `EmptyState`, `useHotkeys`.
+- [ ] **1.4 MSW + API client + TanStack Query**; độ trễ giả; nút giả lỗi mạng (để thiết kế sẵn trạng thái lỗi/loading).
+- [ ] **1.5 Bộ chuyển vai trò (chỉ trong môi trường dev):** Chủ cửa hàng / Quản lý / Thu ngân / Thủ kho. Ví dụ: thu ngân không thấy giá vốn và lợi nhuận; chỉ Quản lý trở lên mới duyệt đề xuất AI.
+- [ ] **1.6 `domain/*` + unit test:** `money`, `date`, `uom`, `fefo`, `pricing`. Test `pricing` phải cho cùng kết quả với `ai/src/pricing/discount_engine.py` trên 10 ca mẫu.
+- **DoD:** đi được mọi menu (trang chưa làm hiển thị placeholder); trang Hàng hóa hiển thị đủ 691 SKU thật, lọc theo danh mục và tìm theo tên/mã vạch; đổi vai trò thì cột giá vốn ẩn/hiện đúng.
+
+### Phase 2 — Màn hình nghiệp vụ (4 sprint UI, mỗi sprint ~1 tuần)
+
+> Thứ tự theo giá trị: dữ liệu lõi (hàng hóa/kho) → bán hàng → mua hàng/đối tác → tổng quan/báo cáo/AI.
+> **Liên thông là bắt buộc:** bán ở POS làm tồn kho, thẻ kho, báo cáo cuối ngày thay đổi ngay. Giao diện phải phản ánh hệ thống thật, không phải ảnh tĩnh.
+
+#### Sprint UI-1 — Hàng hóa & kho
+- [ ] **2.1 Danh sách hàng hóa:** lọc theo nhóm hàng (cây), tồn kho (hết hàng / dưới định mức / vượt định mức), thương hiệu, trạng thái kinh doanh, có theo dõi HSD. Cột: mã hàng, mã vạch, tên, nhóm, giá bán, giá vốn (theo vai trò), tồn, khả dụng, HSD sớm nhất.
+- [ ] **2.2 Chi tiết hàng hóa (tab):** Thông tin · Đơn vị & mã vạch · **Lô/HSD** (FEFO, màu theo hạn) · **Thẻ kho** (lịch sử nhập/xuất) · Lịch sử giá · **AI** (dự báo 7 ngày + cảnh báo + đề xuất của SKU này).
+- [ ] **2.3 Form thêm/sửa hàng hóa:** đa đơn vị tính (đơn vị cơ bản + quy đổi + giá theo đơn vị), nhiều mã vạch, nhóm hàng (chỉ chọn cấp lá, xem D-06), thương hiệu, có theo dõi HSD, dễ hỏng, định mức tồn min/max. *Form này sẽ cho thấy các field DB còn thiếu, cần ghi vào `data-model-changes.md`.*
+- [ ] **2.4 Thiết lập giá:** bảng giá chung, sửa nhanh hàng loạt, xem trước biên lợi nhuận, chặn biên < 5%.
+- [ ] **2.5 Kiểm kho:** phiếu tạm → nhập số thực tế theo lô (hỗ trợ quét mã vạch) → xem chênh lệch → "Cân bằng kho".
+- [ ] **2.6 Xuất hủy:** gợi ý sẵn **209 lô đã hết hạn** (5.147 đơn vị), chọn lý do (`HET_HAN`/`HONG`/`MAT`/`KHAC`), tổng giá trị hủy.
+- **DoD sprint:** tạo được 1 SKU mới có 2 đơn vị và mã vạch; hủy 1 lô hết hạn thì tồn và thẻ kho cập nhật; kiểm kho lệch thì sinh điều chỉnh.
+
+#### Sprint UI-2 — Bán hàng (POS) & hóa đơn
+- [ ] **2.7 Màn hình POS** (`/ban-hang`, toàn màn hình):
+  - Trên: ô tìm/quét mã vạch (luôn focus), tab hóa đơn `Hóa đơn 1, 2, 3…` (`F8` mở tab mới).
+  - Trái: giỏ hàng (tên, **lô FEFO tự chọn và đổi được**, đơn vị, SL, đơn giá, giảm giá dòng, thành tiền); cảnh báo lô sắp hết hạn/hết hạn.
+  - Phải: khách hàng (`F4`, tìm theo SĐT), tổng tiền, giảm giá hóa đơn (`F6`, theo quyền), khuyến mại tự áp dụng (hiện ở Sprint UI-3), **Thanh toán (`F9`)**.
+  - Modal thanh toán: tiền mặt (gợi ý mệnh giá, tiền thừa), chuyển khoản/VietQR (QR giả), thẻ, kết hợp nhiều phương thức.
+  - In hóa đơn: xem trước mẫu 80 mm.
+  - Hàng KG: nhập số lẻ 2 chữ số; hàng rời: chặn số lẻ.
+- [ ] **2.8 Trả hàng:** chọn hóa đơn gốc → chọn dòng/SL → hoàn tiền theo giá đã giảm → nhập lại đúng lô.
+- [ ] **2.9 Danh sách hóa đơn** (`Giao dịch → Hóa đơn`): lọc theo thời gian/nhân viên/phương thức, chi tiết dòng kèm lô và khuyến mại.
+- [ ] **2.10 Kết ca:** tiền đầu ca, thu/chi trong ca, tiền đếm thực tế, chênh lệch.
+- **DoD sprint:** bán 1 hóa đơn 5 món chỉ bằng bàn phím trong < 30 giây; tồn, thẻ kho và báo cáo cuối ngày cập nhật đúng; không bán được lô hết hạn khi ở vai trò thu ngân.
+
+#### Sprint UI-3 — Mua hàng, đối tác, khuyến mại, sổ quỹ
+- [ ] **2.11 Nhà cung cấp:** danh sách, công nợ, **tab "Sản phẩm cung cấp"**: giá nhập, MOQ, quy cách thùng, lead time, lịch giao (field mới, thiếu trong DB, AI-04 cần).
+- [ ] **2.12 Đặt hàng nhập:** tạo thủ công **hoặc từ đề xuất AI-04**, gom theo NCC.
+- [ ] **2.13 Nhập hàng:** mỗi dòng nhập lô + NSX + HSD + giá nhập; chi phí nhập phân bổ; xem trước **giá vốn bình quân mới**.
+- [ ] **2.14 Trả hàng nhập.**
+- [ ] **2.15 Khách hàng & nhóm khách hàng:** lịch sử mua, công nợ, điểm.
+- [ ] **2.16 Khuyến mại:** danh sách 34 KM thật + form tạo cho **4 hình thức trước**: giảm % theo dòng, giảm tiền theo dòng (DB đã có), **giảm giá hóa đơn**, **mua X tặng Y** (DB chưa có). Lịch theo ngày/thứ/**khung giờ**, phạm vi (nhóm hàng/SKU/nhóm KH), cộng dồn, ưu tiên. Có ô **xem trước "KM áp dụng cho những SKU nào"**. POS tự áp dụng KM.
+- [ ] **2.17 Sổ quỹ:** phiếu thu/chi tự sinh từ chứng từ + thu/chi khác, tồn quỹ tiền mặt/ngân hàng.
+- **DoD sprint:** nhập 1 lô sữa có HSD làm tồn và giá vốn đổi đúng; KM "giảm 10% bánh kẹo" tự áp dụng ở POS và ghi `maKhuyenMai` trên dòng hóa đơn.
+
+#### Sprint UI-4 — Tổng quan, báo cáo, AI Center, thiết lập
+- [ ] **2.18 Tổng quan:** KPI hôm nay (doanh thu, số đơn, trả hàng, lãi gộp, so với hôm qua), biểu đồ doanh thu 7/30 ngày, top 10 hàng bán chạy, khối cảnh báo (hết hàng, lô sắp hết hạn), khối **"Việc AI cần bạn duyệt"**.
+- [ ] **2.19 Báo cáo:** Cuối ngày (theo ca/phương thức thanh toán) · Bán hàng (thời gian, doanh thu thuần) · Hàng hóa (bán hàng, lợi nhuận, **xuất nhập tồn**, **hạn sử dụng**). Có xuất Excel (giả).
+- [ ] **2.20 AI Center**, đọc 5 envelope thật trong `ai/outputs/`:
+  | Màn hình | Nội dung | Hành động |
+  |---|---|---|
+  | Dự báo nhu cầu (AI-01) | Chọn SKU: lịch sử 28 ngày + dự báo 7 ngày (chừa chỗ cho dải P10–P90); tổng cửa hàng theo ngày | — |
+  | Cảnh báo tồn kho (AI-02) | Bảng theo mức `OUT_OF_STOCK > STOCKOUT_RISK > LOW_STOCK`, runway, lý do | "Tạo đề xuất nhập" |
+  | Đề xuất nhập hàng (AI-04) | Gom theo NCC, SL đề xuất, tồn khi hàng về, ROP, tiền dự kiến | Sửa SL / Duyệt rồi tạo **Đặt hàng nhập nháp** / Từ chối kèm lý do |
+  | Đề xuất giảm giá (AI-03) | Theo lô: HSD còn lại, giá trước/sau, biên sau giảm, mức rủi ro | Duyệt rồi tạo **KM nháp theo lô** / Từ chối |
+  | Hiệu quả khuyến mại (AI-05) | Scorecard 34 KM: uplift, lãi gộp tăng thêm, phân loại, cảnh báo an toàn tài chính | — |
+  - Mọi màn hình AI có `ProvenanceBanner` (`isSynthetic`, `dataAsOf`, `generatedAt`, cảnh báo cũ > 36 giờ), cột **lý do** tiếng Việt, và payload duyệt/từ chối đúng cấu trúc `AI_phan_hoi` (CLAUDE.md §7.3).
+- [ ] **2.21 Thiết lập:** thông tin cửa hàng · người dùng & vai trò (ma trận quyền) · **quy tắc kinh doanh** (trần giảm giá, biên tối thiểu ≥ 5% có khóa sàn, đơn vị làm tròn) · mẫu in.
+- **DoD sprint:** duyệt 1 đề xuất AI-04 tạo ra Đặt hàng nhập nháp; duyệt 1 đề xuất AI-03 tạo KM nháp; Tổng quan khớp số liệu với báo cáo Cuối ngày.
+
+### Phase 3 — Review & chốt giao diện (1 tuần, lặp đến khi đạt)
+
+- [ ] **3.1 Demo theo kịch bản** "Một ngày ở cửa hàng" (Phụ lục C). Chạy trọn từ đầu đến cuối, không cần giải thích bằng lời.
+- [ ] **3.2 Ghi nhận phản hồi** vào `docs/ui-feedback.md`:
+  `| ID | Màn hình | Vấn đề / mong muốn | Mức (Chặn/Cao/Thấp) | Quyết định | Trạng thái |`
+- [ ] **3.3 Thử với người dùng thật** (nếu có thể: 1 thu ngân + 1 chủ cửa hàng), 5 tác vụ, đo thời gian, ghi chỗ bị vấp.
+- [ ] **3.4 UI freeze.** Xuất 3 tài liệu:
+  1. `docs/api-contract.md` (hoặc OpenAPI) sinh từ `web/src/api/types.ts` + MSW handlers: endpoint, request/response, mã lỗi.
+  2. `docs/data-model-changes.md`: mọi field/collection mà UI cần nhưng DB chưa có, kèm Phụ lục A.
+  3. Bộ ảnh chụp màn hình đã duyệt (`docs/screens/`).
+- **Gate:** chủ dự án duyệt danh sách màn hình, luồng nghiệp vụ và hai tài liệu trên. Sau mốc này, mọi thay đổi UI lớn đi qua `ui-feedback.md`.
+
+### Phase 4 — Chuẩn hóa database (1–1,5 tuần)
+
+> Làm trên **bản sao** DB trước. Mỗi migration: idempotent, có `--dry-run`, backup (`mongodump`) trước khi chạy, log số bản ghi thay đổi.
+
+- [ ] **4.1** Viết lại script audit (Phụ lục A) thành `scripts/db-audit` chạy trực tiếp trên Mongo (read-only) để đo trước và sau migration.
+- [ ] **4.2 Migration theo thứ tự phụ thuộc:**
+  | Bước | Việc | Mã lỗi |
+  |---|---|---|
+  | M1 | Chuẩn hóa ngày: ngày nghiệp vụ (`hanSuDung`, `ngaySanXuat`, `ngayNhap`, hiệu lực KM) = 00:00 giờ VN (`…T17:00:00Z` ngày hôm trước) **hoặc** chuỗi `YYYY-MM-DD`, chọn 1 quy ước và áp dụng mọi nơi | D-04 |
+  | M2 | Cây danh mục: chuyển sản phẩm xuống danh mục lá (hoặc chốt quy tắc "cho phép gắn cấp cha", cập nhật config AI theo đó) | D-06 |
+  | M3 | Gộp/phân biệt 10 cặp SKU trùng tên; sửa "Trứng gà" đặt nhầm `DM_SUA` | D-07 |
+  | M4 | `San_pham`: thêm `maVach[]`, `donViQuyDoi[] {maDonVi, heSoQuyDoi, giaBan, maVach}`, `maHienThi`, `loaiHang` (enum `HANG_HOA/DICH_VU/COMBO`), `anhSanPham` | D-02, D-03, D-12, D-13, D-14 |
+  | M5 | `Ton_kho`: bỏ các field `*ThamKhao` phụ thuộc "hôm nay" (tính khi đọc); thêm `giaVonBinhQuan` theo cửa hàng; khởi tạo `mucTonToiThieu/ToiDa` | D-05, D-10, D-11 |
+  | M6 | Tách trạng thái nghiệp vụ khỏi nhãn mô phỏng: `trangThaiLo` → `HOAT_DONG/HET_HAN/HONG`; nhãn nguồn chỉ nằm ở `loaiDuLieu` | D-16 |
+  | M7 | Tạo collection mới theo `data-model-changes.md`: `Cua_hang`, `Nguoi_dung`, `Vai_tro`, `Hoa_don`, `Chi_tiet_hoa_don`, `Tra_hang`, `Phieu_nhap`, `Dat_hang_nhap`, `Tra_hang_nhap`, `NCC_San_pham`, `The_kho`, `Phieu_kiem_kho`, `Phieu_xuat_huy`, `Khach_hang`, `Nhom_khach_hang`, `So_quy`, `Ca_lam_viec`, `Lich_su_gia`, `Su_kien_het_hang`, `Nhu_cau_bi_mat`, `AI_phan_hoi`, `Audit_log` | D-01 |
+  | M8 | Sinh **phiếu nhập gốc** cho 1.000 lô hiện có + bút toán mở đầu trong `The_kho` (để tồn kho có nguồn gốc) | D-01, D-09 |
+  | M9 | Sinh **phiếu xuất hủy** cho 209 lô hết hạn (hoặc giữ làm dữ liệu demo cho màn hình Xuất hủy, phải chốt) | D-09 |
+  | M10 | `Khuyen_mai`: thay `quyTacTinhTien` (văn bản) bằng schema quy tắc có cấu trúc; thêm hình thức KM hóa đơn / mua X tặng Y; phạm vi chi nhánh, nhóm KH | D-08 |
+  | M11 | Đổi nhãn thương hiệu WinMart sang nhãn hư cấu (nếu chốt Q9) | D-15 |
+  | M12 | Thêm `$jsonSchema` validator + index (CLAUDE.md §7.4) | D-17 |
+- [ ] **4.3** Cập nhật code AI đọc dữ liệu theo schema mới (ngày, danh mục, HSD từ lô): sửa F-02, F-14 trong CLAUDE.md.
+- [ ] **4.4** Seed script idempotent (`npm run seed`) dựng DB demo sạch từ đầu.
+- **Gate:** audit = 0 lỗi blocking; toàn bộ test AI PASS; export AI chạy được trên DB mới; fixture của web sinh lại từ DB mới không lỗi.
+
+### Phase 5 — Backend MVP theo hợp đồng (6–8 tuần)
+
+- Thứ tự module bám theo các sprint UI: **auth/RBAC → catalog → inventory (ledger, lô, FEFO) → purchasing → sales/POS (transaction) → trả hàng → kiểm kho/xuất hủy → khách hàng/NCC/công nợ → sổ quỹ/kết ca → engine khuyến mại → báo cáo → AI (đọc envelope + duyệt đề xuất)**.
+- Với **mỗi module**:
+  - [ ] Triển khai đúng `api-contract`; **contract test** dùng chính fixture của web.
+  - [ ] Logic nghiệp vụ dùng lại hoặc đối chiếu với `web/src/domain/*` (FEFO, làm tròn, biên, KM).
+  - [ ] Bật API thật cho module đó qua cờ `VITE_MOCK_MODULES` (bỏ module khỏi danh sách mock).
+  - [ ] E2E test (Playwright) cho luồng chính của module.
+- Bắt buộc từ đầu (CLAUDE.md §3, §8): transaction Mongo cho bán/nhập/hủy, `Idempotency-Key` cho POS, ledger `The_kho`, ngày theo giờ VN, tiền VND nguyên.
+- **Gate:** các module P0 chạy API thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
+
+### Phase 6 — AI (song song từ Phase 4)
+Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau Phase 4: **S1 (sửa lỗi chặn F-02, F-03, F-04, F-07, F-11, F-15)**. Cột mốc: AI Center trên web chuyển từ đọc file mô phỏng sang output chạy trên DB đã chuẩn hóa.
+
+### Phase 7 — Pilot (2–4 tuần)
+1 cửa hàng thật, AI ở shadow mode trong 2 tuần đầu rồi chuyển sang advisory. Đo: thời gian bán/hóa đơn, lệch tồn khi kiểm kê, lượng hủy hàng, tỷ lệ chấp nhận đề xuất AI và lý do từ chối. Đạt ≥ 90 ngày dữ liệu thật thì retrain AI-01 (CLAUDE.md §16.3).
+
+---
+
+## 6. Quy ước kỹ thuật cho `web/`
+
+- **TypeScript strict.** Không dùng `any` trong `api/` và `domain/`.
+- **Tên field khớp MongoDB** (`maSKU`, `soLuongTon`, `hanSuDung`…). Nhãn tiếng Việt chỉ ở tầng hiển thị.
+- **Tiền:** `number` nguyên (VND), format bằng `MoneyText`; không cộng tiền bằng số thực rồi mới làm tròn.
+- **Ngày:** chỉ dùng `domain/date.ts`; cấm `new Date().toISOString().slice(0,10)`.
+- **Số lượng:** hiển thị và nhập theo `choPhepSoLe` của đơn vị.
+- **Phân quyền:** dùng `RoleGate` ở giao diện, nhưng coi đó là UX; quyền thật kiểm tra ở backend.
+- **Trạng thái tải/lỗi/rỗng:** mọi màn hình có đủ 3 trạng thái (MSW giả lập được).
+- **Phím tắt POS:** `F2` tìm hàng · `F4` khách hàng · `F6` giảm giá · `F8` hóa đơn mới · `F9` thanh toán · `Esc` hủy dòng (khớp CLAUDE.md §10).
+- **Test:** `domain/*` có độ phủ ≥ 90%; mỗi màn hình có ít nhất 1 test render và 1 test luồng chính.
+
+---
+
+## 7. Rủi ro & cách giảm thiểu
+
+| Rủi ro | Mức | Giảm thiểu |
+|---|---|---|
+| Prototype phình thành frontend "thật" nhưng chất lượng kém | Cao | Viết theo chuẩn production ngay từ đầu (TS strict, test domain, contract-driven) |
+| Logic mock khác backend, UI "đẹp" nhưng sai nghiệp vụ | Cao | Logic nằm trong `domain/*` có test; backend dùng lại hoặc pass cùng bộ test |
+| Ôm quá nhiều tính năng (KiotViet có hàng trăm) | Cao | Chỉ làm P0/P1 ở CLAUDE.md §6; mọi yêu cầu mới vào `ui-feedback.md` để xếp hạng |
+| Lệch múi giờ, lệch 1 ngày ở HSD/KM | Cao | `domain/date.ts` duy nhất + test; migration M1 |
+| Fixture quá lớn làm trình duyệt chậm | Trung bình | Hóa đơn chi tiết chỉ 7 ngày; báo cáo dùng aggregate; lazy-load theo route |
+| Dữ liệu mang thương hiệu WinMart khi demo | Trung bình | Q9 + M11 |
+| Sửa DB 2 lần | Trung bình | DB chỉ đổi ở Phase 4, sau UI freeze |
+| Hai repo (`~/Downloads/retailsmart` và `~/RETAILSMART`) lệch nhau | Trung bình | Q1 ở Phase 0 |
+
+---
+
+## 8. Checklist tiến độ tổng
+
+- [x] Phase 0 — Chuẩn bị (13/11/2026)
+- [ ] Phase 1 — Khung ứng dụng
+- [ ] Phase 2 / UI-1 — Hàng hóa & kho
+- [ ] Phase 2 / UI-2 — POS & hóa đơn
+- [ ] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ
+- [ ] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập
+- [ ] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt
+- [ ] Phase 4 — Database chuẩn hóa
+- [ ] Phase 5 — Backend MVP
+- [ ] Phase 6 — AI S1 (sửa lỗi chặn)
+- [ ] Phase 7 — Pilot
+
+---
+
+## Phụ lục A — Đánh giá database `Chuoi_Ban_le` (2026-11-12)
+
+**Phạm vi:** snapshot export lúc `2026-11-12T05:33Z`: `San_pham` (691), `Danh_muc` (44), `Don_vi_tinh` (36), `Ton_kho` (691), `Lo_hang` (1.000), `Khuyen_mai` (34). Không truy cập trực tiếp MongoDB và backend (không có trong thư mục). Validator/index **chưa kiểm chứng được**.
+
+**Kết luận:** ✅ **Đạt làm dữ liệu mẫu cho AI** · ❌ **Chưa đạt cho hệ thống bán lẻ kiểu KiotViet.**
+
+### A.1 Những gì đã tốt (giữ nguyên)
+- Toàn vẹn tham chiếu 100%: mọi `maDanhMuc`, `maDonVi`, `maSKU`, `maDanhMucCha` đều tồn tại; không trùng `maSKU`/`maLoHang`; mỗi SKU có đúng 1 `Ton_kho`.
+- Tiền: VND nguyên, giá bán là bội số 100; không có SKU nào giá bán < giá vốn; tổng tiền lô = đơn giá × số lượng.
+- Lô hàng: NSX ≤ ngày nhập < HSD; không tồn âm; tồn ≤ lượng nhập; SKU theo dõi HSD thì lô có HSD và ngược lại.
+- **`Ton_kho.soLuongTon` = Σ `Lo_hang.soLuongTon` cho 691/691 SKU**; số lô ghi nhận khớp.
+- Đơn vị tính: đơn vị rời không có tồn lẻ; đơn vị lô khớp đơn vị sản phẩm.
+- Nhãn nguồn dữ liệu (`loaiDuLieu`, `trangThaiXacMinh`, `ghiChu`) rõ ràng và trung thực.
+
+### A.2 Vấn đề phát hiện
+| ID | Mức | Vấn đề | Bằng chứng | Sửa ở |
+|---|---|---|---|---|
+| **D-01** | Chặn | Thiếu phần lớn collection nghiệp vụ: hóa đơn, phiếu nhập, ledger, kiểm kho, xuất hủy, trả hàng, khách hàng, người dùng, sổ quỹ, ca, cửa hàng, NCC–SP. 1.000 lô **không có phiếu nhập gốc**, nên không truy vết được nguồn tồn kho. `Nha_cung_cap` không có trong snapshot (lô tham chiếu 26 mã NCC) | Snapshot chỉ có 6 collection; `Chi_tiet_hoa_don` rỗng | M7, M8 |
+| **D-02** | Chặn | `San_pham` **không có mã vạch**, nên POS không quét được | Không có field nào kiểu `maVach`/barcode | 0.5 (fixture), M4 |
+| **D-03** | Chặn | Không có đa đơn vị tính: `heSoQuyDoi = 1` cho cả 1.000 lô; không có danh sách đơn vị quy đổi + giá theo đơn vị (thùng/lốc/chai) | `heSoQuyDoi: {1: 1000}` | M4 |
+| **D-04** | Chặn | Quy ước ngày lẫn lộn: giờ trong `Lo_hang` là 15:00Z/17:00Z/19:00Z/23:00Z; `Khuyen_mai` là 00:00Z (= 07:00 giờ VN). **445/820 `hanSuDung` (54%) có ngày UTC khác ngày giờ VN**, nên code cắt `[:10]` (đang dùng trong AI) đọc HSD lệch 1 ngày | Ví dụ `2027-03-02T19:00:00Z` là 03/03 giờ VN | 0.5, M1, 4.3 |
+| **D-05** | Cao | `Ton_kho` lưu cứng các field phụ thuộc "hôm nay" (`soLuongCoTheBanThamKhao`, `soLuongQuaHanThamKhao`, `soLuongSapHetHan7Ngay`, `soLuongKhaDungThamKhao`, `ngayHetHanSomNhatThamKhao`), nên đã cũ: **96 SKU** sai so với tính lại tại 12/11 | `thoiDiemDoiChieu = 2026-10-08` cho cả 691 | M5 |
+| **D-06** | Cao | Cây danh mục không nhất quán: 9/11 danh mục gốc chứa thẳng toàn bộ sản phẩm, **29 danh mục con rỗng** (Sữa tươi, Dầu ăn, Rau lá…); chỉ 2 gốc dùng cấp con, và `DM_THUC_PHAM_CHE_BIEN` vẫn có 4 SP ở cấp cha. Đây cũng là gốc của lỗi AI F-02 | Ví dụ `DM_SUA`: 32 SP ở cha, 3 con đều 0 | M2 |
+| **D-07** | Cao | 10 cặp SKU trùng tên, giá khác nhau; có cặp khác danh mục: "Trứng gà ta sạch… hộp 10 quả" nằm ở cả `DM_THIT_HAI_SAN` và `DM_SUA` | `SP_233`/`SP_715`, `SP_265`/`SP_523`… | M3 |
+| **D-08** | Cao | `Khuyen_mai` chỉ có 2 loại (giảm %/giảm tiền theo dòng), phạm vi danh mục/SP; `quyTacTinhTien` là **văn bản tự do**, máy không đọc được; chưa có KM hóa đơn, mua X tặng Y, giá theo SL, voucher, điểm; chưa có phạm vi chi nhánh/nhóm KH; `khungGio` chưa dùng (0/34) | `loaiKhuyenMai`: 28 + 6 | M10 |
+| **D-09** | Cao | Dữ liệu tồn "đông cứng" từ 08/10: **209 lô hết hạn vẫn còn 5.147 đơn vị** chưa xuất hủy; 109 SKU không còn tồn hợp lệ (gây ra 109 `OUT_OF_STOCK` ở AI-02) | Ngày nhập lô 08/09–07/10/2026 | M8, M9 |
+| D-10 | Trung bình | Giá: 1 giá/SP tại `CH001`, không có lịch sử giá, không có bảng giá; `giaVonThamKhao` là giá tham khảo chứ không phải giá vốn bình quân theo kho. Biên lợi nhuận 20,0–42,9% (trung vị 31%), khá đồng đều so với thực tế ngành hàng tiêu dùng (sữa, gạo, mì thường biên thấp hơn), nên rào chắn biên 5% của AI-03 hầu như không bao giờ được kích hoạt khi test | Phân phối biên | M5, M7 (`Lich_su_gia`) |
+| D-11 | Trung bình | `mucTonToiThieu/ToiDa/diemDatHangLai` = `null` 691/691; giữ chỗ và chờ nhập = 0 cho mọi SKU, nên không demo được cảnh báo theo định mức hay hàng đang về | — | M5 |
+| D-12 | Trung bình | `loaiSanPham` là văn bản tự do 20 giá trị trùng nghĩa với danh mục ("Bánh kẹo", "Mỹ phẩm"…). Nên đổi thành enum loại hàng (`HANG_HOA/DICH_VU/COMBO`) như KiotViet | — | M4 |
+| D-13 | Thấp | `maSKU` không đệm số 0 (`SP_01`…`SP_715`), nên sắp xếp chuỗi sai thứ tự (`SP_100` < `SP_11`) | — | M4 (`maHienThi`) |
+| D-14 | Thấp | `anhSanPham` rỗng 691/691 | — | M4 + ảnh placeholder theo nhóm hàng |
+| D-15 | Trung bình | **59% sản phẩm (407/691) mang nhãn riêng của WinMart** (`TH_WINMART_GOOD` 240, `_HOME` 83, `_COOK` 65, `TH_VINMART_CARE` 19), dễ bị hiểu nhầm là có liên kết khi demo/công bố | `maThuongHieu` | Q9, M11 |
+| D-16 | Trung bình | Trạng thái mô phỏng nằm trong field nghiệp vụ: `trangThaiLo = MO_PHONG_CHUA_KIEM_DINH` (1.000/1.000), `Khuyen_mai.trangThai = MO_PHONG_CHUA_PHAT_SINH` (34/34); `dieuKienBaoQuan = CHUA_XAC_NHAN_THEO_NHAN_HANG` cho mọi lô | — | M6 |
+| D-17 | ? | Chưa kiểm chứng được `$jsonSchema` validator và index (snapshot không thể hiện) | — | 4.1, M12 |
+
+---
+
+## Phụ lục B — Sơ đồ màn hình & route
+
+| Menu | Route | Sprint |
+|---|---|---|
+| Tổng quan | `/tong-quan` | UI-4 |
+| Hàng hóa → Danh sách | `/hang-hoa`, `/hang-hoa/:maSKU` | UI-1 |
+| Hàng hóa → Thiết lập giá | `/hang-hoa/thiet-lap-gia` | UI-1 |
+| Hàng hóa → Kiểm kho | `/hang-hoa/kiem-kho`, `/hang-hoa/kiem-kho/:ma` | UI-1 |
+| Hàng hóa → Xuất hủy | `/hang-hoa/xuat-huy` | UI-1 |
+| Giao dịch → Hóa đơn / Trả hàng | `/giao-dich/hoa-don`, `/giao-dich/tra-hang` | UI-2 |
+| Giao dịch → Đặt hàng nhập / Nhập hàng / Trả hàng nhập | `/giao-dich/dat-hang-nhap`, `/giao-dich/nhap-hang`, `/giao-dich/tra-hang-nhap` | UI-3 |
+| Đối tác → Khách hàng / Nhà cung cấp | `/doi-tac/khach-hang`, `/doi-tac/nha-cung-cap` | UI-3 |
+| Khuyến mại | `/khuyen-mai`, `/khuyen-mai/:ma` | UI-3 |
+| Sổ quỹ | `/so-quy` | UI-3 |
+| Báo cáo | `/bao-cao/cuoi-ngay`, `/bao-cao/ban-hang`, `/bao-cao/hang-hoa` | UI-4 |
+| AI | `/ai/du-bao`, `/ai/canh-bao-ton-kho`, `/ai/de-xuat-nhap-hang`, `/ai/de-xuat-giam-gia`, `/ai/hieu-qua-khuyen-mai` | UI-4 |
+| Thiết lập | `/thiet-lap/cua-hang`, `/thiet-lap/nguoi-dung`, `/thiet-lap/quy-tac-kinh-doanh`, `/thiet-lap/mau-in` | UI-4 |
+| **Bán hàng (POS)** | `/ban-hang` (layout riêng, toàn màn hình) | UI-2 |
+| Kết ca | `/ban-hang/ket-ca` | UI-2 |
+
+## Phụ lục C — Kịch bản demo "Một ngày ở cửa hàng"
+
+1. **07:00** Quản lý đăng nhập, xem **Tổng quan**: 3 cảnh báo hết hàng, 1 lô sắp hết hạn, 5 đề xuất AI chờ duyệt.
+2. Mở **AI → Đề xuất nhập hàng**, sửa SL 1 dòng, duyệt nhóm NCC sữa, được **Đặt hàng nhập nháp**.
+3. **08:00** Hàng về: **Nhập hàng** từ đơn đặt, nhập lô + HSD; tồn và giá vốn bình quân thay đổi.
+4. **Xuất hủy** các lô đã hết hạn (lý do `HET_HAN`); báo cáo HSD hết đỏ.
+5. **09:00** Thu ngân mở ca, **bán 10 hóa đơn** ở POS: quét mã vạch, hàng KG lẻ, KM bánh kẹo tự áp dụng, 1 hóa đơn trả bằng VietQR, 1 hóa đơn chia 2 phương thức thanh toán.
+6. Khách **trả 1 món**, hoàn tiền theo giá đã giảm, hàng nhập lại đúng lô.
+7. **AI → Đề xuất giảm giá**: duyệt giảm 20% lô sữa chua còn 2 ngày, được KM nháp theo lô.
+8. **Kiểm kho** nhóm đồ uống: lệch 2 chai, cân bằng kho.
+9. **21:00** Kết ca: đếm tiền, chênh lệch 0đ.
+10. Xem **Báo cáo cuối ngày** và **Xuất nhập tồn**; số liệu khớp với Tổng quan và Sổ quỹ.
+11. Mở **AI → Hiệu quả khuyến mại**, xem scorecard KM bánh kẹo.
+
+**Đạt khi:** chạy hết 11 bước trên prototype (Phase 3) và sau đó trên backend thật (Phase 5) mà không có số liệu nào mâu thuẫn giữa các màn hình.

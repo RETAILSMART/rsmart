@@ -1,0 +1,30 @@
+[
+ {
+  "_id": {
+   "$oid": "18ec33b4e1d490a8945497ad"
+  },
+  "maNhom": "NKH_THANH_VIEN",
+  "tenNhom": "Thành viên",
+  "phanTramGiamMacDinh": {
+   "$numberDecimal": "0"
+  },
+  "moTa": "Khách đăng ký số điện thoại.",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9b4ec5e8f5d85b436383f68b"
+  },
+  "maNhom": "NKH_VIP",
+  "tenNhom": "Khách VIP",
+  "phanTramGiamMacDinh": {
+   "$numberDecimal": "0"
+  },
+  "moTa": "Khách mua thường xuyên; ưu đãi do quản lý cấu hình.",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ }
+]

@@ -1,0 +1,37 @@
+# ---- Bí mật (KHÔNG BAO GIỜ commit) ----
+.env
+.env.*
+!.env.example
+database/local/.env.local
+
+# ---- Hệ điều hành / editor ----
+.DS_Store
+.idea/
+*.swp
+
+# ---- Node / web ----
+node_modules/
+web/dist/
+web/coverage/
+web/test-results/
+web/playwright-report/
+web/blob-report/
+web/.vite/
+# Dữ liệu demo sinh tự động từ database/seed (chạy: cd web && npm run fixtures)
+web/src/mocks/fixtures/
+# Ảnh chụp màn hình kiểm tra giao diện (sinh tự động)
+web/screenshots/
+
+# ---- Python / AI ----
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+# Dữ liệu Favorita (Ecuador) lớn, legacy — file train.csv 122 MB vượt giới hạn GitHub
+ai/data/raw/
+ai/data/processed/favorita/
+# Output AI sinh lại được bằng ai/src/export_ai_outputs.py
+ai/outputs/
+
+# ---- File nén gốc (chứa .env cũ có mật khẩu) ----
+*.zip

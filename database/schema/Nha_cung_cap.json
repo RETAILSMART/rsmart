@@ -1,0 +1,99 @@
+{
+ "bsonType": "object",
+ "title": "Nha_cung_cap",
+ "description": "Nhà cung cấp.",
+ "required": [
+  "_id",
+  "maNhaCungCap",
+  "tenNhaCungCap",
+  "soDienThoai",
+  "email",
+  "diaChi",
+  "maSoThue",
+  "congNo",
+  "dangHopTac",
+  "ghiChu",
+  "loaiDuLieu",
+  "ngayTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maNhaCungCap": {
+   "bsonType": "string",
+   "description": "Mã NCC.",
+   "pattern": "^NCC\\d{3}$"
+  },
+  "tenNhaCungCap": {
+   "bsonType": "string",
+   "description": "Tên NCC.",
+   "minLength": 2,
+   "maxLength": 150
+  },
+  "soDienThoai": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "SĐT.",
+   "pattern": "^0\\d{9}$"
+  },
+  "email": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Email.",
+   "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+  },
+  "diaChi": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Địa chỉ."
+  },
+  "maSoThue": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "MST.",
+   "pattern": "^\\d{10}(-\\d{3})?$"
+  },
+  "congNo": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Số tiền cửa hàng đang nợ NCC (projection; đối soát từ phiếu nhập & sổ quỹ)."
+  },
+  "dangHopTac": {
+   "bsonType": "bool",
+   "description": "Đang hợp tác."
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  },
+  "loaiDuLieu": {
+   "bsonType": "string",
+   "description": "Nguồn gốc dữ liệu: MO_PHONG (demo), THAT (vận hành), NHAP_KIOTVIET (chuyển đổi).",
+   "enum": [
+    "MO_PHONG",
+    "THAT",
+    "NHAP_KIOTVIET"
+   ]
+  },
+  "ngayTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

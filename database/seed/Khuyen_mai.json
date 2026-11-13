@@ -1,0 +1,2214 @@
+[
+ {
+  "_id": {
+   "$oid": "c001e72e5bcd1186ba7d0e38"
+  },
+  "maKhuyenMai": "KM_CH001_001",
+  "tenKhuyenMai": "Tết Ất Tỵ - bánh kẹo",
+  "moTa": "Giảm 12% trên mỗi dòng hàng thuộc nhóm Bánh kẹo & Đồ ăn vặt khi mua từ 1 sản phẩm/dòng; tối đa 25.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_BANH_KEO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "12"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 25000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-01-14T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-02-03T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "47328f9b684adcb8f516c6be"
+  },
+  "maKhuyenMai": "KM_CH001_002",
+  "tenKhuyenMai": "Tết Ất Tỵ - nước giải khát",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Đồ uống (trừ Bia) khi mua từ 2 sản phẩm/dòng; tối đa 25.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_DO_UONG"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [
+    "DM_BIA"
+   ],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 25000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-01-16T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-02-03T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9664cd0a291262ce9de5228e"
+  },
+  "maKhuyenMai": "KM_CH001_003",
+  "tenKhuyenMai": "Tết Ất Tỵ - gạo",
+  "moTa": "Giảm 7% trên mỗi dòng hàng thuộc nhóm Gạo & Nếp khi mua từ 1 sản phẩm/dòng; tối đa 30.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_GAO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "7"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 30000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-01-17T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-01-28T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0e3675361bfdddbadaf21206"
+  },
+  "maKhuyenMai": "KM_CH001_004",
+  "tenKhuyenMai": "Tết Ất Tỵ - gia vị",
+  "moTa": "Giảm 8% trên mỗi dòng hàng thuộc nhóm Gia vị khi mua từ 2 sản phẩm/dòng; tối đa 15.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_GIA_VI"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "8"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 15000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-01-19T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-02-02T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0ca6db6b8296a3e758d6a084"
+  },
+  "maKhuyenMai": "KM_CH001_005",
+  "tenKhuyenMai": "Đầu năm - hóa phẩm",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Hóa phẩm - Tẩy rửa khi mua từ 1 sản phẩm/dòng; tối đa 30.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_HOA_PHAM"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 30000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-02-09T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-02-23T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0a4dcdea385e945702de542a"
+  },
+  "maKhuyenMai": "KM_CH001_006",
+  "tenKhuyenMai": "Tháng 3 - sản phẩm sữa",
+  "moTa": "Giảm 7% trên mỗi dòng hàng thuộc nhóm Sữa & Sản phẩm từ sữa khi mua từ 2 sản phẩm/dòng; tối đa 20.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_SUA"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "7"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 20000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-03-06T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-03-16T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ba36bb4baf833b83f5a8e67f"
+  },
+  "maKhuyenMai": "KM_CH001_007",
+  "tenKhuyenMai": "Tháng 4 - mì bún phở",
+  "moTa": "Giảm 8% trên mỗi dòng hàng thuộc nhóm Mì, Bún, Phở, Miến & Cháo khi mua từ 3 sản phẩm/dòng; tối đa 18.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_MI_BUN_PHO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "3"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "8"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 18000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-04-09T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-04-20T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "2ea5c2336a4ab51cf536ffd3"
+  },
+  "maKhuyenMai": "KM_CH001_008",
+  "tenKhuyenMai": "30/4 - đồ uống",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Đồ uống (trừ Bia) khi mua từ 2 sản phẩm/dòng; tối đa 20.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_DO_UONG"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [
+    "DM_BIA"
+   ],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 20000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-04-24T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-05-04T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "1d6c3b3d6c778fc62332ddcf"
+  },
+  "maKhuyenMai": "KM_CH001_009",
+  "tenKhuyenMai": "Hè 2025 - đồ uống",
+  "moTa": "Giảm 12% trên mỗi dòng hàng thuộc nhóm Đồ uống (trừ Bia) khi mua từ 2 sản phẩm/dòng; tối đa 25.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_DO_UONG"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [
+    "DM_BIA"
+   ],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "12"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 25000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-05-31T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-06-15T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "418e0418b881dbbba8666ace"
+  },
+  "maKhuyenMai": "KM_CH001_010",
+  "tenKhuyenMai": "Hè 2025 - chăm sóc cá nhân",
+  "moTa": "Giảm 9% trên mỗi dòng hàng thuộc nhóm Chăm sóc cá nhân khi mua từ 1 sản phẩm/dòng; tối đa 30.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_CHAM_SOC_CA_NHAN"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "9"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 30000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-07-04T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-07-19T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "baea6f4086937f7bb7e6faff"
+  },
+  "maKhuyenMai": "KM_CH001_011",
+  "tenKhuyenMai": "Tựu trường 2025 - bánh kẹo",
+  "moTa": "Giảm 8% trên mỗi dòng hàng thuộc nhóm Bánh kẹo & Đồ ăn vặt khi mua từ 2 sản phẩm/dòng; tối đa 18.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_BANH_KEO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "8"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 18000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-08-19T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-09-07T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ebb724275dfd8107c2dfd1d8"
+  },
+  "maKhuyenMai": "KM_CH001_012",
+  "tenKhuyenMai": "Quốc khánh 2025 - thịt hải sản",
+  "moTa": "Giảm 7% trên mỗi dòng hàng thuộc nhóm Thịt - Hải sản - Trứng khi mua từ 1 sản phẩm/dòng; tối đa 20.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_THIT_HAI_SAN"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "7"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 20000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-08-28T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-09-03T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "dde8ca719bd8308dc6657b4a"
+  },
+  "maKhuyenMai": "KM_CH001_013",
+  "tenKhuyenMai": "Trung thu 2025 - bánh kẹo",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Bánh kẹo & Đồ ăn vặt khi mua từ 2 sản phẩm/dòng; tối đa 26.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_BANH_KEO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 26000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-09-21T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-10-06T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "42894a813a14c0b31d3f4741"
+  },
+  "maKhuyenMai": "KM_CH001_014",
+  "tenKhuyenMai": "Tháng 10 - hóa phẩm",
+  "moTa": "Giảm 12% trên mỗi dòng hàng thuộc nhóm Hóa phẩm - Tẩy rửa khi mua từ 1 sản phẩm/dòng; tối đa 40.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_HOA_PHAM"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "12"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 40000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-10-08T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-10-19T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "192df611ba6fc9deb8c0511a"
+  },
+  "maKhuyenMai": "KM_CH001_015",
+  "tenKhuyenMai": "Tháng 11 - sữa",
+  "moTa": "Giảm 8% trên mỗi dòng hàng thuộc nhóm Sữa & Sản phẩm từ sữa khi mua từ 2 sản phẩm/dòng; tối đa 22.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_SUA"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "8"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 22000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-11-06T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-11-16T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "12683d2445ba5e112a6c3608"
+  },
+  "maKhuyenMai": "KM_CH001_016",
+  "tenKhuyenMai": "Cuối năm 2025 - bánh kẹo",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Bánh kẹo & Đồ ăn vặt khi mua từ 2 sản phẩm/dòng; tối đa 30.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_BANH_KEO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 30000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-12-11T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-12-31T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "4ba01df89d494fcd1f1632cb"
+  },
+  "maKhuyenMai": "KM_CH001_017",
+  "tenKhuyenMai": "Cuối năm 2025 - đồ uống",
+  "moTa": "Giảm 9% trên mỗi dòng hàng thuộc nhóm Đồ uống (trừ Bia) khi mua từ 2 sản phẩm/dòng; tối đa 24.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_DO_UONG"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [
+    "DM_BIA"
+   ],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "9"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 24000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-12-18T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-12-31T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d5933017455986adb9d34328"
+  },
+  "maKhuyenMai": "KM_CH001_018",
+  "tenKhuyenMai": "Tết Bính Ngọ - bánh kẹo",
+  "moTa": "Giảm 15% trên mỗi dòng hàng thuộc nhóm Bánh kẹo & Đồ ăn vặt khi mua từ 1 sản phẩm/dòng; tối đa 35.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_BANH_KEO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "15"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 35000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-02-02T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-02-22T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e77d42c0dd20c3ed1d8ddf47"
+  },
+  "maKhuyenMai": "KM_CH001_019",
+  "tenKhuyenMai": "Tết Bính Ngọ - nước giải khát",
+  "moTa": "Giảm 12% trên mỗi dòng hàng thuộc nhóm Đồ uống (trừ Bia) khi mua từ 2 sản phẩm/dòng; tối đa 30.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_DO_UONG"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [
+    "DM_BIA"
+   ],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "12"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 30000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-02-04T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-02-22T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ca9d7e44b135e84bd2e7146d"
+  },
+  "maKhuyenMai": "KM_CH001_020",
+  "tenKhuyenMai": "Tết Bính Ngọ - gạo",
+  "moTa": "Giảm 8% trên mỗi dòng hàng thuộc nhóm Gạo & Nếp khi mua từ 1 sản phẩm/dòng; tối đa 35.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_GAO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "8"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 35000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-02-05T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-02-16T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e60fea7015aac1816f2a7aa4"
+  },
+  "maKhuyenMai": "KM_CH001_021",
+  "tenKhuyenMai": "Tết Bính Ngọ - gia vị",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Gia vị khi mua từ 2 sản phẩm/dòng; tối đa 18.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_GIA_VI"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 18000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-02-06T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-02-20T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6fe4aae7e96cde0031fbf378"
+  },
+  "maKhuyenMai": "KM_CH001_022",
+  "tenKhuyenMai": "Tháng 3/2026 - sữa",
+  "moTa": "Giảm 8% trên mỗi dòng hàng thuộc nhóm Sữa & Sản phẩm từ sữa khi mua từ 2 sản phẩm/dòng; tối đa 25.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_SUA"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "8"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 25000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-03-05T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-03-15T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f5bf1d9a5440f34411c2f294"
+  },
+  "maKhuyenMai": "KM_CH001_023",
+  "tenKhuyenMai": "30/4/2026 - đồ uống",
+  "moTa": "Giảm 11% trên mỗi dòng hàng thuộc nhóm Đồ uống (trừ Bia) khi mua từ 2 sản phẩm/dòng; tối đa 30.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_DO_UONG"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [
+    "DM_BIA"
+   ],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "11"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 30000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-04-24T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-05-04T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e268ee58bfd6dc89fd2aa20e"
+  },
+  "maKhuyenMai": "KM_CH001_024",
+  "tenKhuyenMai": "Hè 2026 - đồ uống",
+  "moTa": "Giảm 12% trên mỗi dòng hàng thuộc nhóm Đồ uống (trừ Bia) khi mua từ 2 sản phẩm/dòng; tối đa 26.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_DO_UONG"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [
+    "DM_BIA"
+   ],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "12"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 26000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-05-31T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-06-21T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9c8f573c676394ff4bbd5323"
+  },
+  "maKhuyenMai": "KM_CH001_025",
+  "tenKhuyenMai": "Hè 2026 - kem chống nắng và chăm sóc",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Chăm sóc cá nhân khi mua từ 1 sản phẩm/dòng; tối đa 30.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_CHAM_SOC_CA_NHAN"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 30000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-07-02T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-07-19T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ad37ea6ab70d9093d9c8532c"
+  },
+  "maKhuyenMai": "KM_CH001_026",
+  "tenKhuyenMai": "Tựu trường 2026 - đồ ăn vặt",
+  "moTa": "Giảm 9% trên mỗi dòng hàng thuộc nhóm Bánh kẹo & Đồ ăn vặt khi mua từ 2 sản phẩm/dòng; tối đa 25.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_BANH_KEO"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "9"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 25000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-08-14T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-08-31T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f765f96ea9c8a20733aa39df"
+  },
+  "maKhuyenMai": "KM_CH001_027",
+  "tenKhuyenMai": "Quốc khánh 2026 - nước giải khát",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Đồ uống (trừ Bia) khi mua từ 2 sản phẩm/dòng; tối đa 25.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_DO_UONG"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [
+    "DM_BIA"
+   ],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 25000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-08-28T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-09-03T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e045d95eaef1da0a09b83ea5"
+  },
+  "maKhuyenMai": "KM_CH001_028",
+  "tenKhuyenMai": "Tháng 10/2026 - hóa phẩm",
+  "moTa": "Giảm 10% trên mỗi dòng hàng thuộc nhóm Hóa phẩm - Tẩy rửa khi mua từ 1 sản phẩm/dòng; tối đa 30.000đ/dòng. Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "DANH_MUC",
+   "maDanhMuc": [
+    "DM_HOA_PHAM"
+   ],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": []
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": {
+    "$numberDecimal": "10"
+   },
+   "soTienGiam": null,
+   "giamToiDaMoiDong": 30000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-09-30T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-10-18T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6dac5bf4c6bb62291b22b5b9"
+  },
+  "maKhuyenMai": "KM_CH001_029",
+  "tenKhuyenMai": "Mì ăn liền mua nhiều 2025",
+  "moTa": "Giảm 3.000đ trên mỗi dòng của 12 sản phẩm chọn lọc khi mua từ 3 sản phẩm/dòng (không vượt tiền hàng). Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "SAN_PHAM",
+   "maDanhMuc": [],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": [
+    "SP000089",
+    "SP000090",
+    "SP000187",
+    "SP000188",
+    "SP000189",
+    "SP000190",
+    "SP000341",
+    "SP000342",
+    "SP000343",
+    "SP000344",
+    "SP000345",
+    "SP000479"
+   ]
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "3"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": null,
+   "soTienGiam": 3000,
+   "giamToiDaMoiDong": 3000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-06-19T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-06-29T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "145fe1f0e2195f9ebc31f1e1"
+  },
+  "maKhuyenMai": "KM_CH001_030",
+  "tenKhuyenMai": "Rau củ cuối tuần 2025",
+  "moTa": "Giảm 2.000đ trên mỗi dòng của 12 sản phẩm chọn lọc khi mua từ 1 sản phẩm/dòng (không vượt tiền hàng). Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "SAN_PHAM",
+   "maDanhMuc": [],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": [
+    "SP000225",
+    "SP000226",
+    "SP000227",
+    "SP000228",
+    "SP000229",
+    "SP000230",
+    "SP000231",
+    "SP000232",
+    "SP000280",
+    "SP000281",
+    "SP000282",
+    "SP000283"
+   ]
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": null,
+   "soTienGiam": 2000,
+   "giamToiDaMoiDong": 2000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-10-23T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-10-26T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "94e719e913653e0d9e05b855"
+  },
+  "maKhuyenMai": "KM_CH001_031",
+  "tenKhuyenMai": "Thực phẩm chế biến 2025",
+  "moTa": "Giảm 4.000đ trên mỗi dòng của 12 sản phẩm chọn lọc khi mua từ 2 sản phẩm/dòng (không vượt tiền hàng). Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "SAN_PHAM",
+   "maDanhMuc": [],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": [
+    "SP000003",
+    "SP000005",
+    "SP000006",
+    "SP000012",
+    "SP000026",
+    "SP000027",
+    "SP000028",
+    "SP000030",
+    "SP000031",
+    "SP000032",
+    "SP000033",
+    "SP000091"
+   ]
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": null,
+   "soTienGiam": 4000,
+   "giamToiDaMoiDong": 4000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2025-11-20T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2025-11-30T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "181e57fecf052e520cdb3d82"
+  },
+  "maKhuyenMai": "KM_CH001_032",
+  "tenKhuyenMai": "Sữa Tết 2026",
+  "moTa": "Giảm 3.000đ trên mỗi dòng của 12 sản phẩm chọn lọc khi mua từ 2 sản phẩm/dòng (không vượt tiền hàng). Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "SAN_PHAM",
+   "maDanhMuc": [],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": [
+    "SP000013",
+    "SP000014",
+    "SP000199",
+    "SP000200",
+    "SP000201",
+    "SP000202",
+    "SP000264",
+    "SP000265",
+    "SP000267",
+    "SP000304",
+    "SP000305",
+    "SP000306"
+   ]
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "2"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": null,
+   "soTienGiam": 3000,
+   "giamToiDaMoiDong": 3000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-02-04T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-02-16T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "96e6a4519b52e18128a1a27c"
+  },
+  "maKhuyenMai": "KM_CH001_033",
+  "tenKhuyenMai": "Thịt hải sản cuối tuần 2026",
+  "moTa": "Giảm 5.000đ trên mỗi dòng của 12 sản phẩm chọn lọc khi mua từ 1 sản phẩm/dòng (không vượt tiền hàng). Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "SAN_PHAM",
+   "maDanhMuc": [],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": [
+    "SP000072",
+    "SP000073",
+    "SP000074",
+    "SP000075",
+    "SP000085",
+    "SP000101",
+    "SP000218",
+    "SP000219",
+    "SP000220",
+    "SP000221",
+    "SP000222",
+    "SP000223"
+   ]
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": null,
+   "soTienGiam": 5000,
+   "giamToiDaMoiDong": 5000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-05-21T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-05-24T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ebe91f9dada34f5380de4045"
+  },
+  "maKhuyenMai": "KM_CH001_034",
+  "tenKhuyenMai": "Rau củ cuối hè 2026",
+  "moTa": "Giảm 2.000đ trên mỗi dòng của 12 sản phẩm chọn lọc khi mua từ 1 sản phẩm/dòng (không vượt tiền hàng). Không cộng dồn.",
+  "hinhThuc": "GIAM_GIA_HANG",
+  "apDungCho": {
+   "loai": "SAN_PHAM",
+   "maDanhMuc": [],
+   "baoGomDanhMucCon": true,
+   "maDanhMucLoaiTru": [],
+   "maSKU": [
+    "SP000225",
+    "SP000226",
+    "SP000227",
+    "SP000228",
+    "SP000229",
+    "SP000230",
+    "SP000231",
+    "SP000232",
+    "SP000280",
+    "SP000281",
+    "SP000282",
+    "SP000283"
+   ]
+  },
+  "dieuKien": {
+   "soLuongToiThieuMoiDong": {
+    "$numberDecimal": "1"
+   },
+   "giaTriDonToiThieu": null
+  },
+  "uuDai": {
+   "phanTramGiam": null,
+   "soTienGiam": 2000,
+   "giamToiDaMoiDong": 2000,
+   "giamToiDaHoaDon": null,
+   "hangTang": null,
+   "giaTheoSoLuong": null,
+   "soDiemTang": null
+  },
+  "hieuLucTu": {
+   "$date": "2026-08-06T17:00:00.000Z"
+  },
+  "hieuLucDen": {
+   "$date": "2026-08-09T16:59:59.999Z"
+  },
+  "lichApDung": {
+   "thuTrongTuan": null,
+   "khungGio": null
+  },
+  "nhomKhachHangApDung": null,
+  "choPhepCongDon": false,
+  "uuTien": 100,
+  "gioiHanLuotMoiKhach": null,
+  "tongLuotToiDa": null,
+  "soLuotDaDung": 0,
+  "maLoHangApDung": [],
+  "nguonDeXuat": "THU_CONG",
+  "maDeXuatAI": null,
+  "trangThai": "KET_THUC",
+  "loaiDuLieu": "MO_PHONG",
+  "nguoiTao": "ND001",
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ngayCapNhat": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ }
+]

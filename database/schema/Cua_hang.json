@@ -1,0 +1,115 @@
+{
+ "bsonType": "object",
+ "title": "Cua_hang",
+ "description": "Thông tin cửa hàng (hệ thống 1 cửa hàng; giữ mã để mở rộng chuỗi).",
+ "required": [
+  "_id",
+  "maCuaHang",
+  "tenCuaHang",
+  "diaChi",
+  "tinhThanh",
+  "soDienThoai",
+  "maSoThue",
+  "muiGio",
+  "tienTe",
+  "hoatDong24h",
+  "gioMoCua",
+  "gioDongCua",
+  "trangThai",
+  "ngayTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Mã cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "tenCuaHang": {
+   "bsonType": "string",
+   "description": "Tên hiển thị trên hóa đơn.",
+   "minLength": 2,
+   "maxLength": 100
+  },
+  "diaChi": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Địa chỉ chi tiết."
+  },
+  "tinhThanh": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Tỉnh/thành (dùng cho dữ liệu thời tiết của AI)."
+  },
+  "soDienThoai": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Số điện thoại cửa hàng.",
+   "pattern": "^0\\d{9}$"
+  },
+  "maSoThue": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Mã số thuế.",
+   "pattern": "^\\d{10}(-\\d{3})?$"
+  },
+  "muiGio": {
+   "bsonType": "string",
+   "description": "Múi giờ nghiệp vụ.",
+   "enum": [
+    "Asia/Ho_Chi_Minh"
+   ]
+  },
+  "tienTe": {
+   "bsonType": "string",
+   "description": "Đơn vị tiền.",
+   "enum": [
+    "VND"
+   ]
+  },
+  "hoatDong24h": {
+   "bsonType": "bool",
+   "description": "Mở cửa 24/7 (khi true thì gioMoCua/gioDongCua = null; ngày nghiệp vụ vẫn chia lúc 00:00 giờ VN)."
+  },
+  "gioMoCua": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Giờ mở cửa HH:mm (null nếu hoatDong24h).",
+   "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+  },
+  "gioDongCua": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Giờ đóng cửa HH:mm (null nếu hoatDong24h).",
+   "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "Trạng thái hoạt động.",
+   "enum": [
+    "HOAT_DONG",
+    "TAM_NGUNG"
+   ]
+  },
+  "ngayTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

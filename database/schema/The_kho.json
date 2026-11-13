@@ -1,0 +1,116 @@
+{
+ "bsonType": "object",
+ "title": "The_kho",
+ "description": "Sổ kho (ledger) — nguồn sự thật của tồn kho. Chỉ thêm, không sửa/xóa; hủy chứng từ = bút toán đảo.",
+ "required": [
+  "_id",
+  "maCuaHang",
+  "maSKU",
+  "maLoHang",
+  "loaiGiaoDich",
+  "maChungTu",
+  "soLuongThayDoi",
+  "tonSauGiaoDich",
+  "giaVonDonVi",
+  "giaTriThayDoi",
+  "thoiDiem",
+  "ngayNghiepVu",
+  "thuTu",
+  "nguoiThucHien",
+  "idempotencyKey"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "maSKU": {
+   "bsonType": "string",
+   "description": "Mã sản phẩm.",
+   "pattern": "^SP\\d{6}$"
+  },
+  "maLoHang": {
+   "bsonType": "string",
+   "description": "Lô bị tác động.",
+   "pattern": "^LH\\d{6}_\\d{4}$"
+  },
+  "loaiGiaoDich": {
+   "bsonType": "string",
+   "description": "Loại giao dịch.",
+   "enum": [
+    "TON_DAU_KY",
+    "NHAP_HANG",
+    "BAN_HANG",
+    "TRA_HANG",
+    "TRA_HANG_NHAP",
+    "KIEM_KHO",
+    "XUAT_HUY",
+    "HUY_HOA_DON",
+    "HUY_TRA_HANG",
+    "HUY_PHIEU_NHAP",
+    "DIEU_CHINH"
+   ]
+  },
+  "maChungTu": {
+   "bsonType": "string",
+   "description": "Chứng từ gốc.",
+   "pattern": "^(HD|PN|TH|DH|DHN|THN|KK|XH|PT|PC|CA)\\d{6}$"
+  },
+  "soLuongThayDoi": {
+   "bsonType": "decimal",
+   "description": "+ nhập / − xuất (đơn vị cơ bản), khác 0."
+  },
+  "tonSauGiaoDich": {
+   "bsonType": "decimal",
+   "description": "Tồn của SKU (cả cửa hàng) sau bút toán."
+  },
+  "giaVonDonVi": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Giá vốn / đơn vị cơ bản dùng cho bút toán.",
+   "minimum": 0
+  },
+  "giaTriThayDoi": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "= round(soLuongThayDoi × giaVonDonVi)."
+  },
+  "thoiDiem": {
+   "bsonType": "date",
+   "description": "Thời điểm ghi sổ (UTC)."
+  },
+  "ngayNghiepVu": {
+   "bsonType": "string",
+   "description": "Ngày nghiệp vụ (giờ VN).",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "thuTu": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Số thứ tự tăng dần toàn cục (sắp xếp các bút toán cùng thời điểm).",
+   "minimum": 1
+  },
+  "nguoiThucHien": {
+   "bsonType": "string",
+   "description": "Người thực hiện.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "idempotencyKey": {
+   "bsonType": "string",
+   "description": "Khóa chống ghi trùng.",
+   "minLength": 8
+  }
+ },
+ "additionalProperties": false
+}

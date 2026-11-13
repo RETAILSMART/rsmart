@@ -1,0 +1,185 @@
+{
+  "input_files": 10,
+  "results": [
+    {
+      "file": "train.csv",
+      "rows_before": 3000888,
+      "rows_after": 3000888,
+      "columns_before": 6,
+      "columns_after": 6,
+      "change": "UNCHANGED_VERIFIED",
+      "notes": "Bản gốc đã đạt kiểm tra cấu trúc: giữ nguyên byte, không sửa giá trị.",
+      "sha256_input": "99a1b7f4241821df10fa71f23abdd71c634f71f901e3cab1400c0f0c583f862c",
+      "sha256_output": "99a1b7f4241821df10fa71f23abdd71c634f71f901e3cab1400c0f0c583f862c",
+      "output_path": "ai/data/processed/favorita/train.csv"
+    },
+    {
+      "file": "test.csv",
+      "rows_before": 28512,
+      "rows_after": 28512,
+      "columns_before": 5,
+      "columns_after": 5,
+      "change": "UNCHANGED_VERIFIED",
+      "notes": "Bản gốc đã đạt kiểm tra cấu trúc: giữ nguyên byte, không sửa giá trị.",
+      "sha256_input": "087ec1ecec76dbba9ea2adb48b8b2fd527c7c59adb82b0dfb9f6f82739400d26",
+      "sha256_output": "087ec1ecec76dbba9ea2adb48b8b2fd527c7c59adb82b0dfb9f6f82739400d26",
+      "output_path": "ai/data/processed/favorita/test.csv"
+    },
+    {
+      "file": "transactions.csv",
+      "rows_before": 83488,
+      "rows_after": 83488,
+      "columns_before": 3,
+      "columns_after": 3,
+      "change": "UNCHANGED_VERIFIED",
+      "notes": "Bản gốc đã đạt kiểm tra cấu trúc: giữ nguyên byte, không sửa giá trị.",
+      "sha256_input": "e116384a6981af74932832436aa2f6a43121f77ca81accc44e3a5160158ca03c",
+      "sha256_output": "e116384a6981af74932832436aa2f6a43121f77ca81accc44e3a5160158ca03c",
+      "output_path": "ai/data/processed/favorita/transactions.csv"
+    },
+    {
+      "file": "stores.csv",
+      "rows_before": 54,
+      "rows_after": 54,
+      "columns_before": 5,
+      "columns_after": 5,
+      "change": "UNCHANGED_VERIFIED",
+      "notes": "Bản gốc đã đạt kiểm tra cấu trúc: giữ nguyên byte, không sửa giá trị.",
+      "sha256_input": "af503b2bce11d7906d249f81cc0598f10e2addcc9f6c59aa2d95c9f2652c296b",
+      "sha256_output": "af503b2bce11d7906d249f81cc0598f10e2addcc9f6c59aa2d95c9f2652c296b",
+      "output_path": "ai/data/processed/favorita/stores.csv"
+    },
+    {
+      "file": "holidays_events.csv",
+      "rows_before": 350,
+      "rows_after": 350,
+      "columns_before": 6,
+      "columns_after": 6,
+      "change": "UNCHANGED_VERIFIED",
+      "notes": "Bản gốc đã đạt kiểm tra cấu trúc: giữ nguyên byte, không sửa giá trị.",
+      "sha256_input": "81a183d6c4d691b57f84a0fde6bbf734a5b3c36a74b97378bf33a592648e2999",
+      "sha256_output": "81a183d6c4d691b57f84a0fde6bbf734a5b3c36a74b97378bf33a592648e2999",
+      "output_path": "ai/data/processed/favorita/holidays_events.csv"
+    },
+    {
+      "file": "oil_cleaned.csv",
+      "rows_before": 1218,
+      "rows_after": 1218,
+      "columns_before": 3,
+      "columns_after": 3,
+      "change": "UNCHANGED_VERIFIED",
+      "notes": "Giữ 1 giá dầu chưa biết (2013-01-01) và cờ thiếu; KHÔNG điền bằng giá của ngày tương lai.",
+      "sha256_input": "07cac4ead97a3defca6ee5f6d57e2ea2b354c3bea6519391fd800947160fef3a",
+      "sha256_output": "07cac4ead97a3defca6ee5f6d57e2ea2b354c3bea6519391fd800947160fef3a",
+      "output_path": "ai/data/processed/favorita/oil_cleaned.csv"
+    },
+    {
+      "file": "sample_submission.csv",
+      "rows_before": 28512,
+      "rows_after": 28512,
+      "columns_before": 2,
+      "columns_after": 2,
+      "change": "UNCHANGED_VERIFIED",
+      "notes": "Bản gốc đã đạt kiểm tra cấu trúc: giữ nguyên byte, không sửa giá trị.",
+      "sha256_input": "17505ec561d9bc64a3c10c3eb00474becf162d9053cebf014a58a6c82ed530c4",
+      "sha256_output": "17505ec561d9bc64a3c10c3eb00474becf162d9053cebf014a58a6c82ed530c4",
+      "output_path": "ai/data/processed/favorita/sample_submission.csv"
+    },
+    {
+      "file": "danang_weather(1).csv",
+      "rows_before": 2490,
+      "rows_after": 2490,
+      "columns_before": 8,
+      "columns_after": 8,
+      "change": "NORMALIZED_VERIFIED",
+      "notes": "Bỏ 3 dòng metadata; đổi time→date và tên cột; sunshine_duration (s)→sunshine_duration_hours (/3600). Không sửa giá trị đo.",
+      "sha256_input": "1de61fa0c807e4e9204d81401551276c458d6c16ec14b8e9fdd62f994ef6ba3d",
+      "sha256_output": "dbbbe2379fa682c90de50fd435d7bd60eb49ad982efde017de07d3c8a77970c9",
+      "output_path": "ai/data/processed/danang_weather_cleaned.csv"
+    },
+    {
+      "file": "vietnam_holidays_sources(2).csv",
+      "rows_before": 163,
+      "rows_after": 163,
+      "columns_before": 6,
+      "columns_after": 6,
+      "change": "NORMALIZED_VERIFIED",
+      "notes": "Bỏ BOM nếu có, chuẩn hóa khoảng trắng, sắp xếp ngày/tên; giữ trống notes hợp lệ và 3 ngày có nhiều sự kiện.",
+      "sha256_input": "622d0264f678bd9ae643d307acd3fe8240b79e48a5d803a4dccaa96089002032",
+      "sha256_output": "3e97185b1c41642f0121aa3df6b61e42ab3b0d7a7d5336498f2a88b243b9ad6e",
+      "output_path": "ai/data/reference/vietnam_holidays_sources.csv"
+    },
+    {
+      "file": "vietnam_holidays(2).csv",
+      "rows_before": 2922,
+      "rows_after": 2922,
+      "columns_before": 9,
+      "columns_after": 9,
+      "change": "NORMALIZED_VERIFIED",
+      "notes": "Bỏ BOM, chuẩn hóa khoảng trắng, sắp xếp ngày; giữ trống ngày thường; đối chiếu 160 ngày có sự kiện với 163 bản ghi nguồn và 4 cờ.",
+      "sha256_input": "b60dde2d8dcdae8f764266e98943442c365061ca4c9f95396edaaa0e8fda2303",
+      "sha256_output": "33ebd2806c196dc48ccd54055aa2c0e8cd04cb386e8befed00034d72f2230375",
+      "output_path": "ai/data/processed/vietnam_holidays.csv"
+    }
+  ],
+  "warnings": [
+    "oil_cleaned.csv: 2013-01-01 has no observed oil price; keep NaN and missing indicator; do NOT backfill from future (2013-01-02). LightGBM supports missing values.",
+    "train.csv: four missing dates (Dec 25, 2013–2016) are not synthesized or assumed to have zero sales.",
+    "transactions.csv: transaction records are not available for every store-day; do not fill absent records with zero without evidence.",
+    "train.csv: sales includes fractional quantities; do not round (weighted goods). onpromotion is a COUNT, not a binary indicator.",
+    "holidays_events.csv: duplicate calendar dates are legitimate multi-event entries; transferred and locale need proper modeling.",
+    "Favorita Ecuador (2013–2017) must NOT be date-joined with Da Nang weather (2020–2026) or Vietnam holidays as if they describe the same market.",
+    "Vietnam holidays: verification_status is metadata from supplied sources; not every one of the 20 unique URLs was independently reviewed. Legal holidays are not a store closing calendar.",
+    "2027 is future relative to Oct 2026: cultural/lunar dates and future policy can change; check official announcements before deployment.",
+    "2027 Tet: is_holiday (statutory Tet) and is_tet_break (full announced public-sector break) are different concepts; private retailers may use a different schedule."
+  ],
+  "cross_checks": {
+    "favorita_train_rows": 3000888,
+    "favorita_train_period": [
+      "2013-01-01",
+      "2017-08-15"
+    ],
+    "favorita_train_missing_calendar_dates": [
+      "2013-12-25",
+      "2014-12-25",
+      "2015-12-25",
+      "2016-12-25"
+    ],
+    "favorita_transactions_missing_calendar_dates": [
+      "2013-12-25",
+      "2014-12-25",
+      "2015-12-25",
+      "2016-01-01",
+      "2016-01-03",
+      "2016-12-25"
+    ],
+    "favorita_fractional_sales_rows": 462113,
+    "favorita_zero_sales_rows": 939130,
+    "favorita_oil_missing_rows": 1,
+    "favorita_store_references_valid": true,
+    "favorita_test_submission_id_match": true,
+    "weather_rows": 2490,
+    "weather_period": [
+      "2020-01-01",
+      "2026-10-25"
+    ],
+    "weather_missing_values": 0,
+    "weather_rainy_days": 1927,
+    "weather_source_metadata": [
+      "latitude,longitude,elevation,utc_offset_seconds,timezone,timezone_abbreviation",
+      "16.063269,108.23864,11.0,25200,Asia/Bangkok,GMT+7",
+      ""
+    ],
+    "holiday_days": 2922,
+    "holiday_event_dates": 160,
+    "holiday_source_events": 163,
+    "holiday_source_unique_urls": 20,
+    "holiday_flags": {
+      "is_holiday": 89,
+      "is_tet_break": 58,
+      "is_cultural_event": 56,
+      "is_weekend": 834
+    },
+    "holiday_source_daily_reconciled": true
+  }
+}

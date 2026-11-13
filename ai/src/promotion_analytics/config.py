@@ -1,0 +1,50 @@
+"""Configuration constants and thresholds for AI-05 Promotion Effectiveness Analysis."""
+
+from pathlib import Path
+
+# Paths
+PROMOTION_ANALYTICS_DIR = Path(__file__).resolve().parent
+SRC_DIR = PROMOTION_ANALYTICS_DIR.parent
+AI_DIR = SRC_DIR.parent
+PROJECT_ROOT = AI_DIR.parent
+DATA_DIR = AI_DIR / "data"
+PROCESSED_DATA_DIR = DATA_DIR / "processed"
+REPORTS_DIR = AI_DIR / "reports"
+
+PROMOTIONS_SNAPSHOT_FILE = PROCESSED_DATA_DIR / "promotions_snapshot.json"
+INVENTORY_SNAPSHOT_FILE = PROCESSED_DATA_DIR / "inventory_snapshot.json"
+AI03_SNAPSHOT_FILE = REPORTS_DIR / "near_expiry_discounts_snapshot.csv"
+
+# Controlled Simulation Parameters
+SIMULATION_RANDOM_SEED = 42
+DEFAULT_BEFORE_DAYS = 14
+DEFAULT_AFTER_DAYS = 14
+
+# Financial Guardrails & Business Thresholds (POC Configuration)
+MIN_GROSS_MARGIN = 0.05             # 5.00% minimum acceptable gross margin on actual selling price
+MAX_DISCOUNT_RATE = 0.30            # 30.0% maximum allowable discount on original price
+PRICE_ROUNDING_UNIT = 500           # Currency rounding step (500 VND)
+
+# Volume Growth Tiers (POC Configuration, not industry standards)
+SALES_UPLIFT_STRONG_THRESHOLD = 0.20     # >= 20.0%: Strong volume growth
+SALES_UPLIFT_TARGET_THRESHOLD = 0.15     # >= 15.0%: Target volume growth met
+SALES_UPLIFT_LOW_THRESHOLD = 0.05        # >= 5.0%: Low volume growth
+                                         # < 5.0%: Negligible growth / Ineffective
+
+# Near-Expiry Clearance Thresholds (AI-03 Integration)
+CLEARANCE_RATE_TARGET = 0.70        # 70.0% minimum clearance rate for near-expiry promotion success
+
+# Post-Promotion Dip Threshold
+POST_PROMOTION_DIP_THRESHOLD = 0.25 # 25.0% drop in daily sales (After vs Before) indicates stockpiling
+
+# Provenance Tags & Audit Metadata
+PROVENANCE_TAG = "MO_PHONG_KIEM_THU_AI05"
+COST_PROVENANCE_TAG = "GIA_VON_THAM_KHAO_MO_PHONG"
+PRICE_PROVENANCE_TAG = "GIA_BAN_HIEN_TAI_CO_DINH"
+AI03_HYPOTHETICAL_TAG = "HYPOTHETICAL_AI03_CLEARANCE_SCENARIO"
+APPROVAL_STATUS_DEFAULT = "CHO_PHE_DUYET"
+CONFIDENCE_LEVEL_SIMULATED = "SIMULATED_HIGH_CONFIDENCE"
+
+# Unit of Measure (UOM) Configuration
+# In Chuoi_Ban_le Don_vi_tinh, only continuous measurement units allow fractional/decimal sales (choPhepSoLe: true)
+DECIMAL_UOM_CODES = {"KG", "G", "L", "ML"}

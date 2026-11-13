@@ -1,0 +1,448 @@
+{
+ "bsonType": "object",
+ "title": "Khuyen_mai",
+ "description": "Chương trình khuyến mại (quy tắc có cấu trúc, máy tính được).",
+ "required": [
+  "_id",
+  "maKhuyenMai",
+  "tenKhuyenMai",
+  "moTa",
+  "hinhThuc",
+  "apDungCho",
+  "dieuKien",
+  "uuDai",
+  "hieuLucTu",
+  "hieuLucDen",
+  "lichApDung",
+  "nhomKhachHangApDung",
+  "choPhepCongDon",
+  "uuTien",
+  "gioiHanLuotMoiKhach",
+  "tongLuotToiDa",
+  "soLuotDaDung",
+  "maLoHangApDung",
+  "nguonDeXuat",
+  "maDeXuatAI",
+  "trangThai",
+  "loaiDuLieu",
+  "nguoiTao",
+  "ngayTao",
+  "ngayCapNhat"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maKhuyenMai": {
+   "bsonType": "string",
+   "description": "Mã KM.",
+   "pattern": "^KM_CH\\d{3}_\\d{3}$"
+  },
+  "tenKhuyenMai": {
+   "bsonType": "string",
+   "description": "Tên.",
+   "minLength": 3,
+   "maxLength": 150
+  },
+  "moTa": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Mô tả (sinh từ quy tắc)."
+  },
+  "hinhThuc": {
+   "bsonType": "string",
+   "description": "Hình thức.",
+   "enum": [
+    "GIAM_GIA_HANG",
+    "GIAM_GIA_HOA_DON",
+    "MUA_HANG_TANG_HANG",
+    "GIA_THEO_SO_LUONG",
+    "TANG_DIEM"
+   ]
+  },
+  "apDungCho": {
+   "bsonType": "object",
+   "description": "Phạm vi hàng hóa.",
+   "required": [
+    "loai",
+    "maDanhMuc",
+    "baoGomDanhMucCon",
+    "maDanhMucLoaiTru",
+    "maSKU"
+   ],
+   "properties": {
+    "loai": {
+     "bsonType": "string",
+     "description": "Loại phạm vi.",
+     "enum": [
+      "TAT_CA",
+      "DANH_MUC",
+      "SAN_PHAM"
+     ]
+    },
+    "maDanhMuc": {
+     "bsonType": "array",
+     "description": "Nhóm hàng áp dụng.",
+     "items": {
+      "bsonType": "string",
+      "description": "Mã nhóm.",
+      "pattern": "^DM_[A-Z0-9_]+$"
+     },
+     "uniqueItems": true
+    },
+    "baoGomDanhMucCon": {
+     "bsonType": "bool",
+     "description": "Áp dụng cả nhóm con."
+    },
+    "maDanhMucLoaiTru": {
+     "bsonType": "array",
+     "description": "Nhóm hàng loại trừ.",
+     "items": {
+      "bsonType": "string",
+      "description": "Mã nhóm.",
+      "pattern": "^DM_[A-Z0-9_]+$"
+     },
+     "uniqueItems": true
+    },
+    "maSKU": {
+     "bsonType": "array",
+     "description": "SKU áp dụng.",
+     "items": {
+      "bsonType": "string",
+      "description": "Mã SKU.",
+      "pattern": "^SP\\d{6}$"
+     },
+     "uniqueItems": true
+    }
+   },
+   "additionalProperties": false
+  },
+  "dieuKien": {
+   "bsonType": "object",
+   "description": "Điều kiện kích hoạt.",
+   "required": [
+    "soLuongToiThieuMoiDong",
+    "giaTriDonToiThieu"
+   ],
+   "properties": {
+    "soLuongToiThieuMoiDong": {
+     "bsonType": [
+      "decimal",
+      "null"
+     ],
+     "description": "SL tối thiểu trên 1 dòng.",
+     "minimum": 0
+    },
+    "giaTriDonToiThieu": {
+     "bsonType": [
+      "int",
+      "long",
+      "null"
+     ],
+     "description": "Giá trị hóa đơn tối thiểu.",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "uuDai": {
+   "bsonType": "object",
+   "description": "Ưu đãi.",
+   "required": [
+    "phanTramGiam",
+    "soTienGiam",
+    "giamToiDaMoiDong",
+    "giamToiDaHoaDon",
+    "hangTang",
+    "giaTheoSoLuong",
+    "soDiemTang"
+   ],
+   "properties": {
+    "phanTramGiam": {
+     "bsonType": [
+      "decimal",
+      "null"
+     ],
+     "description": "% giảm (0–100).",
+     "minimum": 0,
+     "exclusiveMinimum": true,
+     "maximum": 100
+    },
+    "soTienGiam": {
+     "bsonType": [
+      "int",
+      "long",
+      "null"
+     ],
+     "description": "Số tiền giảm cố định.",
+     "minimum": 1
+    },
+    "giamToiDaMoiDong": {
+     "bsonType": [
+      "int",
+      "long",
+      "null"
+     ],
+     "description": "Trần giảm mỗi dòng.",
+     "minimum": 1
+    },
+    "giamToiDaHoaDon": {
+     "bsonType": [
+      "int",
+      "long",
+      "null"
+     ],
+     "description": "Trần giảm cả hóa đơn.",
+     "minimum": 1
+    },
+    "hangTang": {
+     "bsonType": [
+      "array",
+      "null"
+     ],
+     "description": "Hàng tặng (MUA_HANG_TANG_HANG).",
+     "items": {
+      "bsonType": "object",
+      "description": "Một hàng tặng.",
+      "required": [
+       "maSKU",
+       "soLuong"
+      ],
+      "properties": {
+       "maSKU": {
+        "bsonType": "string",
+        "description": "SKU tặng.",
+        "pattern": "^SP\\d{6}$"
+       },
+       "soLuong": {
+        "bsonType": "decimal",
+        "description": "Số lượng tặng.",
+        "minimum": 0,
+        "exclusiveMinimum": true
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "giaTheoSoLuong": {
+     "bsonType": [
+      "array",
+      "null"
+     ],
+     "description": "Bậc giá (GIA_THEO_SO_LUONG).",
+     "items": {
+      "bsonType": "object",
+      "description": "Một bậc.",
+      "required": [
+       "tuSoLuong",
+       "donGia"
+      ],
+      "properties": {
+       "tuSoLuong": {
+        "bsonType": "decimal",
+        "description": "Từ số lượng.",
+        "minimum": 0,
+        "exclusiveMinimum": true
+       },
+       "donGia": {
+        "bsonType": [
+         "int",
+         "long"
+        ],
+        "description": "Đơn giá áp dụng.",
+        "minimum": 100,
+        "multipleOf": 100
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "soDiemTang": {
+     "bsonType": [
+      "int",
+      "long",
+      "null"
+     ],
+     "description": "Điểm tặng (TANG_DIEM).",
+     "minimum": 1
+    }
+   },
+   "additionalProperties": false
+  },
+  "hieuLucTu": {
+   "bsonType": "date",
+   "description": "Bắt đầu (00:00 giờ VN của ngày bắt đầu)."
+  },
+  "hieuLucDen": {
+   "bsonType": "date",
+   "description": "Kết thúc (23:59:59.999 giờ VN của ngày kết thúc)."
+  },
+  "lichApDung": {
+   "bsonType": "object",
+   "description": "Lịch chi tiết.",
+   "required": [
+    "thuTrongTuan",
+    "khungGio"
+   ],
+   "properties": {
+    "thuTrongTuan": {
+     "bsonType": [
+      "array",
+      "null"
+     ],
+     "description": "Thứ áp dụng (1 = Thứ Hai … 7 = CN); null = mọi ngày.",
+     "items": {
+      "bsonType": [
+       "int",
+       "long"
+      ],
+      "description": "Thứ.",
+      "minimum": 1,
+      "maximum": 7
+     },
+     "uniqueItems": true
+    },
+    "khungGio": {
+     "bsonType": [
+      "array",
+      "null"
+     ],
+     "description": "Khung giờ (giờ VN); null = cả ngày.",
+     "items": {
+      "bsonType": "object",
+      "description": "Một khung.",
+      "required": [
+       "tu",
+       "den"
+      ],
+      "properties": {
+       "tu": {
+        "bsonType": "string",
+        "description": "Từ HH:mm.",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+       },
+       "den": {
+        "bsonType": "string",
+        "description": "Đến HH:mm.",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+       }
+      },
+      "additionalProperties": false
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "nhomKhachHangApDung": {
+   "bsonType": [
+    "array",
+    "null"
+   ],
+   "description": "Nhóm KH; null = mọi khách.",
+   "items": {
+    "bsonType": "string",
+    "description": "Mã nhóm.",
+    "pattern": "^NKH_[A-Z_]+$"
+   }
+  },
+  "choPhepCongDon": {
+   "bsonType": "bool",
+   "description": "Cho phép cộng dồn với KM khác."
+  },
+  "uuTien": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Ưu tiên (số lớn hơn xét trước).",
+   "minimum": 0
+  },
+  "gioiHanLuotMoiKhach": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "Số lượt mỗi khách.",
+   "minimum": 1
+  },
+  "tongLuotToiDa": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "Tổng lượt.",
+   "minimum": 1
+  },
+  "soLuotDaDung": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Số lượt đã dùng (projection).",
+   "minimum": 0
+  },
+  "maLoHangApDung": {
+   "bsonType": "array",
+   "description": "Chỉ áp dụng cho các lô này (giảm giá cận hạn AI-03).",
+   "items": {
+    "bsonType": "string",
+    "description": "Mã lô.",
+    "pattern": "^LH\\d{6}_\\d{4}$"
+   },
+   "uniqueItems": true
+  },
+  "nguonDeXuat": {
+   "bsonType": "string",
+   "description": "Nguồn tạo.",
+   "enum": [
+    "THU_CONG",
+    "AI-03"
+   ]
+  },
+  "maDeXuatAI": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Khóa đề xuất AI."
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "NHAP / KICH_HOAT / TAM_DUNG / KET_THUC.",
+   "enum": [
+    "NHAP",
+    "KICH_HOAT",
+    "TAM_DUNG",
+    "KET_THUC"
+   ]
+  },
+  "loaiDuLieu": {
+   "bsonType": "string",
+   "description": "Nguồn gốc dữ liệu: MO_PHONG (demo), THAT (vận hành), NHAP_KIOTVIET (chuyển đổi).",
+   "enum": [
+    "MO_PHONG",
+    "THAT",
+    "NHAP_KIOTVIET"
+   ]
+  },
+  "nguoiTao": {
+   "bsonType": "string",
+   "description": "Mã người dùng tạo chứng từ.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "ngayTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo (UTC)."
+  },
+  "ngayCapNhat": {
+   "bsonType": "date",
+   "description": "Thời điểm cập nhật gần nhất (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

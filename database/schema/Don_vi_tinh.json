@@ -1,0 +1,48 @@
+{
+ "bsonType": "object",
+ "title": "Don_vi_tinh",
+ "description": "Đơn vị tính. choPhepSoLe=false → số lượng phải là số nguyên.",
+ "required": [
+  "_id",
+  "maDonVi",
+  "tenDonVi",
+  "choPhepSoLe",
+  "soChuSoThapPhan",
+  "dangKinhDoanh"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maDonVi": {
+   "bsonType": "string",
+   "description": "Mã đơn vị.",
+   "pattern": "^[A-Z_]{1,10}$"
+  },
+  "tenDonVi": {
+   "bsonType": "string",
+   "description": "Tên đơn vị."
+  },
+  "choPhepSoLe": {
+   "bsonType": "bool",
+   "description": "Cho phép số lượng lẻ (KG, G, L, ML)."
+  },
+  "soChuSoThapPhan": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Số chữ số thập phân tối đa (0 nếu không cho phép lẻ).",
+   "enum": [
+    0,
+    3
+   ]
+  },
+  "dangKinhDoanh": {
+   "bsonType": "bool",
+   "description": "Đang sử dụng."
+  }
+ },
+ "additionalProperties": false
+}

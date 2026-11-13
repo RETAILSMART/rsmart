@@ -1,0 +1,128 @@
+{
+ "bsonType": "object",
+ "title": "Ca_lam_viec",
+ "description": "Ca thu ngân: mở ca → bán → kết ca (đối chiếu tiền mặt).",
+ "required": [
+  "_id",
+  "maCa",
+  "maCuaHang",
+  "maNguoiDung",
+  "thoiDiemMo",
+  "thoiDiemDong",
+  "tienDauCa",
+  "tienMatThuTrongCa",
+  "tienMatChiTrongCa",
+  "tienCuoiCaDuKien",
+  "tienCuoiCaThucTe",
+  "chenhLech",
+  "trangThai",
+  "nguoiDuyet",
+  "ghiChu"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maCa": {
+   "bsonType": "string",
+   "description": "Mã ca.",
+   "pattern": "^CA\\d{6}$"
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "maNguoiDung": {
+   "bsonType": "string",
+   "description": "Thu ngân.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "thoiDiemMo": {
+   "bsonType": "date",
+   "description": "Mở ca."
+  },
+  "thoiDiemDong": {
+   "bsonType": [
+    "date",
+    "null"
+   ],
+   "description": "Kết ca."
+  },
+  "tienDauCa": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Tiền mặt đầu ca.",
+   "minimum": 0
+  },
+  "tienMatThuTrongCa": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Tiền mặt thu (projection từ So_quy).",
+   "minimum": 0
+  },
+  "tienMatChiTrongCa": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Tiền mặt chi (projection từ So_quy).",
+   "minimum": 0
+  },
+  "tienCuoiCaDuKien": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "= đầu ca + thu − chi.",
+   "minimum": 0
+  },
+  "tienCuoiCaThucTe": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "Tiền đếm thực tế.",
+   "minimum": 0
+  },
+  "chenhLech": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "= thực tế − dự kiến."
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "Trạng thái.",
+   "enum": [
+    "DANG_MO",
+    "DA_DONG"
+   ]
+  },
+  "nguoiDuyet": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Người duyệt chênh lệch.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  }
+ },
+ "additionalProperties": false
+}

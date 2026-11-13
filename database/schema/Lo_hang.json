@@ -1,0 +1,137 @@
+{
+ "bsonType": "object",
+ "title": "Lo_hang",
+ "description": "Lô hàng. MỌI tồn kho đều nằm trong lô (SKU không theo dõi HSD có hanSuDung = null).",
+ "required": [
+  "_id",
+  "maLoHang",
+  "maSKU",
+  "maCuaHang",
+  "maNhaCungCap",
+  "soLoNhaSanXuat",
+  "ngayNhap",
+  "ngaySanXuat",
+  "hanSuDung",
+  "soLuongNhap",
+  "soLuongNhapGoc",
+  "soLuongTon",
+  "giaNhap",
+  "maChungTuNhap",
+  "trangThai",
+  "loaiDuLieu",
+  "ghiChu"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maLoHang": {
+   "bsonType": "string",
+   "description": "Mã lô.",
+   "pattern": "^LH\\d{6}_\\d{4}$"
+  },
+  "maSKU": {
+   "bsonType": "string",
+   "description": "Mã sản phẩm.",
+   "pattern": "^SP\\d{6}$"
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "maNhaCungCap": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "NCC của lô.",
+   "pattern": "^NCC\\d{3}$"
+  },
+  "soLoNhaSanXuat": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Số lô in trên bao bì."
+  },
+  "ngayNhap": {
+   "bsonType": "date",
+   "description": "Thời điểm hàng thực nhận vào kho."
+  },
+  "ngaySanXuat": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "NSX (giờ VN).",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "hanSuDung": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "HSD (giờ VN). Hết hạn khi ngày hiện tại ≥ HSD − soNgayNgungBanTruocHSD.",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "soLuongNhap": {
+   "bsonType": "decimal",
+   "description": "Tổng lượng đã nhập vào lô trong hệ thống (đơn vị cơ bản) = Σ dòng phiếu nhập.",
+   "minimum": 0,
+   "exclusiveMinimum": true
+  },
+  "soLuongNhapGoc": {
+   "bsonType": [
+    "decimal",
+    "null"
+   ],
+   "description": "Lượng nhập gốc trước khi chuyển hệ thống (chỉ để tham khảo).",
+   "minimum": 0
+  },
+  "soLuongTon": {
+   "bsonType": "decimal",
+   "description": "Tồn hiện tại của lô (0 ≤ tồn ≤ soLuongNhap).",
+   "minimum": 0
+  },
+  "giaNhap": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Giá vốn nhập / đơn vị cơ bản (đã phân bổ chi phí & chiết khấu).",
+   "minimum": 0
+  },
+  "maChungTuNhap": {
+   "bsonType": "string",
+   "description": "Phiếu nhập tạo lô.",
+   "pattern": "^PN\\d{6}$"
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "HOAT_DONG; TAM_KHOA = cách ly/thu hồi (không được bán).",
+   "enum": [
+    "HOAT_DONG",
+    "TAM_KHOA"
+   ]
+  },
+  "loaiDuLieu": {
+   "bsonType": "string",
+   "description": "Nguồn gốc dữ liệu: MO_PHONG (demo), THAT (vận hành), NHAP_KIOTVIET (chuyển đổi).",
+   "enum": [
+    "MO_PHONG",
+    "THAT",
+    "NHAP_KIOTVIET"
+   ]
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  }
+ },
+ "additionalProperties": false
+}

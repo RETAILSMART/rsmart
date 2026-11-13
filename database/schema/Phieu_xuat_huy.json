@@ -1,0 +1,134 @@
+{
+ "bsonType": "object",
+ "title": "Phieu_xuat_huy",
+ "description": "Xuất hủy theo lô kèm lý do — dữ liệu waste để đo hiệu quả AI-03/AI-04.",
+ "required": [
+  "_id",
+  "maPhieuXuatHuy",
+  "maCuaHang",
+  "lyDo",
+  "trangThai",
+  "chiTiet",
+  "tongGiaTri",
+  "ngayNghiepVu",
+  "ghiChu",
+  "nguoiTao",
+  "thoiDiemTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maPhieuXuatHuy": {
+   "bsonType": "string",
+   "description": "Mã phiếu.",
+   "pattern": "^XH\\d{6}$"
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "lyDo": {
+   "bsonType": "string",
+   "description": "Lý do.",
+   "enum": [
+    "HET_HAN",
+    "HONG",
+    "MAT",
+    "KHAC"
+   ]
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "Trạng thái.",
+   "enum": [
+    "PHIEU_TAM",
+    "HOAN_THANH",
+    "DA_HUY"
+   ]
+  },
+  "chiTiet": {
+   "bsonType": "array",
+   "description": "Dòng hủy.",
+   "items": {
+    "bsonType": "object",
+    "description": "Một dòng hủy.",
+    "required": [
+     "maSKU",
+     "maLoHang",
+     "soLuongQuyDoi",
+     "giaVonDonVi",
+     "giaTri"
+    ],
+    "properties": {
+     "maSKU": {
+      "bsonType": "string",
+      "description": "Mã sản phẩm.",
+      "pattern": "^SP\\d{6}$"
+     },
+     "maLoHang": {
+      "bsonType": "string",
+      "description": "Lô.",
+      "pattern": "^LH\\d{6}_\\d{4}$"
+     },
+     "soLuongQuyDoi": {
+      "bsonType": "decimal",
+      "description": "Số lượng hủy (đơn vị cơ bản).",
+      "minimum": 0,
+      "exclusiveMinimum": true
+     },
+     "giaVonDonVi": {
+      "bsonType": [
+       "int",
+       "long"
+      ],
+      "description": "Giá vốn / đơn vị cơ bản.",
+      "minimum": 0
+     },
+     "giaTri": {
+      "bsonType": [
+       "int",
+       "long"
+      ],
+      "description": "= round(soLuongQuyDoi × giaVonDonVi).",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "tongGiaTri": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Σ giaTri.",
+   "minimum": 0
+  },
+  "ngayNghiepVu": {
+   "bsonType": "string",
+   "description": "Ngày hủy.",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  },
+  "nguoiTao": {
+   "bsonType": "string",
+   "description": "Mã người dùng tạo chứng từ.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "thoiDiemTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo."
+  }
+ },
+ "additionalProperties": false
+}

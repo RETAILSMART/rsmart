@@ -1,0 +1,169 @@
+{
+ "bsonType": "object",
+ "title": "So_quy",
+ "description": "Sổ quỹ: phiếu thu/chi (tiền mặt & ngân hàng). Tự sinh từ chứng từ hoặc nhập tay.",
+ "required": [
+  "_id",
+  "maPhieu",
+  "maCuaHang",
+  "loaiPhieu",
+  "nhomThuChi",
+  "phuongThuc",
+  "soTien",
+  "maChungTuLienQuan",
+  "doiTac",
+  "maCa",
+  "thoiDiem",
+  "ngayNghiepVu",
+  "hachToanKetQuaKinhDoanh",
+  "trangThai",
+  "ghiChu",
+  "nguoiTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maPhieu": {
+   "bsonType": "string",
+   "description": "PT = thu, PC = chi.",
+   "pattern": "^(PT|PC)\\d{6}$"
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "loaiPhieu": {
+   "bsonType": "string",
+   "description": "Thu/chi.",
+   "enum": [
+    "THU",
+    "CHI"
+   ]
+  },
+  "nhomThuChi": {
+   "bsonType": "string",
+   "description": "Nhóm.",
+   "enum": [
+    "BAN_HANG",
+    "THU_NO_KHACH",
+    "THU_KHAC",
+    "TRA_HANG_KHACH",
+    "NHAP_HANG",
+    "TRA_NO_NCC",
+    "NCC_HOAN_TIEN",
+    "CHI_PHI_VAN_HANH",
+    "CHI_KHAC"
+   ]
+  },
+  "phuongThuc": {
+   "bsonType": "string",
+   "description": "Phương thức.",
+   "enum": [
+    "TIEN_MAT",
+    "CHUYEN_KHOAN",
+    "THE",
+    "VI_DIEN_TU"
+   ]
+  },
+  "soTien": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Số tiền (> 0).",
+   "minimum": 1
+  },
+  "maChungTuLienQuan": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Chứng từ gốc.",
+   "pattern": "^(HD|PN|TH|DH|DHN|THN|KK|XH|PT|PC|CA)\\d{6}$"
+  },
+  "doiTac": {
+   "bsonType": [
+    "object",
+    "null"
+   ],
+   "description": "Đối tác.",
+   "required": [
+    "loai",
+    "ma",
+    "ten"
+   ],
+   "properties": {
+    "loai": {
+     "bsonType": "string",
+     "description": "Loại.",
+     "enum": [
+      "KHACH_HANG",
+      "NHA_CUNG_CAP",
+      "NHAN_VIEN",
+      "KHAC"
+     ]
+    },
+    "ma": {
+     "bsonType": [
+      "string",
+      "null"
+     ],
+     "description": "Mã đối tác."
+    },
+    "ten": {
+     "bsonType": [
+      "string",
+      "null"
+     ],
+     "description": "Tên."
+    }
+   },
+   "additionalProperties": false
+  },
+  "maCa": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ca.",
+   "pattern": "^CA\\d{6}$"
+  },
+  "thoiDiem": {
+   "bsonType": "date",
+   "description": "Thời điểm."
+  },
+  "ngayNghiepVu": {
+   "bsonType": "string",
+   "description": "Ngày nghiệp vụ.",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "hachToanKetQuaKinhDoanh": {
+   "bsonType": "bool",
+   "description": "Tính vào báo cáo kết quả kinh doanh."
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "Trạng thái.",
+   "enum": [
+    "HOAN_THANH",
+    "DA_HUY"
+   ]
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  },
+  "nguoiTao": {
+   "bsonType": "string",
+   "description": "Mã người dùng tạo chứng từ.",
+   "pattern": "^ND\\d{3}$"
+  }
+ },
+ "additionalProperties": false
+}

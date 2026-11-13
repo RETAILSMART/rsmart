@@ -1,0 +1,642 @@
+{
+ "Cua_hang": [
+  {
+   "key": {
+    "maCuaHang": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "Cau_hinh": [
+  {
+   "key": {
+    "maCuaHang": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "Vai_tro": [
+  {
+   "key": {
+    "maVaiTro": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "Nguoi_dung": [
+  {
+   "key": {
+    "maNguoiDung": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "tenDangNhap": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "Bo_dem": [],
+ "Audit_log": [
+  {
+   "key": {
+    "thoiDiem": -1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "doiTuong.collection": 1,
+    "doiTuong.ma": 1
+   },
+   "options": {}
+  }
+ ],
+ "Danh_muc": [
+  {
+   "key": {
+    "maDanhMuc": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maDanhMucCha": 1,
+    "thuTu": 1
+   },
+   "options": {}
+  }
+ ],
+ "Thuong_hieu": [
+  {
+   "key": {
+    "maThuongHieu": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "Don_vi_tinh": [
+  {
+   "key": {
+    "maDonVi": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "San_pham": [
+  {
+   "key": {
+    "maSKU": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maVach": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maVachPhu": 1
+   },
+   "options": {
+    "unique": true,
+    "partialFilterExpression": {
+     "maVachPhu": {
+      "$type": "string"
+     }
+    }
+   }
+  },
+  {
+   "key": {
+    "donViQuyDoi.maVach": 1
+   },
+   "options": {
+    "unique": true,
+    "partialFilterExpression": {
+     "donViQuyDoi.maVach": {
+      "$type": "string"
+     }
+    }
+   }
+  },
+  {
+   "key": {
+    "maPLU": 1
+   },
+   "options": {
+    "unique": true,
+    "partialFilterExpression": {
+     "maPLU": {
+      "$type": "string"
+     }
+    }
+   }
+  },
+  {
+   "key": {
+    "maDanhMuc": 1,
+    "dangKinhDoanh": 1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "maThuongHieu": 1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "tenSanPham": "text"
+   },
+   "options": {
+    "default_language": "none",
+    "name": "tenSanPham_text"
+   }
+  }
+ ],
+ "Lich_su_gia": [
+  {
+   "key": {
+    "maSKU": 1,
+    "maDonVi": 1,
+    "hieuLucTu": -1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maSKU": 1,
+    "maDonVi": 1
+   },
+   "options": {
+    "unique": true,
+    "name": "mot_gia_dang_hieu_luc",
+    "partialFilterExpression": {
+     "hieuLucDen": {
+      "$type": "null"
+     }
+    }
+   }
+  }
+ ],
+ "Nha_cung_cap": [
+  {
+   "key": {
+    "maNhaCungCap": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "NCC_San_pham": [
+  {
+   "key": {
+    "maNhaCungCap": 1,
+    "maSKU": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maSKU": 1
+   },
+   "options": {
+    "unique": true,
+    "name": "mot_ncc_chinh_moi_sku",
+    "partialFilterExpression": {
+     "laNhaCungCapChinh": true
+    }
+   }
+  }
+ ],
+ "Nhom_khach_hang": [
+  {
+   "key": {
+    "maNhom": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "Khach_hang": [
+  {
+   "key": {
+    "maKhachHang": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "soDienThoai": 1
+   },
+   "options": {
+    "unique": true,
+    "partialFilterExpression": {
+     "soDienThoai": {
+      "$type": "string"
+     }
+    }
+   }
+  },
+  {
+   "key": {
+    "tenKhachHang": "text"
+   },
+   "options": {
+    "default_language": "none",
+    "name": "tenKhachHang_text"
+   }
+  }
+ ],
+ "Lo_hang": [
+  {
+   "key": {
+    "maLoHang": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maCuaHang": 1,
+    "maSKU": 1,
+    "hanSuDung": 1
+   },
+   "options": {
+    "name": "fefo"
+   }
+  },
+  {
+   "key": {
+    "hanSuDung": 1
+   },
+   "options": {}
+  }
+ ],
+ "Ton_kho": [
+  {
+   "key": {
+    "maCuaHang": 1,
+    "maSKU": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "The_kho": [
+  {
+   "key": {
+    "maChungTu": 1,
+    "maSKU": 1,
+    "maLoHang": 1,
+    "loaiGiaoDich": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "idempotencyKey": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "thuTu": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maCuaHang": 1,
+    "maSKU": 1,
+    "thuTu": 1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "ngayNghiepVu": 1,
+    "loaiGiaoDich": 1
+   },
+   "options": {}
+  }
+ ],
+ "Su_kien_het_hang": [
+  {
+   "key": {
+    "maCuaHang": 1,
+    "maSKU": 1,
+    "batDau": -1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maCuaHang": 1,
+    "maSKU": 1
+   },
+   "options": {
+    "unique": true,
+    "name": "mot_su_kien_dang_mo",
+    "partialFilterExpression": {
+     "ketThuc": {
+      "$type": "null"
+     }
+    }
+   }
+  }
+ ],
+ "Nhu_cau_bi_mat": [
+  {
+   "key": {
+    "maSKU": 1,
+    "ngayNghiepVu": 1
+   },
+   "options": {}
+  }
+ ],
+ "Phieu_kiem_kho": [
+  {
+   "key": {
+    "maPhieuKiemKho": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "ngayNghiepVu": 1
+   },
+   "options": {}
+  }
+ ],
+ "Phieu_xuat_huy": [
+  {
+   "key": {
+    "maPhieuXuatHuy": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "ngayNghiepVu": 1,
+    "lyDo": 1
+   },
+   "options": {}
+  }
+ ],
+ "Dat_hang_nhap": [
+  {
+   "key": {
+    "maDatHangNhap": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maNhaCungCap": 1,
+    "trangThai": 1
+   },
+   "options": {}
+  }
+ ],
+ "Phieu_nhap": [
+  {
+   "key": {
+    "maPhieuNhap": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maNhaCungCap": 1,
+    "ngayNghiepVu": -1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "chiTiet.maLoHang": 1
+   },
+   "options": {}
+  }
+ ],
+ "Tra_hang_nhap": [
+  {
+   "key": {
+    "maTraHangNhap": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
+ ],
+ "Ca_lam_viec": [
+  {
+   "key": {
+    "maCa": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maNguoiDung": 1
+   },
+   "options": {
+    "unique": true,
+    "name": "mot_ca_dang_mo_moi_nguoi",
+    "partialFilterExpression": {
+     "trangThai": "DANG_MO"
+    }
+   }
+  }
+ ],
+ "Hoa_don": [
+  {
+   "key": {
+    "maHoaDon": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "idempotencyKey": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "ngayNghiepVu": 1,
+    "trangThai": 1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "chiTiet.maSKU": 1,
+    "ngayNghiepVu": 1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "maKhachHang": 1,
+    "thoiDiemBan": -1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "maCa": 1
+   },
+   "options": {}
+  }
+ ],
+ "Tra_hang": [
+  {
+   "key": {
+    "maTraHang": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "idempotencyKey": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maHoaDonGoc": 1
+   },
+   "options": {}
+  }
+ ],
+ "Dat_hang": [
+  {
+   "key": {
+    "maDatHang": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "trangThai": 1
+   },
+   "options": {}
+  }
+ ],
+ "Khuyen_mai": [
+  {
+   "key": {
+    "maKhuyenMai": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "trangThai": 1,
+    "hieuLucTu": 1,
+    "hieuLucDen": 1
+   },
+   "options": {}
+  }
+ ],
+ "So_quy": [
+  {
+   "key": {
+    "maPhieu": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "ngayNghiepVu": 1,
+    "loaiPhieu": 1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "maChungTuLienQuan": 1
+   },
+   "options": {}
+  }
+ ],
+ "AI_phan_hoi": [
+  {
+   "key": {
+    "moduleId": 1,
+    "maBanGhi": 1,
+    "generatedAt": -1
+   },
+   "options": {}
+  }
+ ]
+}

@@ -1,0 +1,134 @@
+{
+ "bsonType": "object",
+ "title": "Khach_hang",
+ "description": "Khách hàng (dữ liệu cá nhân — chỉ backend đọc/ghi; AI nhận bản ẩn danh). Không có khách = khách lẻ.",
+ "required": [
+  "_id",
+  "maKhachHang",
+  "tenKhachHang",
+  "soDienThoai",
+  "maNhom",
+  "gioiTinh",
+  "ngaySinh",
+  "diaChi",
+  "email",
+  "diemTichLuy",
+  "congNo",
+  "tongChiTieu",
+  "dangHoatDong",
+  "ghiChu",
+  "ngayTao",
+  "ngayCapNhat"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maKhachHang": {
+   "bsonType": "string",
+   "description": "Mã khách hàng.",
+   "pattern": "^KH\\d{6}$"
+  },
+  "tenKhachHang": {
+   "bsonType": "string",
+   "description": "Tên.",
+   "minLength": 1,
+   "maxLength": 100
+  },
+  "soDienThoai": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "SĐT (khóa tìm kiếm, duy nhất).",
+   "pattern": "^0\\d{9}$"
+  },
+  "maNhom": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Nhóm khách hàng.",
+   "pattern": "^NKH_[A-Z_]+$"
+  },
+  "gioiTinh": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Giới tính.",
+   "enum": [
+    "NAM",
+    "NU",
+    "KHAC",
+    null
+   ]
+  },
+  "ngaySinh": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ngày sinh.",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "diaChi": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Địa chỉ."
+  },
+  "email": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Email."
+  },
+  "diemTichLuy": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Điểm hiện có (projection).",
+   "minimum": 0
+  },
+  "congNo": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Khách đang nợ cửa hàng (projection)."
+  },
+  "tongChiTieu": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Tổng chi tiêu thuần (projection).",
+   "minimum": 0
+  },
+  "dangHoatDong": {
+   "bsonType": "bool",
+   "description": "Đang hoạt động."
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  },
+  "ngayTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo (UTC)."
+  },
+  "ngayCapNhat": {
+   "bsonType": "date",
+   "description": "Thời điểm cập nhật gần nhất (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

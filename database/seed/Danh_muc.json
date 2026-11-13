@@ -1,0 +1,1430 @@
+[
+ {
+  "_id": {
+   "$oid": "b16ba53d4545b3713e8f47f2"
+  },
+  "maDanhMuc": "DM_SUA",
+  "tenDanhMuc": "Sữa & Sản phẩm từ sữa",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c5026cbf475fef1bddaaae1d"
+  },
+  "maDanhMuc": "DM_SUA_TUOI",
+  "tenDanhMuc": "Sữa tươi",
+  "maDanhMucCha": "DM_SUA",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e4f6b9853f13941c3320fea2"
+  },
+  "maDanhMuc": "DM_SUA_CHUA",
+  "tenDanhMuc": "Sữa chua & Váng sữa",
+  "maDanhMucCha": "DM_SUA",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f9d827cdfe43b1565cfa9761"
+  },
+  "maDanhMuc": "DM_SUA_DAC_BOT",
+  "tenDanhMuc": "Sữa đặc & Sữa bột",
+  "maDanhMucCha": "DM_SUA",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "504a43e0c1c4bfb4551e91a0"
+  },
+  "maDanhMuc": "DM_SUA_HAT",
+  "tenDanhMuc": "Sữa hạt & Sữa đậu nành",
+  "maDanhMucCha": "DM_SUA",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "46d5776d142c178b0a371ae6"
+  },
+  "maDanhMuc": "DM_BO_PHO_MAI",
+  "tenDanhMuc": "Bơ, Phô mai & Kem chua",
+  "maDanhMucCha": "DM_SUA",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "5531165ce700d9da213b573e"
+  },
+  "maDanhMuc": "DM_RAU_CU_TRAI_CAY",
+  "tenDanhMuc": "Rau - Củ - Trái cây",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "8e3507590855744195857846"
+  },
+  "maDanhMuc": "DM_RAU_LA",
+  "tenDanhMuc": "Rau xanh ăn lá",
+  "maDanhMucCha": "DM_RAU_CU_TRAI_CAY",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9b1606fd7e1ef49c3152506d"
+  },
+  "maDanhMuc": "DM_CU_QUA",
+  "tenDanhMuc": "Củ quả tươi",
+  "maDanhMucCha": "DM_RAU_CU_TRAI_CAY",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "bc51288b1a92cda9db698960"
+  },
+  "maDanhMuc": "DM_TRAI_CAY",
+  "tenDanhMuc": "Trái cây tươi",
+  "maDanhMucCha": "DM_RAU_CU_TRAI_CAY",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "53b3ad34fe91e98d8751966a"
+  },
+  "maDanhMuc": "DM_NAM_TUOI",
+  "tenDanhMuc": "Nấm tươi",
+  "maDanhMucCha": "DM_RAU_CU_TRAI_CAY",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "bfe0a8164af553bccfcf884d"
+  },
+  "maDanhMuc": "DM_RAU_GIA_VI",
+  "tenDanhMuc": "Rau thơm & Gia vị tươi",
+  "maDanhMucCha": "DM_RAU_CU_TRAI_CAY",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "1eceb6c74a80b8d2c8676049"
+  },
+  "maDanhMuc": "DM_THIT_HAI_SAN",
+  "tenDanhMuc": "Thịt - Hải sản - Trứng",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "97132f43da144b666341906c"
+  },
+  "maDanhMuc": "DM_THIT_TUOI",
+  "tenDanhMuc": "Thịt tươi sống & Cắt thái",
+  "maDanhMucCha": "DM_THIT_HAI_SAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "08ed50fe8b810d59a78a1c1a"
+  },
+  "maDanhMuc": "DM_HAI_SAN",
+  "tenDanhMuc": "Hải sản tươi & Đông lạnh",
+  "maDanhMucCha": "DM_THIT_HAI_SAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ed0aaa2e4f082d137eafcb38"
+  },
+  "maDanhMuc": "DM_TRUNG",
+  "tenDanhMuc": "Trứng gia cầm",
+  "maDanhMucCha": "DM_THIT_HAI_SAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0251aaa4fe30b2237fe779c7"
+  },
+  "maDanhMuc": "DM_THUC_PHAM_CHE_BIEN",
+  "tenDanhMuc": "Thực phẩm chế biến",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-07T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "27ac848f5bb7ce62d08c7494"
+  },
+  "maDanhMuc": "DM_MON_CHE_BIEN_SAN",
+  "tenDanhMuc": "Món ăn chế biến sẵn",
+  "maDanhMucCha": "DM_THUC_PHAM_CHE_BIEN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "2964e8d6a812538ddc0d9fb2"
+  },
+  "maDanhMuc": "DM_GIO_CHA",
+  "tenDanhMuc": "Giò chả, Nem & Xúc xích",
+  "maDanhMucCha": "DM_THUC_PHAM_CHE_BIEN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "5607569fd318d5b1be25a326"
+  },
+  "maDanhMuc": "DM_DAU_HU",
+  "tenDanhMuc": "Đậu hũ",
+  "maDanhMucCha": "DM_THUC_PHAM_CHE_BIEN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0bf5776aefb2cdebe3395119"
+  },
+  "maDanhMuc": "DM_DONG_LANH_CHE_BIEN",
+  "tenDanhMuc": "Thực phẩm đông lạnh chế biến",
+  "maDanhMucCha": "DM_THUC_PHAM_CHE_BIEN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e007bd501f4c3909df3c12d4"
+  },
+  "maDanhMuc": "DM_BANH_KEO",
+  "tenDanhMuc": "Bánh kẹo & Đồ ăn vặt",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f1db6a9bb066f9eab3825e22"
+  },
+  "maDanhMuc": "DM_BANH_QUY",
+  "tenDanhMuc": "Bánh quy, Bánh xốp & Bánh gạo",
+  "maDanhMucCha": "DM_BANH_KEO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f211b3359410db7c1aa8a794"
+  },
+  "maDanhMuc": "DM_BANH_MI_NGOT",
+  "tenDanhMuc": "Bánh mì tươi, Bánh ngọt & Tráng miệng",
+  "maDanhMucCha": "DM_BANH_KEO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "1f9316a1d7804999198463c7"
+  },
+  "maDanhMuc": "DM_KEO_SOCOLA",
+  "tenDanhMuc": "Kẹo & Socola",
+  "maDanhMucCha": "DM_BANH_KEO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "03c384538c32c769367c6a18"
+  },
+  "maDanhMuc": "DM_SNACK",
+  "tenDanhMuc": "Snack & Đồ ăn vặt",
+  "maDanhMucCha": "DM_BANH_KEO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "787ee31ce56d48334d38be8d"
+  },
+  "maDanhMuc": "DM_HAT_SAY",
+  "tenDanhMuc": "Hạt dinh dưỡng & Trái cây sấy",
+  "maDanhMucCha": "DM_BANH_KEO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "44b0f4a0d8a8e79d291b75d2"
+  },
+  "maDanhMuc": "DM_BANH_TRUYEN_THONG",
+  "tenDanhMuc": "Bánh trung thu & Bánh truyền thống",
+  "maDanhMucCha": "DM_BANH_KEO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 5,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a2822804cebec66b97852ced"
+  },
+  "maDanhMuc": "DM_DO_UONG",
+  "tenDanhMuc": "Đồ uống",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 5,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "82879c10603e66925cd4a1fa"
+  },
+  "maDanhMuc": "DM_NUOC_NGOT",
+  "tenDanhMuc": "Nước ngọt có gas",
+  "maDanhMucCha": "DM_DO_UONG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "1142a47d04e73250259159e1"
+  },
+  "maDanhMuc": "DM_NUOC_SUOI",
+  "tenDanhMuc": "Nước suối & Nước khoáng",
+  "maDanhMucCha": "DM_DO_UONG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "cc92d35e60e7ee27421fec7f"
+  },
+  "maDanhMuc": "DM_NUOC_EP",
+  "tenDanhMuc": "Nước ép, Nước trái cây & Nước yến",
+  "maDanhMucCha": "DM_DO_UONG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "02307299df144811d93f9280"
+  },
+  "maDanhMuc": "DM_TRA_CAFE_CHAI",
+  "tenDanhMuc": "Trà & Cà phê đóng chai",
+  "maDanhMucCha": "DM_DO_UONG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "70599a9ae47ce6a6f1ef4383"
+  },
+  "maDanhMuc": "DM_TANG_LUC",
+  "tenDanhMuc": "Nước tăng lực",
+  "maDanhMucCha": "DM_DO_UONG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "1d807f71a152e19a96cac6be"
+  },
+  "maDanhMuc": "DM_TRA_CA_PHE",
+  "tenDanhMuc": "Trà & Cà phê pha (hòa tan, túi lọc)",
+  "maDanhMucCha": "DM_DO_UONG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 5,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ccf572876c9c7b88f2b3bebb"
+  },
+  "maDanhMuc": "DM_BIA",
+  "tenDanhMuc": "Bia",
+  "maDanhMucCha": "DM_DO_UONG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 6,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "bc238bc0166ee789250e4dc3"
+  },
+  "maDanhMuc": "DM_GIA_VI",
+  "tenDanhMuc": "Gia vị",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 6,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6ca693492988ddde45262991"
+  },
+  "maDanhMuc": "DM_DAU_AN",
+  "tenDanhMuc": "Dầu ăn & Bơ thực vật",
+  "maDanhMucCha": "DM_GIA_VI",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f6f24a28d8a0bd41b4464130"
+  },
+  "maDanhMuc": "DM_NUOC_MAM_TUONG",
+  "tenDanhMuc": "Nước mắm, Mắm & Nước tương",
+  "maDanhMucCha": "DM_GIA_VI",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3c6970d67815cd0dbc64cebb"
+  },
+  "maDanhMuc": "DM_GIA_VI_NEM",
+  "tenDanhMuc": "Hạt nêm, Bột ngọt, Muối & Đường",
+  "maDanhMucCha": "DM_GIA_VI",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "2db8a0317f8cd0e7a3b7d964"
+  },
+  "maDanhMuc": "DM_TUONG_SOT",
+  "tenDanhMuc": "Tương, Sốt, Giấm & Nước cốt lẩu",
+  "maDanhMucCha": "DM_GIA_VI",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ecbd55b32835ec5e053b6cf8"
+  },
+  "maDanhMuc": "DM_BOT_CAC_LOAI",
+  "tenDanhMuc": "Bột chiên & Bột làm bánh",
+  "maDanhMucCha": "DM_GIA_VI",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "11ab9b70da175abe9f73e5b3"
+  },
+  "maDanhMuc": "DM_GIA_VI_KHO",
+  "tenDanhMuc": "Gia vị khô & Gia vị chấm",
+  "maDanhMucCha": "DM_GIA_VI",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 5,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "cfb5ffc61da3fa24d0ae4919"
+  },
+  "maDanhMuc": "DM_THUC_PHAM_KHO",
+  "tenDanhMuc": "Thực phẩm khô",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 7,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-07T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "b7273a4945fd5c8386497622"
+  },
+  "maDanhMuc": "DM_GAO",
+  "tenDanhMuc": "Gạo & Nếp",
+  "maDanhMucCha": "DM_THUC_PHAM_KHO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-07T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "4d606335f0ce2a1dd0765c8b"
+  },
+  "maDanhMuc": "DM_MI_BUN_PHO",
+  "tenDanhMuc": "Mì, Bún, Phở, Miến & Cháo",
+  "maDanhMucCha": "DM_THUC_PHAM_KHO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-07T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "40bbd12627107efb9e244521"
+  },
+  "maDanhMuc": "DM_DO_HOP",
+  "tenDanhMuc": "Đồ hộp & Patê",
+  "maDanhMucCha": "DM_THUC_PHAM_KHO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-07T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e36ba91b21af3ca52d84a183"
+  },
+  "maDanhMuc": "DM_HAT_NGU_COC",
+  "tenDanhMuc": "Đậu, Hạt khô & Ngũ cốc",
+  "maDanhMucCha": "DM_THUC_PHAM_KHO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3d111ee860158680d20b8bf7"
+  },
+  "maDanhMuc": "DM_DO_KHO_KHAC",
+  "tenDanhMuc": "Nấm khô, Măng khô & Bánh tráng",
+  "maDanhMucCha": "DM_THUC_PHAM_KHO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "12013b0a704daaf46284166c"
+  },
+  "maDanhMuc": "DM_MUT_MAT_ONG",
+  "tenDanhMuc": "Mứt, Bơ phết & Mật ong",
+  "maDanhMucCha": "DM_THUC_PHAM_KHO",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 5,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "01c55d3b43cd6e0b95e4b40a"
+  },
+  "maDanhMuc": "DM_HOA_PHAM",
+  "tenDanhMuc": "Hóa phẩm - Tẩy rửa",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 8,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "bf7e2abe37f914a063ecedd9"
+  },
+  "maDanhMuc": "DM_BOT_NUOC_GIAT",
+  "tenDanhMuc": "Bột giặt & Nước giặt",
+  "maDanhMucCha": "DM_HOA_PHAM",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3bfa5534b9c61311c2f9ef2b"
+  },
+  "maDanhMuc": "DM_NUOC_XA",
+  "tenDanhMuc": "Nước xả vải",
+  "maDanhMucCha": "DM_HOA_PHAM",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c2f90790e3b8328da06b470c"
+  },
+  "maDanhMuc": "DM_NUOC_RUA_CHEN",
+  "tenDanhMuc": "Nước rửa chén bát",
+  "maDanhMucCha": "DM_HOA_PHAM",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c6231b05a45859b11bfb8a04"
+  },
+  "maDanhMuc": "DM_TAY_RUA",
+  "tenDanhMuc": "Nước lau sàn, Lau kính & Tẩy rửa",
+  "maDanhMucCha": "DM_HOA_PHAM",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f54fe62823664c1bb3795be4"
+  },
+  "maDanhMuc": "DM_KHU_MUI_CON_TRUNG",
+  "tenDanhMuc": "Khử mùi & Diệt côn trùng",
+  "maDanhMucCha": "DM_HOA_PHAM",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "db5ac8d96c171af57674d12f"
+  },
+  "maDanhMuc": "DM_CHAM_SOC_CA_NHAN",
+  "tenDanhMuc": "Chăm sóc cá nhân",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 9,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "dffe6d553d2298f978856c6f"
+  },
+  "maDanhMuc": "DM_DAU_GOI",
+  "tenDanhMuc": "Dầu gội & Dầu xả",
+  "maDanhMucCha": "DM_CHAM_SOC_CA_NHAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "320b527c3152835136572ff1"
+  },
+  "maDanhMuc": "DM_SUA_TAM",
+  "tenDanhMuc": "Sữa tắm & Xà phòng",
+  "maDanhMucCha": "DM_CHAM_SOC_CA_NHAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a16d535272b8b6e560ab58df"
+  },
+  "maDanhMuc": "DM_RANG_MIENG",
+  "tenDanhMuc": "Vệ sinh răng miệng",
+  "maDanhMucCha": "DM_CHAM_SOC_CA_NHAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "94b77782f84029d2ec382cc1"
+  },
+  "maDanhMuc": "DM_CHAM_SOC_DA",
+  "tenDanhMuc": "Chăm sóc da & Tẩy trang",
+  "maDanhMucCha": "DM_CHAM_SOC_CA_NHAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e4468dd688630ad61d7874ce"
+  },
+  "maDanhMuc": "DM_KHU_MUI_CAO_RAU",
+  "tenDanhMuc": "Khử mùi, Cạo râu & Tạo kiểu tóc",
+  "maDanhMucCha": "DM_CHAM_SOC_CA_NHAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "09c2dfdd5b6615ff59fef3ec"
+  },
+  "maDanhMuc": "DM_KHAN_UOT_BONG",
+  "tenDanhMuc": "Khăn ướt & Tăm bông",
+  "maDanhMucCha": "DM_CHAM_SOC_CA_NHAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 5,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a50fe49073eac290932599ce"
+  },
+  "maDanhMuc": "DM_VE_SINH_PHU_NU",
+  "tenDanhMuc": "Vệ sinh phụ nữ",
+  "maDanhMucCha": "DM_CHAM_SOC_CA_NHAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 6,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c96a1474993b3f7834098751"
+  },
+  "maDanhMuc": "DM_Y_TE",
+  "tenDanhMuc": "Y tế & Chăm sóc sức khỏe",
+  "maDanhMucCha": "DM_CHAM_SOC_CA_NHAN",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 7,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "b7d4931be6526f1f0f34e087"
+  },
+  "maDanhMuc": "DM_GIA_DUNG",
+  "tenDanhMuc": "Đồ gia dụng & Đời sống",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 10,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "529dce1b3ee8745b478f6abf"
+  },
+  "maDanhMuc": "DM_DAO_KEO",
+  "tenDanhMuc": "Dao, Kéo & Thớt",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "edc8529898295572323eafcb"
+  },
+  "maDanhMuc": "DM_NOI_CHAO",
+  "tenDanhMuc": "Nồi, Chảo & Dụng cụ nấu",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "470428f6f43ea4a7c161cfde"
+  },
+  "maDanhMuc": "DM_BEP_BAN_AN",
+  "tenDanhMuc": "Hộp đựng, Chén bát & Dụng cụ bàn ăn",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e3956c3bdb38c6d84e6672b0"
+  },
+  "maDanhMuc": "DM_DO_DUNG_MOT_LAN",
+  "tenDanhMuc": "Màng bọc, Túi & Đồ dùng một lần",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 3,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-10-03T00:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "b9370a19fc08dbbedbd58696"
+  },
+  "maDanhMuc": "DM_GIAY",
+  "tenDanhMuc": "Giấy vệ sinh & Khăn giấy",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 4,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "48cd013554b57ef637803539"
+  },
+  "maDanhMuc": "DM_VE_SINH_NHA",
+  "tenDanhMuc": "Dụng cụ vệ sinh nhà cửa",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 5,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "aef6d5513fbcebec28c4f8c5"
+  },
+  "maDanhMuc": "DM_DO_DUNG_GIA_DINH",
+  "tenDanhMuc": "Đồ dùng gia đình",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 6,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "bfc4eae71e8091cfd4503812"
+  },
+  "maDanhMuc": "DM_CHAN_GA_KHAN",
+  "tenDanhMuc": "Chăn, Ga, Gối & Khăn",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 7,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6ee2ab33d74cb5b40b1227bc"
+  },
+  "maDanhMuc": "DM_DIEN_GIA_DUNG",
+  "tenDanhMuc": "Đồ điện gia dụng",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 8,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0b709c8eebe9ea06d16d1d92"
+  },
+  "maDanhMuc": "DM_DIEN_CHIEU_SANG",
+  "tenDanhMuc": "Pin, Bóng đèn & Thiết bị điện",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 9,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "8175e3ff735c6787c2e2e766"
+  },
+  "maDanhMuc": "DM_THOI_TRANG",
+  "tenDanhMuc": "Thời trang & Phụ kiện",
+  "maDanhMucCha": "DM_GIA_DUNG",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 10,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ac215f4642a9567ed4afc66a"
+  },
+  "maDanhMuc": "DM_ME_BE",
+  "tenDanhMuc": "Mẹ & Bé",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 11,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "672325969a35452c1dce0a24"
+  },
+  "maDanhMuc": "DM_TA_BIM",
+  "tenDanhMuc": "Tã bỉm",
+  "maDanhMucCha": "DM_ME_BE",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e02500cb44e146cb7cc23466"
+  },
+  "maDanhMuc": "DM_CHAM_SOC_BE",
+  "tenDanhMuc": "Chăm sóc bé",
+  "maDanhMucCha": "DM_ME_BE",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d63ca2047efb8a1554a703d3"
+  },
+  "maDanhMuc": "DM_VAN_PHONG_PHAM",
+  "tenDanhMuc": "Văn phòng phẩm",
+  "maDanhMucCha": null,
+  "capDo": 1,
+  "laDanhMucLa": false,
+  "thuTu": 12,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "4c8b5a9639336a0b3644cb69"
+  },
+  "maDanhMuc": "DM_VPP_BUT",
+  "tenDanhMuc": "Bút các loại",
+  "maDanhMucCha": "DM_VAN_PHONG_PHAM",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 0,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ca20ee23181f6fa9dad31b2d"
+  },
+  "maDanhMuc": "DM_VPP_GIAY",
+  "tenDanhMuc": "Tập vở, Giấy & Bìa hồ sơ",
+  "maDanhMucCha": "DM_VAN_PHONG_PHAM",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 1,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "043c1567afbb3e480aeb1f75"
+  },
+  "maDanhMuc": "DM_VPP_DUNG_CU",
+  "tenDanhMuc": "Dụng cụ văn phòng",
+  "maDanhMucCha": "DM_VAN_PHONG_PHAM",
+  "capDo": 2,
+  "laDanhMucLa": true,
+  "thuTu": 2,
+  "moTa": null,
+  "anhDanhMuc": null,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ }
+]

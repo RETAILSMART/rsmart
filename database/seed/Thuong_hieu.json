@@ -1,0 +1,2066 @@
+[
+ {
+  "_id": {
+   "$oid": "12013cd4bb0b9c6f463a672c"
+  },
+  "maThuongHieu": "TH_7UP",
+  "tenThuongHieu": "7Up",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6162937ac8057d63dafcc426"
+  },
+  "maThuongHieu": "TH_AJINOMOTO",
+  "tenThuongHieu": "Ajinomoto",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "cedff93f6f498c24a5b0d3bb"
+  },
+  "maThuongHieu": "TH_ALASKA",
+  "tenThuongHieu": "Alaska",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "4aaa90b3beb1a35866a50cde"
+  },
+  "maThuongHieu": "TH_ANCHOR",
+  "tenThuongHieu": "Anchor",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6eb24b6623fc755f63636355"
+  },
+  "maThuongHieu": "TH_AN_AN",
+  "tenThuongHieu": "An An",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a953ccc1a0f50795be71241d"
+  },
+  "maThuongHieu": "TH_AQUAFINA",
+  "tenThuongHieu": "Aquafina",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c6f96138a86bba9ee324ace3"
+  },
+  "maThuongHieu": "TH_ARIEL",
+  "tenThuongHieu": "Ariel",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "11af21d595787d18ee8179a4"
+  },
+  "maThuongHieu": "TH_BARILLA",
+  "tenThuongHieu": "Barilla",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "2b2535f4b2f4952b47627802"
+  },
+  "maThuongHieu": "TH_BETAGEN",
+  "tenThuongHieu": "Betagen",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "431a756cae658c95807e2a1d"
+  },
+  "maThuongHieu": "TH_BIA_HA_NOI",
+  "tenThuongHieu": "Bia Hà Nội",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "47c1e77ea3f9fe0db3f0ae4e"
+  },
+  "maThuongHieu": "TH_BIA_SAI_GON",
+  "tenThuongHieu": "Bia Sài Gòn",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ae5c52616d3a4a38085b8b35"
+  },
+  "maThuongHieu": "TH_BIEN_HOA",
+  "tenThuongHieu": "Biên Hòa",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c97ecbfbc280e7e48187a32a"
+  },
+  "maThuongHieu": "TH_BIORE",
+  "tenThuongHieu": "Bioré",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "dabafb61f2eec5b3d7dcdda2"
+  },
+  "maThuongHieu": "TH_BISCAFUN",
+  "tenThuongHieu": "Biscafun",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d4c528cac68e728fd206fd92"
+  },
+  "maThuongHieu": "TH_BOBBY",
+  "tenThuongHieu": "Bobby",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "45fff38f3cefe4cf7a29f08b"
+  },
+  "maThuongHieu": "TH_CALBEE",
+  "tenThuongHieu": "Calbee",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a6136e82b3a5d42276b4b57f"
+  },
+  "maThuongHieu": "TH_CAMPUS",
+  "tenThuongHieu": "Campus",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "19de842b79743b8fd05f80cf"
+  },
+  "maThuongHieu": "TH_CAO_SAO_VANG",
+  "tenThuongHieu": "Cao Sao Vàng",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d5cf52c4132b6c4c4610c410"
+  },
+  "maThuongHieu": "TH_CETAPHIL",
+  "tenThuongHieu": "Cetaphil",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a60727122ca0c48a8948d78d"
+  },
+  "maThuongHieu": "TH_CHIN_SU",
+  "tenThuongHieu": "Chin-su",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ecb52082aac45bf6accc73cd"
+  },
+  "maThuongHieu": "TH_CJ",
+  "tenThuongHieu": "CJ",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "39d4537718360e454b70fb33"
+  },
+  "maThuongHieu": "TH_CLEAR",
+  "tenThuongHieu": "Clear",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "4155569c127632e92f0048ca"
+  },
+  "maThuongHieu": "TH_CLOSEUP",
+  "tenThuongHieu": "Closeup",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c52d4a825e8cf2b949542fe4"
+  },
+  "maThuongHieu": "TH_COCA_COLA",
+  "tenThuongHieu": "Coca-Cola",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d13636895ca3bd11ac67d896"
+  },
+  "maThuongHieu": "TH_COLGATE",
+  "tenThuongHieu": "Colgate",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "b8158640f23e62196a50970d"
+  },
+  "maThuongHieu": "TH_COLUSA",
+  "tenThuongHieu": "Colusa",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3e69733c8deb63fd6336cf16"
+  },
+  "maThuongHieu": "TH_COMFORT",
+  "tenThuongHieu": "Comfort",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a1ad0100ec31fd8514210c7e"
+  },
+  "maThuongHieu": "TH_COSY",
+  "tenThuongHieu": "Cosy",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "936cea53b9471f5c2b054833"
+  },
+  "maThuongHieu": "TH_CREMOSI",
+  "tenThuongHieu": "Cremosi",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "385755fc761e1dabe0d6a3ef"
+  },
+  "maThuongHieu": "TH_DANISA",
+  "tenThuongHieu": "Danisa",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3a64d1a533a193351adf7bbd"
+  },
+  "maThuongHieu": "TH_DEXI",
+  "tenThuongHieu": "Dexi",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "41836c33173b8a24d755173e"
+  },
+  "maThuongHieu": "TH_DIANA",
+  "tenThuongHieu": "Diana",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "1e93cd83edcc6a191d7fc070"
+  },
+  "maThuongHieu": "TH_DIEN_QUANG",
+  "tenThuongHieu": "Điện Quang",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e9531baf5f4aaa5ad2e68ac7"
+  },
+  "maThuongHieu": "TH_DOVE",
+  "tenThuongHieu": "Dove",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "db2cc215e7611400e850ca57"
+  },
+  "maThuongHieu": "TH_DOWNY",
+  "tenThuongHieu": "Downy",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "8b5d296984739e224de19453"
+  },
+  "maThuongHieu": "TH_EAGLE_BRAND",
+  "tenThuongHieu": "Eagle Brand (Con Ó)",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "b33eb6e082a4e6199b868b2b"
+  },
+  "maThuongHieu": "TH_EFFER_C",
+  "tenThuongHieu": "Effer-C",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "7f9ce5217c00e05e95889274"
+  },
+  "maThuongHieu": "TH_ENCHANTEUR",
+  "tenThuongHieu": "Enchanteur",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "52487e0e4fea55b75ceae8f6"
+  },
+  "maThuongHieu": "TH_EVIAN",
+  "tenThuongHieu": "Evian",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "386d49845a2937b6c18e7049"
+  },
+  "maThuongHieu": "TH_E_MOS",
+  "tenThuongHieu": "E'mos",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0e2a92289502f183f9c1533b"
+  },
+  "maThuongHieu": "TH_FAMI",
+  "tenThuongHieu": "Fami",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "bb1dc9e5f94c2b64fa5e0a7b"
+  },
+  "maThuongHieu": "TH_FERRERO_ROCHER",
+  "tenThuongHieu": "Ferrero Rocher",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "44bab55fb875f7c249b57c23"
+  },
+  "maThuongHieu": "TH_FRUIT_TELLA",
+  "tenThuongHieu": "Fruit-tella",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "97f201bceef1f223d51847d5"
+  },
+  "maThuongHieu": "TH_GARNIER",
+  "tenThuongHieu": "Garnier",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "7c3c627614d1330df14b981b"
+  },
+  "maThuongHieu": "TH_GIFT",
+  "tenThuongHieu": "Gift",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "45f3be326995951631f5fcf5"
+  },
+  "maThuongHieu": "TH_GLADE",
+  "tenThuongHieu": "Glade",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9a180a8ad999d59c51e50ec8"
+  },
+  "maThuongHieu": "TH_GOODY",
+  "tenThuongHieu": "Goody",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "824c333d4439f9eb81baec4a"
+  },
+  "maThuongHieu": "TH_HAI_CHAU",
+  "tenThuongHieu": "Hải Châu",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f523bd7937f8650a4dce5f71"
+  },
+  "maThuongHieu": "TH_HAI_HA",
+  "tenThuongHieu": "Hải Hà",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "76abf5d58cef55fbedfc910b"
+  },
+  "maThuongHieu": "TH_HANH_PHUC",
+  "tenThuongHieu": "Hạnh Phúc",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "647aa505f0fd0cbb63fa139c"
+  },
+  "maThuongHieu": "TH_HAO_HAO",
+  "tenThuongHieu": "Hảo Hảo",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ad8394abcdf0091f5604f330"
+  },
+  "maThuongHieu": "TH_HARIBO",
+  "tenThuongHieu": "Haribo",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e2a0522bc763b9257d898aad"
+  },
+  "maThuongHieu": "TH_HEAD_SHOULDERS",
+  "tenThuongHieu": "Head & Shoulders",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6249299e48ede2dde769cda8"
+  },
+  "maThuongHieu": "TH_HEINEKEN",
+  "tenThuongHieu": "Heineken",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "b6b8b64b2b99a8f9959d0514"
+  },
+  "maThuongHieu": "TH_HEINZ",
+  "tenThuongHieu": "Heinz",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "7d107cb483dce7f9732a47fe"
+  },
+  "maThuongHieu": "TH_HERBAFIELD",
+  "tenThuongHieu": "Herbafield",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a926492468f84cdbd18fd462"
+  },
+  "maThuongHieu": "TH_HILLWAY",
+  "tenThuongHieu": "Hillway",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d033961eca4719b05fd300a0"
+  },
+  "maThuongHieu": "TH_HUGGIES",
+  "tenThuongHieu": "Huggies",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "48230cbaa39d51d418805127"
+  },
+  "maThuongHieu": "TH_ICHI",
+  "tenThuongHieu": "Ichi",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "10f09295f1da14883505485d"
+  },
+  "maThuongHieu": "TH_INNISFREE",
+  "tenThuongHieu": "Innisfree",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "29ee79e71035ca142dd461f6"
+  },
+  "maThuongHieu": "TH_JELLY_FUN",
+  "tenThuongHieu": "Jelly Fun",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "7ffe4adc1c094cfac98c9918"
+  },
+  "maThuongHieu": "TH_JOHNSON_S_BABY",
+  "tenThuongHieu": "Johnson's Baby",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "caebcd412f7f8f49178fe312"
+  },
+  "maThuongHieu": "TH_JUMBO_VAPE",
+  "tenThuongHieu": "Jumbo Vape",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3bf5ef3ec8927cb1aa429c29"
+  },
+  "maThuongHieu": "TH_KEAN",
+  "tenThuongHieu": "Kean",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "b9bb07462054cc9a08ec03b0"
+  },
+  "maThuongHieu": "TH_KEWPIE",
+  "tenThuongHieu": "Kewpie",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "81b5b600c5fd1a6fb1c9f74a"
+  },
+  "maThuongHieu": "TH_KHONG_DO",
+  "tenThuongHieu": "Không Độ",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e293b559dcab74bfc47ae93f"
+  },
+  "maThuongHieu": "TH_KING_JIM",
+  "tenThuongHieu": "King Jim",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ffc367198f01b48823a3597d"
+  },
+  "maThuongHieu": "TH_KINH_DO",
+  "tenThuongHieu": "Kinh Đô",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "4ac9d5692f98a3b3607f8bc1"
+  },
+  "maThuongHieu": "TH_KIRIN",
+  "tenThuongHieu": "Kirin",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "88ccf9a805c306e2949357ad"
+  },
+  "maThuongHieu": "TH_KLEEN",
+  "tenThuongHieu": "Kleen",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "41f325b929f73579b606d8ac"
+  },
+  "maThuongHieu": "TH_KNORR",
+  "tenThuongHieu": "Knorr",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "513820eb9685e45405bf2730"
+  },
+  "maThuongHieu": "TH_KOHL",
+  "tenThuongHieu": "Kohl",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0c22269cde814652bb023a63"
+  },
+  "maThuongHieu": "TH_KOKOMI",
+  "tenThuongHieu": "Kokomi",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a80e344356061c094193f0f1"
+  },
+  "maThuongHieu": "TH_KOTEX",
+  "tenThuongHieu": "Kotex",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "630bf9f061c039ba38e9f3ae"
+  },
+  "maThuongHieu": "TH_LADOPHAR",
+  "tenThuongHieu": "Ladophar",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d72222ba598747a90ebd04d4"
+  },
+  "maThuongHieu": "TH_LARUE",
+  "tenThuongHieu": "Larue",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e21cc5b8d07cae28680bd42c"
+  },
+  "maThuongHieu": "TH_LASPALM",
+  "tenThuongHieu": "Laspalm",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "7965ba380866555ba812d5c3"
+  },
+  "maThuongHieu": "TH_LAY_S",
+  "tenThuongHieu": "Lay's",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "53cfb64ef520d1806ca287ad"
+  },
+  "maThuongHieu": "TH_LA_GUSTOSA",
+  "tenThuongHieu": "La Gustosa",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "06c1b8629a3e1a965c5123f2"
+  },
+  "maThuongHieu": "TH_LA_MOLISANA",
+  "tenThuongHieu": "La Molisana",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0afa1af1c0432ef790b38763"
+  },
+  "maThuongHieu": "TH_LA_VACHE_QUI_RIT",
+  "tenThuongHieu": "Con Bò Cười (La Vache Qui Rit)",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "28a8022d39e99f5de8b8d354"
+  },
+  "maThuongHieu": "TH_LA_VIE",
+  "tenThuongHieu": "La Vie",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "fcaf4a3bf491a696f1b88735"
+  },
+  "maThuongHieu": "TH_LIFEBUOY",
+  "tenThuongHieu": "Lifebuoy",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "859a3124bbc4df55227b0e47"
+  },
+  "maThuongHieu": "TH_LIOA",
+  "tenThuongHieu": "LiOA",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "47da40801be70e6c1ca2de36"
+  },
+  "maThuongHieu": "TH_LIPTON",
+  "tenThuongHieu": "Lipton",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9904b4a93dc4c8a2b4cd7e9c"
+  },
+  "maThuongHieu": "TH_LISTERINE",
+  "tenThuongHieu": "Listerine",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "fcdac7b84218e0d614097dfd"
+  },
+  "maThuongHieu": "TH_LOCK_LOCK",
+  "tenThuongHieu": "Lock&Lock",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d3e674e36b20571f8a961f9f"
+  },
+  "maThuongHieu": "TH_LOTTE",
+  "tenThuongHieu": "Lotte",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "eaa2bf136983ee5725f29943"
+  },
+  "maThuongHieu": "TH_LU",
+  "tenThuongHieu": "LU",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e458f020fdcd117a338cffcd"
+  },
+  "maThuongHieu": "TH_LUMINARC",
+  "tenThuongHieu": "Luminarc",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e8537cac261d7c8460c3a609"
+  },
+  "maThuongHieu": "TH_L_ANGFARM",
+  "tenThuongHieu": "L'angfarm",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "137547a883cd57a1f965cdce"
+  },
+  "maThuongHieu": "TH_MAGGI",
+  "tenThuongHieu": "Maggi",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "786a834037bca060cc332d32"
+  },
+  "maThuongHieu": "TH_MATEO",
+  "tenThuongHieu": "Mateo",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "19b94850370abfb97fb21d5e"
+  },
+  "maThuongHieu": "TH_MAZZETTO",
+  "tenThuongHieu": "Mazzetto",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c14b6ab58e4299256aeb4fc7"
+  },
+  "maThuongHieu": "TH_MEADOW_FRESH",
+  "tenThuongHieu": "Meadow Fresh",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "acc2b1b76baf0d8a03c78776"
+  },
+  "maThuongHieu": "TH_MENTINA",
+  "tenThuongHieu": "Mentina",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a4ad4b1b954c0addebf2a08b"
+  },
+  "maThuongHieu": "TH_MERRIES",
+  "tenThuongHieu": "Merries",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "5d6e0220821821612a6e1ce1"
+  },
+  "maThuongHieu": "TH_ME_KONG",
+  "tenThuongHieu": "Mê Kông",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "7943592bee68efca882e4327"
+  },
+  "maThuongHieu": "TH_MINH_LONG",
+  "tenThuongHieu": "Minh Long",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e1893ef35a271cc61da496ec"
+  },
+  "maThuongHieu": "TH_MINTFUL",
+  "tenThuongHieu": "Mintful",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0eb9918f61420e532a5e014e"
+  },
+  "maThuongHieu": "TH_MIRINDA",
+  "tenThuongHieu": "Mirinda",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d8e2e5cda5c5fbde3a4619b7"
+  },
+  "maThuongHieu": "TH_MONSTER_ENERGY",
+  "tenThuongHieu": "Monster Energy",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3a2b3ea7eb79e409a440717a"
+  },
+  "maThuongHieu": "TH_M_M_S",
+  "tenThuongHieu": "M&M's",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "595802dc6a3a8618128cec7b"
+  },
+  "maThuongHieu": "TH_NAM_NGU",
+  "tenThuongHieu": "Nam Ngư",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "09f3ee711ef36fe92b8867a2"
+  },
+  "maThuongHieu": "TH_NEPTUNE",
+  "tenThuongHieu": "Neptune",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "1d05708dd87115004cbf58f6"
+  },
+  "maThuongHieu": "TH_NESCAFE",
+  "tenThuongHieu": "Nescafé",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "44c4020767aaeca714c6390b"
+  },
+  "maThuongHieu": "TH_NESTEA",
+  "tenThuongHieu": "Nestea",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "579f6e80151be62fbabac09e"
+  },
+  "maThuongHieu": "TH_NESTLE",
+  "tenThuongHieu": "Nestlé",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "84fe83b93ad129f87af6ff9c"
+  },
+  "maThuongHieu": "TH_NIVEA",
+  "tenThuongHieu": "Nivea",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a14f23eacd2936e9665275bc"
+  },
+  "maThuongHieu": "TH_OMACHI",
+  "tenThuongHieu": "Omachi",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ad59ff1ceb594c31be9bbd6c"
+  },
+  "maThuongHieu": "TH_OMO",
+  "tenThuongHieu": "OMO",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "a8f0285c2c77455c76c54cda"
+  },
+  "maThuongHieu": "TH_ONE_ONE",
+  "tenThuongHieu": "One One",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "db8fe7b2991bb98110a4b15e"
+  },
+  "maThuongHieu": "TH_OREO",
+  "tenThuongHieu": "Oreo",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "70ff86e73b1336e5f2cb57fc"
+  },
+  "maThuongHieu": "TH_ORION",
+  "tenThuongHieu": "Orion",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d2da2309783f3ab6fe16f6b0"
+  },
+  "maThuongHieu": "TH_O_STAR",
+  "tenThuongHieu": "O'Star",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ff7a01007a80578cd35d4e80"
+  },
+  "maThuongHieu": "TH_PANASONIC",
+  "tenThuongHieu": "Panasonic",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3fdaca55b1d73f83cfe2ff08"
+  },
+  "maThuongHieu": "TH_PEPSI",
+  "tenThuongHieu": "Pepsi",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "7cb0f0d3929c2f2f14395c29"
+  },
+  "maThuongHieu": "TH_PERRIER",
+  "tenThuongHieu": "Perrier",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0eb0dd7af27993efb35c6f40"
+  },
+  "maThuongHieu": "TH_PHILIPS",
+  "tenThuongHieu": "Philips",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "37f50b886a57060ad973bc0c"
+  },
+  "maThuongHieu": "TH_PHU_HUONG",
+  "tenThuongHieu": "Phú Hương",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d5e644c912b67b1956ef0755"
+  },
+  "maThuongHieu": "TH_PULPPY",
+  "tenThuongHieu": "Pulppy",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3154697e49f0f9026b2a4dca"
+  },
+  "maThuongHieu": "TH_PURE_CHOICE",
+  "tenThuongHieu": "Pure Choice",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d7df80da6ce4c2e0f81a7eb3"
+  },
+  "maThuongHieu": "TH_QUAKER",
+  "tenThuongHieu": "Quaker",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9b6cbe951833242a91348a6d"
+  },
+  "maThuongHieu": "TH_RAID",
+  "tenThuongHieu": "Raid",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "051564cd094191d0fc5cb5a6"
+  },
+  "maThuongHieu": "TH_RANG_DONG",
+  "tenThuongHieu": "Rạng Đông",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "deac010f7649685ba41ca57c"
+  },
+  "maThuongHieu": "TH_RED_BULL",
+  "tenThuongHieu": "Red Bull",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "427f96b289270fdda038ecc7"
+  },
+  "maThuongHieu": "TH_REMUS",
+  "tenThuongHieu": "Remus",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "4cf761716493c340f3a19a09"
+  },
+  "maThuongHieu": "TH_RICHY",
+  "tenThuongHieu": "Richy",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c197a3bf0b1e3dabeb07bb99"
+  },
+  "maThuongHieu": "TH_RICOLA",
+  "tenThuongHieu": "Ricola",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "c603d8c58309ebc17a2b689a"
+  },
+  "maThuongHieu": "TH_RITZ",
+  "tenThuongHieu": "Ritz",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "180acdfe7acaaf40fc8625f5"
+  },
+  "maThuongHieu": "TH_ROMANO",
+  "tenThuongHieu": "Romano",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0139788d20d4f0082e4b15c9"
+  },
+  "maThuongHieu": "TH_RSMART",
+  "tenThuongHieu": "RSMart",
+  "laNhanHangRieng": true,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "2b432565d6332a394b036504"
+  },
+  "maThuongHieu": "TH_RSMART_CARE",
+  "tenThuongHieu": "RSMart Care",
+  "laNhanHangRieng": true,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0a7992e230ff37fee6462448"
+  },
+  "maThuongHieu": "TH_RSMART_COOK",
+  "tenThuongHieu": "RSMart Cook",
+  "laNhanHangRieng": true,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "deda50b47b2768c6142d4a79"
+  },
+  "maThuongHieu": "TH_RSMART_GOOD",
+  "tenThuongHieu": "RSMart Good",
+  "laNhanHangRieng": true,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ce028f406d83ecd5b9be7087"
+  },
+  "maThuongHieu": "TH_RSMART_HOME",
+  "tenThuongHieu": "RSMart Home",
+  "laNhanHangRieng": true,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "139211fd28ccb53613926b84"
+  },
+  "maThuongHieu": "TH_SAFEGUARD",
+  "tenThuongHieu": "Safeguard",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "58dc07362a9c09b37b8dcf4a"
+  },
+  "maThuongHieu": "TH_SANEST",
+  "tenThuongHieu": "Sanest",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6566ce1cbccecaf492870009"
+  },
+  "maThuongHieu": "TH_SAN_REMO",
+  "tenThuongHieu": "San Remo",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0fe077f0d7770a6a47dd4dd6"
+  },
+  "maThuongHieu": "TH_SCOTCH_BRITE",
+  "tenThuongHieu": "Scotch-Brite",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "42038e861b7ef8f68acd6146"
+  },
+  "maThuongHieu": "TH_SENKO",
+  "tenThuongHieu": "Senko",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "8b26882c9358ff7624ac9819"
+  },
+  "maThuongHieu": "TH_SILCOT",
+  "tenThuongHieu": "Silcot",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f4e52e6b8b01277a26aac01c"
+  },
+  "maThuongHieu": "TH_SIMPLY",
+  "tenThuongHieu": "Simply",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "8ea3f6670231edad104336d5"
+  },
+  "maThuongHieu": "TH_SKIPPY",
+  "tenThuongHieu": "Skippy",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6e225612db8d018519afcfc2"
+  },
+  "maThuongHieu": "TH_SOLITE",
+  "tenThuongHieu": "Solite",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ef4bd7a79cbcf0ba47bdda31"
+  },
+  "maThuongHieu": "TH_SONG_WOL",
+  "tenThuongHieu": "Songwol",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "21d9ca0f7072924d22459511"
+  },
+  "maThuongHieu": "TH_STING",
+  "tenThuongHieu": "Sting",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "e45127a81151fb2d024dc464"
+  },
+  "maThuongHieu": "TH_SUNHOUSE",
+  "tenThuongHieu": "Sunhouse",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "3c40dc28b9bb0facedc8e44e"
+  },
+  "maThuongHieu": "TH_SUNLIGHT",
+  "tenThuongHieu": "Sunlight",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9c7e1e09f62a955aa5c6b1f9"
+  },
+  "maThuongHieu": "TH_S_PELLEGRINO",
+  "tenThuongHieu": "S.Pellegrino",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "b277a4799e8dda0785969fba"
+  },
+  "maThuongHieu": "TH_TAN_HUE_VIEN",
+  "tenThuongHieu": "Tân Huê Viên",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "9db23da5003597b54abd79ae"
+  },
+  "maThuongHieu": "TH_TEA_PLUS",
+  "tenThuongHieu": "TEA+ Plus",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "ddc162e20a7021c3f36d2c3c"
+  },
+  "maThuongHieu": "TH_THIEN_LONG",
+  "tenThuongHieu": "Thiên Long",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "bd9e45ee34f42b7946d45cb2"
+  },
+  "maThuongHieu": "TH_TH_TRUE_MILK",
+  "tenThuongHieu": "TH true MILK",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "63d65daea23cefaae489f790"
+  },
+  "maThuongHieu": "TH_TIDE",
+  "tenThuongHieu": "Tide",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "da7b4957237315026d16affb"
+  },
+  "maThuongHieu": "TH_TIGER",
+  "tenThuongHieu": "Tiger",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "dcdef8f4cf8ffa29203a9361"
+  },
+  "maThuongHieu": "TH_TRUNG_NGUYEN",
+  "tenThuongHieu": "Trung Nguyên",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "664a3890c012215d413b2424"
+  },
+  "maThuongHieu": "TH_TUONG_AN",
+  "tenThuongHieu": "Tường An",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d589703b546a3c02a682ae78"
+  },
+  "maThuongHieu": "TH_TU_HUU",
+  "tenThuongHieu": "Tư Hựu",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "bb737dbcccc853247e7eeffe"
+  },
+  "maThuongHieu": "TH_URGO",
+  "tenThuongHieu": "Urgo",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "dfcae83c1fb1536f2da2b5bb"
+  },
+  "maThuongHieu": "TH_VASELINE",
+  "tenThuongHieu": "Vaseline",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "7a3e10ae3df4617b6648715d"
+  },
+  "maThuongHieu": "TH_VIET_NHAT",
+  "tenThuongHieu": "Việt Nhật",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f5e8120de142ea422443f341"
+  },
+  "maThuongHieu": "TH_VIEW",
+  "tenThuongHieu": "View",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6aa51de623d701f4470a55bc"
+  },
+  "maThuongHieu": "TH_VIFON",
+  "tenThuongHieu": "Vifon",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "cb6a44db7598cb520336bb9d"
+  },
+  "maThuongHieu": "TH_VIM",
+  "tenThuongHieu": "Vim",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "1fb7c4785d192501c9e02089"
+  },
+  "maThuongHieu": "TH_VINAMILK",
+  "tenThuongHieu": "Vinamilk",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "f07ee604a4420b86eaa3cc1e"
+  },
+  "maThuongHieu": "TH_VINAQUICK",
+  "tenThuongHieu": "VinaQuick",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "cc8639de4f0d3535563e420d"
+  },
+  "maThuongHieu": "TH_WALKERS",
+  "tenThuongHieu": "Walkers",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "d9db87b81c2d8b438cec8bf8"
+  },
+  "maThuongHieu": "TH_WATERSILK",
+  "tenThuongHieu": "Watersilk",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "6ed7e9512757507419a9cf3d"
+  },
+  "maThuongHieu": "TH_WONDERFARM",
+  "tenThuongHieu": "Wonderfarm",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "0bf8ebf08acdf6ed20a82120"
+  },
+  "maThuongHieu": "TH_X_MEN",
+  "tenThuongHieu": "X-Men",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ },
+ {
+  "_id": {
+   "$oid": "51dac143113b3d1b37d5a8c8"
+  },
+  "maThuongHieu": "TH_YOMOST",
+  "tenThuongHieu": "Yomost",
+  "laNhanHangRieng": false,
+  "dangKinhDoanh": true,
+  "ngayTao": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  }
+ }
+]

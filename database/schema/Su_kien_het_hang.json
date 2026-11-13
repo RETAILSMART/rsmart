@@ -1,0 +1,58 @@
+{
+ "bsonType": "object",
+ "title": "Su_kien_het_hang",
+ "description": "Khoảng thời gian SKU không còn hàng bán được — đánh dấu cầu bị kiểm duyệt cho AI-01.",
+ "required": [
+  "_id",
+  "maCuaHang",
+  "maSKU",
+  "batDau",
+  "ketThuc",
+  "nguyenNhan",
+  "ghiChu"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "maSKU": {
+   "bsonType": "string",
+   "description": "Mã sản phẩm.",
+   "pattern": "^SP\\d{6}$"
+  },
+  "batDau": {
+   "bsonType": "date",
+   "description": "Bắt đầu hết hàng."
+  },
+  "ketThuc": {
+   "bsonType": [
+    "date",
+    "null"
+   ],
+   "description": "Có hàng lại; null = đang hết."
+  },
+  "nguyenNhan": {
+   "bsonType": "string",
+   "description": "Nguyên nhân.",
+   "enum": [
+    "HET_HANG",
+    "CHI_CON_HANG_HET_HAN",
+    "CHI_CON_HANG_TAM_KHOA"
+   ]
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  }
+ },
+ "additionalProperties": false
+}

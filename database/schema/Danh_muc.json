@@ -1,0 +1,90 @@
+{
+ "bsonType": "object",
+ "title": "Danh_muc",
+ "description": "Cây nhóm hàng 2 cấp. Sản phẩm chỉ gắn vào nhóm lá.",
+ "required": [
+  "_id",
+  "maDanhMuc",
+  "tenDanhMuc",
+  "maDanhMucCha",
+  "capDo",
+  "laDanhMucLa",
+  "thuTu",
+  "moTa",
+  "anhDanhMuc",
+  "dangKinhDoanh",
+  "ngayTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maDanhMuc": {
+   "bsonType": "string",
+   "description": "Mã nhóm hàng.",
+   "pattern": "^DM_[A-Z0-9_]+$"
+  },
+  "tenDanhMuc": {
+   "bsonType": "string",
+   "description": "Tên nhóm hàng.",
+   "minLength": 2,
+   "maxLength": 100
+  },
+  "maDanhMucCha": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Nhóm cha; null = nhóm gốc.",
+   "pattern": "^DM_[A-Z0-9_]+$"
+  },
+  "capDo": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Cấp trong cây (1 = gốc).",
+   "enum": [
+    1,
+    2,
+    3
+   ]
+  },
+  "laDanhMucLa": {
+   "bsonType": "bool",
+   "description": "true = nhóm lá (được gắn sản phẩm)."
+  },
+  "thuTu": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Thứ tự hiển thị.",
+   "minimum": 0
+  },
+  "moTa": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Mô tả."
+  },
+  "anhDanhMuc": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "URL ảnh."
+  },
+  "dangKinhDoanh": {
+   "bsonType": "bool",
+   "description": "Đang sử dụng."
+  },
+  "ngayTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

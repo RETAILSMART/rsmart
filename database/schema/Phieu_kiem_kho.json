@@ -1,0 +1,151 @@
+{
+ "bsonType": "object",
+ "title": "Phieu_kiem_kho",
+ "description": "Kiểm kho: phiếu tạm → cân bằng kho (sinh The_kho loại KIEM_KHO).",
+ "required": [
+  "_id",
+  "maPhieuKiemKho",
+  "maCuaHang",
+  "trangThai",
+  "chiTiet",
+  "tongChenhLechTang",
+  "tongChenhLechGiam",
+  "tongGiaTriChenhLech",
+  "ngayNghiepVu",
+  "thoiDiemCanBang",
+  "ghiChu",
+  "nguoiTao",
+  "thoiDiemTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maPhieuKiemKho": {
+   "bsonType": "string",
+   "description": "Mã phiếu.",
+   "pattern": "^KK\\d{6}$"
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "Trạng thái.",
+   "enum": [
+    "PHIEU_TAM",
+    "DA_CAN_BANG",
+    "DA_HUY"
+   ]
+  },
+  "chiTiet": {
+   "bsonType": "array",
+   "description": "Dòng kiểm theo lô.",
+   "items": {
+    "bsonType": "object",
+    "description": "Một dòng kiểm.",
+    "required": [
+     "maSKU",
+     "maLoHang",
+     "tonHeThong",
+     "tonThucTe",
+     "chenhLech",
+     "giaVonDonVi",
+     "giaTriChenhLech"
+    ],
+    "properties": {
+     "maSKU": {
+      "bsonType": "string",
+      "description": "Mã sản phẩm.",
+      "pattern": "^SP\\d{6}$"
+     },
+     "maLoHang": {
+      "bsonType": "string",
+      "description": "Lô.",
+      "pattern": "^LH\\d{6}_\\d{4}$"
+     },
+     "tonHeThong": {
+      "bsonType": "decimal",
+      "description": "Tồn hệ thống tại lúc cân bằng.",
+      "minimum": 0
+     },
+     "tonThucTe": {
+      "bsonType": "decimal",
+      "description": "Tồn đếm thực tế.",
+      "minimum": 0
+     },
+     "chenhLech": {
+      "bsonType": "decimal",
+      "description": "= tonThucTe − tonHeThong."
+     },
+     "giaVonDonVi": {
+      "bsonType": [
+       "int",
+       "long"
+      ],
+      "description": "Giá vốn / đơn vị cơ bản.",
+      "minimum": 0
+     },
+     "giaTriChenhLech": {
+      "bsonType": [
+       "int",
+       "long"
+      ],
+      "description": "= round(chenhLech × giaVonDonVi)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "tongChenhLechTang": {
+   "bsonType": "decimal",
+   "description": "Σ chênh lệch dương.",
+   "minimum": 0
+  },
+  "tongChenhLechGiam": {
+   "bsonType": "decimal",
+   "description": "Σ |chênh lệch âm|.",
+   "minimum": 0
+  },
+  "tongGiaTriChenhLech": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Σ giaTriChenhLech."
+  },
+  "ngayNghiepVu": {
+   "bsonType": "string",
+   "description": "Ngày kiểm.",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "thoiDiemCanBang": {
+   "bsonType": [
+    "date",
+    "null"
+   ],
+   "description": "Thời điểm cân bằng."
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  },
+  "nguoiTao": {
+   "bsonType": "string",
+   "description": "Mã người dùng tạo chứng từ.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "thoiDiemTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo."
+  }
+ },
+ "additionalProperties": false
+}

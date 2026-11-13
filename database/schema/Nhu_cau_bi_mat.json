@@ -1,0 +1,74 @@
+{
+ "bsonType": "object",
+ "title": "Nhu_cau_bi_mat",
+ "description": "Khách hỏi mua nhưng không có hàng (lost sales) — tín hiệu cho AI-01/AI-04.",
+ "required": [
+  "_id",
+  "maCuaHang",
+  "maSKU",
+  "moTaHangHoa",
+  "soLuongUocTinh",
+  "thoiDiem",
+  "ngayNghiepVu",
+  "maNguoiDung",
+  "maCa"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "maSKU": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "SKU khách hỏi; null nếu cửa hàng chưa kinh doanh.",
+   "pattern": "^SP\\d{6}$"
+  },
+  "moTaHangHoa": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Mô tả khi chưa có SKU."
+  },
+  "soLuongUocTinh": {
+   "bsonType": [
+    "decimal",
+    "null"
+   ],
+   "description": "Số lượng khách cần.",
+   "minimum": 0,
+   "exclusiveMinimum": true
+  },
+  "thoiDiem": {
+   "bsonType": "date",
+   "description": "Thời điểm ghi nhận."
+  },
+  "ngayNghiepVu": {
+   "bsonType": "string",
+   "description": "Ngày nghiệp vụ.",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "maNguoiDung": {
+   "bsonType": "string",
+   "description": "Người ghi nhận.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "maCa": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ca làm việc.",
+   "pattern": "^CA\\d{6}$"
+  }
+ },
+ "additionalProperties": false
+}

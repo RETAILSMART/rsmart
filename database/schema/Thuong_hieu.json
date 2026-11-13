@@ -1,0 +1,43 @@
+{
+ "bsonType": "object",
+ "title": "Thuong_hieu",
+ "description": "Thương hiệu. laNhanHangRieng = nhãn hàng riêng RSMart.",
+ "required": [
+  "_id",
+  "maThuongHieu",
+  "tenThuongHieu",
+  "laNhanHangRieng",
+  "dangKinhDoanh",
+  "ngayTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maThuongHieu": {
+   "bsonType": "string",
+   "description": "Mã thương hiệu.",
+   "pattern": "^TH_[A-Z0-9_]+$"
+  },
+  "tenThuongHieu": {
+   "bsonType": "string",
+   "description": "Tên hiển thị.",
+   "minLength": 1,
+   "maxLength": 100
+  },
+  "laNhanHangRieng": {
+   "bsonType": "bool",
+   "description": "Nhãn hàng riêng của cửa hàng (RSMart Good/Home/Cook/Care)."
+  },
+  "dangKinhDoanh": {
+   "bsonType": "bool",
+   "description": "Đang sử dụng."
+  },
+  "ngayTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

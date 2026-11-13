@@ -1,0 +1,362 @@
+[
+ {
+  "_id": {
+   "$oid": "47296f668baaf5904f291348"
+  },
+  "maDonVi": "KG",
+  "tenDonVi": "Kilogram",
+  "choPhepSoLe": true,
+  "soChuSoThapPhan": 3,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "cb360dc1c186f75ecb31a618"
+  },
+  "maDonVi": "G",
+  "tenDonVi": "Gram",
+  "choPhepSoLe": true,
+  "soChuSoThapPhan": 3,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "92ab8958dc0a95aba4f1b830"
+  },
+  "maDonVi": "L",
+  "tenDonVi": "Lít",
+  "choPhepSoLe": true,
+  "soChuSoThapPhan": 3,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "39882c754812696b8a517449"
+  },
+  "maDonVi": "ML",
+  "tenDonVi": "Mililít",
+  "choPhepSoLe": true,
+  "soChuSoThapPhan": 3,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "cbd1afea7a486f78994c6551"
+  },
+  "maDonVi": "GOI",
+  "tenDonVi": "Gói",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "63a46c6ea62f29e90a35215c"
+  },
+  "maDonVi": "TUI",
+  "tenDonVi": "Túi",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "44e0c245d956d010d0a0442d"
+  },
+  "maDonVi": "HOP",
+  "tenDonVi": "Hộp",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "27e41c83fcf71d625c25fcba"
+  },
+  "maDonVi": "CHAI",
+  "tenDonVi": "Chai",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "6413a1a038a4c58d0355569e"
+  },
+  "maDonVi": "LON",
+  "tenDonVi": "Lon",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "1c7bf858a0dcd14c6ae1a220"
+  },
+  "maDonVi": "THUNG",
+  "tenDonVi": "Thùng",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "c1f8aad6221a7d0ab0a55a6c"
+  },
+  "maDonVi": "LOC",
+  "tenDonVi": "Lốc",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "b0caa8228d51a5586fc4333b"
+  },
+  "maDonVi": "VI",
+  "tenDonVi": "Vỉ",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "43e5adbf3db6b878b1c1f53a"
+  },
+  "maDonVi": "KHAY",
+  "tenDonVi": "Khay",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "41ee4f0cae9bcaf8d22705f1"
+  },
+  "maDonVi": "QUA",
+  "tenDonVi": "Quả",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "8c81394ff4a53626dfcaacec"
+  },
+  "maDonVi": "BO",
+  "tenDonVi": "Bó",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "106a75fae882cdbd008ae789"
+  },
+  "maDonVi": "CAI",
+  "tenDonVi": "Cái",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "e9ef66a8315ef4fd14663ff9"
+  },
+  "maDonVi": "CUON",
+  "tenDonVi": "Cuộn",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "7b87220408451f3ba0b03b74"
+  },
+  "maDonVi": "BO_SP",
+  "tenDonVi": "Bộ",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "0f672b079f58fbbe76034295"
+  },
+  "maDonVi": "VIEN",
+  "tenDonVi": "Viên",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "96dfa98b2f20316dfd1b9707"
+  },
+  "maDonVi": "THANH",
+  "tenDonVi": "Thanh",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "2a707b41f22407b068507c66"
+  },
+  "maDonVi": "BINH",
+  "tenDonVi": "Bình",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "d9a2fe19cc2b424fe95aabb6"
+  },
+  "maDonVi": "CAN",
+  "tenDonVi": "Can",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "bed49a7bf7744540ea861685"
+  },
+  "maDonVi": "CHUC",
+  "tenDonVi": "Chục",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "bde503722a38ee544f5350c7"
+  },
+  "maDonVi": "CAY",
+  "tenDonVi": "Cây",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "0e26da3c8df1ca8957604015"
+  },
+  "maDonVi": "CUC",
+  "tenDonVi": "Cục",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "1cde494ae374e8bd9ecf9720"
+  },
+  "maDonVi": "CU",
+  "tenDonVi": "Củ",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "f04b6ef3f01b507947606ea0"
+  },
+  "maDonVi": "HU",
+  "tenDonVi": "Hũ",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "1219c7349cc5e3531ad9f50b"
+  },
+  "maDonVi": "LY",
+  "tenDonVi": "Ly",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "4f03959d03866778a3b43750"
+  },
+  "maDonVi": "LO",
+  "tenDonVi": "Lọ",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "59dce65eba25c488b5ac6ddd"
+  },
+  "maDonVi": "MIENG",
+  "tenDonVi": "Miếng",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "dbece355dd61cd141514acd1"
+  },
+  "maDonVi": "NAI",
+  "tenDonVi": "Nải",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "c4ccfd2cdeb18ff8c21b4118"
+  },
+  "maDonVi": "THOI",
+  "tenDonVi": "Thỏi",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "1cc103c006b8b39647b60708"
+  },
+  "maDonVi": "TRAI",
+  "tenDonVi": "Trái",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "c6941befdb1777bf70ab8e43"
+  },
+  "maDonVi": "TUYP",
+  "tenDonVi": "Tuýp",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "a9f72bb584da76472cdec39f"
+  },
+  "maDonVi": "DON",
+  "tenDonVi": "Đòn",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ },
+ {
+  "_id": {
+   "$oid": "0165356bc3e9d36bc875f284"
+  },
+  "maDonVi": "DOI",
+  "tenDonVi": "Đôi",
+  "choPhepSoLe": false,
+  "soChuSoThapPhan": 0,
+  "dangKinhDoanh": true
+ }
+]

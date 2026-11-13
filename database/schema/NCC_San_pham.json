@@ -1,0 +1,119 @@
+{
+ "bsonType": "object",
+ "title": "NCC_San_pham",
+ "description": "Điều kiện mua theo NCC × SKU (giá nhập, MOQ, quy cách, lead time) — đầu vào AI-04.",
+ "required": [
+  "_id",
+  "maNhaCungCap",
+  "maSKU",
+  "giaNhapGanNhat",
+  "maDonViNhap",
+  "heSoQuyDoi",
+  "moq",
+  "quyCachDongGoi",
+  "leadTimeNgay",
+  "nguonLeadTime",
+  "lichGiao",
+  "laNhaCungCapChinh",
+  "ngayCapNhat"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maNhaCungCap": {
+   "bsonType": "string",
+   "description": "Mã NCC.",
+   "pattern": "^NCC\\d{3}$"
+  },
+  "maSKU": {
+   "bsonType": "string",
+   "description": "Mã sản phẩm.",
+   "pattern": "^SP\\d{6}$"
+  },
+  "giaNhapGanNhat": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "Giá nhập gần nhất / đơn vị cơ bản.",
+   "minimum": 0
+  },
+  "maDonViNhap": {
+   "bsonType": "string",
+   "description": "Đơn vị thường nhập.",
+   "pattern": "^[A-Z_]{1,10}$"
+  },
+  "heSoQuyDoi": {
+   "bsonType": "decimal",
+   "description": "Hệ số của đơn vị nhập.",
+   "minimum": 0,
+   "exclusiveMinimum": true
+  },
+  "moq": {
+   "bsonType": [
+    "decimal",
+    "null"
+   ],
+   "description": "Số lượng đặt tối thiểu (đơn vị cơ bản); null = chưa biết.",
+   "minimum": 0
+  },
+  "quyCachDongGoi": {
+   "bsonType": [
+    "decimal",
+    "null"
+   ],
+   "description": "Bội số đóng gói khi đặt; null = chưa biết.",
+   "minimum": 0,
+   "exclusiveMinimum": true
+  },
+  "leadTimeNgay": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "Thời gian giao hàng (ngày).",
+   "minimum": 0,
+   "maximum": 60
+  },
+  "nguonLeadTime": {
+   "bsonType": "string",
+   "description": "Độ tin cậy lead time.",
+   "enum": [
+    "CONTRACTED",
+    "MEASURED",
+    "ESTIMATED",
+    "UNKNOWN"
+   ]
+  },
+  "lichGiao": {
+   "bsonType": [
+    "array",
+    "null"
+   ],
+   "description": "Thứ giao hàng (1 = Thứ Hai … 7 = Chủ nhật).",
+   "items": {
+    "bsonType": [
+     "int",
+     "long"
+    ],
+    "description": "Thứ.",
+    "minimum": 1,
+    "maximum": 7
+   },
+   "uniqueItems": true
+  },
+  "laNhaCungCapChinh": {
+   "bsonType": "bool",
+   "description": "NCC ưu tiên của SKU (tối đa 1/SKU)."
+  },
+  "ngayCapNhat": {
+   "bsonType": "date",
+   "description": "Thời điểm cập nhật gần nhất (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

@@ -1,0 +1,175 @@
+{
+ "bsonType": "object",
+ "title": "Tra_hang_nhap",
+ "description": "Trả hàng cho nhà cung cấp (theo lô).",
+ "required": [
+  "_id",
+  "maTraHangNhap",
+  "maCuaHang",
+  "maNhaCungCap",
+  "maPhieuNhapGoc",
+  "trangThai",
+  "chiTiet",
+  "tongTien",
+  "nccDaHoanTien",
+  "thoiDiem",
+  "ngayNghiepVu",
+  "ghiChu",
+  "nguoiTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maTraHangNhap": {
+   "bsonType": "string",
+   "description": "Mã phiếu.",
+   "pattern": "^THN\\d{6}$"
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "maNhaCungCap": {
+   "bsonType": "string",
+   "description": "NCC.",
+   "pattern": "^NCC\\d{3}$"
+  },
+  "maPhieuNhapGoc": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Phiếu nhập gốc.",
+   "pattern": "^PN\\d{6}$"
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "Trạng thái.",
+   "enum": [
+    "HOAN_THANH",
+    "DA_HUY"
+   ]
+  },
+  "chiTiet": {
+   "bsonType": "array",
+   "description": "Dòng trả.",
+   "items": {
+    "bsonType": "object",
+    "description": "Một dòng trả.",
+    "required": [
+     "dong",
+     "maSKU",
+     "maDonVi",
+     "heSoQuyDoi",
+     "soLuong",
+     "soLuongQuyDoi",
+     "maLoHang",
+     "donGiaTra",
+     "thanhTien"
+    ],
+    "properties": {
+     "dong": {
+      "bsonType": [
+       "int",
+       "long"
+      ],
+      "description": "Số thứ tự dòng (bắt đầu từ 1).",
+      "minimum": 1
+     },
+     "maSKU": {
+      "bsonType": "string",
+      "description": "Mã sản phẩm.",
+      "pattern": "^SP\\d{6}$"
+     },
+     "maDonVi": {
+      "bsonType": "string",
+      "description": "Đơn vị giao dịch trên dòng (cơ bản hoặc quy đổi).",
+      "pattern": "^[A-Z_]{1,10}$"
+     },
+     "heSoQuyDoi": {
+      "bsonType": "decimal",
+      "description": "Số đơn vị cơ bản trong 1 đơn vị giao dịch (=1 nếu đơn vị cơ bản).",
+      "minimum": 0,
+      "exclusiveMinimum": true
+     },
+     "soLuong": {
+      "bsonType": "decimal",
+      "description": "Số lượng theo đơn vị giao dịch.",
+      "minimum": 0,
+      "exclusiveMinimum": true
+     },
+     "soLuongQuyDoi": {
+      "bsonType": "decimal",
+      "description": "= soLuong × heSoQuyDoi (đơn vị cơ bản).",
+      "minimum": 0,
+      "exclusiveMinimum": true
+     },
+     "maLoHang": {
+      "bsonType": "string",
+      "description": "Lô trả.",
+      "pattern": "^LH\\d{6}_\\d{4}$"
+     },
+     "donGiaTra": {
+      "bsonType": [
+       "int",
+       "long"
+      ],
+      "description": "Đơn giá trả / đơn vị giao dịch.",
+      "minimum": 0
+     },
+     "thanhTien": {
+      "bsonType": [
+       "int",
+       "long"
+      ],
+      "description": "= round(soLuong × donGiaTra).",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "tongTien": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Σ thanhTien.",
+   "minimum": 0
+  },
+  "nccDaHoanTien": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "NCC đã hoàn tiền.",
+   "minimum": 0
+  },
+  "thoiDiem": {
+   "bsonType": "date",
+   "description": "Thời điểm trả."
+  },
+  "ngayNghiepVu": {
+   "bsonType": "string",
+   "description": "Ngày nghiệp vụ.",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  },
+  "nguoiTao": {
+   "bsonType": "string",
+   "description": "Mã người dùng tạo chứng từ.",
+   "pattern": "^ND\\d{3}$"
+  }
+ },
+ "additionalProperties": false
+}

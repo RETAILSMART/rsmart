@@ -1,0 +1,178 @@
+{
+  "dataset_version": "synthetic_mini_store_v2",
+  "provenance_tag": "SYNTHETIC_OFFLINE_FOR_STUDY",
+  "generation_timestamp": "2026-10-31T14:41:16.258937",
+  "random_seed": 42,
+  "v1_reference_sha256": "313093fee010103ab0c96c6269cb17039672da5e38ed7bb53f89fd96a1fc5253",
+  "v2_csv_sha256": "ed2eae10b2bfe2ad2e7e548e9cb47f870d56ffa5f84b89162dff6802f6788069",
+  "csv_filename": "sku_daily_sales.csv",
+  "gz_filename": "sku_daily_sales.csv.gz",
+  "csv_size_bytes": 37179235,
+  "gz_size_bytes": 3047694,
+  "store_scale_calibration": {
+    "scale_type": "URBAN_MINI_CONVENIENCE_STORE",
+    "target_daily_volume_range": "900 - 1350 units/day",
+    "target_zero_sales_ratio": "45% - 55%",
+    "observed_daily_mean_units": 1151.7,
+    "observed_zero_sales_ratio": "53.68%",
+    "observed_daily_mean_revenue_vnd": 59352363
+  },
+  "leakage_guardrails_policy": {
+    "future_actual_sales": "PROHIBITED_AT_FORECAST_ORIGIN",
+    "future_realized_weather": "PROHIBITED_AT_FORECAST_ORIGIN_USE_LAGGED_OR_FORECAST_ONLY",
+    "future_calendar_and_holidays": "PERMITTED_DETERMINISTIC_KNOWN",
+    "future_planned_promotions": "PERMITTED_IF_PRE_SCHEDULED",
+    "time_series_splitting": "TEMPORAL_ORDER_ONLY_NO_RANDOM_SHUFFLE",
+    "test_set_snooping": "PROHIBITED_HOLDOUT_EVALUATED_ONCE"
+  },
+  "audit_metrics": {
+    "version": "synthetic_mini_store_v2",
+    "total_records": 420128,
+    "unique_skus": 691,
+    "unique_dates": 608,
+    "min_date": "2025-01-01",
+    "max_date": "2026-08-31",
+    "duplicate_keys": 0,
+    "negative_sales_count": 0,
+    "discrete_violations": 0,
+    "zero_sales_count": 225537,
+    "zero_sales_ratio_pct": 53.68,
+    "overall_mean_sales": 1.67,
+    "overall_std_sales": 2.6,
+    "overall_max_sales": 41.0,
+    "store_daily_units_mean": 1151.7,
+    "store_daily_units_median": 1107.7,
+    "store_daily_units_p90": 1370.0,
+    "store_daily_units_p95": 1477.4,
+    "store_daily_units_p99": 2033.3,
+    "store_daily_units_min": 163.5,
+    "store_daily_units_max": 2529.2,
+    "store_daily_revenue_mean_vnd": 59352363,
+    "store_daily_revenue_max_vnd": 120856860,
+    "store_total_revenue_vnd": 36086236760,
+    "promotional_lift_pct": 73.92,
+    "weekend_lift_pct": 24.73,
+    "category_summary": {
+      "DM_BANH_KEO": {
+        "count": 89984,
+        "mean": 2.07,
+        "std": 2.93,
+        "min": 0.0,
+        "max": 41.0,
+        "zero_ratio": 0.47
+      },
+      "DM_CHAM_SOC_CA_NHAN": {
+        "count": 32832,
+        "mean": 0.71,
+        "std": 1.68,
+        "min": 0.0,
+        "max": 19.0,
+        "zero_ratio": 0.74
+      },
+      "DM_DO_HOP": {
+        "count": 1216,
+        "mean": 0.04,
+        "std": 0.22,
+        "min": 0.0,
+        "max": 2.0,
+        "zero_ratio": 0.96
+      },
+      "DM_DO_UONG": {
+        "count": 37696,
+        "mean": 2.15,
+        "std": 3.06,
+        "min": 0.0,
+        "max": 32.0,
+        "zero_ratio": 0.47
+      },
+      "DM_GAO": {
+        "count": 7296,
+        "mean": 1.49,
+        "std": 2.3,
+        "min": 0.0,
+        "max": 22.0,
+        "zero_ratio": 0.51
+      },
+      "DM_GIA_DUNG": {
+        "count": 79648,
+        "mean": 0.58,
+        "std": 1.29,
+        "min": 0.0,
+        "max": 15.0,
+        "zero_ratio": 0.74
+      },
+      "DM_GIA_VI": {
+        "count": 49248,
+        "mean": 2.14,
+        "std": 2.74,
+        "min": 0.0,
+        "max": 28.0,
+        "zero_ratio": 0.43
+      },
+      "DM_HOA_PHAM": {
+        "count": 16416,
+        "mean": 0.74,
+        "std": 1.87,
+        "min": 0.0,
+        "max": 17.0,
+        "zero_ratio": 0.77
+      },
+      "DM_MI_BUN_PHO": {
+        "count": 12160,
+        "mean": 2.25,
+        "std": 2.94,
+        "min": 0.0,
+        "max": 26.0,
+        "zero_ratio": 0.46
+      },
+      "DM_MON_CHE_BIEN_SAN": {
+        "count": 12768,
+        "mean": 2.4,
+        "std": 2.78,
+        "min": 0.0,
+        "max": 18.0,
+        "zero_ratio": 0.38
+      },
+      "DM_RAU_CU_TRAI_CAY": {
+        "count": 31008,
+        "mean": 2.23,
+        "std": 2.73,
+        "min": 0.0,
+        "max": 27.0,
+        "zero_ratio": 0.38
+      },
+      "DM_SUA": {
+        "count": 19456,
+        "mean": 2.59,
+        "std": 2.96,
+        "min": 0.0,
+        "max": 22.0,
+        "zero_ratio": 0.37
+      },
+      "DM_THIT_HAI_SAN": {
+        "count": 13376,
+        "mean": 2.46,
+        "std": 2.97,
+        "min": 0.0,
+        "max": 23.0,
+        "zero_ratio": 0.4
+      },
+      "DM_THUC_PHAM_CHE_BIEN": {
+        "count": 2432,
+        "mean": 0.64,
+        "std": 1.09,
+        "min": 0.0,
+        "max": 7.0,
+        "zero_ratio": 0.65
+      },
+      "DM_THUC_PHAM_KHO": {
+        "count": 14592,
+        "mean": 1.53,
+        "std": 2.23,
+        "min": 0.0,
+        "max": 18.0,
+        "zero_ratio": 0.5
+      }
+    }
+  }
+}

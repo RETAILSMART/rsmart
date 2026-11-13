@@ -1,0 +1,83 @@
+{
+ "bsonType": "object",
+ "title": "Vai_tro",
+ "description": "Vai trò & quyền (RBAC).",
+ "required": [
+  "_id",
+  "maVaiTro",
+  "tenVaiTro",
+  "moTa",
+  "quyen",
+  "laVaiTroHeThong",
+  "ngayTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maVaiTro": {
+   "bsonType": "string",
+   "description": "Mã vai trò.",
+   "pattern": "^[A-Z_]{3,30}$"
+  },
+  "tenVaiTro": {
+   "bsonType": "string",
+   "description": "Tên hiển thị."
+  },
+  "moTa": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Mô tả."
+  },
+  "quyen": {
+   "bsonType": "array",
+   "description": "Danh sách quyền.",
+   "items": {
+    "bsonType": "string",
+    "description": "Mã quyền.",
+    "enum": [
+     "HANG_HOA_XEM",
+     "HANG_HOA_SUA",
+     "GIA_VON_XEM",
+     "GIA_BAN_SUA",
+     "BAN_HANG",
+     "GIAM_GIA_DONG",
+     "GIAM_GIA_VUOT_NGUONG",
+     "HOA_DON_HUY",
+     "TRA_HANG",
+     "DAT_HANG_NHAP",
+     "NHAP_HANG",
+     "TRA_HANG_NHAP",
+     "KIEM_KHO",
+     "XUAT_HUY",
+     "KHACH_HANG_QUAN_LY",
+     "NHA_CUNG_CAP_QUAN_LY",
+     "KHUYEN_MAI_QUAN_LY",
+     "SO_QUY_XEM",
+     "SO_QUY_GHI",
+     "KET_CA",
+     "KET_CA_DUYET",
+     "BAO_CAO_XEM",
+     "BAO_CAO_LOI_NHUAN",
+     "AI_XEM",
+     "AI_DUYET",
+     "CAU_HINH_SUA",
+     "NGUOI_DUNG_QUAN_LY"
+    ]
+   },
+   "uniqueItems": true
+  },
+  "laVaiTroHeThong": {
+   "bsonType": "bool",
+   "description": "Vai trò mặc định, không được xóa."
+  },
+  "ngayTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

@@ -1,0 +1,92 @@
+{
+ "bsonType": "object",
+ "title": "AI_phan_hoi",
+ "description": "Phản hồi của người duyệt với đề xuất AI (backend ghi; AI chỉ đọc).",
+ "required": [
+  "_id",
+  "moduleId",
+  "maBanGhi",
+  "generatedAt",
+  "modelVersion",
+  "hanhDong",
+  "giaTriDeXuat",
+  "giaTriCuoi",
+  "lyDo",
+  "maChungTuTao",
+  "maNguoiDung",
+  "thoiDiem"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "moduleId": {
+   "bsonType": "string",
+   "description": "Module AI.",
+   "enum": [
+    "AI-01",
+    "AI-02",
+    "AI-03",
+    "AI-04",
+    "AI-05"
+   ]
+  },
+  "maBanGhi": {
+   "bsonType": "string",
+   "description": "Khóa bản ghi trong envelope (VD maSKU hoặc maLoHang)."
+  },
+  "generatedAt": {
+   "bsonType": "date",
+   "description": "generatedAt của envelope."
+  },
+  "modelVersion": {
+   "bsonType": "string",
+   "description": "modelVersion của envelope."
+  },
+  "hanhDong": {
+   "bsonType": "string",
+   "description": "Quyết định.",
+   "enum": [
+    "DUYET",
+    "SUA",
+    "TU_CHOI"
+   ]
+  },
+  "giaTriDeXuat": {
+   "bsonType": "object",
+   "description": "Giá trị AI đề xuất."
+  },
+  "giaTriCuoi": {
+   "bsonType": [
+    "object",
+    "null"
+   ],
+   "description": "Giá trị sau khi người dùng sửa."
+  },
+  "lyDo": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Lý do sửa/từ chối."
+  },
+  "maChungTuTao": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Chứng từ được tạo (DHN/KM...)."
+  },
+  "maNguoiDung": {
+   "bsonType": "string",
+   "description": "Người duyệt.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "thoiDiem": {
+   "bsonType": "date",
+   "description": "Thời điểm."
+  }
+ },
+ "additionalProperties": false
+}

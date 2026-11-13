@@ -1,0 +1,75 @@
+{
+ "bsonType": "object",
+ "title": "Lich_su_gia",
+ "description": "Lịch sử giá bán theo SKU × đơn vị. Đúng 1 bản ghi đang hiệu lực (hieuLucDen = null).",
+ "required": [
+  "_id",
+  "maSKU",
+  "maDonVi",
+  "giaBan",
+  "hieuLucTu",
+  "hieuLucDen",
+  "nguon",
+  "nguoiThucHien",
+  "ghiChu"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maSKU": {
+   "bsonType": "string",
+   "description": "Mã sản phẩm.",
+   "pattern": "^SP\\d{6}$"
+  },
+  "maDonVi": {
+   "bsonType": "string",
+   "description": "Đơn vị.",
+   "pattern": "^[A-Z_]{1,10}$"
+  },
+  "giaBan": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Giá bán.",
+   "minimum": 100,
+   "multipleOf": 100
+  },
+  "hieuLucTu": {
+   "bsonType": "date",
+   "description": "Bắt đầu hiệu lực."
+  },
+  "hieuLucDen": {
+   "bsonType": [
+    "date",
+    "null"
+   ],
+   "description": "Kết thúc hiệu lực; null = đang áp dụng."
+  },
+  "nguon": {
+   "bsonType": "string",
+   "description": "Nguồn thay đổi.",
+   "enum": [
+    "KHOI_TAO",
+    "THU_CONG",
+    "AI_03_DA_DUYET",
+    "IMPORT"
+   ]
+  },
+  "nguoiThucHien": {
+   "bsonType": "string",
+   "description": "Người thực hiện.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  }
+ },
+ "additionalProperties": false
+}

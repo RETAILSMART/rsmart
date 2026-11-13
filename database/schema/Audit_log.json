@@ -1,0 +1,90 @@
+{
+ "bsonType": "object",
+ "title": "Audit_log",
+ "description": "Nhật ký thao tác (ai làm gì, khi nào, trước/sau). Chỉ thêm, không sửa/xóa.",
+ "required": [
+  "_id",
+  "thoiDiem",
+  "maNguoiDung",
+  "hanhDong",
+  "doiTuong",
+  "truoc",
+  "sau",
+  "diaChiIP",
+  "ghiChu"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "thoiDiem": {
+   "bsonType": "date",
+   "description": "Thời điểm (UTC)."
+  },
+  "maNguoiDung": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Người thực hiện; null = hệ thống.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "hanhDong": {
+   "bsonType": "string",
+   "description": "Mã hành động (TAO/SUA/HUY/DUYET_AI/KHOI_TAO_DU_LIEU...).",
+   "pattern": "^[A-Z_]{3,40}$"
+  },
+  "doiTuong": {
+   "bsonType": "object",
+   "description": "Đối tượng bị tác động.",
+   "required": [
+    "collection",
+    "ma"
+   ],
+   "properties": {
+    "collection": {
+     "bsonType": "string",
+     "description": "Tên collection."
+    },
+    "ma": {
+     "bsonType": [
+      "string",
+      "null"
+     ],
+     "description": "Mã nghiệp vụ."
+    }
+   },
+   "additionalProperties": false
+  },
+  "truoc": {
+   "bsonType": [
+    "object",
+    "null"
+   ],
+   "description": "Giá trị trước (rút gọn)."
+  },
+  "sau": {
+   "bsonType": [
+    "object",
+    "null"
+   ],
+   "description": "Giá trị sau (rút gọn)."
+  },
+  "diaChiIP": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "IP."
+  },
+  "ghiChu": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Ghi chú tự do."
+  }
+ },
+ "additionalProperties": false
+}

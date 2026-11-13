@@ -1,0 +1,40 @@
+{
+ "bsonType": "object",
+ "title": "Bo_dem",
+ "description": "Bộ đếm sinh mã chứng từ tăng dần (findOneAndUpdate + $inc, trong transaction).",
+ "required": [
+  "_id",
+  "giaTri",
+  "doDai",
+  "moTa"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "string",
+   "description": "Tiền tố mã (HD, PN, SP, NCC, LH202611...).",
+   "pattern": "^[A-Z0-9_]{2,12}$"
+  },
+  "giaTri": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Số đã cấp gần nhất.",
+   "minimum": 0
+  },
+  "doDai": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Số chữ số phần số của mã.",
+   "minimum": 3,
+   "maximum": 9
+  },
+  "moTa": {
+   "bsonType": "string",
+   "description": "Mô tả bộ đếm."
+  }
+ },
+ "additionalProperties": false
+}

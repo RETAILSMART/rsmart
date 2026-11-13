@@ -1,0 +1,234 @@
+{
+ "bsonType": "object",
+ "title": "Cau_hinh",
+ "description": "Quy tắc kinh doanh & tham số vận hành. Nguồn sự thật cho backend và AI (thay config/business-rules.json).",
+ "required": [
+  "_id",
+  "maCuaHang",
+  "quyTacGiamGia",
+  "tonKho",
+  "tichDiem",
+  "thue",
+  "ai",
+  "ngayKhoiTao",
+  "phienBanDuLieu",
+  "ngayCapNhat"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng áp dụng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "quyTacGiamGia": {
+   "bsonType": "object",
+   "description": "Rào chắn giá (R10-10/R10-11).",
+   "required": [
+    "tranGiamToiDaPhanTram",
+    "bienLaiGopToiThieuPhanTram",
+    "donViLamTronGia"
+   ],
+   "properties": {
+    "tranGiamToiDaPhanTram": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Trần giảm giá tối đa (%), quản lý cấu hình.",
+     "minimum": 1,
+     "maximum": 99
+    },
+    "bienLaiGopToiThieuPhanTram": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Biên lãi gộp tối thiểu sau giảm giá (%); sàn cứng 5.",
+     "minimum": 5,
+     "maximum": 99
+    },
+    "donViLamTronGia": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Làm tròn giá sau giảm theo bội số (VND).",
+     "enum": [
+      100,
+      500,
+      1000
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "tonKho": {
+   "bsonType": "object",
+   "description": "Tham số tồn kho.",
+   "required": [
+    "choPhepBanAm",
+    "soNgayCanhBaoHetHan",
+    "soNgayNgungBanTruocHSD",
+    "phuongPhapGiaVon"
+   ],
+   "properties": {
+    "choPhepBanAm": {
+     "bsonType": "bool",
+     "description": "Cho phép bán khi tồn khả dụng không đủ."
+    },
+    "soNgayCanhBaoHetHan": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Số ngày trước HSD bắt đầu cảnh báo 'sắp hết hạn'.",
+     "minimum": 1,
+     "maximum": 90
+    },
+    "soNgayNgungBanTruocHSD": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Ngừng bán khi ngày hiện tại ≥ HSD − N (0 = ngừng bán ngay trong ngày HSD).",
+     "minimum": 0,
+     "maximum": 30
+    },
+    "phuongPhapGiaVon": {
+     "bsonType": "string",
+     "description": "Phương pháp tính giá vốn.",
+     "enum": [
+      "BINH_QUAN_DI_DONG"
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "tichDiem": {
+   "bsonType": "object",
+   "description": "Chính sách tích điểm.",
+   "required": [
+    "batTichDiem",
+    "soTienQuyDoi1Diem",
+    "giaTri1DiemKhiDoi"
+   ],
+   "properties": {
+    "batTichDiem": {
+     "bsonType": "bool",
+     "description": "Bật/tắt tích điểm."
+    },
+    "soTienQuyDoi1Diem": {
+     "bsonType": [
+      "int",
+      "long",
+      "null"
+     ],
+     "description": "Số tiền chi tiêu để được 1 điểm.",
+     "minimum": 1
+    },
+    "giaTri1DiemKhiDoi": {
+     "bsonType": [
+      "int",
+      "long",
+      "null"
+     ],
+     "description": "Giá trị 1 điểm khi đổi (VND).",
+     "minimum": 1
+    }
+   },
+   "additionalProperties": false
+  },
+  "thue": {
+   "bsonType": "object",
+   "description": "Thuế.",
+   "required": [
+    "phuongPhapKeKhai",
+    "nhomNganhNghe",
+    "tyLeGTGTTrenDoanhThuPhanTram",
+    "tyLeTNCNTrenDoanhThuPhanTram",
+    "giaBanDaGomThue"
+   ],
+   "properties": {
+    "phuongPhapKeKhai": {
+     "bsonType": "string",
+     "description": "HO_KINH_DOANH (thuế theo % doanh thu) hoặc KHAU_TRU (VAT theo từng mặt hàng).",
+     "enum": [
+      "HO_KINH_DOANH",
+      "KHAU_TRU"
+     ]
+    },
+    "nhomNganhNghe": {
+     "bsonType": [
+      "string",
+      "null"
+     ],
+     "description": "Nhóm ngành nghề tính thuế của hộ kinh doanh.",
+     "enum": [
+      "PHAN_PHOI_CUNG_CAP_HANG_HOA",
+      null
+     ]
+    },
+    "tyLeGTGTTrenDoanhThuPhanTram": {
+     "bsonType": [
+      "decimal",
+      "null"
+     ],
+     "description": "Tỷ lệ % thuế GTGT trên doanh thu (hộ kinh doanh).",
+     "minimum": 0,
+     "maximum": 10
+    },
+    "tyLeTNCNTrenDoanhThuPhanTram": {
+     "bsonType": [
+      "decimal",
+      "null"
+     ],
+     "description": "Tỷ lệ % thuế TNCN trên doanh thu (hộ kinh doanh).",
+     "minimum": 0,
+     "maximum": 10
+    },
+    "giaBanDaGomThue": {
+     "bsonType": "bool",
+     "description": "Giá bán niêm yết đã gồm thuế."
+    }
+   },
+   "additionalProperties": false
+  },
+  "ai": {
+   "bsonType": "object",
+   "description": "Tham số lớp AI.",
+   "required": [
+    "soGioCanhBaoDuLieuCu"
+   ],
+   "properties": {
+    "soGioCanhBaoDuLieuCu": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Output AI cũ hơn N giờ bị gắn cảnh báo AI_OUTPUT_STALE.",
+     "minimum": 1,
+     "maximum": 720
+    }
+   },
+   "additionalProperties": false
+  },
+  "ngayKhoiTao": {
+   "bsonType": "string",
+   "description": "Ngày khởi tạo hệ thống (mốc tồn đầu kỳ).",
+   "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+  },
+  "phienBanDuLieu": {
+   "bsonType": "string",
+   "description": "Phiên bản bộ dữ liệu seed."
+  },
+  "ngayCapNhat": {
+   "bsonType": "date",
+   "description": "Thời điểm cập nhật gần nhất (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

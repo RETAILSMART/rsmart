@@ -1,0 +1,86 @@
+{
+ "bsonType": "object",
+ "title": "Ton_kho",
+ "description": "Tồn kho theo cửa hàng × SKU (projection, cập nhật trong cùng transaction với The_kho & Lo_hang).",
+ "required": [
+  "_id",
+  "maCuaHang",
+  "maSKU",
+  "soLuongTon",
+  "soLuongDaGiuCho",
+  "soLuongDatHangChoNhap",
+  "giaVonBinhQuan",
+  "mucTonToiThieu",
+  "mucTonToiDa",
+  "viTriKe",
+  "ngayCapNhat"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maCuaHang": {
+   "bsonType": "string",
+   "description": "Cửa hàng.",
+   "pattern": "^CH\\d{3}$"
+  },
+  "maSKU": {
+   "bsonType": "string",
+   "description": "Mã sản phẩm.",
+   "pattern": "^SP\\d{6}$"
+  },
+  "soLuongTon": {
+   "bsonType": "decimal",
+   "description": "Tồn vật lý = Σ Lo_hang.soLuongTon = Σ The_kho.soLuongThayDoi.",
+   "minimum": 0
+  },
+  "soLuongDaGiuCho": {
+   "bsonType": "decimal",
+   "description": "Đang giữ cho đơn đặt hàng.",
+   "minimum": 0
+  },
+  "soLuongDatHangChoNhap": {
+   "bsonType": "decimal",
+   "description": "Đã đặt NCC, chưa về.",
+   "minimum": 0
+  },
+  "giaVonBinhQuan": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "Giá vốn bình quân di động / đơn vị cơ bản; null = chưa từng có tồn.",
+   "minimum": 0
+  },
+  "mucTonToiThieu": {
+   "bsonType": [
+    "decimal",
+    "null"
+   ],
+   "description": "Định mức tồn tối thiểu.",
+   "minimum": 0
+  },
+  "mucTonToiDa": {
+   "bsonType": [
+    "decimal",
+    "null"
+   ],
+   "description": "Định mức tồn tối đa.",
+   "minimum": 0
+  },
+  "viTriKe": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Vị trí kệ."
+  },
+  "ngayCapNhat": {
+   "bsonType": "date",
+   "description": "Thời điểm cập nhật gần nhất (UTC)."
+  }
+ },
+ "additionalProperties": false
+}

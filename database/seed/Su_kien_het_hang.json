@@ -1,0 +1,1302 @@
+[
+ {
+  "_id": {
+   "$oid": "2e72f329acfe8762203b5da8"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000003",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "559e42c1cb592cc8d144ae18"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000005",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "79ae293345eebe36131b42dd"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000006",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "cc834b2fb5db4ee6dc409a05"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000012",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "c554937112467ec36907d7eb"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000015",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "85c73367dc1ad6e66a39a1d9"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000016",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "3f4eb8cf557ea44baf4cc0d0"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000020",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "e4e565cf5ae385fd9ad4cec5"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000021",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "db3539421b7f4f9da8992fb0"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000026",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "202d78c696a03eff442def56"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000027",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "f8c3fc13a54da4e01575c8e1"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000028",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "9edd0df3bef8ff09f0eb8c67"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000030",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "2e77f0daa173a6723966b982"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000031",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "c2fcc13386f374affdab3216"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000032",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "8e51b197f69794bfcfbe9e7f"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000033",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "459157ae930498b730efff25"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000035",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "83122b7e3df2cd47b63a2c44"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000071",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "f8f7b0a755aaa761f54ddcde"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000073",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "09ab62ddc3480a2d1d5610b6"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000074",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "0e9d6dfb730923e42dbed7cc"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000085",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "ded092b4f5b0551d1989e3f5"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000091",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "efdd75ac4d0c1f4139423268"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000092",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "bafe156dc7391fea3dc039d6"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000095",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "4a4906403f4dc41d1faef408"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000096",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "8eff1ae983b816b0b29af95e"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000098",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "8043e6878c5a94d1467c2de6"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000101",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "d8b574fb0c62333483e5015c"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000106",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "c567e26d5675f2c8a3b5d143"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000130",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "c65eaea13f9dcf73fc82b439"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000135",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "618382b39a8a3e3e8185200e"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000140",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "540064653b04024060458dc2"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000201",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "7639c9a2130ac462e9488766"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000202",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "09febc83a4d02e4c1b654ce0"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000218",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "af3cfe204246771ab510c403"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000219",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "5fd0f8edc37914990fc30af0"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000220",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "1a6be0ffda9ce06f9175f919"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000221",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "a377173960d58f13c583acb3"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000222",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "e4a4acadcbf7b2be103c2f7e"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000224",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "b21d97a10b4bb35c3e81d288"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000225",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "c763462ad35483618fa9eb33"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000226",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "69d8dc18756a917ba1a5216c"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000227",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "928eee8f4cbefd07f9857e35"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000228",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "f54dddc65ca8204398b45ed4"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000229",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "3c93b2ee431b8a9a30322eda"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000230",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "334dbb048bbb96b00ac98158"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000231",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "defe582f93b1b9b7b73eff5b"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000232",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "d2d0ac07b6c5d143f64e741d"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000234",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "91a7f6c8992a8f614bbddf16"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000235",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "b293e939e8e3144babc79154"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000269",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "0fe05869330e9fc1dd4e44d7"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000280",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "9be2f3eee2c66035679d36a7"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000281",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "fa7bd889c9ee4dbf13b894c0"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000282",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "9f4e73f3adb7f885c1aed83e"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000283",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "f6dc4147a258e407510ccf27"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000284",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "39adfab8e73e3a9c6451d88c"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000285",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "4f538e8bd0b7889466f2236b"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000286",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "cd2f268022b77bd506ee0be1"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000287",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "623b23bf698fad39f12dc26b"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000289",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "b79c3acaa981b63b28f428a4"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000290",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "6f9bba3ff155515ceee27d8c"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000291",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "4e94f3810d4e08134aa35bbf"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000293",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "82aeedf0d6d9f1a60a51fa2f"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000313",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "e87a7533dca3d8a3e3f6f590"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000314",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "90472b3cdb02ae4f151420d1"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000317",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "f64ad0ce18fcd6e8736d0847"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000318",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "488aebd1e41643b031d14ac8"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000319",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "06fdf463dba8a4591721e00c"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000320",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "ab2add7fb866addb6b55cf73"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000321",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "a046582d49a298818114ebdb"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000322",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "60bc5ebda372fd7a95c8ffdc"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000323",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "c4f89fcb28df06518b2ac17a"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000324",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "0a5bb5ba13def66c5086e290"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000325",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "2101b5eac1e22460cf5285dd"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000326",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "833a03c3e2ad35035156ac97"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000327",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "3724c5e06d4504d476771d10"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000354",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "d8b06c384a0dced941d34432"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000458",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "371da09536e48b02b4840e30"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000459",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "bab0d9b2b5017e3576dd581f"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000460",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "c2e1e8d2449e4a63d0835c36"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000461",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "e9eeacf99e02f3397bc80f23"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000462",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "05dea5709ec5c41de4240386"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000463",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "f414ca4110d9718127c939e2"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000464",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "65831c27ebd66f6e11ab23b8"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000465",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "0ecc6eb4308c5be94a624912"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000466",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "f16789341928639d7fa12491"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000467",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "1efab61ac36ae2cd4b3d229e"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000468",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "bef28531e98eb6dae8725609"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000469",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "1136b1193af46a5875ada8e8"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000470",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "3222b5c3f62162be0e03a783"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000472",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "422452ddd9e30fee7d688134"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000473",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "a7d72d0fb84073094d84be81"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000474",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "e011a648685be3e60c7b6b1e"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000475",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "40bd8fb66885c3858ab1150d"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000476",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "b1f6b1da12bb49854d539c4f"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000477",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "7d122c810f3e4c3f9cd15498"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000565",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "74738710bc252f25eabfa452"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000586",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "17942adb1dac0b29c33bc864"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000643",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "812911d1a590d7c46d7508ca"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000645",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "c8b9154d741e44b6d8f4fca5"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000710",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ },
+ {
+  "_id": {
+   "$oid": "d40114a4925c8e6d3250d8cb"
+  },
+  "maCuaHang": "CH001",
+  "maSKU": "SP000717",
+  "batDau": {
+   "$date": "2026-11-11T17:00:00.000Z"
+  },
+  "ketThuc": null,
+  "nguyenNhan": "CHI_CON_HANG_HET_HAN",
+  "ghiChu": "Tại thời điểm khởi tạo, toàn bộ tồn của SKU đã hết hạn — chờ xuất hủy."
+ }
+]

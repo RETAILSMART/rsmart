@@ -1,0 +1,85 @@
+{
+ "bsonType": "object",
+ "title": "Nguoi_dung",
+ "description": "Tài khoản đăng nhập. Mật khẩu chỉ lưu hash (argon2id/bcrypt).",
+ "required": [
+  "_id",
+  "maNguoiDung",
+  "tenDangNhap",
+  "hoTen",
+  "maVaiTro",
+  "matKhauHash",
+  "batBuocDoiMatKhau",
+  "soDienThoai",
+  "trangThai",
+  "lanDangNhapCuoi",
+  "ngayTao"
+ ],
+ "properties": {
+  "_id": {
+   "bsonType": "objectId",
+   "description": "Khóa nội bộ MongoDB (ObjectId)."
+  },
+  "maNguoiDung": {
+   "bsonType": "string",
+   "description": "Mã người dùng.",
+   "pattern": "^ND\\d{3}$"
+  },
+  "tenDangNhap": {
+   "bsonType": "string",
+   "description": "Tên đăng nhập (chữ thường).",
+   "pattern": "^[a-z0-9_.]{3,32}$"
+  },
+  "hoTen": {
+   "bsonType": "string",
+   "description": "Họ tên hiển thị.",
+   "minLength": 2,
+   "maxLength": 100
+  },
+  "maVaiTro": {
+   "bsonType": "string",
+   "description": "Vai trò.",
+   "pattern": "^[A-Z_]{3,30}$"
+  },
+  "matKhauHash": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Hash mật khẩu; null = chưa kích hoạt (phải đặt mật khẩu lần đầu)."
+  },
+  "batBuocDoiMatKhau": {
+   "bsonType": "bool",
+   "description": "Bắt đổi mật khẩu ở lần đăng nhập tới."
+  },
+  "soDienThoai": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "SĐT nhân viên.",
+   "pattern": "^0\\d{9}$"
+  },
+  "trangThai": {
+   "bsonType": "string",
+   "description": "Trạng thái tài khoản.",
+   "enum": [
+    "CHO_KICH_HOAT",
+    "HOAT_DONG",
+    "KHOA"
+   ]
+  },
+  "lanDangNhapCuoi": {
+   "bsonType": [
+    "date",
+    "null"
+   ],
+   "description": "Lần đăng nhập gần nhất."
+  },
+  "ngayTao": {
+   "bsonType": "date",
+   "description": "Thời điểm tạo (UTC)."
+  }
+ },
+ "additionalProperties": false
+}
