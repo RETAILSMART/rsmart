@@ -5,6 +5,7 @@ import {
   isZeroDecimal,
   maxDecimal,
   minDecimal,
+  mulDecimal,
   normalizeDecimal,
   subDecimal,
   sumDecimal,
@@ -28,6 +29,9 @@ describe('decimal — phép tính chính xác', () => {
     expect(subDecimal('2', '3.5')).toBe('-1.5')
     expect(sumDecimal(['1.333', '2.667', '10'])).toBe('14')
     expect(sumDecimal([])).toBe('0')
+    expect(mulDecimal('1.25', '24')).toBe('30')
+    expect(mulDecimal('0.375', '0.5')).toBe('0.1875')
+    expect(mulDecimal('-2', '3.5')).toBe('-7')
   })
 
   it('chuẩn hóa, min/max, so sánh 0', () => {

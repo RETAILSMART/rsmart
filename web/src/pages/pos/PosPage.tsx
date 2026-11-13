@@ -1,0 +1,369 @@
+import { ExclamationCircleOutlined, UserOutlined } from '@ant-design/icons'
+import {
+  Alert,
+  App,
+  Button,
+  Card,
+  Descriptions,
+  Flex,
+  type GetRef,
+  Input,
+  InputNumber,
+  type InputRef,
+  Result,
+  Skeleton,
+  Tabs,
+  Typography,
+} from 'antd'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { ApiError } from '../../api/client.ts'
+import { useCaHienTai, useCreateHoaDon, useMoCa } from '../../api/hooks.ts'
+import type { HoaDon, SanPhamListItem } from '../../api/types.ts'
+import { BRAND } from '../../app/brand.ts'
+import { useHotkey } from '../../app/useHotkey.ts'
+import { usePermissions } from '../../auth/usePermissions.ts'
+import { CtaButton } from '../../components/CtaButton.tsx'
+import { MoneyInput } from '../../components/form/MoneyInput.tsx'
+import { DateText, MoneyText } from '../../components/format.tsx'
+import { QueryError } from '../../components/QueryError.tsx'
+import { mulDecimal } from '../../domain/decimal.ts'
+import { formatVnd } from '../../domain/money.ts'
+import { ReceiptModal } from './HoaDonIn.tsx'
+import { PaymentModal } from './PaymentModal.tsx'
+import { PosCart } from './PosCart.tsx'
+import { PosSearch, type PosSearchHandle } from './PosSearch.tsx'
+import {
+  type PosState,
+  activeTab,
+  addProduct,
+  addTab,
+  applyNewPrices,
+  closeTab,
+  completeTab,
+  loadPosState,
+  removeLine,
+  savePosState,
+  setInvoice,
+  setUnit,
+  tabTotals,
+  toHoaDonBody,
+  unitForBarcode,
+  updateLine,
+} from './posStore.ts'
+
+type Action = { type: 'set'; fn: (s: PosState) => PosState }
+const reducer = (s: PosState, a: Action) => a.fn(s)
+
+function OpenShift() {
+  const { message } = App.useApp()
+  const mo = useMoCa()
+  const [tien, setTien] = useState<number | null>(0)
+  return (
+    <Flex justify="center" style={{ paddingTop: 48 }}>
+      <Card title="Mở ca bán hàng" style={{ width: 420 }}>
+        <Flex vertical gap={12}>
+          <Typography.Text>
+            Đếm và nhập tiền mặt có sẵn trong két trước khi bán. Khi kết ca, hệ thống đối chiếu với số này.
+          </Typography.Text>
+          <div>
+            <Typography.Text strong>Tiền đầu ca</Typography.Text>
+            <MoneyInput
+              size="large"
+              step={10000}
+              value={tien}
+              onChange={setTien}
+              autoFocus
+              aria-label="Tiền đầu ca"
+            />
+          </div>
+          <CtaButton
+            size="large"
+            loading={mo.isPending}
+            disabled={tien === null}
+            onClick={() =>
+              void mo
+                .mutateAsync({ tienDauCa: tien ?? 0, ghiChu: null })
+                .then((ca) => message.success(`Đã mở ca ${ca.maCa}`))
+                .catch((e: unknown) => message.error(e instanceof Error ? e.message : String(e)))
+            }
+          >
+            Mở ca
+          </CtaButton>
+        </Flex>
+      </Card>
+    </Flex>
+  )
+}
+
+function PosScreen({ userKey }: { userKey: string }) {
+  const { message, modal } = App.useApp()
+  const { can } = usePermissions()
+  const ca = useCaHienTai().data
+  const create = useCreateHoaDon()
+  const [state, dispatch] = useReducer(reducer, userKey, loadPosState)
+  const set = (fn: (s: PosState) => PosState) => dispatch({ type: 'set', fn })
+  const [selected, setSelected] = useState<string | null>(null)
+  const [paying, setPaying] = useState(false)
+  const [receipt, setReceipt] = useState<HoaDon | null>(null)
+  const searchRef = useRef<PosSearchHandle>(null)
+  const discountRef = useRef<GetRef<typeof InputNumber>>(null)
+  const noteRef = useRef<InputRef>(null)
+  const tab = activeTab(state)
+  const { totals, error: totalError } = tabTotals(tab)
+  const modalOpen = paying || Boolean(receipt)
+
+  useEffect(() => savePosState(userKey, state), [userKey, state])
+
+  const add = (sp: SanPhamListItem, code?: string) => {
+    const doAdd = () => {
+      set((s) => addProduct(s, sp, unitForBarcode(sp, code)))
+      setSelected(null)
+    }
+    if (sp.hanCheDoTuoi && !tab.xacNhanDoTuoi) {
+      // Luật 44/2019/QH14: không bán bia cho người dưới 18 tuổi — thu ngân xác nhận 1 phím (Enter)
+      modal.confirm({
+        title: `Khách mua từ ${sp.hanCheDoTuoi} tuổi trở lên?`,
+        icon: <ExclamationCircleOutlined style={{ color: BRAND.orange }} />,
+        content: `${sp.tenSanPham} chỉ bán cho người từ ${sp.hanCheDoTuoi} tuổi. Kiểm tra giấy tờ nếu chưa chắc.`,
+        okText: 'Đã xác nhận đủ tuổi (Enter)',
+        cancelText: 'Không bán',
+        focusable: { autoFocusButton: 'ok' },
+        onOk: () => {
+          set((s) => setInvoice(s, { xacNhanDoTuoi: true }))
+          doAdd()
+        },
+        afterClose: () => searchRef.current?.focus(),
+      })
+      return
+    }
+    doAdd()
+  }
+
+  const openPayment = () => {
+    if (!tab.lines.length) return message.warning('Hóa đơn chưa có hàng')
+    if (totalError || !totals) return message.error(totalError ?? 'Số lượng hoặc giảm giá chưa hợp lệ')
+    if (totals.tongThanhToan <= 0) return message.error('Khách cần trả phải lớn hơn 0')
+    setPaying(true)
+  }
+
+  const pay = async (thanhToan: Parameters<typeof toHoaDonBody>[1], tienKhachDua: number | null) => {
+    try {
+      const hd = await create.mutateAsync(toHoaDonBody(tab, thanhToan, tienKhachDua, mulDecimal))
+      setPaying(false)
+      set(completeTab)
+      setSelected(null)
+      setReceipt(hd)
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'GIA_DA_THAY_DOI') {
+        const giaMoi =
+          (e.details as { giaMoi?: Array<{ dong: number; donGiaMoi: number }> } | undefined)?.giaMoi ?? []
+        set((s) => applyNewPrices(s, giaMoi))
+        setPaying(false)
+        modal.warning({
+          title: 'Giá bán vừa thay đổi',
+          content: 'Đã cập nhật giá mới vào hóa đơn. Báo lại số tiền cho khách rồi thanh toán lại.',
+        })
+        return
+      }
+      message.error(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  // ---- Phím tắt (CLAUDE.md §10)
+  useHotkey('F2', () => searchRef.current?.focus(), !modalOpen)
+  useHotkey(
+    'F4',
+    () => message.info('Chọn khách hàng & tích điểm có ở Sprint UI-3 — hiện bán cho khách lẻ'),
+    !modalOpen,
+  )
+  useHotkey(
+    'F6',
+    () =>
+      can('GIAM_GIA_DONG')
+        ? discountRef.current?.focus()
+        : message.warning('Vai trò này không được giảm giá'),
+    !modalOpen,
+  )
+  useHotkey('F8', () => set(addTab), !modalOpen)
+  useHotkey('F9', openPayment, !modalOpen)
+  useEffect(() => {
+    // Esc: xóa dòng đang chọn — chỉ khi không gõ trong ô nhập và không có hộp thoại nào đang mở
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || modalOpen || !selected) return
+      const t = e.target
+      if (
+        t instanceof HTMLElement &&
+        (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
+      )
+        return
+      if (document.querySelector('.ant-modal-wrap:not([style*="display: none"])')) return
+      set((s) => removeLine(s, selected))
+      setSelected(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [modalOpen, selected])
+
+  const canDiscount = can('GIAM_GIA_DONG')
+  return (
+    <div className="rs-pos">
+      <Card styles={{ body: { padding: 12 } }}>
+        <Flex vertical gap={8}>
+          <PosSearch ref={searchRef} onAdd={add} />
+          <Tabs
+            type="editable-card"
+            size="small"
+            activeKey={tab.id}
+            onChange={(id) => set((s) => ({ ...s, activeId: id }))}
+            onEdit={(key, action) => {
+              if (action === 'add') set(addTab)
+              else if (typeof key === 'string') {
+                const t = state.tabs.find((x) => x.id === key)
+                if (t?.lines.length) {
+                  modal.confirm({
+                    title: `Đóng Hóa đơn ${t.so}?`,
+                    content: 'Hàng trong hóa đơn này sẽ bị bỏ.',
+                    okText: 'Đóng',
+                    cancelText: 'Không',
+                    onOk: () => set((s) => closeTab(s, key)),
+                  })
+                } else set((s) => closeTab(s, key))
+              }
+            }}
+            addIcon={<span title="Hóa đơn mới (F8)">+</span>}
+            items={state.tabs.map((t) => ({
+              key: t.id,
+              label: `Hóa đơn ${t.so}${t.lines.length ? ` (${t.lines.length})` : ''}`,
+              closable: true,
+            }))}
+            tabBarStyle={{ marginBottom: 0 }}
+          />
+          <PosCart
+            lines={tab.lines}
+            selectedKey={selected}
+            canDiscount={canDiscount}
+            onSelect={setSelected}
+            onQty={(key, soLuong) => set((s) => updateLine(s, key, { soLuong }))}
+            onUnit={(key, maDonVi) => set((s) => setUnit(s, key, maDonVi))}
+            onDiscount={(key, giam) => set((s) => updateLine(s, key, { giamGiaDong: giam }))}
+            onLot={(key, maLoHang) => set((s) => updateLine(s, key, { maLoThuCong: maLoHang }))}
+            onRemove={(key) => set((s) => removeLine(s, key))}
+          />
+        </Flex>
+      </Card>
+
+      <Card styles={{ body: { padding: 16 } }} style={{ position: 'sticky', top: 12 }}>
+        <Flex vertical gap={12}>
+          <Flex justify="space-between" align="center">
+            <Button
+              icon={<UserOutlined />}
+              onClick={() => message.info('Chọn khách hàng có ở Sprint UI-3')}
+              title="Khách hàng (F4)"
+            >
+              Khách lẻ
+            </Button>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Ca {ca?.maCa} · mở <DateText instant={ca?.thoiDiemMo} />
+            </Typography.Text>
+          </Flex>
+          {tab.xacNhanDoTuoi ? <Alert type="warning" showIcon title="Đã xác nhận khách từ 18 tuổi" /> : null}
+          <Descriptions
+            size="small"
+            column={1}
+            items={[
+              {
+                label: `Tổng tiền hàng (${tab.lines.length} dòng)`,
+                children: totals ? <MoneyText value={totals.tongTienHang} /> : '—',
+              },
+              {
+                label: 'Giảm giá hóa đơn (F6)',
+                children: (
+                  <InputNumber<number>
+                    ref={discountRef}
+                    size="small"
+                    min={0}
+                    step={1000}
+                    precision={0}
+                    value={tab.giamGiaHoaDon}
+                    disabled={!canDiscount}
+                    onChange={(v) => set((s) => setInvoice(s, { giamGiaHoaDon: v ?? 0 }))}
+                    formatter={(v) => formatVnd(Number(v ?? 0), { symbol: false })}
+                    parser={(v) => Number((v ?? '').replace(/\D/g, '') || 0)}
+                    style={{ width: 140 }}
+                    aria-label="Giảm giá hóa đơn"
+                  />
+                ),
+              },
+            ]}
+          />
+          {totalError ? <Alert type="error" showIcon title={totalError} /> : null}
+          <Flex justify="space-between" align="baseline">
+            <Typography.Text strong style={{ fontSize: 16 }}>
+              Khách cần trả
+            </Typography.Text>
+            <Typography.Text
+              strong
+              style={{ fontSize: 28, color: BRAND.green }}
+              className="rs-num"
+              aria-label="Khách cần trả"
+            >
+              {formatVnd(totals?.tongThanhToan ?? 0)}
+            </Typography.Text>
+          </Flex>
+          <Input.TextArea
+            ref={noteRef}
+            rows={2}
+            value={tab.ghiChu}
+            onChange={(e) => set((s) => setInvoice(s, { ghiChu: e.target.value }))}
+            placeholder="Ghi chú hóa đơn"
+            maxLength={200}
+            aria-label="Ghi chú hóa đơn"
+          />
+          <CtaButton
+            size="large"
+            style={{ height: 56, fontSize: 18, fontWeight: 700 }}
+            onClick={openPayment}
+            disabled={!tab.lines.length}
+          >
+            Thanh toán (F9)
+          </CtaButton>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            F2 tìm hàng · F8 hóa đơn mới · F6 giảm giá · F9 thanh toán · Esc xóa dòng đang chọn
+          </Typography.Text>
+        </Flex>
+      </Card>
+
+      <PaymentModal
+        open={paying}
+        total={totals?.tongThanhToan ?? 0}
+        maThamChieu={tab.idempotencyKey.slice(0, 8)}
+        loading={create.isPending}
+        onCancel={() => setPaying(false)}
+        onConfirm={(tt, khachDua) => void pay(tt, khachDua)}
+      />
+      <ReceiptModal
+        hd={receipt}
+        onClose={() => {
+          setReceipt(null)
+          setTimeout(() => searchRef.current?.focus(), 0)
+        }}
+      />
+    </div>
+  )
+}
+
+/** Màn hình bán hàng /ban-hang — phải mở ca trước. */
+export function PosPage() {
+  const perm = usePermissions()
+  const ca = useCaHienTai(perm.can('KET_CA'))
+  if (perm.status !== 'ready') return <Skeleton active />
+  if (!perm.can('KET_CA')) {
+    return (
+      <Result status="403" title="Vai trò này không mở ca được" subTitle="Cần quyền KET_CA để bán hàng." />
+    )
+  }
+  if (ca.isPending) return <Skeleton active />
+  if (ca.isError) return <QueryError error={ca.error} onRetry={() => void ca.refetch()} />
+  if (!ca.data) return <OpenShift />
+  return <PosScreen key={perm.taiKhoan.nguoiDung.maNguoiDung} userKey={perm.taiKhoan.nguoiDung.maNguoiDung} />
+}

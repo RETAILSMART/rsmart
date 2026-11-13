@@ -51,8 +51,13 @@ export function postMovements(tx: Tx, ctx: ServiceContext, movements: readonly S
     return row
   }
 
+  const seen = new Set<string>()
   for (const m of movements) {
     if (isZeroDecimal(m.soLuongThayDoi)) throw new Error('Biến động kho phải khác 0')
+    // Unique index The_kho (maChungTu, maSKU, maLoHang, loaiGiaoDich): mỗi lô 1 bút toán / chứng từ — người gọi phải gộp
+    const key = `${m.loaiGiaoDich}:${m.maChungTu}:${m.maLoHang}`
+    if (seen.has(key)) throw new Error(`Bút toán trùng ${key} — gộp số lượng theo lô trước khi ghi sổ`)
+    seen.add(key)
     const lot = lotOf(m.maLoHang)
     if (lot.maSKU !== m.maSKU)
       throw new BusinessError(400, 'LO_KHONG_THUOC_SAN_PHAM', `Lô ${m.maLoHang} không thuộc ${m.maSKU}`)

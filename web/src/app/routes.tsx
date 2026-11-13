@@ -7,6 +7,10 @@ import { PosLayout } from '../layouts/PosLayout.tsx'
 import { HangHoaListPage } from '../pages/hang-hoa/HangHoaListPage.tsx'
 import { SanPhamDetailPage } from '../pages/hang-hoa/SanPhamDetailPage.tsx'
 import { ThietLapGiaPage } from '../pages/hang-hoa/ThietLapGiaPage.tsx'
+import { HoaDonListPage } from '../pages/giao-dich/HoaDonListPage.tsx'
+import { TraHangEditorPage, TraHangListPage } from '../pages/giao-dich/TraHangPages.tsx'
+import { KetCaPage } from '../pages/pos/KetCaPage.tsx'
+import { PosPage } from '../pages/pos/PosPage.tsx'
 import { KiemKhoEditorPage } from '../pages/kho/KiemKhoEditorPage.tsx'
 import { KiemKhoListPage } from '../pages/kho/KiemKhoListPage.tsx'
 import { XuatHuyEditorPage } from '../pages/kho/XuatHuyEditorPage.tsx'
@@ -22,6 +26,10 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/hang-hoa/thiet-lap-gia': <ThietLapGiaPage />,
   '/hang-hoa/kiem-kho': <KiemKhoListPage />,
   '/hang-hoa/xuat-huy': <XuatHuyListPage />,
+  '/giao-dich/hoa-don': <HoaDonListPage />,
+  '/giao-dich/tra-hang': <TraHangListPage />,
+  '/ban-hang': <PosPage />,
+  '/ban-hang/ket-ca': <KetCaPage />,
   '/thiet-lap/giao-dien': <GiaoDienPage />,
 }
 
@@ -65,6 +73,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission quyen="XUAT_HUY">
             <XuatHuyEditorPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'giao-dich/tra-hang/:ma',
+        element: (
+          <RequirePermission quyen="TRA_HANG">
+            <TraHangEditorPage />
           </RequirePermission>
         ),
       },

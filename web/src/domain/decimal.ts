@@ -110,3 +110,9 @@ export function maxDecimal(a: DecimalString, b: DecimalString): DecimalString {
 export function isZeroDecimal(value: DecimalString): boolean {
   return compareDecimal(value, '0') === 0
 }
+
+export function mulDecimal(a: DecimalString, b: DecimalString): DecimalString {
+  const pa = parseDecimal(a)
+  const pb = parseDecimal(b)
+  return formatDecimal({ units: pa.units * pb.units, scale: pa.scale + pb.scale })
+}

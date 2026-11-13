@@ -13,7 +13,9 @@ export function StoreChip() {
   return (
     <Space size={8} style={{ minWidth: 0 }}>
       <ShopOutlined aria-hidden="true" />
-      <Typography.Text strong>{data.tenCuaHang}</Typography.Text>
+      <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>
+        {data.tenCuaHang}
+      </Typography.Text>
       {address ? (
         <Typography.Text type="secondary" ellipsis style={{ maxWidth: 260 }}>
           {address}

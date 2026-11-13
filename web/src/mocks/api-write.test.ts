@@ -20,8 +20,9 @@ import type {
 import { resetDemoSession, setDemoVaiTro } from '../auth/demoSession.ts'
 import { ENV } from '../config/env.ts'
 import { todayVN } from '../domain/date.ts'
-import { addDecimal, compareDecimal, sumDecimal } from '../domain/decimal.ts'
+import { addDecimal, compareDecimal } from '../domain/decimal.ts'
 import { normalizeTen, validateSanPham } from '../domain/sanPhamRules.ts'
+import { assertInvariants } from '../test/invariants.ts'
 import { collection, reloadFromStorageForTest, transaction } from './db.ts'
 import { BusinessError } from './services/core.ts'
 import { SAN_PHAM_COLLECTIONS, updateSanPham } from './services/sanPham.ts'
@@ -34,48 +35,6 @@ async function expectError(p: Promise<unknown>, status: number, code: string) {
   expect(err).toBeInstanceOf(ApiError)
   expect(err).toMatchObject({ status, code })
   return err as ApiError
-}
-
-/** Bất biến sổ kho / giá / sự kiện hết hàng trên toàn bộ dữ liệu hiện tại. */
-async function assertInvariants() {
-  const [ton, lots, ledger, sp, prices, events] = await Promise.all([
-    collection('Ton_kho'),
-    collection('Lo_hang'),
-    collection('The_kho'),
-    collection('San_pham'),
-    collection('Lich_su_gia'),
-    collection('Su_kien_het_hang'),
-  ])
-  for (const t of ton) {
-    const myLots = lots.filter((l) => l.maSKU === t.maSKU)
-    expect(sumDecimal(myLots.map((l) => l.soLuongTon)), `Σ lô ${t.maSKU}`).toBe(t.soLuongTon)
-    const entries = ledger.filter((e) => e.maSKU === t.maSKU).sort((a, b) => a.thuTu - b.thuTu)
-    let running = '0'
-    for (const e of entries) {
-      running = addDecimal(running, e.soLuongThayDoi)
-      expect(e.tonSauGiaoDich, `tonSauGiaoDich ${t.maSKU} #${e.thuTu}`).toBe(running)
-    }
-    expect(running, `Σ thẻ kho ${t.maSKU}`).toBe(t.soLuongTon)
-  }
-  for (const l of lots) {
-    expect(
-      compareDecimal(l.soLuongTon, '0') >= 0 && compareDecimal(l.soLuongTon, l.soLuongNhap) <= 0,
-      l.maLoHang,
-    ).toBe(true)
-  }
-  const thuTu = ledger.map((e) => e.thuTu)
-  expect(new Set(thuTu).size).toBe(thuTu.length)
-  expect(new Set(ledger.map((e) => e.idempotencyKey)).size).toBe(ledger.length)
-  for (const s of sp) {
-    const open = prices.filter((r) => r.maSKU === s.maSKU && r.hieuLucDen === null)
-    const expected = new Map([
-      [s.maDonVi, s.giaBan],
-      ...s.donViQuyDoi.map((d) => [d.maDonVi, d.giaBan] as const),
-    ])
-    expect(new Map(open.map((r) => [r.maDonVi, r.giaBan])), `giá hiệu lực ${s.maSKU}`).toEqual(expected)
-  }
-  const openEvents = events.filter((e) => e.ketThuc === null).map((e) => e.maSKU)
-  expect(new Set(openEvents).size).toBe(openEvents.length)
 }
 
 const newProduct = (patch: Partial<SanPhamInput> = {}): SanPhamInput => ({

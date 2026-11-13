@@ -85,3 +85,63 @@ body {
     position: static;
   }
 }
+
+/* POS: giỏ hàng trái + cột thanh toán 360px phải */
+.rs-pos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 1099px) {
+  .rs-pos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Hóa đơn in khổ 80 mm */
+.rs-receipt {
+  width: 72mm;
+  margin: 0 auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #000;
+}
+.rs-receipt hr {
+  border: none;
+  border-top: 1px dashed #000;
+  margin: 6px 0;
+}
+.rs-receipt-center {
+  text-align: center;
+}
+.rs-receipt-title {
+  font-weight: 700;
+}
+.rs-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rs-receipt-line {
+  margin-bottom: 4px;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .rs-receipt,
+  .rs-receipt * {
+    visibility: visible;
+  }
+  .rs-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  @page {
+    size: 80mm auto;
+    margin: 4mm;
+  }
+}

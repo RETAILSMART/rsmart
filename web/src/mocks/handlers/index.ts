@@ -1,3 +1,4 @@
+import { banHangHandlers } from './banHang.ts'
 import { danhMucHandlers } from './danhMuc.ts'
 import { heThongHandlers } from './heThong.ts'
 import { khoHandlers } from './kho.ts'
@@ -12,4 +13,5 @@ export const handlers = [
   ...sanPhamHandlers,
   ...sanPhamWriteHandlers,
   ...khoHandlers,
+  ...banHangHandlers,
 ]

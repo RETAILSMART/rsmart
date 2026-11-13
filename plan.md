@@ -169,18 +169,12 @@ npm run lint && npm run build
 - **DoD sprint:** ✅ tạo SKU mới có 2 đơn vị và mã vạch; ✅ hủy lô hết hạn làm tồn và thẻ kho cập nhật; ✅ kiểm kho lệch sinh điều chỉnh. Kiểm bằng test hợp đồng (bất biến sổ kho kiểm lại trên toàn bộ dữ liệu sau mỗi thao tác) và test Chromium.
 - **Để sau:** tải trang theo nhu cầu (route lazy-loading) để giảm JS tải lần đầu (Ant Design ≈ 300 KB gzip); quản lý thương hiệu (DMC-03).
 
-#### Sprint UI-2 — Bán hàng (POS) & hóa đơn
-- [ ] **2.7 Màn hình POS** (`/ban-hang`, toàn màn hình):
-  - Trên: ô tìm/quét mã vạch (luôn focus), tab hóa đơn `Hóa đơn 1, 2, 3…` (`F8` mở tab mới).
-  - Trái: giỏ hàng (tên, **lô FEFO tự chọn và đổi được**, đơn vị, SL, đơn giá, giảm giá dòng, thành tiền); cảnh báo lô sắp hết hạn/hết hạn.
-  - Phải: khách hàng (`F4`, tìm theo SĐT), tổng tiền, giảm giá hóa đơn (`F6`, theo quyền), khuyến mại tự áp dụng (hiện ở Sprint UI-3), **Thanh toán (`F9`)**.
-  - Modal thanh toán: tiền mặt (gợi ý mệnh giá, tiền thừa), chuyển khoản/VietQR (QR giả), thẻ, kết hợp nhiều phương thức.
-  - In hóa đơn: xem trước mẫu 80 mm.
-  - Hàng KG: nhập số lẻ 2 chữ số; hàng rời: chặn số lẻ.
-- [ ] **2.8 Trả hàng:** chọn hóa đơn gốc → chọn dòng/SL → hoàn tiền theo giá đã giảm → nhập lại đúng lô.
-- [ ] **2.9 Danh sách hóa đơn** (`Giao dịch → Hóa đơn`): lọc theo thời gian/nhân viên/phương thức, chi tiết dòng kèm lô và khuyến mại.
-- [ ] **2.10 Kết ca:** tiền đầu ca, thu/chi trong ca, tiền đếm thực tế, chênh lệch.
-- **DoD sprint:** bán 1 hóa đơn 5 món chỉ bằng bàn phím trong < 30 giây; tồn, thẻ kho và báo cáo cuối ngày cập nhật đúng; không bán được lô hết hạn khi ở vai trò thu ngân.
+#### Sprint UI-2 — Bán hàng (POS) & hóa đơn — ✅ 13/11/2026
+- [x] **2.7 Màn hình POS** (`/ban-hang`): ✅ phải **mở ca** (tiền đầu ca) mới bán; ô tìm luôn sẵn sàng cho máy quét (gõ mã + Enter; **mã vạch thùng → đơn vị thùng**; quét lại cùng hàng thì cộng số lượng); tối đa 10 tab hóa đơn (F8), giỏ hàng lưu trong trình duyệt (tải lại trang không mất); giỏ hàng: đơn vị (đổi đơn vị đổi giá), số lượng (hàng rời chặn số lẻ, KG cho số lẻ), giảm giá dòng theo quyền, cảnh báo thiếu hàng tại dòng; **lô FEFO tự động, đổi lô** (chỉ hiện lô còn bán được; lô hết hạn chặn bán với mọi vai trò); bia hỏi **xác nhận đủ 18 tuổi** 1 phím; giảm giá hóa đơn (F6); thanh toán (F9): tiền mặt (gợi ý mệnh giá, tiền thừa), chuyển khoản (**QR minh họa**, không quét trả tiền được — xem DMC-08), thẻ, ví, kết hợp; **in hóa đơn 80 mm** (in bằng trình duyệt). Máy chủ tự tính lại toàn bộ tiền; giá vừa đổi → POS cập nhật giá và yêu cầu thanh toán lại; gửi lại cùng `idempotencyKey` không ghi trùng. Khác plan: chọn khách hàng (F4) & khuyến mại tự áp dụng làm ở UI-3 (chưa có dữ liệu khách hàng, engine KM thuộc UI-3).
+- [x] **2.8 Trả hàng:** ✅ chọn hóa đơn gốc → số lượng trả từng dòng → hoàn theo giá **khách thực trả** (đã trừ giảm giá dòng & phần giảm giá hóa đơn phân bổ; trả nốt thì hoàn đúng phần dư — DMC-06) → nhập lại **đúng lô đã bán** (hoặc không nhập nếu hàng hỏng); phiếu chi `TRA_HANG_KHACH`, trừ tiền mặt trong ca.
+- [x] **2.9 Danh sách hóa đơn:** ✅ lọc thời gian (hôm nay / hôm qua / 7 ngày / tháng này / khoảng ngày), trạng thái, phương thức; tổng doanh thu chỉ tính hóa đơn hoàn thành; chi tiết dòng kèm lô FEFO + HSD, thanh toán, phiếu trả; in lại; **hủy hóa đơn** (quyền `HOA_DON_HUY`, bắt buộc lý do, bút toán đảo đúng lô; chỉ khi ca còn mở và chưa có trả hàng).
+- [x] **2.10 Kết ca:** ✅ tổng hợp ca (số hóa đơn, doanh thu theo phương thức, tiền mặt thu/chi), tiền mặt dự kiến = đầu ca + thu − chi, nhập tiền đếm thực tế; lệch ≠ 0 bắt buộc ghi lý do, thu ngân cần quản lý duyệt (bản demo chọn người duyệt; Phase 5 yêu cầu mật khẩu/PIN).
+- **DoD sprint:** ✅ bán hóa đơn nhiều món hoàn toàn bằng bàn phím (quét/Enter, F9, Enter); ✅ tồn, thẻ kho, sổ quỹ, tiền mặt trong ca cập nhật đúng (test hợp đồng kiểm lại toàn bộ bất biến sau mỗi thao tác); ✅ không bán được lô hết hạn. "Báo cáo cuối ngày" thuộc UI-4 — số liệu đã có trong ca & danh sách hóa đơn. Đo "5 món < 30 giây" để ở Phase 3 (thử với người dùng thật).
 
 #### Sprint UI-3 — Mua hàng, đối tác, khuyến mại, sổ quỹ
 - [ ] **2.11 Nhà cung cấp:** danh sách, công nợ, **tab "Sản phẩm cung cấp"**: giá nhập, MOQ, quy cách thùng, lead time, lịch giao (field mới, thiếu trong DB, AI-04 cần).
@@ -296,7 +290,7 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 - [x] Phase 0 — Chuẩn bị (13/11/2026)
 - [x] Phase 1 — Khung ứng dụng (13/11/2026)
 - [x] Phase 2 / UI-1 — Hàng hóa & kho (13/11/2026)
-- [ ] Phase 2 / UI-2 — POS & hóa đơn
+- [x] Phase 2 / UI-2 — POS & hóa đơn (13/11/2026)
 - [ ] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ
 - [ ] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập
 - [ ] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt

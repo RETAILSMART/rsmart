@@ -4,10 +4,14 @@
  */
 import type {
   CapNhatGiaBody,
+  HoaDonBody,
+  KetCaBody,
+  MoCaBody,
   PhieuKiemKhoBody,
   PhieuXuatHuyBody,
   SanPhamInput,
   SanPhamUpdateBody,
+  TraHangBody,
 } from '../../api/types.ts'
 
 type Parsed<T> = T | { error: string }
@@ -150,6 +154,105 @@ export function parseXuatHuyBody(b: Obj): Parsed<PhieuXuatHuyBody> {
       })),
       ghiChu: d.ghiChu ?? null,
       hoanThanh: d.hoanThanh,
+    }
+  })
+}
+
+const PT = ['TIEN_MAT', 'CHUYEN_KHOAN', 'THE', 'VI_DIEN_TU']
+
+export function parseMoCa(b: Obj): Parsed<MoCaBody> {
+  return guard(() => {
+    need(int(b.tienDauCa), 'tienDauCa')
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    return { tienDauCa: b.tienDauCa as number, ghiChu: (b.ghiChu as string | null | undefined) ?? null }
+  })
+}
+
+export function parseKetCa(b: Obj): Parsed<KetCaBody> {
+  return guard(() => {
+    need(int(b.tienCuoiCaThucTe), 'tienCuoiCaThucTe')
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    need(b.maNguoiDuyet === undefined || strOrNull(b.maNguoiDuyet), 'maNguoiDuyet')
+    return {
+      tienCuoiCaThucTe: b.tienCuoiCaThucTe as number,
+      ghiChu: (b.ghiChu as string | null | undefined) ?? null,
+      maNguoiDuyet: (b.maNguoiDuyet as string | null | undefined) ?? null,
+    }
+  })
+}
+
+export function parseHoaDonBody(b: Obj): Parsed<HoaDonBody> {
+  return guard(() => {
+    need(str(b.idempotencyKey), 'idempotencyKey')
+    need(Array.isArray(b.chiTiet), 'chiTiet')
+    for (const [i, c] of (b.chiTiet as unknown[]).entries()) {
+      need(
+        isObj(c) && str(c.maSKU) && str(c.maDonVi) && str(c.soLuong) && int(c.donGia) && int(c.giamGiaDong),
+        `chiTiet.${i}`,
+      )
+      const lo = (c as Obj).lo
+      need(
+        lo === null ||
+          lo === undefined ||
+          (Array.isArray(lo) && lo.every((x) => isObj(x) && str(x.maLoHang) && str(x.soLuongQuyDoi))),
+        `chiTiet.${i}.lo`,
+      )
+    }
+    need(int(b.giamGiaHoaDon), 'giamGiaHoaDon')
+    need(Array.isArray(b.thanhToan), 'thanhToan')
+    for (const [i, t] of (b.thanhToan as unknown[]).entries()) {
+      need(
+        isObj(t) &&
+          PT.includes(t.phuongThuc as string) &&
+          int(t.soTien) &&
+          (t.maGiaoDich === undefined || strOrNull(t.maGiaoDich)),
+        `thanhToan.${i}`,
+      )
+    }
+    need(b.tienKhachDua === undefined || b.tienKhachDua === null || int(b.tienKhachDua), 'tienKhachDua')
+    need(bool(b.xacNhanDoTuoi), 'xacNhanDoTuoi')
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    const d = b as unknown as HoaDonBody
+    return {
+      idempotencyKey: d.idempotencyKey,
+      chiTiet: d.chiTiet.map((c) => ({
+        maSKU: c.maSKU,
+        maDonVi: c.maDonVi,
+        soLuong: c.soLuong,
+        donGia: c.donGia,
+        giamGiaDong: c.giamGiaDong,
+        lo: c.lo ? c.lo.map((x) => ({ maLoHang: x.maLoHang, soLuongQuyDoi: x.soLuongQuyDoi })) : null,
+      })),
+      giamGiaHoaDon: d.giamGiaHoaDon,
+      thanhToan: d.thanhToan.map((t) => ({
+        phuongThuc: t.phuongThuc,
+        soTien: t.soTien,
+        maGiaoDich: t.maGiaoDich ?? null,
+      })),
+      tienKhachDua: d.tienKhachDua ?? null,
+      xacNhanDoTuoi: d.xacNhanDoTuoi,
+      ghiChu: d.ghiChu ?? null,
+    }
+  })
+}
+
+export function parseTraHangBody(b: Obj): Parsed<TraHangBody> {
+  return guard(() => {
+    need(str(b.idempotencyKey), 'idempotencyKey')
+    need(str(b.maHoaDonGoc), 'maHoaDonGoc')
+    need(Array.isArray(b.chiTiet), 'chiTiet')
+    for (const [i, c] of (b.chiTiet as unknown[]).entries()) {
+      need(isObj(c) && int(c.dong) && str(c.soLuong) && bool(c.nhapLaiKho), `chiTiet.${i}`)
+    }
+    need(PT.includes(b.phuongThucHoan as string), 'phuongThucHoan')
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    const d = b as unknown as TraHangBody
+    return {
+      idempotencyKey: d.idempotencyKey,
+      maHoaDonGoc: d.maHoaDonGoc,
+      chiTiet: d.chiTiet.map((c) => ({ dong: c.dong, soLuong: c.soLuong, nhapLaiKho: c.nhapLaiKho })),
+      phuongThucHoan: d.phuongThucHoan,
+      ghiChu: d.ghiChu ?? null,
     }
   })
 }

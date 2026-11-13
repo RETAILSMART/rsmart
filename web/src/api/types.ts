@@ -492,3 +492,167 @@ export interface PhieuListParams extends ListParams {
   trangThai?: string
   q?: string
 }
+
+// ---------- Bán hàng (Phase 2 · Sprint UI-2) ----------
+export type PhuongThucThanhToan = 'TIEN_MAT' | 'CHUYEN_KHOAN' | 'THE' | 'VI_DIEN_TU'
+export const PHUONG_THUC_THANH_TOAN: readonly PhuongThucThanhToan[] = [
+  'TIEN_MAT',
+  'CHUYEN_KHOAN',
+  'THE',
+  'VI_DIEN_TU',
+]
+
+export interface CaLamViec {
+  maCa: string
+  maNguoiDung: string
+  tenNguoiDung: string
+  thoiDiemMo: IsoInstant
+  thoiDiemDong: IsoInstant | null
+  tienDauCa: Vnd
+  tienMatThuTrongCa: Vnd
+  tienMatChiTrongCa: Vnd
+  /** Ca đang mở: tính tại lúc đọc = đầu ca + thu − chi. */
+  tienCuoiCaDuKien: Vnd
+  tienCuoiCaThucTe: Vnd | null
+  chenhLech: Vnd | null
+  trangThai: 'DANG_MO' | 'DA_DONG'
+  nguoiDuyet: string | null
+  ghiChu: string | null
+  soHoaDon: number
+  /** Σ khách trả của hóa đơn hoàn thành trong ca. */
+  doanhThu: Vnd
+  theoPhuongThuc: Record<PhuongThucThanhToan, Vnd>
+  soPhieuTra: number
+  tienHoan: Vnd
+}
+
+export interface MoCaBody {
+  tienDauCa: Vnd
+  ghiChu: string | null
+}
+
+export interface KetCaBody {
+  tienCuoiCaThucTe: Vnd
+  ghiChu: string | null
+  /** Người duyệt chênh lệch (có quyền KET_CA_DUYET). Phase 5: xác thực bằng mật khẩu/PIN của người duyệt. */
+  maNguoiDuyet: string | null
+}
+
+export interface DongLoBody {
+  maLoHang: string
+  soLuongQuyDoi: DecimalString
+}
+
+/** POST /hoa-don — POS gửi; máy chủ tự tính lại toàn bộ tiền (không tin số tiền client tính). */
+export interface HoaDonBody {
+  idempotencyKey: string
+  chiTiet: Array<{
+    maSKU: string
+    maDonVi: string
+    soLuong: DecimalString
+    donGia: Vnd
+    giamGiaDong: Vnd
+    lo: DongLoBody[] | null
+  }>
+  giamGiaHoaDon: Vnd
+  thanhToan: Array<{ phuongThuc: PhuongThucThanhToan; soTien: Vnd; maGiaoDich: string | null }>
+  tienKhachDua: Vnd | null
+  xacNhanDoTuoi: boolean
+  ghiChu: string | null
+}
+
+export interface HoaDonDong {
+  dong: number
+  maSKU: string
+  tenSanPham: string
+  maDonVi: string
+  tenDonVi: string
+  heSoQuyDoi: DecimalString
+  soLuong: DecimalString
+  soLuongQuyDoi: DecimalString
+  donGia: Vnd
+  giamGiaDong: Vnd
+  khuyenMai: Array<{ maKhuyenMai: string; soTienGiam: Vnd }>
+  giamGiaHoaDonPhanBo: Vnd
+  thanhTien: Vnd
+  lo: Array<DongLoBody & { hanSuDung: LocalDate | null }>
+  /** Đã trả (đơn vị giao dịch) và đã hoàn (VND) — để giới hạn trả hàng. */
+  soLuongDaTra: DecimalString
+  daHoan: Vnd
+  /** Chỉ có khi có quyền GIA_VON_XEM. */
+  giaVonDonVi?: Vnd
+}
+
+export interface HoaDonTomTat {
+  maHoaDon: string
+  thoiDiemBan: IsoInstant
+  ngayNghiepVu: LocalDate
+  maCa: string | null
+  maNguoiBan: string
+  tenNguoiBan: string
+  tenKhachHang: string
+  soDong: number
+  tongTienHang: Vnd
+  giamGiaHoaDon: Vnd
+  tongThanhToan: Vnd
+  phuongThuc: PhuongThucThanhToan[]
+  trangThai: 'HOAN_THANH' | 'DA_HUY'
+  coTraHang: boolean
+}
+
+export interface HoaDon extends HoaDonTomTat {
+  chiTiet: HoaDonDong[]
+  thanhToan: Array<{ phuongThuc: PhuongThucThanhToan; soTien: Vnd; maGiaoDich: string | null }>
+  tienKhachDua: Vnd | null
+  tienThua: Vnd | null
+  lyDoHuy: string | null
+  ghiChu: string | null
+  traHang: Array<{ maTraHang: string; thoiDiem: IsoInstant; tongTienHoan: Vnd }>
+}
+
+export interface HoaDonListParams extends ListParams {
+  tuNgay?: LocalDate
+  denNgay?: LocalDate
+  trangThai?: 'HOAN_THANH' | 'DA_HUY'
+  phuongThuc?: PhuongThucThanhToan
+  maNguoiBan?: string
+  q?: string
+}
+
+export interface HoaDonListMeta extends ListMeta {
+  tongHop: { soHoaDon: number; doanhThu: Vnd; giamGia: Vnd }
+}
+
+export interface TraHangBody {
+  idempotencyKey: string
+  maHoaDonGoc: string
+  chiTiet: Array<{ dong: number; soLuong: DecimalString; nhapLaiKho: boolean }>
+  phuongThucHoan: PhuongThucThanhToan
+  ghiChu: string | null
+}
+
+export interface TraHang {
+  maTraHang: string
+  maHoaDonGoc: string | null
+  maCa: string | null
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  nguoiTao: string
+  tenNguoiTao: string
+  tongTienHoan: Vnd
+  phuongThucHoan: PhuongThucThanhToan
+  trangThai: 'HOAN_THANH' | 'DA_HUY'
+  ghiChu: string | null
+  chiTiet: Array<{
+    dong: number
+    maSKU: string
+    tenSanPham: string
+    tenDonVi: string
+    soLuong: DecimalString
+    dongHoaDonGoc: number | null
+    donGiaHoan: Vnd
+    thanhTienHoan: Vnd
+    nhapLaiKho: boolean
+    lo: DongLoBody[]
+  }>
+}

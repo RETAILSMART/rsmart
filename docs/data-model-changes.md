@@ -1,7 +1,7 @@
 # Thay đổi database đề xuất (phát hiện khi xây giao diện)
 
 > Theo plan.md: form và luồng nghiệp vụ ở Phase 2 làm lộ ra chỗ database còn thiếu/chặt quá. Mọi mục ở đây **chưa** áp vào `database/scripts/schema_def.py`. Chúng được quyết định ở Phase 3 (UI freeze) và áp ở Phase 4.
-> Cập nhật: 13/11/2026 (Sprint UI-1).
+> Cập nhật: 13/11/2026 (Sprint UI-1, UI-2).
 
 | ID | Collection / field | Hiện trạng | Hệ quả trên giao diện | Đề xuất | Trạng thái |
 |---|---|---|---|---|---|
@@ -10,3 +10,6 @@
 | DMC-03 | `Thuong_hieu` | Chưa có API/màn hình thêm thương hiệu | Form hàng hóa chỉ chọn được thương hiệu đã có sản phẩm; hàng mới của thương hiệu mới phải để "Không thương hiệu" | Thêm `POST /thuong-hieu` + màn hình quản lý ở Thiết lập (Sprint UI-4). Schema không đổi | Kế hoạch UI-4 |
 | DMC-04 | `San_pham.hanCheDoTuoi` | Suy ra từ nhóm hàng: `DM_BIA` ⇒ 18 (check_seed I-16) | Form tự gắn giới hạn tuổi theo nhóm hàng, không cho sửa tay | Nếu sau này bán rượu/thuốc lá: chuyển quy tắc sang `Danh_muc.hanCheDoTuoi` thay vì danh sách cứng | Ghi nhận |
 | DMC-05 | `San_pham.anhSanPham` | Có field, chưa có nơi lưu ảnh | Form chưa có ô tải ảnh | Chọn kho lưu ảnh (local/S3) ở Phase 5 | Ghi nhận |
+| DMC-06 | `Tra_hang.chiTiet[].thanhTienHoan` | Schema mô tả `thanhTienHoan = round(soLuong × donGiaHoan)` với `donGiaHoan` là số nguyên | Với dòng có giá thực trả không chia hết (VD 3 gói, khách trả 65.999 ₫), công thức này làm tổng các lần hoàn lệch số khách đã trả vài đồng | Đổi mô tả: `thanhTienHoan` = phân bổ theo tỷ lệ số tiền khách **thực trả** của dòng (trả nốt phần còn lại thì hoàn đúng phần dư); `donGiaHoan` chỉ để hiển thị. Giao diện & API giả lập đã làm theo cách này (`domain/invoice.ts › refundAmount`) | Chờ chủ dự án |
+| DMC-07 | `Cau_hinh.quyTacGiamGia` | Chưa có ngưỡng giảm giá tay ở POS | Tạm dùng `tranGiamToiDaPhanTram` (30%): giảm ≤ 30% cần `GIAM_GIA_DONG`, > 30% cần `GIAM_GIA_VUOT_NGUONG` | Thêm `nguongGiamGiaThuNganPhanTram` riêng cho POS (trần giảm cho AI là chuyện khác) | Chờ chủ dự án |
+| DMC-08 | `Cua_hang` | Chưa có thông tin tài khoản nhận chuyển khoản | QR ở POS chỉ là QR minh họa, không quét để trả tiền được | Thêm `taiKhoanNhanTien { maNganHang (BIN), soTaiKhoan, tenChuTaiKhoan }` để sinh VietQR động (Phase 4: VietQR + đối soát) | Kế hoạch Phase 4 |

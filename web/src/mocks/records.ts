@@ -131,12 +131,20 @@ export interface CollectionMap {
   Su_kien_het_hang: SuKienHetHangRecord
   Phieu_kiem_kho: PhieuKiemKhoRecord
   Phieu_xuat_huy: PhieuXuatHuyRecord
+  Ca_lam_viec: CaLamViecRecord
+  Hoa_don: HoaDonRecord
+  Tra_hang: TraHangRecord
+  So_quy: SoQuyRecord
 }
 
 /** Collection chưa có dữ liệu seed (bắt đầu rỗng). */
 export const COLLECTIONS_KHONG_CO_SEED: ReadonlySet<CollectionName> = new Set([
   'Phieu_kiem_kho',
   'Phieu_xuat_huy',
+  'Ca_lam_viec',
+  'Hoa_don',
+  'Tra_hang',
+  'So_quy',
 ])
 export type CollectionName = keyof CollectionMap
 
@@ -211,4 +219,135 @@ export interface PhieuXuatHuyRecord {
   ghiChu: string | null
   nguoiTao: string
   thoiDiemTao: IsoInstant
+}
+
+export interface CaLamViecRecord {
+  _id: string
+  maCa: string
+  maCuaHang: string
+  maNguoiDung: string
+  thoiDiemMo: IsoInstant
+  thoiDiemDong: IsoInstant | null
+  tienDauCa: number
+  tienMatThuTrongCa: number
+  tienMatChiTrongCa: number
+  tienCuoiCaDuKien: number | null
+  tienCuoiCaThucTe: number | null
+  chenhLech: number | null
+  trangThai: 'DANG_MO' | 'DA_DONG'
+  nguoiDuyet: string | null
+  ghiChu: string | null
+}
+
+export type PhuongThucThanhToan = 'TIEN_MAT' | 'CHUYEN_KHOAN' | 'THE' | 'VI_DIEN_TU'
+
+export interface DongLo {
+  maLoHang: string
+  soLuongQuyDoi: DecimalString
+}
+
+export interface HoaDonRecord {
+  _id: string
+  maHoaDon: string
+  maCuaHang: string
+  maCa: string | null
+  kenhBan: 'TAI_QUAY' | 'DAT_HANG' | 'ONLINE'
+  maKhachHang: string | null
+  maNguoiBan: string
+  thoiDiemBan: IsoInstant
+  ngayNghiepVu: LocalDate
+  chiTiet: Array<{
+    dong: number
+    maSKU: string
+    maDonVi: string
+    heSoQuyDoi: DecimalString
+    soLuong: DecimalString
+    soLuongQuyDoi: DecimalString
+    tenSanPham: string
+    donGia: number
+    giamGiaDong: number
+    khuyenMai: Array<{ maKhuyenMai: string; soTienGiam: number }>
+    giamGiaHoaDonPhanBo: number
+    thanhTien: number
+    giaVonDonVi: number
+    lo: DongLo[]
+  }>
+  tongTienHang: number
+  giamGiaHoaDon: number
+  khuyenMaiHoaDon: Array<{ maKhuyenMai: string; soTienGiam: number }>
+  tongThanhToan: number
+  thanhToan: Array<{ phuongThuc: PhuongThucThanhToan; soTien: number; maGiaoDich: string | null }>
+  ghiNo: number
+  tienKhachDua: number | null
+  tienThua: number | null
+  diemCong: number
+  trangThai: 'HOAN_THANH' | 'DA_HUY'
+  lyDoHuy: string | null
+  banOffline: boolean
+  idempotencyKey: string
+  ghiChu: string | null
+  thoiDiemTao: IsoInstant
+}
+
+export interface TraHangRecord {
+  _id: string
+  maTraHang: string
+  maCuaHang: string
+  maHoaDonGoc: string | null
+  maKhachHang: string | null
+  maCa: string | null
+  chiTiet: Array<{
+    dong: number
+    maSKU: string
+    maDonVi: string
+    heSoQuyDoi: DecimalString
+    soLuong: DecimalString
+    soLuongQuyDoi: DecimalString
+    dongHoaDonGoc: number | null
+    donGiaHoan: number
+    thanhTienHoan: number
+    nhapLaiKho: boolean
+    lo: DongLo[]
+  }>
+  tongTienHoan: number
+  phiTraHang: number
+  phuongThucHoan: PhuongThucThanhToan
+  trangThai: 'HOAN_THANH' | 'DA_HUY'
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  idempotencyKey: string
+  ghiChu: string | null
+  nguoiTao: string
+}
+
+export interface SoQuyRecord {
+  _id: string
+  maPhieu: string
+  maCuaHang: string
+  loaiPhieu: 'THU' | 'CHI'
+  nhomThuChi:
+    | 'BAN_HANG'
+    | 'THU_NO_KHACH'
+    | 'THU_KHAC'
+    | 'TRA_HANG_KHACH'
+    | 'NHAP_HANG'
+    | 'TRA_NO_NCC'
+    | 'NCC_HOAN_TIEN'
+    | 'CHI_PHI_VAN_HANH'
+    | 'CHI_KHAC'
+  phuongThuc: PhuongThucThanhToan
+  soTien: number
+  maChungTuLienQuan: string | null
+  doiTac: {
+    loai: 'KHACH_HANG' | 'NHA_CUNG_CAP' | 'NHAN_VIEN' | 'KHAC'
+    ma: string | null
+    ten: string | null
+  } | null
+  maCa: string | null
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  hachToanKetQuaKinhDoanh: boolean
+  trangThai: 'HOAN_THANH' | 'DA_HUY'
+  ghiChu: string | null
+  nguoiTao: string
 }

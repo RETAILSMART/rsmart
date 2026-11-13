@@ -30,6 +30,10 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Máy dev 8 GB RAM: mỗi tiến trình jsdom vài trăm MB — giới hạn 3 để không cạn bộ nhớ/swap khi chạy cả bộ test
+    maxWorkers: 3,
+    // Test giao diện render cả ứng dụng Ant Design: cho tối đa 20 s/test để không hỏng giả khi máy chậm
+    testTimeout: 20_000,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     css: false,

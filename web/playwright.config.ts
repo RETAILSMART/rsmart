@@ -6,6 +6,10 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   retries: 0,
+  // Máy dev 8 GB RAM: 1 trình duyệt mỗi lúc; chờ tối đa 15 s cho mỗi kiểm tra (dữ liệu demo 2,3 MB nạp trong trình duyệt)
+  workers: 1,
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   reporter: [['list']],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

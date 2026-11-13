@@ -1,20 +1,22 @@
 import { ArrowLeftOutlined } from '@ant-design/icons'
-import { Button, Layout, Typography } from 'antd'
-import { Outlet, useNavigate } from 'react-router'
+import { Button, Layout, Segmented } from 'antd'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import { BRAND } from '../app/brand.ts'
 import { Logo } from '../components/Logo.tsx'
 import { StoreChip } from './StoreChip.tsx'
+import { UserMenu } from './UserMenu.tsx'
 
 /** Bố cục màn hình bán hàng (POS): toàn màn hình, tối giản cho thu ngân. */
 export function PosLayout() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <header
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 24,
+          gap: 20,
           height: 52,
           padding: '0 16px',
           background: BRAND.surface,
@@ -22,16 +24,25 @@ export function PosLayout() {
         }}
       >
         <Logo />
-        <Typography.Text strong style={{ fontSize: 16 }}>
-          Bán hàng
-        </Typography.Text>
-        <StoreChip />
-        <span style={{ flex: 1 }} />
-        <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/tong-quan')}>
+        <nav aria-label="Menu bán hàng">
+          <Segmented
+            value={pathname.startsWith('/ban-hang/ket-ca') ? '/ban-hang/ket-ca' : '/ban-hang'}
+            onChange={(v) => navigate(String(v))}
+            options={[
+              { value: '/ban-hang', label: 'Bán hàng' },
+              { value: '/ban-hang/ket-ca', label: 'Kết ca' },
+            ]}
+          />
+        </nav>
+        <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+          <StoreChip />
+        </div>
+        <UserMenu />
+        <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/')}>
           Về trang quản lý
         </Button>
       </header>
-      <Layout.Content style={{ padding: 16 }}>
+      <Layout.Content style={{ padding: 12 }}>
         <Outlet />
       </Layout.Content>
     </Layout>

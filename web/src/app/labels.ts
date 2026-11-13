@@ -1,5 +1,11 @@
 /** Nhãn tiếng Việt cho các mã liệt kê của API (hiển thị). */
-import type { DieuKienBaoQuan, LichSuGiaDong, LoaiGiaoDichKho, SanPham } from '../api/types.ts'
+import type {
+  DieuKienBaoQuan,
+  LichSuGiaDong,
+  LoaiGiaoDichKho,
+  PhuongThucThanhToan,
+  SanPham,
+} from '../api/types.ts'
 
 export const LOAI_GIAO_DICH_LABEL: Record<LoaiGiaoDichKho, string> = {
   TON_DAU_KY: 'Tồn đầu kỳ',
@@ -32,4 +38,11 @@ export const LOAI_HANG_LABEL: Record<SanPham['loaiHang'], string> = {
   HANG_HOA: 'Hàng hóa',
   DICH_VU: 'Dịch vụ',
   COMBO: 'Combo',
+}
+
+export const PHUONG_THUC_LABEL: Record<PhuongThucThanhToan, string> = {
+  TIEN_MAT: 'Tiền mặt',
+  CHUYEN_KHOAN: 'Chuyển khoản',
+  THE: 'Thẻ',
+  VI_DIEN_TU: 'Ví điện tử',
 }

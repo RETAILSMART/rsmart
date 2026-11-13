@@ -71,8 +71,8 @@ export const NAV: NavItem[] = [
     label: 'Giao dịch',
     icon: SwapOutlined,
     children: [
-      { path: '/giao-dich/hoa-don', label: 'Hóa đơn', phase: UI2, quyen: 'BAN_HANG' },
-      { path: '/giao-dich/tra-hang', label: 'Trả hàng', phase: UI2, quyen: 'TRA_HANG' },
+      { path: '/giao-dich/hoa-don', label: 'Hóa đơn', phase: UI2, quyen: 'BAN_HANG', done: true },
+      { path: '/giao-dich/tra-hang', label: 'Trả hàng', phase: UI2, quyen: 'TRA_HANG', done: true },
       { path: '/giao-dich/dat-hang-nhap', label: 'Đặt hàng nhập', phase: UI3, quyen: 'DAT_HANG_NHAP' },
       { path: '/giao-dich/nhap-hang', label: 'Nhập hàng', phase: UI3, quyen: 'NHAP_HANG' },
       { path: '/giao-dich/tra-hang-nhap', label: 'Trả hàng nhập', phase: UI3, quyen: 'TRA_HANG_NHAP' },
@@ -136,8 +136,8 @@ export const NAV: NavItem[] = [
 ]
 
 export const POS_NAV: NavLeaf[] = [
-  { path: '/ban-hang', label: 'Bán hàng (POS)', phase: UI2, quyen: 'BAN_HANG' },
-  { path: '/ban-hang/ket-ca', label: 'Kết ca', phase: UI2, quyen: 'KET_CA' },
+  { path: '/ban-hang', label: 'Bán hàng (POS)', phase: UI2, quyen: 'BAN_HANG', done: true },
+  { path: '/ban-hang/ket-ca', label: 'Kết ca', phase: UI2, quyen: 'KET_CA', done: true },
 ]
 
 export function isGroup(item: NavItem): item is NavGroup {

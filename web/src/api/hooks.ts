@@ -1,6 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiSend } from './client.ts'
 import type {
+  CaLamViec,
+  HoaDon,
+  HoaDonBody,
+  HoaDonListMeta,
+  HoaDonListParams,
+  HoaDonTomTat,
+  KetCaBody,
+  MoCaBody,
+  TraHang,
+  TraHangBody,
   CapNhatGiaBody,
   CapNhatGiaKetQua,
   CauHinh,
@@ -50,6 +60,12 @@ export const queryKeys = {
   phieuKiemKho: (ma: string) => ['phieu-kiem-kho', 'chi-tiet', ma] as const,
   phieuXuatHuyList: (p: PhieuListParams) => ['phieu-xuat-huy', 'list', p] as const,
   phieuXuatHuy: (ma: string) => ['phieu-xuat-huy', 'chi-tiet', ma] as const,
+  caHienTai: ['ca-lam-viec', 'hien-tai'] as const,
+  nguoiDuyetKetCa: ['nguoi-duyet-ket-ca'] as const,
+  hoaDonList: (p: HoaDonListParams) => ['hoa-don', 'list', p] as const,
+  hoaDon: (ma: string) => ['hoa-don', 'chi-tiet', ma] as const,
+  traHangList: (p: PhieuListParams) => ['tra-hang', 'list', p] as const,
+  traHang: (ma: string) => ['tra-hang', 'chi-tiet', ma] as const,
 }
 
 /** Tham số danh sách hàng hóa → query string (bỏ giá trị rỗng). */
@@ -353,5 +369,135 @@ export function useHuyPhieuXuatHuy() {
     mutationFn: (ma: string) =>
       apiSend<ItemResponse<PhieuXuatHuyTomTat>>('POST', `/phieu-xuat-huy/${encodeURIComponent(ma)}/huy`),
     onSuccess: invalidate,
+  })
+}
+
+// ---------- Bán hàng ----------
+const SALE_KEYS = ['san-pham', 'lo-hang', 'hoa-don', 'tra-hang', 'ca-lam-viec'] as const
+
+export function useCaHienTai(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.caHienTai,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<CaLamViec | null>>('/ca-lam-viec/hien-tai', undefined, signal),
+    select: (r) => r.data,
+    enabled,
+  })
+}
+
+export function useNguoiDuyetKetCa() {
+  return useQuery({
+    queryKey: queryKeys.nguoiDuyetKetCa,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<Array<{ maNguoiDung: string; hoTen: string }>>>(
+        '/nguoi-duyet-ket-ca',
+        undefined,
+        signal,
+      ),
+    select: (r) => r.data,
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+export function useMoCa() {
+  const invalidate = useInvalidate(['ca-lam-viec'])
+  return useMutation({
+    mutationFn: (body: MoCaBody) =>
+      apiSend<ItemResponse<CaLamViec>>('POST', '/ca-lam-viec', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useKetCa() {
+  const invalidate = useInvalidate(['ca-lam-viec'])
+  return useMutation({
+    mutationFn: ({ maCa, body }: { maCa: string; body: KetCaBody }) =>
+      apiSend<ItemResponse<CaLamViec>>('POST', `/ca-lam-viec/${encodeURIComponent(maCa)}/ket-ca`, body).then(
+        (r) => r.data,
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+export function useCreateHoaDon() {
+  const invalidate = useInvalidate(SALE_KEYS)
+  return useMutation({
+    mutationFn: (body: HoaDonBody) =>
+      apiSend<ItemResponse<HoaDon>>('POST', '/hoa-don', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+const hoaDonQuery = (p: HoaDonListParams) => ({
+  pageSize: p.pageSize,
+  currentItem: p.currentItem,
+  tuNgay: p.tuNgay,
+  denNgay: p.denNgay,
+  trangThai: p.trangThai,
+  phuongThuc: p.phuongThuc,
+  maNguoiBan: p.maNguoiBan,
+  q: p.q,
+})
+
+export function useHoaDonList(params: HoaDonListParams) {
+  return useQuery({
+    queryKey: queryKeys.hoaDonList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<HoaDonTomTat, HoaDonListMeta>>('/hoa-don', hoaDonQuery(params), signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useHoaDon(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.hoaDon(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<HoaDon>>(`/hoa-don/${encodeURIComponent(ma ?? '')}`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+    retry: false,
+  })
+}
+
+export function useHuyHoaDon() {
+  const invalidate = useInvalidate(SALE_KEYS)
+  return useMutation({
+    mutationFn: ({ ma, lyDo }: { ma: string; lyDo: string }) =>
+      apiSend<ItemResponse<HoaDon>>('POST', `/hoa-don/${encodeURIComponent(ma)}/huy`, { lyDo }).then(
+        (r) => r.data,
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+export function useCreateTraHang() {
+  const invalidate = useInvalidate(SALE_KEYS)
+  return useMutation({
+    mutationFn: (body: TraHangBody) =>
+      apiSend<ItemResponse<TraHang>>('POST', '/tra-hang', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useTraHangList(params: PhieuListParams) {
+  return useQuery({
+    queryKey: queryKeys.traHangList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<TraHang>>(
+        '/tra-hang',
+        { pageSize: params.pageSize, currentItem: params.currentItem, q: params.q },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTraHang(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.traHang(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<TraHang>>(`/tra-hang/${encodeURIComponent(ma ?? '')}`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
   })
 }
