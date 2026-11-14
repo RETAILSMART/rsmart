@@ -8,6 +8,7 @@ import type {
   LichSuGiaDong,
   LoaiGiaoDichKho,
   PhuongThucThanhToan,
+  Quyen,
   SanPham,
 } from '../api/types.ts'
 
@@ -92,3 +93,65 @@ export const NGUON_LEAD_TIME_LABEL: Record<NguonLeadTime, string> = {
 }
 
 export const THU_LABEL = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const
+
+/** Nhãn quyền theo nhóm chức năng — ma trận phân quyền (Thiết lập → Người dùng & phân quyền). */
+export const QUYEN_NHOM: ReadonlyArray<{ nhom: string; quyen: ReadonlyArray<{ ma: Quyen; nhan: string }> }> =
+  [
+    {
+      nhom: 'Hàng hóa & giá',
+      quyen: [
+        { ma: 'HANG_HOA_XEM', nhan: 'Xem hàng hóa' },
+        { ma: 'HANG_HOA_SUA', nhan: 'Thêm/sửa hàng hóa' },
+        { ma: 'GIA_VON_XEM', nhan: 'Xem giá vốn' },
+        { ma: 'GIA_BAN_SUA', nhan: 'Sửa giá bán' },
+      ],
+    },
+    {
+      nhom: 'Bán hàng',
+      quyen: [
+        { ma: 'BAN_HANG', nhan: 'Bán hàng (POS)' },
+        { ma: 'GIAM_GIA_DONG', nhan: 'Giảm giá dòng/hóa đơn' },
+        { ma: 'GIAM_GIA_VUOT_NGUONG', nhan: 'Giảm giá vượt ngưỡng' },
+        { ma: 'HOA_DON_HUY', nhan: 'Hủy hóa đơn' },
+        { ma: 'TRA_HANG', nhan: 'Trả hàng' },
+        { ma: 'KET_CA', nhan: 'Mở/kết ca' },
+        { ma: 'KET_CA_DUYET', nhan: 'Duyệt chênh lệch kết ca' },
+      ],
+    },
+    {
+      nhom: 'Mua hàng & kho',
+      quyen: [
+        { ma: 'DAT_HANG_NHAP', nhan: 'Đặt hàng nhập' },
+        { ma: 'NHAP_HANG', nhan: 'Nhập hàng' },
+        { ma: 'TRA_HANG_NHAP', nhan: 'Trả hàng nhập' },
+        { ma: 'KIEM_KHO', nhan: 'Kiểm kho' },
+        { ma: 'XUAT_HUY', nhan: 'Xuất hủy' },
+      ],
+    },
+    {
+      nhom: 'Đối tác, khuyến mại, sổ quỹ',
+      quyen: [
+        { ma: 'KHACH_HANG_QUAN_LY', nhan: 'Quản lý khách hàng' },
+        { ma: 'NHA_CUNG_CAP_QUAN_LY', nhan: 'Quản lý nhà cung cấp' },
+        { ma: 'KHUYEN_MAI_QUAN_LY', nhan: 'Quản lý khuyến mại' },
+        { ma: 'SO_QUY_XEM', nhan: 'Xem sổ quỹ' },
+        { ma: 'SO_QUY_GHI', nhan: 'Lập phiếu thu/chi' },
+      ],
+    },
+    {
+      nhom: 'Báo cáo & AI',
+      quyen: [
+        { ma: 'BAO_CAO_XEM', nhan: 'Xem báo cáo' },
+        { ma: 'BAO_CAO_LOI_NHUAN', nhan: 'Xem lợi nhuận' },
+        { ma: 'AI_XEM', nhan: 'Xem đề xuất AI' },
+        { ma: 'AI_DUYET', nhan: 'Duyệt/từ chối đề xuất AI' },
+      ],
+    },
+    {
+      nhom: 'Hệ thống',
+      quyen: [
+        { ma: 'CAU_HINH_SUA', nhan: 'Sửa cửa hàng & quy tắc kinh doanh' },
+        { ma: 'NGUOI_DUNG_QUAN_LY', nhan: 'Quản lý người dùng' },
+      ],
+    },
+  ]

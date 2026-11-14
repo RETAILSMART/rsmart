@@ -5,7 +5,12 @@ import { OUT_DIR, SEED_DIR, buildFixtureFiles } from './fixtures-lib.ts'
 
 const files = buildFixtureFiles(SEED_DIR)
 mkdirSync(OUT_DIR, { recursive: true })
-const before = new Set(readdirSync(OUT_DIR).filter((f) => f.endsWith('.json')))
+for (const sub of ['ai', 'extra']) mkdirSync(path.join(OUT_DIR, sub), { recursive: true })
+const before = new Set(
+  readdirSync(OUT_DIR, { recursive: true, encoding: 'utf8' })
+    .map((f) => f.split(path.sep).join('/'))
+    .filter((f) => f.endsWith('.json')),
+)
 for (const old of before) {
   if (!files.has(old)) rmSync(path.join(OUT_DIR, old))
 }
@@ -20,5 +25,5 @@ for (const [name, content] of files) {
   bytes += Buffer.byteLength(content)
 }
 console.log(
-  `fixtures: ${files.size - 1} collection từ database/seed → src/mocks/fixtures (${(bytes / 1024 / 1024).toFixed(2)} MB)`,
+  `fixtures: ${files.size - 1} file từ database/seed (+ lịch sử bán mô phỏng, đầu ra AI) → src/mocks/fixtures (${(bytes / 1024 / 1024).toFixed(2)} MB)`,
 )

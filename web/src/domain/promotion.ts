@@ -3,7 +3,9 @@
  *
  * Hình thức hỗ trợ (plan.md 2.16): GIAM_GIA_HANG (giảm % hoặc số tiền trên từng dòng), GIAM_GIA_HOA_DON,
  * MUA_HANG_TANG_HANG (mua X tặng Y, NHÂN BỘI: mua 4 của "mua 2 tặng 1" → tặng 2; đếm theo từng SKU, cộng mọi dòng
- * cùng SKU, quy về đơn vị cơ bản). KM theo lô (maLoHangApDung — giảm giá cận hạn AI-03) chưa áp dụng ở POS (UI-4).
+ * cùng SKU, quy về đơn vị cơ bản). KM theo lô (maLoHangApDung — giảm giá cận hạn AI-03, chỉ hình thức giảm giá hàng):
+ * chỉ áp cho PHẦN số lượng của dòng xuất từ các lô đó (theo phân bổ FEFO thật của máy chủ / dự đoán của POS) — chủ dự
+ * án chốt 14/11/2026.
  *
  * Thứ tự đánh giá: hiệu lực (trạng thái, ngày, thứ, khung giờ — giờ VN) → nhóm khách → giới hạn lượt → phạm vi hàng
  * → điều kiện (SL tối thiểu, giá trị đơn tối thiểu) → chọn theo ưu tiên & cộng dồn:
@@ -76,6 +78,8 @@ export interface PromotionLine {
   heSoQuyDoi: DecimalString
   donGia: Vnd
   giamGiaDong: Vnd
+  /** Phân bổ lô của dòng (đơn vị cơ bản) — cần cho KM theo lô; vắng thì KM theo lô không áp cho dòng này. */
+  lo?: ReadonlyArray<{ maLoHang: string; soLuongQuyDoi: DecimalString }>
 }
 
 export interface PromotionContext {
@@ -136,7 +140,7 @@ export function isPromotionApplicable(
   ctx: Omit<PromotionContext, 'giaHangTang'>,
 ): boolean {
   if (km.trangThai !== 'KICH_HOAT' || !HINH_THUC_HO_TRO.includes(km.hinhThuc)) return false
-  if (km.maLoHangApDung.length) return false
+  if (km.maLoHangApDung.length && km.hinhThuc !== 'GIAM_GIA_HANG') return false
   if (promotionPeriod(km, ctx.now) !== 'DANG_HIEU_LUC') return false
   const thu = km.lichApDung.thuTrongTuan
   if (thu && !thu.includes(vnWeekday(ctx.now))) return false
@@ -184,6 +188,16 @@ export function floorDivDecimal(a: DecimalString, b: DecimalString): number {
   const y = parseDecimal(b)
   if (y.units <= 0n) throw new Error('Chia cho số không dương')
   return Number((x.units * 10n ** BigInt(y.scale)) / (y.units * 10n ** BigInt(x.scale)))
+}
+
+/** round(amount × part / whole), 0,5 lên — phần thành tiền ứng với `part` trên tổng `whole` (số thập phân dương). */
+export function portionOf(amount: Vnd, part: DecimalString, whole: DecimalString): Vnd {
+  if (compareDecimal(part, whole) >= 0) return amount
+  const p = parseDecimal(part)
+  const w = parseDecimal(whole)
+  const num = BigInt(amount) * p.units * 10n ** BigInt(w.scale)
+  const den = w.units * 10n ** BigInt(p.scale)
+  return Number((2n * num + den) / (2n * den))
 }
 
 /** Tiền giảm của KM GIAM_GIA_HANG trên một dòng có thành tiền trước giảm `gross`. */
@@ -263,7 +277,18 @@ export function evaluatePromotions(
         const amounts = new Map<number, Vnd>()
         for (const i of mine) {
           if (min !== null && compareDecimal(baseQty[i] as string, min) < 0) continue
-          const a = Math.min(lineDiscount(km, gross[i] ?? 0), net[i] ?? 0)
+          let base = gross[i] ?? 0
+          if (km.maLoHangApDung.length) {
+            // KM theo lô: chỉ phần số lượng xuất từ các lô áp dụng
+            const lots = lines[i]?.lo
+            if (!lots?.length) continue
+            const part = lots
+              .filter((x) => km.maLoHangApDung.includes(x.maLoHang))
+              .reduce((acc, x) => addDecimal(acc, x.soLuongQuyDoi), '0')
+            if (!isPositiveDecimal(part)) continue
+            base = portionOf(base, part, baseQty[i] as string)
+          }
+          const a = Math.min(lineDiscount(km, base), net[i] ?? 0)
           if (a > 0) amounts.set(i, a)
         }
         const benefit = [...amounts.values()].reduce((s, v) => s + v, 0)

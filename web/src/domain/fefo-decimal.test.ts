@@ -21,6 +21,7 @@ import {
   sellableLotsFefo,
   sellableQuantity,
 } from './fefo.ts'
+import { predictCartAllocation } from './fefo.ts'
 
 describe('decimal — phép tính chính xác', () => {
   it('cộng/trừ không sai số dấu phẩy động', () => {
@@ -135,5 +136,46 @@ describe('FEFO — phân bổ số lượng xuất', () => {
     expect(allocateFefo(lots, '20', TODAY, RULES).soLuongThieu).toBe('7')
     expect(allocateFefo(lots, '0', TODAY, RULES)).toEqual({ phanBo: [], soLuongThieu: '0' })
     expect(() => allocateFefo(lots, '-1', TODAY, RULES)).toThrow()
+  })
+})
+
+describe('predictCartAllocation — dự đoán lô cho cả giỏ hàng (POS tính trước KM theo lô)', () => {
+  const lots = [
+    {
+      maLoHang: 'A',
+      hanSuDung: '2026-11-20',
+      ngayNhap: '2026-10-01T00:00:00Z',
+      soLuongTon: '3',
+      trangThai: 'HOAT_DONG' as const,
+    },
+    {
+      maLoHang: 'B',
+      hanSuDung: '2026-12-20',
+      ngayNhap: '2026-10-05T00:00:00Z',
+      soLuongTon: '10',
+      trangThai: 'HOAT_DONG' as const,
+    },
+  ]
+  it('các dòng cùng SKU dùng chung tồn lô theo thứ tự; dòng chọn lô thủ công lấy đúng lô', () => {
+    const r = predictCartAllocation(
+      [
+        { maSKU: 'S', soLuongQuyDoi: '2', maLoThuCong: null },
+        { maSKU: 'S', soLuongQuyDoi: '4', maLoThuCong: null },
+        { maSKU: 'S', soLuongQuyDoi: '1', maLoThuCong: 'B' },
+        { maSKU: 'X', soLuongQuyDoi: '0', maLoThuCong: null },
+      ],
+      new Map([['S', lots]]),
+      '2026-11-13',
+      { soNgayNgungBanTruocHSD: 0 },
+    )
+    expect(r).toEqual([
+      [{ maLoHang: 'A', soLuong: '2' }],
+      [
+        { maLoHang: 'A', soLuong: '1' },
+        { maLoHang: 'B', soLuong: '3' },
+      ],
+      [{ maLoHang: 'B', soLuong: '1' }],
+      [],
+    ])
   })
 })

@@ -32,6 +32,8 @@ export interface ThuongHieuRecord {
   maThuongHieu: string
   tenThuongHieu: string
   laNhanHangRieng: boolean
+  dangKinhDoanh: boolean
+  ngayTao: IsoInstant
 }
 
 export interface DonViTinhRecord {
@@ -103,7 +105,27 @@ export interface NguoiDungRecord {
   tenDangNhap: string
   hoTen: string
   maVaiTro: string
-  trangThai: string
+  matKhauHash: string | null
+  batBuocDoiMatKhau: boolean
+  soDienThoai: string | null
+  trangThai: 'CHO_KICH_HOAT' | 'HOAT_DONG' | 'KHOA'
+  lanDangNhapCuoi: IsoInstant | null
+  ngayTao: IsoInstant
+}
+
+export interface AiPhanHoiRecord {
+  _id: string
+  moduleId: 'AI-01' | 'AI-02' | 'AI-03' | 'AI-04' | 'AI-05'
+  maBanGhi: string
+  generatedAt: IsoInstant
+  modelVersion: string
+  hanhDong: 'DUYET' | 'SUA' | 'TU_CHOI'
+  giaTriDeXuat: Record<string, unknown>
+  giaTriCuoi: Record<string, unknown> | null
+  lyDo: string | null
+  maChungTuTao: string | null
+  maNguoiDung: string
+  thoiDiem: IsoInstant
 }
 
 export interface NhaCungCapRecord {
@@ -284,6 +306,7 @@ export interface CollectionMap {
   Phieu_nhap: PhieuNhapRecord
   Tra_hang_nhap: TraHangNhapRecord
   Khuyen_mai: KhuyenMaiRecord
+  AI_phan_hoi: AiPhanHoiRecord
   Bo_dem: BoDemRecord
   Audit_log: AuditLogRecord
   Su_kien_het_hang: SuKienHetHangRecord
@@ -305,6 +328,7 @@ export const COLLECTIONS_KHONG_CO_SEED: ReadonlySet<CollectionName> = new Set([
   'So_quy',
   'Dat_hang_nhap',
   'Tra_hang_nhap',
+  'AI_phan_hoi',
 ])
 export type CollectionName = keyof CollectionMap
 

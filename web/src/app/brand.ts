@@ -33,6 +33,10 @@ export const BRAND = {
   bgLayout: '#F5F6F7',
   surface: '#FFFFFF',
   tableHeaderBg: '#F9FAFB',
+  // Biểu đồ: số thật = green; số mô phỏng / dự báo = chartAlt (+ vân chéo khi là mô phỏng).
+  // Cặp green ↔ chartAlt đã qua validator của skill dataviz (CVD ΔE 23, tritan 7,5 → bắt buộc mã hóa phụ: vân + chú giải).
+  chartAlt: '#2A78D6',
+  chartGrid: '#E5E7EB',
 } as const
 
 export type BrandColor = keyof typeof BRAND

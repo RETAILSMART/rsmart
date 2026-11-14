@@ -1,4 +1,6 @@
+import { aiHandlers } from './ai.ts'
 import { banHangHandlers } from './banHang.ts'
+import { baoCaoHandlers } from './baoCao.ts'
 import { danhMucHandlers } from './danhMuc.ts'
 import { doiTacHandlers } from './doiTac.ts'
 import { heThongHandlers } from './heThong.ts'
@@ -9,6 +11,7 @@ import { sanPhamHandlers } from './sanPham.ts'
 import { sanPhamWriteHandlers } from './sanPhamWrite.ts'
 import { soQuyHandlers } from './soQuy.ts'
 import { taiKhoanHandlers } from './taiKhoan.ts'
+import { thietLapHandlers } from './thietLap.ts'
 
 export const handlers = [
   ...taiKhoanHandlers,
@@ -22,4 +25,7 @@ export const handlers = [
   ...muaHangHandlers,
   ...khuyenMaiHandlers,
   ...soQuyHandlers,
+  ...aiHandlers,
+  ...baoCaoHandlers,
+  ...thietLapHandlers,
 ]

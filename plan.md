@@ -139,7 +139,7 @@ npm run lint && npm run build
 
 ### Phase 1 — Khung ứng dụng & component dùng chung (3 ngày) — ✅ 13/11/2026
 
-- [x] **1.1 `AdminLayout`** (bố cục tham khảo KiotViet Web): ✅ header 2 tầng (đã duyệt ở Phase 0) + **ô tìm nhanh hàng hóa** (phím `/`, gõ không dấu, quét mã vạch; chọn gợi ý → trang chi tiết, Enter → danh sách đã lọc) + menu tài khoản. Menu ngang **lọc theo quyền**; nút "Bán hàng" chỉ hiện khi có quyền `BAN_HANG`. Khác plan: chưa có ô chọn chi nhánh (đã chốt 1 cửa hàng); tìm hóa đơn/khách hàng thêm khi có màn hình đó; chuông thông báo vẫn khóa tới khi có AI-02 (Sprint UI-4).
+- [x] **1.1 `AdminLayout`** (bố cục tham khảo KiotViet Web): ✅ header 2 tầng (đã duyệt ở Phase 0) + **ô tìm nhanh hàng hóa** (phím `/`, gõ không dấu, quét mã vạch; chọn gợi ý → trang chi tiết, Enter → danh sách đã lọc) + menu tài khoản. Menu ngang **lọc theo quyền**; nút "Bán hàng" chỉ hiện khi có quyền `BAN_HANG`. Khác plan: chưa có ô chọn chi nhánh (đã chốt 1 cửa hàng); tìm hóa đơn/khách hàng thêm khi có màn hình đó; chuông thông báo bật ở UI-4 (cảnh báo AI-02 mức P1/P2 + đề xuất chờ duyệt).
   - Header: logo RetailSmart · chọn chi nhánh (`CH001`) · ô tìm nhanh toàn cục (hàng hóa/hóa đơn/khách hàng) · chuông thông báo (đếm cảnh báo AI-02 P1/P2) · menu tài khoản.
   - Menu ngang: **Tổng quan · Hàng hóa ▾ · Giao dịch ▾ · Đối tác ▾ · Khuyến mại · Sổ quỹ · Báo cáo ▾ · AI ▾ · Thiết lập**. Nút nổi bật **"Bán hàng"** mở POS ở tab mới.
 - [x] **1.2 `ListPage` template** (`web/src/components/list/`), dùng cho mọi trang danh sách: ✅ panel lọc trái thu gọn được (nhớ theo người xem), thanh công cụ, chọn cột hiển thị (nhớ theo người xem), **bấm dòng mở chi tiết dạng tab ngay dưới dòng**, thanh tổng hợp, phân trang `pageSize/currentItem`; bộ lọc/trang/sắp xếp lưu trên URL (gửi link được). Khác plan: không ảo hóa bảng (API phân trang tối đa 100 dòng/trang nên không cần); "dòng tổng" đặt thành thanh tổng hợp phía trên và tính trên **toàn bộ kết quả lọc**, không chỉ trang đang xem.
@@ -160,7 +160,7 @@ npm run lint && npm run build
 
 #### Sprint UI-1 — Hàng hóa & kho — ✅ 13/11/2026
 - [x] **2.1 Danh sách hàng hóa:** ✅ (Phase 1) + lọc **dưới / vượt định mức tồn** (dưới = có thể bán < tối thiểu; vượt = tồn kho > tối đa) + nút "Thêm mới". Cột: mã hàng, mã vạch, tên, nhóm, giá bán, giá vốn (theo vai trò), tồn, có thể bán, HSD gần nhất.
-- [x] **2.2 Chi tiết hàng hóa (tab):** ✅ Thông tin · Đơn vị & mã vạch · Lô/HSD (FEFO) · Thẻ kho · Lịch sử giá + nút **Sửa**. Khác plan: **tab AI dời sang UI-4**, làm cùng AI Center (cần phần đọc envelope AI và ánh xạ mã cũ `SP_201` → `SP000201`).
+- [x] **2.2 Chi tiết hàng hóa (tab):** ✅ Thông tin · Đơn vị & mã vạch · Lô/HSD (FEFO) · Thẻ kho · Lịch sử giá + nút **Sửa**. Khác plan: **tab AI dời sang UI-4** — ✅ đã làm cùng AI Center.
 - [x] **2.3 Form thêm/sửa hàng hóa:** ✅ ngăn kéo bên phải; nhiều đơn vị quy đổi (hệ số, giá, mã vạch), mã hàng + mã vạch nội bộ EAN-13 tự sinh (`200…`, `201…`), mã vạch phụ, nhóm hàng chỉ chọn nhóm lá, theo dõi HSD / dễ hỏng / bảo quản / cảnh báo HSD riêng, định mức tồn, PLU cho hàng KG, bia tự giới hạn 18 tuổi. Lỗi hiện ngay tại ô nhập bằng cùng bộ quy tắc với API (`domain/sanPhamRules.ts`). Sửa có chống ghi đè (409 khi người khác vừa sửa), không đổi đơn vị cơ bản / theo dõi HSD khi đã có lô. Các điểm database cần đổi: **`docs/data-model-changes.md`**.
 - [x] **2.4 Thiết lập giá:** ✅ sửa từng giá (mỗi SKU × đơn vị một dòng), điều chỉnh hàng loạt theo % hoặc số tiền (làm tròn 0,5 lên về bội 100), xem trước biên lãi, chặn biên < 5% và giá đơn vị quy đổi > giá lẻ × hệ số; lưu một lần (tất cả hợp lệ mới lưu), ghi lịch sử giá; hỏi lại khi rời trang còn thay đổi chưa lưu.
 - [x] **2.5 Kiểm kho:** ✅ phiếu tạm → cân bằng kho; thêm hàng bằng tìm/quét mã vạch hoặc **cả nhóm hàng**; nhập số đếm theo lô; tồn hệ thống tính lại lúc cân bằng; chỉ dòng lệch sinh thẻ kho `KIEM_KHO`; chặn đếm vượt số đã nhập của lô (B-04, xem DMC-02); hủy phiếu tạm.
@@ -188,20 +188,20 @@ npm run lint && npm run build
 - **DoD sprint:** ✅ nhập 1 lô sữa có HSD làm tồn và giá vốn BQ đổi đúng (79 hộp × 35.000 + 816.000 → 103 hộp, BQ 34.767); ✅ KM "giảm 10% bánh kẹo" tự áp dụng ở POS và ghi `maKhuyenMai` trên dòng hóa đơn. Kiểm bằng test hợp đồng (bất biến sổ kho + công nợ NCC + hàng chờ nhập + chi tiêu khách + lượt KM kiểm lại trên toàn bộ dữ liệu) và Playwright (Chromium).
 - **Để sau:** tạo đơn/KM từ đề xuất AI (UI-4); KM theo lô cận hạn (UI-4, DMC-14); đo lead time thật từ phiếu nhập (`MEASURED`, cần ≥ 3 lần nhập — Phase 5/6).
 
-#### Sprint UI-4 — Tổng quan, báo cáo, AI Center, thiết lập
-- [ ] **2.18 Tổng quan:** KPI hôm nay (doanh thu, số đơn, trả hàng, lãi gộp, so với hôm qua), biểu đồ doanh thu 7/30 ngày, top 10 hàng bán chạy, khối cảnh báo (hết hàng, lô sắp hết hạn), khối **"Việc AI cần bạn duyệt"**.
-- [ ] **2.19 Báo cáo:** Cuối ngày (theo ca/phương thức thanh toán) · Bán hàng (thời gian, doanh thu thuần) · Hàng hóa (bán hàng, lợi nhuận, **xuất nhập tồn**, **hạn sử dụng**). Có xuất Excel (giả).
-- [ ] **2.20 AI Center**, đọc 5 envelope thật trong `ai/outputs/`:
-  | Màn hình | Nội dung | Hành động |
-  |---|---|---|
-  | Dự báo nhu cầu (AI-01) | Chọn SKU: lịch sử 28 ngày + dự báo 7 ngày (chừa chỗ cho dải P10–P90); tổng cửa hàng theo ngày | — |
-  | Cảnh báo tồn kho (AI-02) | Bảng theo mức `OUT_OF_STOCK > STOCKOUT_RISK > LOW_STOCK`, runway, lý do | "Tạo đề xuất nhập" |
-  | Đề xuất nhập hàng (AI-04) | Gom theo NCC, SL đề xuất, tồn khi hàng về, ROP, tiền dự kiến | Sửa SL / Duyệt rồi tạo **Đặt hàng nhập nháp** / Từ chối kèm lý do |
-  | Đề xuất giảm giá (AI-03) | Theo lô: HSD còn lại, giá trước/sau, biên sau giảm, mức rủi ro | Duyệt rồi tạo **KM nháp theo lô** / Từ chối |
-  | Hiệu quả khuyến mại (AI-05) | Scorecard 34 KM: uplift, lãi gộp tăng thêm, phân loại, cảnh báo an toàn tài chính | — |
-  - Mọi màn hình AI có `ProvenanceBanner` (`isSynthetic`, `dataAsOf`, `generatedAt`, cảnh báo cũ > 36 giờ), cột **lý do** tiếng Việt, và payload duyệt/từ chối đúng cấu trúc `AI_phan_hoi` (CLAUDE.md §7.3).
-- [ ] **2.21 Thiết lập:** thông tin cửa hàng · người dùng & vai trò (ma trận quyền) · **quy tắc kinh doanh** (trần giảm giá, biên tối thiểu ≥ 5% có khóa sàn, đơn vị làm tròn) · mẫu in.
-- **DoD sprint:** duyệt 1 đề xuất AI-04 tạo ra Đặt hàng nhập nháp; duyệt 1 đề xuất AI-03 tạo KM nháp; Tổng quan khớp số liệu với báo cáo Cuối ngày.
+#### Sprint UI-4 — Tổng quan, báo cáo, AI Center, thiết lập — ✅ 14/11/2026
+> Quyết định của chủ dự án (14/11): lịch sử bán demo = số liệu **ngày × mặt hàng** của 90 ngày trước 12/11, lấy từ `sku_daily_sales.csv` dời +77 ngày, **gắn nhãn mô phỏng**; không phải hóa đơn, không đụng tồn kho (KPI hôm nay, Cuối ngày, Xuất nhập tồn chỉ dùng chứng từ thật). Người dùng & vai trò = **xem ma trận quyền** (4 vai trò hệ thống chỉ xem) + quản lý người dùng. KM theo lô của AI-03 **tự áp cho phần số lượng FEFO lấy từ lô đó**.
+- [x] **2.18 Tổng quan:** ✅ KPI hôm nay (doanh thu, số đơn, trả hàng, doanh thu thuần, lãi gộp — so với hôm qua), biểu đồ doanh thu 7/30 ngày (SVG tự vẽ theo skill dataviz: cột thật xanh lá, cột mô phỏng xanh dương **có vân chéo**, chú giải, tooltip, chế độ xem bảng), top 10 bán chạy 7 ngày, khối cảnh báo (hết hàng, lô sắp hết hạn, lô hết hạn chờ hủy), khối **"Việc AI cần bạn duyệt"**. Chuông thông báo trên header bật: số cảnh báo AI-02 mức P1/P2 + đề xuất chờ duyệt.
+- [x] **2.19 Báo cáo:** ✅ Cuối ngày (KPI, theo phương thức thanh toán, theo ca kèm chênh lệch kết ca, theo nhân viên, hàng bán, thu chi sổ quỹ) · Bán hàng (theo ngày/tuần/tháng, khoảng ngày tùy chọn, biểu đồ + bảng, nguồn thật/mô phỏng từng kỳ) · Hàng hóa: bán hàng & lợi nhuận (sắp theo doanh thu/số lượng/lãi gộp), **xuất nhập tồn** tính từ thẻ kho (tồn đầu + nhập − bán + khách trả − trả NCC − hủy ± kiểm = tồn cuối, khớp tồn kho hiện tại), **hạn sử dụng** theo nhóm ngày còn lại. Mỗi báo cáo có **Xuất Excel** (CSV UTF-8 có BOM, chống chèn công thức). Lãi gộp / giá trị theo giá vốn chỉ hiện khi có quyền.
+- [x] **2.20 AI Center:** ✅ đọc 5 envelope thật trong `ai/outputs/` (chỉ đọc), đổi mã cũ `SP_201` → `SP000201`, 2 mã cũ trùng một mặt hàng thì giữ đề xuất ưu tiên cao hơn (DMC-17).
+  - **AI-01:** chọn SKU → lịch sử 28 ngày (mô phỏng) + dự báo 7 ngày, mặc định tổng cửa hàng; chừa chỗ dải P10–P90.
+  - **AI-02:** lọc theo mức, runway, lead time kèm nguồn, lý do + khuyến nghị, so tồn lúc AI chạy với tồn hiện tại; lối tắt "Tạo đề xuất nhập" sang AI-04.
+  - **AI-04:** gom theo NCC, sửa SL (kiểm số lẻ theo đơn vị), tiền dự kiến (khi có quyền giá vốn); duyệt nhiều dòng một lần → mỗi NCC một **Đặt hàng nhập NHÁP** (`nguonDeXuat = AI-04`); từ chối bắt buộc lý do; NCC ngừng hợp tác / chưa có NCC thì không duyệt được.
+  - **AI-03:** theo lô; sửa % trong trần an toàn, xem trước giá sau giảm & biên theo quy tắc hiện tại; duyệt → **KM NHÁP theo lô** (hiệu lực tới trước HSD), kích hoạt qua rào chắn B-11 như KM thường; **POS tự áp cho phần lấy từ lô** (DMC-14).
+  - **AI-05:** scorecard 37 chương trình (34 KM của cửa hàng + 3 kịch bản giả định của AI), cảnh báo vi phạm an toàn tài chính.
+  - Mọi màn hình: banner mô phỏng + `generatedAt`/`dataAsOf`/model + cảnh báo cũ > 36 giờ (theo `Cau_hinh.ai`) + cảnh báo của module; phản hồi ghi `AI_phan_hoi` đúng schema (`DUYET`/`SUA`/`TU_CHOI`, `giaTriDeXuat`/`giaTriCuoi`, `maChungTuTao`); AI chạy lại giữa chừng → 409 `DE_XUAT_DA_CU`. **Tab AI trong chi tiết hàng hóa** (dời từ UI-1).
+- [x] **2.21 Thiết lập:** ✅ Cửa hàng (tên, địa chỉ, SĐT, MST, giờ mở cửa / 24-7) · Người dùng (thêm/sửa/khóa; không tự khóa, không tự đổi vai trò; tài khoản bị khóa → phiên bị từ chối) + ma trận quyền 4 vai trò (chỉ xem, DMC-19) · **Quy tắc kinh doanh** (trần giảm, biên tối thiểu **khóa sàn 5%**, làm tròn 100/500/1.000, cảnh báo HSD, ngừng bán trước HSD, giờ cảnh báo AI cũ; nâng sàn/hạ trần khi còn giá hoặc KM vi phạm → từ chối kèm danh sách) · Mẫu in (khổ 58/80 mm, nội dung, xem trước; lưu theo máy — DMC-18) · Thương hiệu (DMC-03).
+- **DoD sprint:** ✅ duyệt 1 đề xuất AI-04 tạo Đặt hàng nhập nháp; ✅ duyệt 1 đề xuất AI-03 tạo KM nháp theo lô, kích hoạt rồi bán ở POS chỉ giảm phần lấy từ lô; ✅ Tổng quan khớp Báo cáo cuối ngày (cùng một hàm tính; test hợp đồng so toàn bộ KPI, Playwright so số trên 2 màn hình).
+- **Để sau:** dải P10–P90 (AI sprint S3); lead time đo được (`MEASURED`); mẫu in dùng chung (DMC-18); vai trò tùy chỉnh (DMC-19).
 
 ### Phase 3 — Review & chốt giao diện (1 tuần, lặp đến khi đạt)
 
@@ -294,7 +294,7 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 - [x] Phase 2 / UI-1 — Hàng hóa & kho (13/11/2026)
 - [x] Phase 2 / UI-2 — POS & hóa đơn (13/11/2026)
 - [x] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ (14/11/2026)
-- [ ] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập
+- [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
 - [ ] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt
 - [ ] Phase 4 — Database chuẩn hóa
 - [ ] Phase 5 — Backend MVP

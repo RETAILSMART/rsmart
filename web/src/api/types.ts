@@ -349,6 +349,7 @@ export interface ThuongHieu {
   maThuongHieu: string
   tenThuongHieu: string
   laNhanHangRieng: boolean
+  dangKinhDoanh: boolean
   soSanPham: number
 }
 
@@ -1114,4 +1115,386 @@ export interface PhieuThuChiBody {
   } | null
   hachToanKetQuaKinhDoanh: boolean
   ghiChu: string | null
+}
+
+// ---------- AI Center (Phase 2 · Sprint UI-4) ----------
+export type AiModuleId = 'AI-01' | 'AI-02' | 'AI-03' | 'AI-04' | 'AI-05'
+
+/** Phần đầu envelope AI (CLAUDE.md §11.2) + cờ dữ liệu cũ tính theo Cau_hinh.ai.soGioCanhBaoDuLieuCu (INV-02). */
+export interface AiEnvelopeMeta {
+  moduleId: AiModuleId
+  moduleName: string
+  contractVersion: string
+  generatedAt: IsoInstant
+  evaluationDate: LocalDate
+  dataAsOf: LocalDate | null
+  modelVersion: string
+  datasetVersion: string | null
+  provenance: string
+  isSynthetic: boolean
+  decisionPolicy: string
+  warnings: string[]
+  summary: Record<string, unknown>
+  recordCount: number
+  /** Cũ hơn `soGioCanhBao` giờ → giao diện gắn cảnh báo AI_OUTPUT_STALE. */
+  stale: boolean
+  soGioCanhBao: number
+}
+
+export interface AiTongQuan {
+  modules: Array<{ moduleId: AiModuleId; moduleName: string; meta: AiEnvelopeMeta | null }>
+  choDuyet: { nhapHang: number; giamGia: number }
+  /** AI-02 mức P1/P2 (OUT_OF_STOCK + STOCKOUT_RISK) — số trên chuông thông báo. */
+  canhBaoUuTien: number
+}
+
+export type AiHanhDong = 'DUYET' | 'SUA' | 'TU_CHOI'
+
+/** Phản hồi mới nhất của người duyệt với một bản ghi đề xuất (AI_phan_hoi). */
+export interface AiPhanHoi {
+  hanhDong: AiHanhDong
+  lyDo: string | null
+  maChungTuTao: string | null
+  maNguoiDung: string
+  tenNguoiDung: string
+  thoiDiem: IsoInstant
+  giaTriCuoi: Record<string, unknown> | null
+}
+
+export type AiMucCanhBao = 'OUT_OF_STOCK' | 'STOCKOUT_RISK' | 'LOW_STOCK' | 'NORMAL' | 'INSUFFICIENT_DATA'
+
+export interface AiCanhBaoTonKho {
+  /** Khóa bản ghi trong envelope (mã SKU của lần chạy AI). */
+  maBanGhi: string
+  maSKU: string | null
+  tenSanPham: string
+  donVi: DonViHienThi | null
+  alertLevel: AiMucCanhBao
+  priorityRank: number
+  currentAvailableStock: number
+  stockoutDay: number | null
+  runwayDays: number | null
+  total7dDemand: number
+  expiredQty7d: number
+  incomingQty7d: number
+  leadTimeDays: number | null
+  leadTimeStatus: string
+  riskReason: string
+  recommendation: string
+  /** Có thể bán HIỆN TẠI theo dữ liệu cửa hàng (để so với lúc AI chạy). */
+  coTheBanHienTai: DecimalString | null
+}
+
+export interface AiDeXuatNhap {
+  maBanGhi: string
+  maSKU: string | null
+  tenSanPham: string
+  donVi: DonViHienThi | null
+  priority: 'URGENT_REORDER' | 'REORDER_NOW' | 'REORDER_SOON' | 'NO_REORDER' | 'OVERSTOCK_RISK'
+  status: 'RECOMMENDED' | 'REQUIRES_MANAGER_REVIEW' | 'NO_ORDER_NEEDED'
+  priorityRank: number
+  currentAvailableStock: number
+  expectedStockAtArrival: number
+  runwayDays: number | null
+  leadTimeDays: number | null
+  leadTimeStatus: string
+  dailyAvgDemand: number
+  safetyStock: number
+  reorderPoint: number
+  targetMaxStock: number
+  recommendedOrderQty: DecimalString
+  /** Tiền — chỉ có khi có quyền GIA_VON_XEM. */
+  donGiaDuKien?: Vnd | null
+  estimatedOrderCost?: Vnd
+  expectedDeliveryDate: LocalDate | null
+  maNhaCungCap: string | null
+  tenNhaCungCap: string | null
+  supplierSelectionReason: string | null
+  reason: string
+  /** Gộp từ 2 mã cũ của cùng một mặt hàng (seed đã gộp hàng trùng) → giữ đề xuất ưu tiên cao hơn. */
+  gopTuMaCu: string[]
+  phanHoi: AiPhanHoi | null
+}
+
+export interface AiDeXuatNhapNhom {
+  maNhaCungCap: string | null
+  tenNhaCungCap: string
+  dangHopTac: boolean
+  records: AiDeXuatNhap[]
+  tongTien?: Vnd
+}
+
+export interface AiDeXuatGiamGia {
+  maBanGhi: string
+  maSKU: string | null
+  tenSanPham: string
+  maLoHang: string
+  hanSuDung: LocalDate
+  daysUntilExpiry: number
+  availableQuantity: number
+  tonLoHienTai: DecimalString | null
+  allocatedDemand: number
+  inventoryPressureRatio: number
+  originalPrice: Vnd
+  giaBanHienTai: Vnd | null
+  unitCost?: Vnd
+  /** % (2 chữ số thập phân) — trần an toàn & mức AI đề xuất. */
+  maxSafeDiscountPct: string
+  proposedDiscountPct: string
+  discountedPrice: Vnd
+  effectiveGrossMarginPct?: string
+  riskLevel: string
+  status: string
+  reason: string
+  phanHoi: AiPhanHoi | null
+}
+
+export interface AiDuBao {
+  meta: AiEnvelopeMeta
+  cuaHang: Array<{ ngay: LocalDate; expectedUnits: number }>
+  lichSuCuaHang: Array<{ ngay: LocalDate; soLuong: number }>
+  sku: {
+    maSKU: string
+    tenSanPham: string
+    donVi: DonViHienThi | null
+    lichSu: Array<{ ngay: LocalDate; soLuong: number }>
+    duBao: Array<{ ngay: LocalDate; expectedUnits: number; operationalUnits: number }>
+  } | null
+}
+
+export interface AiHieuQuaKm {
+  maBanGhi: string
+  promotionId: string
+  promotionName: string
+  /** true = KM có trong cửa hàng (Nhóm A); false = kịch bản giả định của AI (Nhóm B). */
+  coTrongCuaHang: boolean
+  scenarioType: string
+  startDate: LocalDate
+  endDate: LocalDate
+  durationDays: number
+  salesUpliftPct: number | null
+  gpUpliftPct: number | null
+  incrementalSalesUnits: number | null
+  incrementalGrossProfit: number | null
+  postPromoDipPct: number | null
+  sellThroughRate: number | null
+  growthTier: string | null
+  financialSafety: string
+  outcomeStatus: string
+  confidenceLevel: string
+  duringRevenue: number | null
+  baselineRevenue: number | null
+  evaluationNotes: string[]
+}
+
+export interface AiSanPham {
+  duBao: AiDuBao['sku']
+  duBaoMeta: AiEnvelopeMeta | null
+  canhBao: AiCanhBaoTonKho | null
+  canhBaoMeta: AiEnvelopeMeta | null
+  deXuatNhap: AiDeXuatNhap | null
+  deXuatNhapMeta: AiEnvelopeMeta | null
+  deXuatGiamGia: AiDeXuatGiamGia[]
+}
+
+export interface DuyetNhapBody {
+  generatedAt: IsoInstant
+  chiTiet: Array<{ maBanGhi: string; soLuong: DecimalString }>
+  ghiChu: string | null
+}
+export interface DuyetNhapKetQua {
+  donNhap: Array<{ maDatHangNhap: string; maNhaCungCap: string; soDong: number }>
+}
+export interface DuyetGiamGiaBody {
+  generatedAt: IsoInstant
+  maBanGhi: string
+  phanTramGiam: DecimalString
+}
+export interface TuChoiBody {
+  generatedAt: IsoInstant
+  maBanGhi: string[]
+  lyDo: string
+}
+
+// ---------- Báo cáo & Tổng quan ----------
+export interface KpiNgay {
+  ngay: LocalDate
+  soDon: number
+  doanhThu: Vnd
+  traHang: Vnd
+  doanhThuThuan: Vnd
+  /** Chỉ có khi có quyền BAO_CAO_LOI_NHUAN. */
+  laiGop?: Vnd
+}
+
+export interface DoanhThuNgay {
+  ngay: LocalDate
+  doanhThu: Vnd
+  /** Ngày trước khởi tạo hệ thống: số liệu MÔ PHỎNG (không có hóa đơn). */
+  moPhong: boolean
+}
+
+export interface TongQuan {
+  homNay: KpiNgay
+  homQua: KpiNgay
+  doanhThu30Ngay: DoanhThuNgay[]
+  top7Ngay: Array<{
+    maSKU: string
+    tenSanPham: string
+    soLuong: DecimalString
+    tenDonVi: string
+    doanhThu: Vnd
+  }>
+  top7NgayCoMoPhong: boolean
+  canhBao: {
+    soHetHang: number
+    hetHang: Array<{ maSKU: string; tenSanPham: string }>
+    soLoSapHetHan: number
+    sapHetHan: Array<{
+      maLoHang: string
+      maSKU: string
+      tenSanPham: string
+      hanSuDung: LocalDate
+      soLuongTon: DecimalString
+    }>
+    soLoHetHanChoHuy: number
+  }
+  ai: AiTongQuan | null
+}
+
+export interface CuoiNgay {
+  ngay: LocalDate
+  kpi: KpiNgay
+  soHoaDonHuy: number
+  theoPhuongThuc: Record<PhuongThucThanhToan, Vnd>
+  theoCa: Array<{
+    maCa: string
+    tenNguoiDung: string
+    trangThai: 'DANG_MO' | 'DA_DONG'
+    soHoaDon: number
+    doanhThu: Vnd
+    tienMatThu: Vnd
+    tienMatChi: Vnd
+    chenhLech: Vnd | null
+  }>
+  theoNhanVien: Array<{ maNguoiDung: string; tenNguoiDung: string; soHoaDon: number; doanhThu: Vnd }>
+  hangBan: Array<{
+    maSKU: string
+    tenSanPham: string
+    tenDonVi: string
+    soLuong: DecimalString
+    doanhThu: Vnd
+    laiGop?: Vnd
+  }>
+  thuChi: Array<{ nhomThuChi: NhomThuChi; loaiPhieu: 'THU' | 'CHI'; soPhieu: number; soTien: Vnd }>
+}
+
+export interface BaoCaoBanHangDong {
+  ky: string
+  tuNgay: LocalDate
+  denNgay: LocalDate
+  /** null khi kỳ chỉ có số liệu mô phỏng (không có hóa đơn). */
+  soDon: number | null
+  doanhThu: Vnd
+  traHang: Vnd
+  doanhThuThuan: Vnd
+  laiGop?: Vnd
+  coMoPhong: boolean
+}
+export interface BaoCaoBanHang {
+  nhom: 'ngay' | 'tuan' | 'thang'
+  dong: BaoCaoBanHangDong[]
+  tongHop: Omit<BaoCaoBanHangDong, 'ky' | 'tuNgay' | 'denNgay'>
+}
+
+export interface BaoCaoHangHoaDong {
+  maSKU: string
+  tenSanPham: string
+  tenDanhMuc: string
+  tenDonVi: string
+  soLuong: DecimalString
+  doanhThu: Vnd
+  giaVon?: Vnd
+  laiGop?: Vnd
+  /** % biên lãi gộp, 1 chữ số thập phân. */
+  bienLai?: string
+  coMoPhong: boolean
+}
+export interface BaoCaoHangHoaMeta extends ListMeta {
+  tongHop: { soLuongMatHang: number; doanhThu: Vnd; giaVon?: Vnd; laiGop?: Vnd; coMoPhong: boolean }
+}
+export const BAO_CAO_HANG_HOA_ORDER = ['doanhThu', 'soLuong', 'laiGop'] as const
+
+export interface XuatNhapTonDong {
+  maSKU: string
+  tenSanPham: string
+  tenDonVi: string
+  tonDauKy: DecimalString
+  nhap: DecimalString
+  xuatBan: DecimalString
+  khachTra: DecimalString
+  traNcc: DecimalString
+  xuatHuy: DecimalString
+  kiemKho: DecimalString
+  tonCuoiKy: DecimalString
+  /** Giá trị theo giá vốn — chỉ có khi có quyền GIA_VON_XEM. */
+  giaTriDauKy?: Vnd
+  giaTriNhap?: Vnd
+  giaTriXuat?: Vnd
+  giaTriCuoiKy?: Vnd
+}
+export interface XuatNhapTonMeta extends ListMeta {
+  tongHop: { giaTriDauKy?: Vnd; giaTriNhap?: Vnd; giaTriXuat?: Vnd; giaTriCuoiKy?: Vnd; soMatHang: number }
+}
+
+export interface BaoCaoHanSuDung {
+  nhom: Array<{
+    ma: 'HET_HAN' | 'DUOI_3_NGAY' | 'TU_4_DEN_7' | 'TU_8_DEN_30' | 'TREN_30' | 'KHONG_THEO_DOI'
+    nhan: string
+    soLo: number
+    soLuongTon: DecimalString
+    giaTri?: Vnd
+  }>
+}
+
+// ---------- Thiết lập ----------
+export interface CuaHangBody {
+  tenCuaHang: string
+  diaChi: string | null
+  tinhThanh: string | null
+  soDienThoai: string | null
+  maSoThue: string | null
+  hoatDong24h: boolean
+  gioMoCua: string | null
+  gioDongCua: string | null
+}
+
+export interface CauHinhBody {
+  quyTacGiamGia: CauHinh['quyTacGiamGia']
+  tonKho: Pick<CauHinh['tonKho'], 'soNgayCanhBaoHetHan' | 'soNgayNgungBanTruocHSD'>
+  ai: CauHinh['ai']
+}
+
+export interface NguoiDung {
+  maNguoiDung: string
+  tenDangNhap: string
+  hoTen: string
+  maVaiTro: string
+  tenVaiTro: string
+  soDienThoai: string | null
+  trangThai: 'CHO_KICH_HOAT' | 'HOAT_DONG' | 'KHOA'
+  lanDangNhapCuoi: IsoInstant | null
+  ngayTao: IsoInstant
+}
+export interface NguoiDungBody {
+  tenDangNhap: string
+  hoTen: string
+  maVaiTro: string
+  soDienThoai: string | null
+  trangThai: 'CHO_KICH_HOAT' | 'HOAT_DONG' | 'KHOA'
+}
+
+export interface ThuongHieuBody {
+  tenThuongHieu: string
+  laNhanHangRieng: boolean
 }

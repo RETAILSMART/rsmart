@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SanPhamListItem } from '../../api/types.ts'
+import type { KhuyenMai, SanPhamListItem } from '../../api/types.ts'
 import { mulDecimal } from '../../domain/decimal.ts'
 import {
   MAX_TABS,
@@ -7,9 +7,11 @@ import {
   addProduct,
   addTab,
   applyNewPrices,
+  cartLotAllocation,
   closeTab,
   completeTab,
   initialState,
+  priceTab,
   removeLine,
   setInvoice,
   setUnit,
@@ -112,5 +114,96 @@ describe('POS — giỏ hàng', () => {
       lo: [{ maLoHang: 'LH202610_0001', soLuongQuyDoi: '48' }],
     })
     expect(body).toMatchObject({ xacNhanDoTuoi: true, ghiChu: null, tienKhachDua: 600000 })
+  })
+})
+
+describe('POS — khuyến mại theo lô cận hạn (AI-03)', () => {
+  const lotKm = {
+    maKhuyenMai: 'KM_CH001_035',
+    tenKhuyenMai: 'Giảm 10% lô cận hạn',
+    hinhThuc: 'GIAM_GIA_HANG',
+    apDungCho: {
+      loai: 'SAN_PHAM',
+      maDanhMuc: [],
+      baoGomDanhMucCon: false,
+      maDanhMucLoaiTru: [],
+      maSKU: ['SP000580'],
+    },
+    dieuKien: { soLuongToiThieuMoiDong: null, giaTriDonToiThieu: null },
+    uuDai: {
+      phanTramGiam: '10',
+      soTienGiam: null,
+      giamToiDaMoiDong: null,
+      giamToiDaHoaDon: null,
+      hangTang: null,
+    },
+    hieuLucTu: '2026-11-12T17:00:00.000Z',
+    hieuLucDen: '2026-11-16T16:59:59.999Z',
+    lichApDung: { thuTrongTuan: null, khungGio: null },
+    nhomKhachHangApDung: null,
+    choPhepCongDon: false,
+    uuTien: 200,
+    gioiHanLuotMoiKhach: null,
+    tongLuotToiDa: null,
+    soLuotDaDung: 0,
+    maLoHangApDung: ['LH_CAN_HAN'],
+    trangThai: 'KICH_HOAT',
+    hangTangChiTiet: [],
+  } as unknown as KhuyenMai
+  const lots = new Map([
+    [
+      'SP000580',
+      [
+        {
+          maLoHang: 'LH_MOI',
+          hanSuDung: '2027-03-01',
+          ngayNhap: '2026-11-01T00:00:00.000Z',
+          soLuongTon: '100',
+          trangThai: 'HOAT_DONG' as const,
+        },
+        {
+          maLoHang: 'LH_CAN_HAN',
+          hanSuDung: '2026-11-17',
+          ngayNhap: '2026-10-01T00:00:00.000Z',
+          soLuongTon: '5',
+          trangThai: 'HOAT_DONG' as const,
+        },
+      ],
+    ],
+  ])
+  const opts = { now: '2026-11-13T03:00:00.000Z', danhMucCha: () => null }
+
+  it('FEFO dự đoán như máy chủ: 2 dòng cùng SKU dùng chung lô; KM chỉ giảm phần lấy từ lô cận hạn', () => {
+    let s = addProduct(initialState(), coca)
+    s = updateLine(s, activeTab(s).lines[0]?.key ?? '', { soLuong: '3' })
+    s = addProduct(s, coca, 'THUNG')
+    const t = activeTab(s)
+    // Dòng thùng (24 lon) đứng trước: lấy 5 lon lô cận hạn + 19 lon lô mới; dòng 3 lon lấy hết từ lô mới
+    const lo = cartLotAllocation(t, lots, '2026-11-13', { soNgayNgungBanTruocHSD: 0 })
+    expect(lo).toEqual([
+      [
+        { maLoHang: 'LH_CAN_HAN', soLuongQuyDoi: '5' },
+        { maLoHang: 'LH_MOI', soLuongQuyDoi: '19' },
+      ],
+      [{ maLoHang: 'LH_MOI', soLuongQuyDoi: '3' }],
+    ])
+    const priced = priceTab(t, [lotKm], { ...opts, loTheoDong: lo })
+    // Thùng 288.000 × 5/24 = 60.000 → giảm 10% = 6.000; dòng lon không có lô cận hạn → không giảm
+    expect(priced.khuyenMaiDong.map((d) => d.map((k) => k.soTienGiam))).toEqual([[6_000], []])
+    // Thiếu dự đoán lô → KM theo lô không áp (máy chủ vẫn tính đúng khi thanh toán)
+    expect(priceTab(t, [lotKm], opts).khuyenMaiDong.flat()).toHaveLength(0)
+  })
+
+  it('SKU không có trong danh sách lô → không dự đoán; số lượng gõ dở không làm hỏng giỏ', () => {
+    let s = addProduct(initialState(), bia)
+    expect(cartLotAllocation(activeTab(s), lots, '2026-11-13', { soNgayNgungBanTruocHSD: 0 })).toEqual([
+      undefined,
+    ])
+    s = addProduct(s, coca)
+    s = updateLine(s, activeTab(s).lines[1]?.key ?? '', { soLuong: 'abc' })
+    expect(cartLotAllocation(activeTab(s), lots, '2026-11-13', { soNgayNgungBanTruocHSD: 0 })).toEqual([
+      undefined,
+      undefined,
+    ])
   })
 })

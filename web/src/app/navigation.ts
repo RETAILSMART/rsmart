@@ -42,7 +42,14 @@ const UI3 = 'Phase 2 · Sprint UI-3 (Mua hàng, đối tác, khuyến mại, s�
 const UI4 = 'Phase 2 · Sprint UI-4 (Tổng quan, báo cáo, AI, thiết lập)'
 
 export const NAV: NavItem[] = [
-  { path: '/tong-quan', label: 'Tổng quan', phase: UI4, quyen: 'BAO_CAO_XEM', icon: DashboardOutlined },
+  {
+    path: '/tong-quan',
+    label: 'Tổng quan',
+    phase: UI4,
+    quyen: 'BAO_CAO_XEM',
+    done: true,
+    icon: DashboardOutlined,
+  },
   {
     key: 'hang-hoa',
     label: 'Hàng hóa',
@@ -125,9 +132,9 @@ export const NAV: NavItem[] = [
     label: 'Báo cáo',
     icon: BarChartOutlined,
     children: [
-      { path: '/bao-cao/cuoi-ngay', label: 'Cuối ngày', phase: UI4, quyen: 'BAO_CAO_XEM' },
-      { path: '/bao-cao/ban-hang', label: 'Bán hàng', phase: UI4, quyen: 'BAO_CAO_XEM' },
-      { path: '/bao-cao/hang-hoa', label: 'Hàng hóa', phase: UI4, quyen: 'BAO_CAO_XEM' },
+      { path: '/bao-cao/cuoi-ngay', label: 'Cuối ngày', phase: UI4, quyen: 'BAO_CAO_XEM', done: true },
+      { path: '/bao-cao/ban-hang', label: 'Bán hàng', phase: UI4, quyen: 'BAO_CAO_XEM', done: true },
+      { path: '/bao-cao/hang-hoa', label: 'Hàng hóa', phase: UI4, quyen: 'BAO_CAO_XEM', done: true },
     ],
   },
   {
@@ -135,11 +142,17 @@ export const NAV: NavItem[] = [
     label: 'AI',
     icon: RobotOutlined,
     children: [
-      { path: '/ai/du-bao', label: 'Dự báo nhu cầu', phase: UI4, quyen: 'AI_XEM' },
-      { path: '/ai/canh-bao-ton-kho', label: 'Cảnh báo tồn kho', phase: UI4, quyen: 'AI_XEM' },
-      { path: '/ai/de-xuat-nhap-hang', label: 'Đề xuất nhập hàng', phase: UI4, quyen: 'AI_XEM' },
-      { path: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá', phase: UI4, quyen: 'AI_XEM' },
-      { path: '/ai/hieu-qua-khuyen-mai', label: 'Hiệu quả khuyến mại', phase: UI4, quyen: 'AI_XEM' },
+      { path: '/ai/du-bao', label: 'Dự báo nhu cầu', phase: UI4, quyen: 'AI_XEM', done: true },
+      { path: '/ai/canh-bao-ton-kho', label: 'Cảnh báo tồn kho', phase: UI4, quyen: 'AI_XEM', done: true },
+      { path: '/ai/de-xuat-nhap-hang', label: 'Đề xuất nhập hàng', phase: UI4, quyen: 'AI_XEM', done: true },
+      { path: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá', phase: UI4, quyen: 'AI_XEM', done: true },
+      {
+        path: '/ai/hieu-qua-khuyen-mai',
+        label: 'Hiệu quả khuyến mại',
+        phase: UI4,
+        quyen: 'AI_XEM',
+        done: true,
+      },
     ],
   },
   {
@@ -147,20 +160,23 @@ export const NAV: NavItem[] = [
     label: 'Thiết lập',
     icon: SettingOutlined,
     children: [
-      { path: '/thiet-lap/cua-hang', label: 'Cửa hàng', phase: UI4, quyen: 'CAU_HINH_SUA' },
+      { path: '/thiet-lap/cua-hang', label: 'Cửa hàng', phase: UI4, quyen: 'CAU_HINH_SUA', done: true },
       {
         path: '/thiet-lap/nguoi-dung',
         label: 'Người dùng & phân quyền',
         phase: UI4,
         quyen: 'NGUOI_DUNG_QUAN_LY',
+        done: true,
       },
       {
         path: '/thiet-lap/quy-tac-kinh-doanh',
         label: 'Quy tắc kinh doanh',
         phase: UI4,
         quyen: 'CAU_HINH_SUA',
+        done: true,
       },
-      { path: '/thiet-lap/mau-in', label: 'Mẫu in', phase: UI4, quyen: 'CAU_HINH_SUA' },
+      { path: '/thiet-lap/mau-in', label: 'Mẫu in', phase: UI4, quyen: 'CAU_HINH_SUA', done: true },
+      { path: '/thiet-lap/thuong-hieu', label: 'Thương hiệu', phase: UI4, quyen: 'HANG_HOA_SUA', done: true },
       { path: '/thiet-lap/giao-dien', label: 'Giao diện & màu sắc', phase: 'Phase 0', done: true },
     ],
   },

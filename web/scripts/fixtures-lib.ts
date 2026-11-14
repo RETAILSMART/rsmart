@@ -7,9 +7,19 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fromEjson } from '../src/mocks/ejson.ts'
 import { DEMO_CUSTOMER_COUNT, DEMO_CUSTOMER_VERSION, buildDemoCustomers } from './demo-customers.ts'
+import { HISTORY_SOURCE, buildDemoHistory } from './demo-history.ts'
 
 export const SEED_DIR = path.resolve(import.meta.dirname, '../../database/seed')
 export const OUT_DIR = path.resolve(import.meta.dirname, '../src/mocks/fixtures')
+/** Đầu ra AI (envelope JSON, CLAUDE.md §11.2) — không commit; thiếu thì AI Center báo "chưa có đầu ra AI". */
+export const AI_OUTPUT_DIR = path.resolve(import.meta.dirname, '../../ai/outputs')
+export const AI_OUTPUT_FILES = [
+  'ai01_demand_forecast.json',
+  'ai02_inventory_alerts.json',
+  'ai03_markdown_recommendations.json',
+  'ai04_replenishment_recommendations.json',
+  'ai05_promotion_effectiveness.json',
+] as const
 
 /** Các collection giao diện cần ngay từ Phase 0–1. */
 export const REQUIRED_COLLECTIONS = [
@@ -38,6 +48,9 @@ export interface FixtureManifest {
   soBanGhi: Record<string, number>
   /** Dữ liệu mô phỏng sinh thêm chỉ cho giao diện (không có trong database/seed). */
   moPhongThem: Record<string, number>
+  /** Lịch sử bán mô phỏng (extra/) và đầu ra AI có trong fixtures (ai/). */
+  lichSuBan: { tuNgay: string; denNgay: string; doiNgay: number } | null
+  dauRaAI: string[]
 }
 
 export function buildFixtureFiles(seedDir: string = SEED_DIR): Map<string, string> {
@@ -73,11 +86,37 @@ export function buildFixtureFiles(seedDir: string = SEED_DIR): Map<string, strin
     out.set('Bo_dem.json', `${JSON.stringify(boDem)}\n`)
     hash.update(DEMO_CUSTOMER_VERSION)
   }
+  // Lịch sử bán mô phỏng (Tổng quan, Báo cáo, AI-01) — từ dữ liệu bán tổng hợp mà AI đã học
+  const ngayKhoiTao = (JSON.parse(out.get('Cau_hinh.json') ?? '[]') as Array<{ ngayKhoiTao: string }>)[0]
+    ?.ngayKhoiTao
+  let lichSuBan: FixtureManifest['lichSuBan'] = null
+  if (ngayKhoiTao && existsSync(HISTORY_SOURCE)) {
+    const sp = JSON.parse(out.get('San_pham.json') ?? '[]') as Array<{ maSKU: string; maSKUCu: string[] }>
+    const oldToNew = new Map(sp.flatMap((s) => s.maSKUCu.map((c) => [c, s.maSKU] as const)))
+    const h = buildDemoHistory(ngayKhoiTao, oldToNew)
+    out.set('extra/Lich_su_ban_mo_phong.json', `${JSON.stringify(h.moPhong)}\n`)
+    out.set('extra/Lich_su_ban_ai01.json', `${JSON.stringify(h.ai01)}\n`)
+    lichSuBan = { tuNgay: h.moPhong.tuNgay, denNgay: h.moPhong.denNgay, doiNgay: h.moPhong.doiNgay }
+    hash.update(`lich-su-ban:${lichSuBan.tuNgay}:${lichSuBan.doiNgay}`)
+  }
+  // Đầu ra AI: sao chép nguyên envelope (backend thật cũng chỉ đọc file này)
+  const dauRaAI: string[] = []
+  for (const f of AI_OUTPUT_FILES) {
+    const src = path.join(AI_OUTPUT_DIR, f)
+    if (!existsSync(src)) continue
+    const raw = readFileSync(src, 'utf8')
+    JSON.parse(raw) // hỏng thì báo lỗi ngay khi sinh dữ liệu
+    out.set(`ai/${f}`, raw.endsWith('\n') ? raw : `${raw}\n`)
+    hash.update(f).update('\0').update(raw)
+    dauRaAI.push(f)
+  }
   const manifest: FixtureManifest = {
     nguon: 'database/seed',
     sha256Nguon: hash.digest('hex'),
     soBanGhi: counts,
     moPhongThem: counts.Khach_hang ? {} : { Khach_hang: DEMO_CUSTOMER_COUNT },
+    lichSuBan,
+    dauRaAI,
   }
   out.set('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
   return out

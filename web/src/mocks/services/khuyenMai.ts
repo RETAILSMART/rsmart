@@ -314,12 +314,6 @@ export function changeKhuyenMaiStatus(
         'KM_HET_HAN',
         `${cur.maKhuyenMai} đã quá ngày kết thúc — sửa ngày hoặc tạo KM mới`,
       )
-    if (cur.maLoHangApDung.length)
-      throw new BusinessError(
-        409,
-        'KM_THEO_LO_CHUA_HO_TRO',
-        'Khuyến mại theo lô (AI-03) kích hoạt ở Sprint UI-4',
-      )
     const data = dataFromTx(tx, ctx)
     assertMargin(data, {
       ...cur,

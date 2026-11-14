@@ -19,17 +19,20 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { ApiError } from '../../api/client.ts'
 import {
   useCaHienTai,
+  useCauHinh,
   useCreateHoaDon,
   useDanhMucList,
   useKhuyenMaiDangApDung,
+  useLoHangList,
   useMoCa,
 } from '../../api/hooks.ts'
 import { ENV } from '../../config/env.ts'
 import { businessNow } from '../../domain/date.ts'
 import { PosCustomerModal } from './PosCustomer.tsx'
-import type { HoaDon, SanPhamListItem } from '../../api/types.ts'
+import type { HoaDon, LoHangListItem, SanPhamListItem } from '../../api/types.ts'
 import { BRAND } from '../../app/brand.ts'
 import { useHotkey } from '../../app/useHotkey.ts'
+import { useToday } from '../../app/useToday.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
 import { CtaButton } from '../../components/CtaButton.tsx'
 import { MoneyInput } from '../../components/form/MoneyInput.tsx'
@@ -45,6 +48,7 @@ import {
   type PosState,
   activeTab,
   addProduct,
+  cartLotAllocation,
   addTab,
   applyNewPrices,
   closeTab,
@@ -121,6 +125,8 @@ function PosScreen({ userKey }: { userKey: string }) {
   const [customerOpen, setCustomerOpen] = useState(false)
   const promos = useKhuyenMaiDangApDung()
   const danhMuc = useDanhMucList()
+  const cauHinh = useCauHinh()
+  const today = useToday()
   // Nhịp 30 giây: khung giờ vàng bắt đầu/kết thúc thì tiền trên POS tự đổi theo
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -129,9 +135,26 @@ function PosScreen({ userKey }: { userKey: string }) {
   }, [])
   const tab = activeTab(state)
   const parent = new Map((danhMuc.data ?? []).map((d) => [d.maDanhMuc, d.maDanhMucCha]))
+  // KM theo lô cận hạn (AI-03): tải lô của các SKU trong giỏ có KM theo lô, dự đoán FEFO như máy chủ
+  const lotPromoSkus = new Set(
+    (promos.data ?? []).filter((k) => k.maLoHangApDung.length).flatMap((k) => k.apDungCho.maSKU),
+  )
+  const lotSkus = [...new Set(tab.lines.map((l) => l.maSKU))].filter((m) => lotPromoSkus.has(m)).sort()
+  const cartLots = useLoHangList(
+    { maSKU: lotSkus.join(','), conTon: true, pageSize: 100, currentItem: 0 },
+    { enabled: lotSkus.length > 0 },
+  )
+  const lotsBySku = new Map<string, LoHangListItem[]>()
+  for (const l of lotSkus.length ? (cartLots.data?.data ?? []) : [])
+    lotsBySku.set(l.maSKU, [...(lotsBySku.get(l.maSKU) ?? []), l])
   const pricing = priceTab(tab, promos.data ?? [], {
     now: businessNow(new Date(), ENV.demoToday),
     danhMucCha: (m) => parent.get(m) ?? null,
+    loTheoDong: lotsBySku.size
+      ? cartLotAllocation(tab, lotsBySku, today, {
+          soNgayNgungBanTruocHSD: cauHinh.data?.tonKho.soNgayNgungBanTruocHSD ?? 0,
+        })
+      : undefined,
   })
   const { totals, error: totalError } = pricing
   const kmDong = pricing.khuyenMaiDong.flat().reduce((sum, k) => sum + k.soTienGiam, 0)
@@ -182,7 +205,7 @@ function PosScreen({ userKey }: { userKey: string }) {
     } catch (e) {
       if (e instanceof ApiError && e.code === 'TONG_TIEN_DA_THAY_DOI') {
         setPaying(false)
-        await promos.refetch()
+        await Promise.all([promos.refetch(), lotSkus.length ? cartLots.refetch() : null])
         modal.warning({
           title: 'Khuyến mại vừa thay đổi',
           content: 'POS đã cập nhật khuyến mại mới nhất. Báo lại số tiền khách cần trả rồi thanh toán lại.',

@@ -25,10 +25,36 @@ import { XuatHuyListPage } from '../pages/kho/XuatHuyListPage.tsx'
 import { NotFoundPage } from '../pages/NotFoundPage.tsx'
 import { RouteErrorPage } from '../pages/RouteErrorPage.tsx'
 import { GiaoDienPage } from '../pages/thiet-lap/GiaoDienPage.tsx'
+import {
+  CuaHangPage,
+  MauInPage,
+  NguoiDungPage,
+  QuyTacKinhDoanhPage,
+  ThuongHieuPage,
+} from '../pages/thiet-lap/ThietLapPages.tsx'
+import { TongQuanPage } from '../pages/tong-quan/TongQuanPage.tsx'
+import { BanHangReportPage, CuoiNgayPage, HangHoaReportPage } from '../pages/bao-cao/BaoCaoPages.tsx'
+import { CanhBaoTonKhoPage, DuBaoPage, HieuQuaKhuyenMaiPage } from '../pages/ai/AiPages.tsx'
+import { DeXuatGiamGiaPage } from '../pages/ai/DeXuatGiamGiaPage.tsx'
+import { DeXuatNhapPage } from '../pages/ai/DeXuatNhapPage.tsx'
 import { type NavLeaf, NAV_LEAVES, POS_NAV } from './navigation.ts'
 
 /** Màn hình đã có giao diện thật. Màn hình còn lại hiển thị ComingSoon kèm phase. */
 const IMPLEMENTED: Record<string, ReactNode> = {
+  '/tong-quan': <TongQuanPage />,
+  '/bao-cao/cuoi-ngay': <CuoiNgayPage />,
+  '/bao-cao/ban-hang': <BanHangReportPage />,
+  '/bao-cao/hang-hoa': <HangHoaReportPage />,
+  '/ai/du-bao': <DuBaoPage />,
+  '/ai/canh-bao-ton-kho': <CanhBaoTonKhoPage />,
+  '/ai/de-xuat-nhap-hang': <DeXuatNhapPage />,
+  '/ai/de-xuat-giam-gia': <DeXuatGiamGiaPage />,
+  '/ai/hieu-qua-khuyen-mai': <HieuQuaKhuyenMaiPage />,
+  '/thiet-lap/cua-hang': <CuaHangPage />,
+  '/thiet-lap/nguoi-dung': <NguoiDungPage />,
+  '/thiet-lap/quy-tac-kinh-doanh': <QuyTacKinhDoanhPage />,
+  '/thiet-lap/mau-in': <MauInPage />,
+  '/thiet-lap/thuong-hieu': <ThuongHieuPage />,
   '/hang-hoa': <HangHoaListPage />,
   '/hang-hoa/thiet-lap-gia': <ThietLapGiaPage />,
   '/hang-hoa/kiem-kho': <KiemKhoListPage />,

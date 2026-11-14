@@ -9,6 +9,7 @@ import {
   inTimeWindow,
   isPromotionApplicable,
   percentOf,
+  portionOf,
   promotionPeriod,
 } from './promotion.ts'
 
@@ -147,9 +148,16 @@ describe('hiệu lực', () => {
     expect(
       isPromotionApplicable(perCustomer, ctx({ khachHang: { maNhom: null }, luotDaDungCuaKhach: { K5: 1 } })),
     ).toBe(false)
+    // KM theo lô: chỉ hình thức giảm giá hàng
     expect(isPromotionApplicable(km({ maKhuyenMai: 'K6', maLoHangApDung: ['LH202611_0001'] }), ctx())).toBe(
-      false,
+      true,
     )
+    expect(
+      isPromotionApplicable(
+        km({ maKhuyenMai: 'K6B', hinhThuc: 'GIAM_GIA_HOA_DON', maLoHangApDung: ['LH202611_0001'] }),
+        ctx(),
+      ),
+    ).toBe(false)
     expect(isPromotionApplicable(km({ maKhuyenMai: 'K7', hinhThuc: 'TANG_DIEM' }), ctx())).toBe(false)
   })
 
@@ -420,5 +428,51 @@ describe('evaluatePromotions — giảm giá hóa đơn', () => {
       hangTang: [],
     })
     expect(evaluatePromotions([hd()], [], ctx())).toEqual({ dong: [], hoaDon: [], hangTang: [] })
+  })
+})
+
+describe('evaluatePromotions — KM theo lô (AI-03)', () => {
+  const lotKm = km({
+    maKhuyenMai: 'KM_LO',
+    apDungCho: {
+      loai: 'SAN_PHAM',
+      maDanhMuc: [],
+      baoGomDanhMucCon: false,
+      maDanhMucLoaiTru: [],
+      maSKU: ['SP_SUA'],
+    },
+    uuDai: pct('20'),
+    maLoHangApDung: ['LH_CAN_HAN'],
+  })
+  it('chỉ phần số lượng xuất từ lô cận hạn được giảm; dòng không có phân bổ lô thì không áp', () => {
+    const lo = [
+      { maLoHang: 'LH_CAN_HAN', soLuongQuyDoi: '3' },
+      { maLoHang: 'LH_MOI', soLuongQuyDoi: '2' },
+    ]
+    const r = evaluatePromotions([lotKm], [line('SP_SUA', 'DM_SUA', '5', 10_000, { lo })], ctx())
+    expect(r.dong[0]).toEqual([{ maKhuyenMai: 'KM_LO', soTienGiam: 6_000 }]) // 20% × 3 × 10.000
+    expect(evaluatePromotions([lotKm], [line('SP_SUA', 'DM_SUA', '5', 10_000)], ctx()).dong[0]).toEqual([])
+    const other = [{ maLoHang: 'LH_MOI', soLuongQuyDoi: '5' }]
+    expect(
+      evaluatePromotions([lotKm], [line('SP_SUA', 'DM_SUA', '5', 10_000, { lo: other })], ctx()).dong[0],
+    ).toEqual([])
+  })
+  it('đơn vị quy đổi: phần theo đơn vị cơ bản (1 thùng 24 hộp, 6 hộp từ lô cận hạn = 1/4 thành tiền)', () => {
+    const r = evaluatePromotions(
+      [lotKm],
+      [
+        line('SP_SUA', 'DM_SUA', '1', 240_000, {
+          heSoQuyDoi: '24',
+          lo: [
+            { maLoHang: 'LH_CAN_HAN', soLuongQuyDoi: '6' },
+            { maLoHang: 'LH_MOI', soLuongQuyDoi: '18' },
+          ],
+        }),
+      ],
+      ctx(),
+    )
+    expect(r.dong[0]).toEqual([{ maKhuyenMai: 'KM_LO', soTienGiam: 12_000 }])
+    expect(portionOf(10_000, '1', '3')).toBe(3_333)
+    expect(portionOf(10_000, '3', '3')).toBe(10_000)
   })
 })

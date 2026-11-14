@@ -450,6 +450,14 @@ function KhuyenMaiForm({ km }: { km?: KhuyenMai }) {
   return (
     <div className="rs-doc-layout">
       <Flex vertical gap={12}>
+        {km?.maLoHangApDung.length ? (
+          <Alert
+            type="info"
+            showIcon
+            title={`Khuyến mại theo lô cận hạn ${km.maLoHangApDung.join(', ')}${km.nguonDeXuat === 'AI-03' ? ' (từ đề xuất AI-03 đã duyệt)' : ''}`}
+            description="Chỉ giảm cho số lượng bán ra lấy từ lô này theo FEFO; hàng của lô khác bán giá thường. Lô hết hàng hoặc tới hạn ngừng bán thì khuyến mại tự hết tác dụng."
+          />
+        ) : null}
         <Card title="Thông tin & ưu đãi">
           <Flex vertical gap={12}>
             <div>
@@ -963,6 +971,14 @@ function KhuyenMaiView({ km }: { km: KhuyenMai }) {
             children: `${km.soLuotDaDung}${km.tongLuotToiDa ? ` / ${km.tongLuotToiDa}` : ''}${km.gioiHanLuotMoiKhach ? ` · tối đa ${km.gioiHanLuotMoiKhach}/khách` : ''}`,
           },
           { label: 'Nguồn', children: km.nguonDeXuat === 'AI-03' ? 'Đề xuất AI-03 (đã duyệt)' : 'Thủ công' },
+          ...(km.maLoHangApDung.length
+            ? [
+                {
+                  label: 'Lô áp dụng',
+                  children: <span className="rs-mono">{km.maLoHangApDung.join(', ')}</span>,
+                },
+              ]
+            : []),
           { label: 'Mô tả', children: km.moTa ?? '—', span: 'filled' },
         ]}
       />

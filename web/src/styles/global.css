@@ -108,6 +108,10 @@ body {
   line-height: 1.45;
   color: #000;
 }
+.rs-receipt-58 {
+  width: 48mm;
+  font-size: 11px;
+}
 .rs-receipt hr {
   border: none;
   border-top: 1px dashed #000;

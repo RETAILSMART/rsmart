@@ -88,9 +88,14 @@ export async function authorize(
   const maVaiTro = request.headers.get(DEMO_ROLE_HEADER)
   const [vaiTroList, nguoiDungList] = await Promise.all([collection('Vai_tro'), collection('Nguoi_dung')])
   const vaiTro = vaiTroList.find((v) => v.maVaiTro === maVaiTro)
-  const nguoiDung = nguoiDungList.find((u) => u.maVaiTro === maVaiTro)
+  // Phiên demo: người dùng đầu tiên của vai trò chưa bị khóa (Phase 5: tài khoản đăng nhập thật)
+  const nguoiDung = nguoiDungList.find((u) => u.maVaiTro === maVaiTro && u.trangThai !== 'KHOA')
   if (!vaiTro || !nguoiDung) {
-    return errorResponse(401, 'CHUA_DANG_NHAP', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.')
+    return errorResponse(
+      401,
+      'CHUA_DANG_NHAP',
+      'Phiên đăng nhập không hợp lệ, đã hết hạn hoặc tài khoản bị khóa.',
+    )
   }
   const quyen = new Set(vaiTro.quyen)
   if (options.quyen && !quyen.has(options.quyen)) {

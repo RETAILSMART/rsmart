@@ -1,0 +1,201 @@
+import { type DefaultBodyType, HttpResponse, type PathParams, http } from 'msw'
+import type {
+  ApiErrorBody,
+  CauHinh,
+  CauHinhBody,
+  CuaHang,
+  CuaHangBody,
+  ItemResponse,
+  NguoiDung,
+  NguoiDungBody,
+  ThuongHieu,
+  ThuongHieuBody,
+} from '../../api/types.ts'
+import { collection } from '../db.ts'
+import type { NguoiDungRecord } from '../records.ts'
+import {
+  THIET_LAP_COLLECTIONS,
+  saveNguoiDung,
+  saveThuongHieu,
+  updateCauHinh,
+  updateCuaHang,
+} from '../services/thietLap.ts'
+import { apiPath, authorize, badRequest, readJsonBody, runWrite, simulateLatency } from './http.ts'
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+const strOrNull = (v: unknown) => v === null || v === undefined || typeof v === 'string'
+const int = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v)
+
+async function userView(u: NguoiDungRecord): Promise<NguoiDung> {
+  const roles = await collection('Vai_tro')
+  return {
+    maNguoiDung: u.maNguoiDung,
+    tenDangNhap: u.tenDangNhap,
+    hoTen: u.hoTen,
+    maVaiTro: u.maVaiTro,
+    tenVaiTro: roles.find((r) => r.maVaiTro === u.maVaiTro)?.tenVaiTro ?? u.maVaiTro,
+    soDienThoai: u.soDienThoai,
+    trangThai: u.trangThai,
+    lanDangNhapCuoi: u.lanDangNhapCuoi,
+    ngayTao: u.ngayTao,
+  }
+}
+
+function parseUser(b: Record<string, unknown>): NguoiDungBody | null {
+  if (typeof b.tenDangNhap !== 'string' || typeof b.hoTen !== 'string' || typeof b.maVaiTro !== 'string')
+    return null
+  if (!strOrNull(b.soDienThoai) || !['CHO_KICH_HOAT', 'HOAT_DONG', 'KHOA'].includes(b.trangThai as string))
+    return null
+  return {
+    tenDangNhap: b.tenDangNhap,
+    hoTen: b.hoTen,
+    maVaiTro: b.maVaiTro,
+    soDienThoai: (b.soDienThoai as string | null | undefined) ?? null,
+    trangThai: b.trangThai as NguoiDungBody['trangThai'],
+  }
+}
+
+export const thietLapHandlers = [
+  http.put<PathParams, DefaultBodyType, ItemResponse<CuaHang> | ApiErrorBody>(
+    apiPath('/cua-hang/hien-tai'),
+    async ({ request }) => {
+      await simulateLatency()
+      const b = await readJsonBody(request)
+      if (
+        !b ||
+        typeof b.tenCuaHang !== 'string' ||
+        typeof b.hoatDong24h !== 'boolean' ||
+        !['diaChi', 'tinhThanh', 'soDienThoai', 'maSoThue', 'gioMoCua', 'gioDongCua'].every((k) =>
+          strOrNull(b[k]),
+        )
+      )
+        return badRequest('Body thông tin cửa hàng sai kiểu dữ liệu')
+      const input: CuaHangBody = {
+        tenCuaHang: b.tenCuaHang,
+        diaChi: (b.diaChi as string | null | undefined) ?? null,
+        tinhThanh: (b.tinhThanh as string | null | undefined) ?? null,
+        soDienThoai: (b.soDienThoai as string | null | undefined) ?? null,
+        maSoThue: (b.maSoThue as string | null | undefined) ?? null,
+        hoatDong24h: b.hoatDong24h,
+        gioMoCua: (b.gioMoCua as string | null | undefined) ?? null,
+        gioDongCua: (b.gioDongCua as string | null | undefined) ?? null,
+      }
+      const out = await runWrite(request, 'CAU_HINH_SUA', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+        updateCuaHang(tx, ctx, input),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<CuaHang>>({ data: out.result })
+    },
+  ),
+  http.put<PathParams, DefaultBodyType, ItemResponse<CauHinh> | ApiErrorBody>(
+    apiPath('/cau-hinh'),
+    async ({ request }) => {
+      await simulateLatency()
+      const b = await readJsonBody(request)
+      const q = b?.quyTacGiamGia
+      const t = b?.tonKho
+      const a = b?.ai
+      if (
+        !isObj(q) ||
+        !int(q.tranGiamToiDaPhanTram) ||
+        !int(q.bienLaiGopToiThieuPhanTram) ||
+        !int(q.donViLamTronGia) ||
+        !isObj(t) ||
+        !int(t.soNgayCanhBaoHetHan) ||
+        !int(t.soNgayNgungBanTruocHSD) ||
+        !isObj(a) ||
+        !int(a.soGioCanhBaoDuLieuCu)
+      )
+        return badRequest('Body quy tắc kinh doanh sai kiểu dữ liệu (số nguyên)')
+      const input: CauHinhBody = {
+        quyTacGiamGia: {
+          tranGiamToiDaPhanTram: q.tranGiamToiDaPhanTram as number,
+          bienLaiGopToiThieuPhanTram: q.bienLaiGopToiThieuPhanTram as number,
+          donViLamTronGia: q.donViLamTronGia as 100 | 500 | 1000,
+        },
+        tonKho: {
+          soNgayCanhBaoHetHan: t.soNgayCanhBaoHetHan as number,
+          soNgayNgungBanTruocHSD: t.soNgayNgungBanTruocHSD as number,
+        },
+        ai: { soGioCanhBaoDuLieuCu: a.soGioCanhBaoDuLieuCu as number },
+      }
+      const out = await runWrite(request, 'CAU_HINH_SUA', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+        updateCauHinh(tx, ctx, input),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })
+    },
+  ),
+  http.get<PathParams, DefaultBodyType, ItemResponse<NguoiDung[]> | ApiErrorBody>(
+    apiPath('/nguoi-dung'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'NGUOI_DUNG_QUAN_LY' })
+      if (session instanceof Response) return session
+      const users = (await collection('Nguoi_dung'))
+        .slice()
+        .sort((x, y) => x.maNguoiDung.localeCompare(y.maNguoiDung))
+      return HttpResponse.json<ItemResponse<NguoiDung[]>>({ data: await Promise.all(users.map(userView)) })
+    },
+  ),
+  ...(['post', 'put'] as const).map((method) =>
+    http[method]<{ ma?: string }, DefaultBodyType, ItemResponse<NguoiDung> | ApiErrorBody>(
+      apiPath(method === 'post' ? '/nguoi-dung' : '/nguoi-dung/:ma'),
+      async ({ request, params }) => {
+        await simulateLatency()
+        const b = await readJsonBody(request)
+        const input = b ? parseUser(b) : null
+        if (!input) return badRequest('Body người dùng sai kiểu dữ liệu')
+        const out = await runWrite(request, 'NGUOI_DUNG_QUAN_LY', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+          saveNguoiDung(tx, ctx, params.ma ?? null, input),
+        )
+        if (out instanceof Response) return out
+        return HttpResponse.json<ItemResponse<NguoiDung>>(
+          { data: await userView(out.result) },
+          { status: method === 'post' ? 201 : 200 },
+        )
+      },
+    ),
+  ),
+  ...(['post', 'put'] as const).map((method) =>
+    http[method]<{ ma?: string }, DefaultBodyType, ItemResponse<ThuongHieu> | ApiErrorBody>(
+      apiPath(method === 'post' ? '/thuong-hieu' : '/thuong-hieu/:ma'),
+      async ({ request, params }) => {
+        await simulateLatency()
+        const b = await readJsonBody(request)
+        if (
+          !b ||
+          typeof b.tenThuongHieu !== 'string' ||
+          typeof b.laNhanHangRieng !== 'boolean' ||
+          (b.dangKinhDoanh !== undefined && typeof b.dangKinhDoanh !== 'boolean')
+        )
+          return badRequest('Body thương hiệu sai kiểu dữ liệu')
+        const input: ThuongHieuBody & { dangKinhDoanh?: boolean } = {
+          tenThuongHieu: b.tenThuongHieu,
+          laNhanHangRieng: b.laNhanHangRieng,
+          ...(typeof b.dangKinhDoanh === 'boolean' ? { dangKinhDoanh: b.dangKinhDoanh } : {}),
+        }
+        const out = await runWrite(request, 'HANG_HOA_SUA', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+          saveThuongHieu(tx, ctx, params.ma ?? null, input),
+        )
+        if (out instanceof Response) return out
+        const count = (await collection('San_pham')).filter(
+          (s) => s.maThuongHieu === out.result.maThuongHieu,
+        ).length
+        return HttpResponse.json<ItemResponse<ThuongHieu>>(
+          {
+            data: {
+              maThuongHieu: out.result.maThuongHieu,
+              tenThuongHieu: out.result.tenThuongHieu,
+              laNhanHangRieng: out.result.laNhanHangRieng,
+              dangKinhDoanh: out.result.dangKinhDoanh,
+              soSanPham: count,
+            },
+          },
+          { status: method === 'post' ? 201 : 200 },
+        )
+      },
+    ),
+  ),
+]

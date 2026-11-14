@@ -41,6 +41,7 @@ export const danhMucHandlers = [
       await simulateLatency()
       const session = await authorize(request, { quyen: 'HANG_HOA_XEM' })
       if (session instanceof Response) return session
+      const tatCa = new URL(request.url).searchParams.get('tatCa') === 'true'
       const [thuongHieu, sanPham] = await Promise.all([collection('Thuong_hieu'), collection('San_pham')])
       const counts = new Map<string, number>()
       for (const sp of sanPham) {
@@ -52,9 +53,11 @@ export const danhMucHandlers = [
           maThuongHieu: t.maThuongHieu,
           tenThuongHieu: t.tenThuongHieu,
           laNhanHangRieng: t.laNhanHangRieng,
+          dangKinhDoanh: t.dangKinhDoanh,
           soSanPham: counts.get(t.maThuongHieu) ?? 0,
         }))
-        .filter((t) => t.soSanPham > 0)
+        // Mặc định chỉ thương hiệu đang có hàng (bộ lọc danh sách hàng hóa); tatCa=true cho form & màn hình quản lý
+        .filter((t) => tatCa || t.soSanPham > 0)
         .sort((a, b) => collator.compare(a.tenThuongHieu, b.tenThuongHieu))
       return HttpResponse.json<ItemResponse<ThuongHieu[]>>({ data })
     },

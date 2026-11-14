@@ -1,0 +1,455 @@
+import { type DefaultBodyType, HttpResponse, type PathParams, http } from 'msw'
+import type {
+  AiCanhBaoTonKho,
+  AiDeXuatGiamGia,
+  AiDeXuatNhapNhom,
+  AiDuBao,
+  AiEnvelopeMeta,
+  AiHieuQuaKm,
+  AiModuleId,
+  AiSanPham,
+  AiTongQuan,
+  ApiErrorBody,
+  DuyetNhapKetQua,
+  ItemResponse,
+  ListResponse,
+  ListMeta,
+} from '../../api/types.ts'
+import { matchesQuery } from '../../domain/text.ts'
+import { collection } from '../db.ts'
+import { AI_FILES, type AiModule, type RawEnvelope, loadAi01History, loadEnvelope } from '../extraData.ts'
+import {
+  AI_DUYET_COLLECTIONS,
+  type AiRefData,
+  canhBaoRows,
+  deXuatGiamGiaRows,
+  deXuatNhapRows,
+  duyetDeXuatGiamGia,
+  duyetDeXuatNhap,
+  envelopeMeta,
+  hieuQuaKmRows,
+  isActionable,
+  refIndex,
+  tuChoiDeXuat,
+} from '../services/ai.ts'
+import {
+  type MockSession,
+  apiPath,
+  authorize,
+  badRequest,
+  errorResponse,
+  parseListParams,
+  readJsonBody,
+  runWrite,
+  serverNow,
+  serverToday,
+} from './http.ts'
+import { simulateLatency } from './http.ts'
+
+const NAMES: Record<AiModuleId, string> = {
+  'AI-01': 'Dự báo nhu cầu 7 ngày',
+  'AI-02': 'Cảnh báo tồn kho',
+  'AI-03': 'Đề xuất giảm giá lô cận hạn',
+  'AI-04': 'Đề xuất nhập hàng',
+  'AI-05': 'Hiệu quả khuyến mại',
+}
+
+export async function loadRef(): Promise<AiRefData> {
+  const [sanPham, donVi, tonKho, loHang, ncc, nccSanPham, phanHoi, nguoiDung, khuyenMai, cfg] =
+    await Promise.all([
+      collection('San_pham'),
+      collection('Don_vi_tinh'),
+      collection('Ton_kho'),
+      collection('Lo_hang'),
+      collection('Nha_cung_cap'),
+      collection('NCC_San_pham'),
+      collection('AI_phan_hoi'),
+      collection('Nguoi_dung'),
+      collection('Khuyen_mai'),
+      collection('Cau_hinh'),
+    ])
+  return {
+    sanPham,
+    donVi,
+    tonKho,
+    loHang,
+    ncc,
+    nccSanPham,
+    phanHoi,
+    nguoiDung,
+    khuyenMai,
+    today: serverToday(),
+    soNgayNgungBanTruocHSD: cfg[0]?.tonKho.soNgayNgungBanTruocHSD ?? 0,
+  }
+}
+
+async function metaOf(env: RawEnvelope): Promise<AiEnvelopeMeta> {
+  const cfg = (await collection('Cau_hinh'))[0]
+  return envelopeMeta(env, cfg?.ai.soGioCanhBaoDuLieuCu ?? 36, serverNow())
+}
+
+const noOutput = (m: AiModule) =>
+  errorResponse(
+    404,
+    'CHUA_CO_DAU_RA_AI',
+    `Chưa có đầu ra ${m} — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file ${AI_FILES[m]})`,
+  )
+
+/** Tổng quan AI: trạng thái 5 module, số đề xuất chờ duyệt, số cảnh báo ưu tiên (chuông thông báo). */
+export async function aiTongQuan(session: MockSession): Promise<AiTongQuan> {
+  const ref = await loadRef()
+  const modules = await Promise.all(
+    (Object.keys(AI_FILES) as AiModule[]).map(async (m) => {
+      const env = await loadEnvelope(m)
+      return { moduleId: m, moduleName: NAMES[m], meta: env ? await metaOf(env) : null, env }
+    }),
+  )
+  const env = (m: AiModule) => modules.find((x) => x.moduleId === m)?.env ?? null
+  const e4 = env('AI-04')
+  const e3 = env('AI-03')
+  const e2 = env('AI-02')
+  return {
+    modules: modules.map(({ env: _e, ...rest }) => (void _e, rest)),
+    choDuyet: {
+      nhapHang: e4 ? deXuatNhapRows(e4, ref, session.can('GIA_VON_XEM')).filter(isActionable).length : 0,
+      giamGia: e3 ? deXuatGiamGiaRows(e3, ref, false).filter((r) => !r.phanHoi && r.maSKU).length : 0,
+    },
+    canhBaoUuTien: e2
+      ? canhBaoRows(e2, ref).filter(
+          (r) => r.alertLevel === 'OUT_OF_STOCK' || r.alertLevel === 'STOCKOUT_RISK',
+        ).length
+      : 0,
+  }
+}
+
+export const aiHandlers = [
+  http.get<PathParams, DefaultBodyType, ItemResponse<AiTongQuan> | ApiErrorBody>(
+    apiPath('/ai/tong-quan'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'AI_XEM' })
+      if (session instanceof Response) return session
+      return HttpResponse.json<ItemResponse<AiTongQuan>>({ data: await aiTongQuan(session) })
+    },
+  ),
+
+  // AI-01
+  http.get<PathParams, DefaultBodyType, ItemResponse<AiDuBao> | ApiErrorBody>(
+    apiPath('/ai/du-bao'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'AI_XEM' })
+      if (session instanceof Response) return session
+      const env = await loadEnvelope('AI-01')
+      if (!env) return noOutput('AI-01')
+      const maSKU = new URL(request.url).searchParams.get('maSKU') || null
+      const [ref, hist] = await Promise.all([loadRef(), loadAi01History()])
+      const ix = refIndex(ref)
+      const store = (env.summary.storeDailyExpectedUnits ?? {}) as Record<string, number>
+      const days = (from: string, n: number) =>
+        Array.from({ length: n }, (_, i) =>
+          new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
+        )
+      const histDays = hist ? days(hist.tuNgay, hist.sku[Object.keys(hist.sku)[0] ?? '']?.length ?? 0) : []
+      let sku: AiDuBao['sku'] = null
+      if (maSKU) {
+        const sp = ix.product.get(maSKU)
+        if (!sp) return errorResponse(404, 'KHONG_TIM_THAY_SAN_PHAM', `Không có hàng ${maSKU}`)
+        const byDate = new Map<string, { expectedUnits: number; operationalUnits: number }>()
+        for (const r of env.records) {
+          if (ix.newCode(r.sku) !== maSKU) continue
+          const d = String(r.forecastDate)
+          const cur = byDate.get(d) ?? { expectedUnits: 0, operationalUnits: 0 }
+          byDate.set(d, {
+            expectedUnits: Math.round((cur.expectedUnits + Number(r.expectedUnits)) * 100) / 100,
+            operationalUnits: cur.operationalUnits + Number(r.operationalUnits),
+          })
+        }
+        const series = hist?.sku[maSKU] ?? []
+        sku = {
+          maSKU,
+          tenSanPham: sp.tenSanPham,
+          donVi: ix.donVi(maSKU),
+          lichSu: histDays.map((ngay, i) => ({ ngay, soLuong: series[i] ?? 0 })),
+          duBao: [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([ngay, v]) => ({ ngay, ...v })),
+        }
+      }
+      return HttpResponse.json<ItemResponse<AiDuBao>>({
+        data: {
+          meta: await metaOf(env),
+          cuaHang: Object.entries(store)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([ngay, v]) => ({ ngay, expectedUnits: Math.round(v * 10) / 10 })),
+          lichSuCuaHang: histDays.map((ngay, i) => ({
+            ngay,
+            soLuong: Math.round(Object.values(hist?.sku ?? {}).reduce((s, arr) => s + (arr[i] ?? 0), 0)),
+          })),
+          sku,
+        },
+      })
+    },
+  ),
+
+  // AI-02
+  http.get<
+    PathParams,
+    DefaultBodyType,
+    | ListResponse<AiCanhBaoTonKho, ListMeta & { envelope: AiEnvelopeMeta; tongHop: Record<string, number> }>
+    | ApiErrorBody
+  >(apiPath('/ai/canh-bao-ton-kho'), async ({ request }) => {
+    await simulateLatency()
+    const session = await authorize(request, { quyen: 'AI_XEM' })
+    if (session instanceof Response) return session
+    const env = await loadEnvelope('AI-02')
+    if (!env) return noOutput('AI-02')
+    const search = new URL(request.url).searchParams
+    const page = parseListParams(search)
+    if ('error' in page) return badRequest(page.error)
+    const muc = search.get('mucDo') || undefined
+    const q = (search.get('q') ?? '').trim()
+    const all = canhBaoRows(env, await loadRef())
+    const tongHop: Record<string, number> = {}
+    for (const r of all) tongHop[r.alertLevel] = (tongHop[r.alertLevel] ?? 0) + 1
+    const rows = all.filter(
+      (r) =>
+        (!muc || r.alertLevel === muc) &&
+        (!q || matchesQuery(`${r.maSKU ?? ''} ${r.maBanGhi} ${r.tenSanPham}`, q)),
+    )
+    return HttpResponse.json({
+      data: rows.slice(page.currentItem, page.currentItem + page.pageSize),
+      meta: {
+        total: rows.length,
+        pageSize: page.pageSize,
+        currentItem: page.currentItem,
+        envelope: await metaOf(env),
+        tongHop,
+      },
+    })
+  }),
+
+  // AI-04
+  http.get<
+    PathParams,
+    DefaultBodyType,
+    (ItemResponse<AiDeXuatNhapNhom[]> & { meta: { envelope: AiEnvelopeMeta } }) | ApiErrorBody
+  >(apiPath('/ai/de-xuat-nhap-hang'), async ({ request }) => {
+    await simulateLatency()
+    const session = await authorize(request, { quyen: 'AI_XEM' })
+    if (session instanceof Response) return session
+    const env = await loadEnvelope('AI-04')
+    if (!env) return noOutput('AI-04')
+    const cheDo = new URL(request.url).searchParams.get('cheDo') ?? 'can-nhap'
+    const withCost = session.can('GIA_VON_XEM')
+    const ref = await loadRef()
+    const rows = deXuatNhapRows(env, ref, withCost).filter((r) =>
+      cheDo === 'tat-ca' ? true : cheDo === 'da-xu-ly' ? Boolean(r.phanHoi) : r.status !== 'NO_ORDER_NEEDED',
+    )
+    const groups = new Map<string, AiDeXuatNhapNhom>()
+    for (const r of rows) {
+      const key = r.maNhaCungCap ?? '_'
+      const ncc = r.maNhaCungCap ? ref.ncc.find((n) => n.maNhaCungCap === r.maNhaCungCap) : undefined
+      const g = groups.get(key) ?? {
+        maNhaCungCap: r.maNhaCungCap,
+        tenNhaCungCap: r.tenNhaCungCap ?? 'Chưa có nhà cung cấp',
+        dangHopTac: ncc?.dangHopTac ?? false,
+        records: [],
+        ...(withCost ? { tongTien: 0 } : {}),
+      }
+      g.records.push(r)
+      if (withCost && r.status !== 'NO_ORDER_NEEDED' && !r.phanHoi)
+        g.tongTien = (g.tongTien ?? 0) + (r.estimatedOrderCost ?? 0)
+      groups.set(key, g)
+    }
+    const data = [...groups.values()].sort(
+      (a, b) => (a.records[0]?.priorityRank ?? 0) - (b.records[0]?.priorityRank ?? 0),
+    )
+    return HttpResponse.json({ data, meta: { envelope: await metaOf(env) } })
+  }),
+  http.post<PathParams, DefaultBodyType, ItemResponse<DuyetNhapKetQua> | ApiErrorBody>(
+    apiPath('/ai/de-xuat/AI-04/duyet'),
+    async ({ request }) => {
+      await simulateLatency()
+      const body = await readJsonBody(request)
+      const chiTiet = body?.chiTiet
+      if (
+        !body ||
+        typeof body.generatedAt !== 'string' ||
+        !Array.isArray(chiTiet) ||
+        !chiTiet.every(
+          (c) =>
+            c && typeof c === 'object' && typeof c.maBanGhi === 'string' && typeof c.soLuong === 'string',
+        )
+      )
+        return badRequest('Body cần generatedAt, chiTiet[{maBanGhi, soLuong}]')
+      const env = await loadEnvelope('AI-04')
+      if (!env) return noOutput('AI-04')
+      const input = {
+        generatedAt: body.generatedAt,
+        chiTiet: (chiTiet as Array<{ maBanGhi: string; soLuong: string }>).map((c) => ({
+          maBanGhi: c.maBanGhi,
+          soLuong: c.soLuong,
+        })),
+        ghiChu: typeof body.ghiChu === 'string' ? body.ghiChu : null,
+      }
+      const out = await runWrite(request, 'AI_DUYET', AI_DUYET_COLLECTIONS, (tx, ctx) =>
+        duyetDeXuatNhap(tx, ctx, env, input),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<DuyetNhapKetQua>>({ data: out.result }, { status: 201 })
+    },
+  ),
+
+  // AI-03
+  http.get<
+    PathParams,
+    DefaultBodyType,
+    (ItemResponse<AiDeXuatGiamGia[]> & { meta: { envelope: AiEnvelopeMeta } }) | ApiErrorBody
+  >(apiPath('/ai/de-xuat-giam-gia'), async ({ request }) => {
+    await simulateLatency()
+    const session = await authorize(request, { quyen: 'AI_XEM' })
+    if (session instanceof Response) return session
+    const env = await loadEnvelope('AI-03')
+    if (!env) return noOutput('AI-03')
+    return HttpResponse.json({
+      data: deXuatGiamGiaRows(env, await loadRef(), session.can('GIA_VON_XEM')),
+      meta: { envelope: await metaOf(env) },
+    })
+  }),
+  http.post<PathParams, DefaultBodyType, ItemResponse<{ maKhuyenMai: string }> | ApiErrorBody>(
+    apiPath('/ai/de-xuat/AI-03/duyet'),
+    async ({ request }) => {
+      await simulateLatency()
+      const body = await readJsonBody(request)
+      if (
+        !body ||
+        typeof body.generatedAt !== 'string' ||
+        typeof body.maBanGhi !== 'string' ||
+        typeof body.phanTramGiam !== 'string'
+      )
+        return badRequest('Body cần generatedAt, maBanGhi, phanTramGiam')
+      const env = await loadEnvelope('AI-03')
+      if (!env) return noOutput('AI-03')
+      const input = {
+        generatedAt: body.generatedAt,
+        maBanGhi: body.maBanGhi,
+        phanTramGiam: body.phanTramGiam,
+      }
+      const out = await runWrite(request, 'AI_DUYET', AI_DUYET_COLLECTIONS, (tx, ctx) =>
+        duyetDeXuatGiamGia(tx, ctx, env, input),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<{ maKhuyenMai: string }>>(
+        { data: { maKhuyenMai: out.result.maKhuyenMai } },
+        { status: 201 },
+      )
+    },
+  ),
+  http.post<{ moduleId: string }, DefaultBodyType, ItemResponse<{ soDeXuat: number }> | ApiErrorBody>(
+    apiPath('/ai/de-xuat/:moduleId/tu-choi'),
+    async ({ request, params }) => {
+      await simulateLatency()
+      const m = params.moduleId as AiModule
+      if (m !== 'AI-03' && m !== 'AI-04') return badRequest('Chỉ từ chối được đề xuất AI-03 / AI-04')
+      const body = await readJsonBody(request)
+      const ma = body?.maBanGhi
+      if (
+        !body ||
+        typeof body.generatedAt !== 'string' ||
+        typeof body.lyDo !== 'string' ||
+        !Array.isArray(ma) ||
+        !ma.every((x) => typeof x === 'string')
+      )
+        return badRequest('Body cần generatedAt, maBanGhi[], lyDo')
+      const env = await loadEnvelope(m)
+      if (!env) return noOutput(m)
+      const input = { generatedAt: body.generatedAt, maBanGhi: ma as string[], lyDo: body.lyDo }
+      const out = await runWrite(request, 'AI_DUYET', AI_DUYET_COLLECTIONS, (tx, ctx) =>
+        tuChoiDeXuat(tx, ctx, env, input),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<{ soDeXuat: number }>>({
+        data: { soDeXuat: input.maBanGhi.length },
+      })
+    },
+  ),
+
+  // AI-05
+  http.get<
+    PathParams,
+    DefaultBodyType,
+    (ItemResponse<AiHieuQuaKm[]> & { meta: { envelope: AiEnvelopeMeta } }) | ApiErrorBody
+  >(apiPath('/ai/hieu-qua-khuyen-mai'), async ({ request }) => {
+    await simulateLatency()
+    const session = await authorize(request, { quyen: 'AI_XEM' })
+    if (session instanceof Response) return session
+    const env = await loadEnvelope('AI-05')
+    if (!env) return noOutput('AI-05')
+    return HttpResponse.json({
+      data: hieuQuaKmRows(env, await loadRef()),
+      meta: { envelope: await metaOf(env) },
+    })
+  }),
+
+  // Tab AI trong chi tiết hàng hóa
+  http.get<{ maSKU: string }, DefaultBodyType, ItemResponse<AiSanPham> | ApiErrorBody>(
+    apiPath('/ai/san-pham/:maSKU'),
+    async ({ request, params }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'AI_XEM' })
+      if (session instanceof Response) return session
+      const [ref, e1, e2, e3, e4, hist] = await Promise.all([
+        loadRef(),
+        loadEnvelope('AI-01'),
+        loadEnvelope('AI-02'),
+        loadEnvelope('AI-03'),
+        loadEnvelope('AI-04'),
+        loadAi01History(),
+      ])
+      const ix = refIndex(ref)
+      if (!ix.product.has(params.maSKU))
+        return errorResponse(404, 'KHONG_TIM_THAY_SAN_PHAM', `Không có hàng ${params.maSKU}`)
+      let duBao: AiSanPham['duBao'] = null
+      if (e1) {
+        const recs = e1.records.filter((r) => ix.newCode(r.sku) === params.maSKU)
+        if (recs.length) {
+          const from = hist?.tuNgay
+          const series = hist?.sku[params.maSKU] ?? []
+          duBao = {
+            maSKU: params.maSKU,
+            tenSanPham: ix.product.get(params.maSKU)?.tenSanPham ?? params.maSKU,
+            donVi: ix.donVi(params.maSKU),
+            lichSu: from
+              ? series.map((soLuong, i) => ({
+                  ngay: new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
+                  soLuong,
+                }))
+              : [],
+            duBao: recs
+              .map((r) => ({
+                ngay: String(r.forecastDate),
+                expectedUnits: Number(r.expectedUnits),
+                operationalUnits: Number(r.operationalUnits),
+              }))
+              .sort((a, b) => a.ngay.localeCompare(b.ngay)),
+          }
+        }
+      }
+      const withCost = session.can('GIA_VON_XEM')
+      return HttpResponse.json<ItemResponse<AiSanPham>>({
+        data: {
+          duBao,
+          duBaoMeta: e1 ? await metaOf(e1) : null,
+          canhBao: e2 ? (canhBaoRows(e2, ref).find((r) => r.maSKU === params.maSKU) ?? null) : null,
+          canhBaoMeta: e2 ? await metaOf(e2) : null,
+          deXuatNhap: e4
+            ? (deXuatNhapRows(e4, ref, withCost).find((r) => r.maSKU === params.maSKU) ?? null)
+            : null,
+          deXuatNhapMeta: e4 ? await metaOf(e4) : null,
+          deXuatGiamGia: e3
+            ? deXuatGiamGiaRows(e3, ref, withCost).filter((r) => r.maSKU === params.maSKU)
+            : [],
+        },
+      })
+    },
+  ),
+]

@@ -26,15 +26,16 @@ export function usePermissions(): PermissionState {
 }
 
 /**
- * Đổi vai trò demo: ghi phiên rồi XÓA SẠCH dữ liệu đã tải (resetQueries) để không còn dữ liệu của vai trò cũ
- * (ví dụ giá vốn) nằm trong bộ nhớ đệm khi chuyển sang thu ngân.
+ * Đổi vai trò demo: XÓA SẠCH dữ liệu đã tải để không còn dữ liệu của vai trò cũ (ví dụ giá vốn) trong bộ nhớ đệm, rồi ghi
+ * phiên — SessionBoundary dựng lại cây giao diện, mọi query tải lại sau khi biết quyền mới.
  */
 export function useSwitchDemoRole() {
   const queryClient = useQueryClient()
   return useCallback(
     (maVaiTro: string) => {
+      // Xóa sạch dữ liệu đã tải TRƯỚC khi đổi vai trò; cây giao diện dựng lại theo vai trò mới (SessionBoundary)
+      queryClient.clear()
       setDemoVaiTro(maVaiTro)
-      void queryClient.resetQueries()
     },
     [queryClient],
   )

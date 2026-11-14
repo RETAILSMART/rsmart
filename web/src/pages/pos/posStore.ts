@@ -4,8 +4,9 @@
  * Mọi số tiền chỉ để HIỂN THỊ — máy chủ tự tính lại khi thanh toán (không tin số client).
  */
 import type { DonViHienThi, HoaDonBody, KhuyenMai, SanPhamListItem } from '../../api/types.ts'
-import type { IsoInstant } from '../../domain/date.ts'
-import { addDecimal } from '../../domain/decimal.ts'
+import type { IsoInstant, LocalDate } from '../../domain/date.ts'
+import { addDecimal, mulDecimal } from '../../domain/decimal.ts'
+import { type FefoLot, type FefoRules, predictCartAllocation } from '../../domain/fefo.ts'
 import { InvoiceError, type InvoiceTotals, computeInvoice } from '../../domain/invoice.ts'
 import { lineAmount } from '../../domain/money.ts'
 import { type AppliedPromotion, type PromotionResult, evaluatePromotions } from '../../domain/promotion.ts'
@@ -235,10 +236,49 @@ const EMPTY: TabPricing = { totals: null, error: null, khuyenMaiDong: [], khuyen
  * Tính tiền tab hóa đơn kèm khuyến mại tự áp dụng — CÙNG engine & cùng cách phân bổ với máy chủ
  * (mocks/services/banHang.ts), nên số khách cần trả trên POS = số máy chủ ghi. Máy chủ vẫn tính lại khi thanh toán.
  */
+export type LineLots = ReadonlyArray<{ maLoHang: string; soLuongQuyDoi: string }>
+
+/**
+ * Lô mà máy chủ sẽ xuất cho từng dòng (FEFO, dòng cùng SKU dùng chung tồn, lô thu ngân chọn) — để POS tính trước KM
+ * theo lô cận hạn (AI-03). Chỉ tính cho SKU có trong `lotsBySku`; dòng khác → undefined.
+ */
+export function cartLotAllocation(
+  t: PosTab,
+  lotsBySku: ReadonlyMap<string, readonly FefoLot[]>,
+  today: LocalDate,
+  rules: FefoRules,
+): Array<LineLots | undefined> {
+  const heSo = (l: PosLine) => l.donViList.find((u) => u.maDonVi === l.maDonVi)?.heSoQuyDoi ?? '1'
+  try {
+    const alloc = predictCartAllocation(
+      t.lines.map((l) => ({
+        maSKU: l.maSKU,
+        soLuongQuyDoi: mulDecimal(l.soLuong, heSo(l)),
+        maLoThuCong: l.maLoThuCong,
+      })),
+      lotsBySku,
+      today,
+      rules,
+    )
+    return t.lines.map((l, i) =>
+      lotsBySku.has(l.maSKU)
+        ? (alloc[i] ?? []).map((a) => ({ maLoHang: a.maLoHang, soLuongQuyDoi: a.soLuong }))
+        : undefined,
+    )
+  } catch {
+    return t.lines.map(() => undefined) // số lượng đang gõ dở — priceTab sẽ báo lỗi
+  }
+}
+
 export function priceTab(
   t: PosTab,
   promotions: readonly KhuyenMai[] = [],
-  opts: { now: IsoInstant; danhMucCha: (ma: string) => string | null } = {
+  opts: {
+    now: IsoInstant
+    danhMucCha: (ma: string) => string | null
+    /** Lô dự đoán theo dòng (cartLotAllocation) — cần cho KM theo lô; thiếu thì KM theo lô không áp. */
+    loTheoDong?: ReadonlyArray<LineLots | undefined>
+  } = {
     now: new Date().toISOString(),
     danhMucCha: () => null,
   },
@@ -257,13 +297,14 @@ export function priceTab(
       )
       promo = evaluatePromotions(
         promotions,
-        t.lines.map((l) => ({
+        t.lines.map((l, i) => ({
           maSKU: l.maSKU,
           maDanhMuc: l.maDanhMuc ?? '',
           soLuong: l.soLuong,
           heSoQuyDoi: heSo(l),
           donGia: l.donGia,
           giamGiaDong: l.giamGiaDong,
+          ...(opts.loTheoDong?.[i] ? { lo: opts.loTheoDong[i] } : {}),
         })),
         {
           now: opts.now,

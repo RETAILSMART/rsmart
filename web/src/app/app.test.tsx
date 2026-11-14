@@ -40,7 +40,7 @@ describe('khung ứng dụng', () => {
   it('"/" chuyển tới Tổng quan; header có menu, cửa hàng (từ API), ô tìm nhanh và nút Bán hàng mở tab mới', async () => {
     const { router } = renderApp('/')
     await waitFor(() => expect(router.state.location.pathname).toBe('/tong-quan'))
-    expect(await screen.findByText(/sẽ được xây ở Phase 2 · Sprint UI-4/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Tổng quan', level: 3 })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Menu chính' })
     for (const item of NAV) expect(within(nav).getAllByText(item.label).length).toBeGreaterThan(0)
     const cta = within(nav).getByRole('link', { name: /Bán hàng/ })

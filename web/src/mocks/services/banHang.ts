@@ -337,17 +337,63 @@ export function createHoaDon(
   if (Object.keys(errors).length)
     throw invalid(`${Object.keys(errors).length} dòng chưa hợp lệ`, { truongLoi: errors })
 
+  // Lô: FEFO tự động hoặc lô thu ngân chọn — chỉ lô còn bán được, không bao giờ bán âm (INV-08, INV-09)
+  const lineLots = lines.map((l, i) => {
+    const soLuongQuyDoi = mulDecimal(l.d.soLuong, l.heSo)
+    let alloc: DongLo[]
+    if (l.d.lo && l.d.lo.length) {
+      const sum = sumDecimal(l.d.lo.map((x) => x.soLuongQuyDoi))
+      if (compareDecimal(sum, soLuongQuyDoi) !== 0)
+        throw invalid(`Dòng ${i + 1}: tổng số lượng các lô phải bằng ${soLuongQuyDoi}`)
+      for (const x of l.d.lo) {
+        const lot = lotsOf(l.sp.maSKU).find((lo) => lo.maLoHang === x.maLoHang)
+        if (!lot || !isLotSellable(lot, ctx.today, rules)) {
+          throw new BusinessError(
+            409,
+            'LO_KHONG_BAN_DUOC',
+            `Lô ${x.maLoHang} không bán được (hết hạn, tạm khóa hoặc hết hàng)`,
+          )
+        }
+        if (!isPositiveDecimal(x.soLuongQuyDoi) || compareDecimal(x.soLuongQuyDoi, lot.soLuongTon) > 0) {
+          throw new BusinessError(409, 'TON_KHO_KHONG_DU', `Lô ${x.maLoHang} chỉ còn ${lot.soLuongTon}`)
+        }
+      }
+      alloc = l.d.lo.map((x) => ({ maLoHang: x.maLoHang, soLuongQuyDoi: normalizeDecimal(x.soLuongQuyDoi) }))
+    } else {
+      const r = allocateFefo(lotsOf(l.sp.maSKU), soLuongQuyDoi, ctx.today, rules)
+      if (isPositiveDecimal(r.soLuongThieu)) {
+        throw new BusinessError(
+          409,
+          'TON_KHO_KHONG_DU',
+          `${l.sp.tenSanPham}: thiếu ${r.soLuongThieu} (chỉ còn ${subDecimal(soLuongQuyDoi, r.soLuongThieu)} bán được)`,
+          {
+            dong: i + 1,
+            maSKU: l.sp.maSKU,
+          },
+        )
+      }
+      alloc = r.phanBo.map((p) => ({ maLoHang: p.maLoHang, soLuongQuyDoi: p.soLuong }))
+    }
+    for (const a of alloc) {
+      const lot = edit(lotsOf(l.sp.maSKU).find((lo) => lo.maLoHang === a.maLoHang) as LoHangRecord)
+      lot.soLuongTon = subDecimal(lot.soLuongTon, a.soLuongQuyDoi)
+      remaining.set(lot.maLoHang, lot)
+    }
+    return { soLuongQuyDoi, alloc }
+  })
   // Khuyến mại tự áp dụng (CLAUDE.md §8.6) — cùng engine với POS (domain/promotion.ts)
   const parent = new Map(tx.all('Danh_muc').map((d) => [d.maDanhMuc, d.maDanhMucCha]))
   const promo: PromotionResult = evaluatePromotions(
     tx.all('Khuyen_mai'),
-    lines.map((l) => ({
+    lines.map((l, i) => ({
       maSKU: l.sp.maSKU,
       maDanhMuc: l.sp.maDanhMuc,
       soLuong: l.d.soLuong,
       heSoQuyDoi: l.heSo,
       donGia: l.giaHienTai,
       giamGiaDong: l.d.giamGiaDong,
+      // Phân bổ lô thật của dòng → KM theo lô (AI-03) chỉ áp phần xuất từ lô đó
+      lo: lineLots[i]?.alloc,
     })),
     {
       now: ctx.now,
@@ -370,12 +416,9 @@ export function createHoaDon(
   for (const g of promo.hangTang) {
     const sp = products.get(g.maSKU)
     if (!sp) continue
-    // Còn bán được sau khi trừ phần hàng mua cùng SKU trên hóa đơn (mua 2 tặng 1 cùng loại)
-    const bought = sumDecimal(
-      lines.filter((l) => l.sp.maSKU === sp.maSKU).map((l) => mulDecimal(l.d.soLuong, l.heSo)),
-    )
+    // Còn bán được sau khi đã trừ hàng mua trên hóa đơn (lô đã phân bổ ở trên) và quà đã tặng
     const left = subDecimal(
-      subDecimal(sellableQuantity(lotsOf(sp.maSKU), ctx.today, rules), bought),
+      sellableQuantity(lotsOf(sp.maSKU), ctx.today, rules),
       giftTaken.get(sp.maSKU) ?? '0',
     )
     const available = compareDecimal(left, '0') > 0 ? left : '0'
@@ -440,50 +483,6 @@ export function createHoaDon(
     }
   }
 
-  // Lô: FEFO tự động hoặc lô thu ngân chọn — chỉ lô còn bán được, không bao giờ bán âm (INV-08, INV-09)
-  const lineLots = lines.map((l, i) => {
-    const soLuongQuyDoi = mulDecimal(l.d.soLuong, l.heSo)
-    let alloc: DongLo[]
-    if (l.d.lo && l.d.lo.length) {
-      const sum = sumDecimal(l.d.lo.map((x) => x.soLuongQuyDoi))
-      if (compareDecimal(sum, soLuongQuyDoi) !== 0)
-        throw invalid(`Dòng ${i + 1}: tổng số lượng các lô phải bằng ${soLuongQuyDoi}`)
-      for (const x of l.d.lo) {
-        const lot = lotsOf(l.sp.maSKU).find((lo) => lo.maLoHang === x.maLoHang)
-        if (!lot || !isLotSellable(lot, ctx.today, rules)) {
-          throw new BusinessError(
-            409,
-            'LO_KHONG_BAN_DUOC',
-            `Lô ${x.maLoHang} không bán được (hết hạn, tạm khóa hoặc hết hàng)`,
-          )
-        }
-        if (!isPositiveDecimal(x.soLuongQuyDoi) || compareDecimal(x.soLuongQuyDoi, lot.soLuongTon) > 0) {
-          throw new BusinessError(409, 'TON_KHO_KHONG_DU', `Lô ${x.maLoHang} chỉ còn ${lot.soLuongTon}`)
-        }
-      }
-      alloc = l.d.lo.map((x) => ({ maLoHang: x.maLoHang, soLuongQuyDoi: normalizeDecimal(x.soLuongQuyDoi) }))
-    } else {
-      const r = allocateFefo(lotsOf(l.sp.maSKU), soLuongQuyDoi, ctx.today, rules)
-      if (isPositiveDecimal(r.soLuongThieu)) {
-        throw new BusinessError(
-          409,
-          'TON_KHO_KHONG_DU',
-          `${l.sp.tenSanPham}: thiếu ${r.soLuongThieu} (chỉ còn ${subDecimal(soLuongQuyDoi, r.soLuongThieu)} bán được)`,
-          {
-            dong: i + 1,
-            maSKU: l.sp.maSKU,
-          },
-        )
-      }
-      alloc = r.phanBo.map((p) => ({ maLoHang: p.maLoHang, soLuongQuyDoi: p.soLuong }))
-    }
-    for (const a of alloc) {
-      const lot = edit(lotsOf(l.sp.maSKU).find((lo) => lo.maLoHang === a.maLoHang) as LoHangRecord)
-      lot.soLuongTon = subDecimal(lot.soLuongTon, a.soLuongQuyDoi)
-      remaining.set(lot.maLoHang, lot)
-    }
-    return { soLuongQuyDoi, alloc }
-  })
   const giftLots = gifts.map((g) => {
     const r = allocateFefo(lotsOf(g.sp.maSKU), g.soLuong, ctx.today, rules)
     if (isPositiveDecimal(r.soLuongThieu)) throw new Error(`Thiếu hàng tặng ${g.sp.maSKU}`)

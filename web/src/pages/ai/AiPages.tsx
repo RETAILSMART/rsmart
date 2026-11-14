@@ -1,0 +1,475 @@
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Flex,
+  Input,
+  Row,
+  Segmented,
+  Skeleton,
+  Table,
+  Tooltip,
+  Typography,
+} from 'antd'
+import { Link } from 'react-router'
+import { useAiCanhBao, useAiDuBao, useAiHieuQuaKm } from '../../api/hooks.ts'
+import type { AiCanhBaoTonKho, AiHieuQuaKm, AiMucCanhBao } from '../../api/types.ts'
+import { BRAND } from '../../app/brand.ts'
+import { BrandTag } from '../../components/BrandTag.tsx'
+import { DailyChart } from '../../components/charts/DailyChart.tsx'
+import { EmptyState } from '../../components/EmptyState.tsx'
+import { DateText, MoneyText } from '../../components/format.tsx'
+import { SummaryBar } from '../../components/list/ListPageLayout.tsx'
+import { enumParam, intParam, useSearchParamState } from '../../components/list/useSearchParamState.ts'
+import { PageContainer } from '../../components/PageContainer.tsx'
+import { QueryError } from '../../components/QueryError.tsx'
+import { SanPhamPicker } from '../../components/SanPhamPicker.tsx'
+import { formatLocalDate } from '../../domain/date.ts'
+import { formatVnd } from '../../domain/money.ts'
+import { AiEnvelopeBanner } from './AiShared.tsx'
+import {
+  AN_TOAN_TAI_CHINH,
+  KET_QUA_KM,
+  LEAD_TIME_STATUS,
+  MUC_CANH_BAO,
+  TANG_TRUONG,
+  labelOr,
+} from './aiLabels.ts'
+
+const units = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+const pct = (v: number | null) =>
+  v === null ? '—' : `${v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
+
+// ================================================================ AI-01 Dự báo nhu cầu
+export function DuBaoPage() {
+  const [params, patch] = useSearchParamState()
+  const maSKU = params.get('maSKU') || null
+  const q = useAiDuBao(maSKU)
+  const d = q.data
+  const sku = d?.sku
+  const histLabel = 'Đã bán (mô phỏng)'
+  const points = sku
+    ? [
+        ...sku.lichSu.map((p) => ({ ngay: p.ngay, value: p.soLuong, group: 'lichSu' })),
+        ...sku.duBao.map((p) => ({ ngay: p.ngay, value: p.expectedUnits, group: 'duBao' })),
+      ]
+    : d
+      ? [
+          ...d.lichSuCuaHang.map((p) => ({ ngay: p.ngay, value: p.soLuong, group: 'lichSu' })),
+          ...d.cuaHang.map((p) => ({ ngay: p.ngay, value: p.expectedUnits, group: 'duBao' })),
+        ]
+      : []
+  return (
+    <PageContainer
+      title="Dự báo nhu cầu (AI-01)"
+      description="Lịch sử 28 ngày và dự báo 7 ngày tới theo từng mặt hàng; mặc định là tổng cửa hàng."
+      extra={
+        <Flex gap={8} wrap style={{ maxWidth: '100%' }}>
+          <div style={{ width: 340, maxWidth: '100%' }}>
+            <SanPhamPicker
+              placeholder="Chọn hàng hóa: gõ tên, mã hoặc quét mã vạch"
+              onPick={(sp) => patch({ maSKU: sp.maSKU })}
+            />
+          </div>
+          {maSKU ? <Button onClick={() => patch({ maSKU: undefined })}>Tổng cửa hàng</Button> : null}
+        </Flex>
+      }
+    >
+      {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
+      {!d && q.isPending ? <Skeleton active /> : null}
+      {d ? (
+        <>
+          <AiEnvelopeBanner meta={d.meta} />
+          <Card
+            size="small"
+            title={
+              sku ? (
+                <span>
+                  <Link to={`/hang-hoa/${sku.maSKU}`}>{sku.tenSanPham}</Link>{' '}
+                  <Typography.Text type="secondary" className="rs-mono" style={{ fontSize: 12 }}>
+                    {sku.maSKU}
+                  </Typography.Text>
+                </span>
+              ) : (
+                'Tổng cửa hàng (mọi mặt hàng, đơn vị cơ bản)'
+              )
+            }
+          >
+            {points.length ? (
+              <DailyChart
+                title={sku ? `Dự báo ${sku.tenSanPham}` : 'Dự báo tổng cửa hàng'}
+                kind="line"
+                valueLabel={sku?.donVi ? `Số lượng (${sku.donVi.tenDonVi})` : 'Số lượng'}
+                formatValue={units}
+                groups={[
+                  { key: 'lichSu', label: histLabel, color: BRAND.green },
+                  { key: 'duBao', label: 'Dự báo AI-01 (kỳ vọng)', color: BRAND.chartAlt },
+                ]}
+                points={points}
+                footer={
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    Lịch sử là dữ liệu mô phỏng mà AI-01 dùng để huấn luyện (chưa có hóa đơn thật). Dải tin
+                    cậy P10–P90 sẽ hiện ở đây khi AI-01 có dự báo xác suất (lộ trình AI sprint S3).
+                  </Typography.Text>
+                }
+              />
+            ) : (
+              <EmptyState title="AI-01 không có dự báo cho mặt hàng này (có thể là hàng mới, chưa có lịch sử)" />
+            )}
+          </Card>
+          {sku?.duBao.length ? (
+            <Table
+              size="small"
+              rowKey="ngay"
+              pagination={false}
+              dataSource={sku.duBao}
+              columns={[
+                { title: 'Ngày', dataIndex: 'ngay', render: (x: string) => <DateText date={x} /> },
+                {
+                  title: 'Kỳ vọng (trung bình)',
+                  dataIndex: 'expectedUnits',
+                  align: 'right',
+                  render: (v: number) => <span className="rs-num">{units(v)}</span>,
+                },
+                {
+                  title: (
+                    <Tooltip title="Số nguyên dùng cho vận hành (làm tròn từ kỳ vọng)">Số vận hành</Tooltip>
+                  ),
+                  dataIndex: 'operationalUnits',
+                  align: 'right',
+                  render: (v: number) => <span className="rs-num">{units(v)}</span>,
+                },
+              ]}
+            />
+          ) : null}
+        </>
+      ) : null}
+    </PageContainer>
+  )
+}
+
+// ================================================================ AI-02 Cảnh báo tồn kho
+const MUC: AiMucCanhBao[] = ['OUT_OF_STOCK', 'STOCKOUT_RISK', 'LOW_STOCK', 'NORMAL', 'INSUFFICIENT_DATA']
+const PAGE = 20
+
+export function CanhBaoTonKhoPage() {
+  const [params, patch] = useSearchParamState()
+  const mucDo = enumParam(params, 'mucDo', MUC)
+  const page = intParam(params, 'page', 1)
+  const qText = params.get('q') ?? ''
+  const q = useAiCanhBao({ pageSize: PAGE, currentItem: (page - 1) * PAGE, mucDo, q: qText || undefined })
+  const meta = q.data?.meta
+  const counts = meta?.tongHop ?? {}
+  return (
+    <PageContainer
+      title="Cảnh báo tồn kho (AI-02)"
+      description="Mô phỏng FEFO 7 ngày từ dự báo: hết hàng → nguy cơ hết hàng (≤ 5 ngày) → tồn thấp."
+    >
+      {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
+      {meta ? <AiEnvelopeBanner meta={meta.envelope} /> : q.isPending ? <Skeleton active /> : null}
+      <Flex gap={8} wrap align="center">
+        <Segmented
+          value={mucDo ?? 'ALL'}
+          onChange={(v) => patch({ mucDo: v === 'ALL' ? undefined : String(v) })}
+          options={[
+            { value: 'ALL', label: `Tất cả (${Object.values(counts).reduce((s, n) => s + n, 0)})` },
+            ...MUC.map((m) => ({ value: m, label: `${MUC_CANH_BAO[m].label} (${counts[m] ?? 0})` })),
+          ]}
+          aria-label="Mức cảnh báo"
+        />
+        <Input.Search
+          allowClear
+          defaultValue={qText}
+          placeholder="Tìm mã, tên hàng"
+          style={{ width: 240 }}
+          onSearch={(v) => patch({ q: v.trim() || undefined })}
+          aria-label="Tìm hàng hóa"
+        />
+      </Flex>
+      <Table<AiCanhBaoTonKho>
+        size="small"
+        rowKey="maBanGhi"
+        loading={q.isFetching}
+        dataSource={q.data?.data ?? []}
+        scroll={{ x: 1100 }}
+        pagination={{
+          current: page,
+          pageSize: PAGE,
+          total: meta?.total ?? 0,
+          showSizeChanger: false,
+          onChange: (p) => patch({ page: p === 1 ? undefined : p }),
+        }}
+        columns={[
+          {
+            title: 'Mức',
+            dataIndex: 'alertLevel',
+            width: 150,
+            render: (m: AiMucCanhBao) => (
+              <Tooltip title={m}>
+                <span>
+                  <BrandTag tone={MUC_CANH_BAO[m]?.tone ?? 'neutral'}>{MUC_CANH_BAO[m]?.label ?? m}</BrandTag>
+                </span>
+              </Tooltip>
+            ),
+          },
+          {
+            title: 'Hàng hóa',
+            dataIndex: 'tenSanPham',
+            width: 240,
+            render: (t: string, r) => (
+              <span>
+                {r.maSKU ? <Link to={`/hang-hoa/${r.maSKU}`}>{t}</Link> : t}{' '}
+                <Typography.Text type="secondary" className="rs-mono" style={{ fontSize: 12 }}>
+                  {r.maSKU ?? r.maBanGhi}
+                </Typography.Text>
+              </span>
+            ),
+          },
+          {
+            title: (
+              <Tooltip title="Tồn có thể bán lúc AI chạy / theo dữ liệu cửa hàng hiện tại">
+                Tồn khả dụng
+              </Tooltip>
+            ),
+            width: 120,
+            align: 'right',
+            render: (_v, r) => (
+              <Flex vertical align="flex-end">
+                <span className="rs-num">{units(r.currentAvailableStock)}</span>
+                {r.coTheBanHienTai !== null && Number(r.coTheBanHienTai) !== r.currentAvailableStock ? (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    hiện tại {Number(r.coTheBanHienTai).toLocaleString('vi-VN')}
+                  </Typography.Text>
+                ) : null}
+              </Flex>
+            ),
+          },
+          {
+            title: 'Cầu 7 ngày',
+            dataIndex: 'total7dDemand',
+            width: 96,
+            align: 'right',
+            render: (v: number) => <span className="rs-num">{units(v)}</span>,
+          },
+          {
+            title: 'Đủ bán',
+            dataIndex: 'runwayDays',
+            width: 90,
+            align: 'right',
+            render: (v: number | null) =>
+              v === null ? '—' : <span className="rs-num">{units(v)} ngày</span>,
+          },
+          {
+            title: 'Lead time',
+            dataIndex: 'leadTimeDays',
+            width: 110,
+            render: (v: number | null, r) => (
+              <span>
+                {v === null ? '—' : `${v} ngày`}{' '}
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  ({LEAD_TIME_STATUS[r.leadTimeStatus] ?? r.leadTimeStatus})
+                </Typography.Text>
+              </span>
+            ),
+          },
+          {
+            title: 'Lý do & khuyến nghị',
+            dataIndex: 'riskReason',
+            render: (t: string, r) => (
+              <Flex vertical>
+                <span>{t}</span>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {r.recommendation}
+                </Typography.Text>
+              </Flex>
+            ),
+          },
+          {
+            title: '',
+            width: 140,
+            render: (_v, r) =>
+              r.alertLevel === 'OUT_OF_STOCK' ||
+              r.alertLevel === 'STOCKOUT_RISK' ||
+              r.alertLevel === 'LOW_STOCK' ? (
+                <Link
+                  to={`/ai/de-xuat-nhap-hang?cheDo=tat-ca&q=${encodeURIComponent(r.maSKU ?? r.maBanGhi)}`}
+                >
+                  Tạo đề xuất nhập
+                </Link>
+              ) : null,
+          },
+        ]}
+      />
+    </PageContainer>
+  )
+}
+
+// ================================================================ AI-05 Hiệu quả khuyến mại
+export function HieuQuaKhuyenMaiPage() {
+  const [params, patch] = useSearchParamState()
+  const nhom = enumParam(params, 'nhom', ['A', 'B'] as const)
+  const q = useAiHieuQuaKm()
+  const all = q.data?.data ?? []
+  const rows = all.filter((r) => !nhom || (nhom === 'A') === r.coTrongCuaHang)
+  const violations = all.filter((r) => r.financialSafety !== 'SAFE')
+  return (
+    <PageContainer
+      title="Hiệu quả khuyến mại (AI-05)"
+      description="Scorecard từng chương trình: tăng doanh số, lãi gộp tăng thêm, sụt giảm sau KM, phân loại và an toàn tài chính."
+    >
+      {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
+      {q.data ? <AiEnvelopeBanner meta={q.data.meta.envelope} /> : q.isPending ? <Skeleton active /> : null}
+      {violations.length ? (
+        <Alert
+          type="error"
+          showIcon
+          title={`${violations.length} chương trình vi phạm rào chắn tài chính`}
+          description={violations
+            .map(
+              (v) =>
+                `${v.promotionName} — ${labelOr(AN_TOAN_TAI_CHINH, v.financialSafety, { label: '', tone: 'red' }).label}`,
+            )
+            .join('; ')}
+        />
+      ) : null}
+      <Flex gap={8} wrap align="center">
+        <Segmented
+          value={nhom ?? 'ALL'}
+          onChange={(v) => patch({ nhom: v === 'ALL' ? undefined : String(v) })}
+          options={[
+            { value: 'ALL', label: `Tất cả (${all.length})` },
+            { value: 'A', label: `KM của cửa hàng (${all.filter((r) => r.coTrongCuaHang).length})` },
+            {
+              value: 'B',
+              label: `Kịch bản giả định của AI (${all.filter((r) => !r.coTrongCuaHang).length})`,
+            },
+          ]}
+          aria-label="Nhóm chương trình"
+        />
+      </Flex>
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <SummaryBar
+            items={Object.entries(
+              rows.reduce<Record<string, number>>(
+                (m, r) => ({ ...m, [r.outcomeStatus]: (m[r.outcomeStatus] ?? 0) + 1 }),
+                {},
+              ),
+            ).map(([k, n]) => ({
+              label: labelOr(KET_QUA_KM, k, { label: k, tone: 'neutral' }).label,
+              value: n,
+            }))}
+          />
+        </Col>
+      </Row>
+      <Table<AiHieuQuaKm>
+        size="small"
+        rowKey="maBanGhi"
+        loading={q.isFetching}
+        dataSource={rows}
+        scroll={{ x: 1200 }}
+        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        expandable={{
+          expandedRowRender: (r) => (
+            <Flex vertical gap={4}>
+              {r.evaluationNotes.map((n) => (
+                <Typography.Text key={n}>{n}</Typography.Text>
+              ))}
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Doanh thu trong KM {r.duringRevenue === null ? '—' : formatVnd(Math.round(r.duringRevenue))} ·
+                nền (không KM) {r.baselineRevenue === null ? '—' : formatVnd(Math.round(r.baselineRevenue))} ·
+                độ tin cậy: {r.confidenceLevel} (gán cứng trên dữ liệu mô phỏng — sẽ thay bằng khoảng tin cậy
+                bootstrap, CLAUDE.md §12 AI-05)
+              </Typography.Text>
+            </Flex>
+          ),
+        }}
+        columns={[
+          {
+            title: 'Chương trình',
+            dataIndex: 'promotionName',
+            width: 260,
+            render: (t: string, r) => (
+              <Flex vertical>
+                {r.coTrongCuaHang ? <Link to={`/khuyen-mai/${r.promotionId}`}>{t}</Link> : <span>{t}</span>}
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  <span className="rs-mono">{r.promotionId}</span>
+                  {r.coTrongCuaHang ? '' : ' · giả định'}
+                </Typography.Text>
+              </Flex>
+            ),
+          },
+          {
+            title: 'Thời gian',
+            width: 170,
+            render: (_v, r) => (
+              <span className="rs-num">
+                {formatLocalDate(r.startDate)} – {formatLocalDate(r.endDate)}
+              </span>
+            ),
+          },
+          {
+            title: 'Tăng doanh số',
+            dataIndex: 'salesUpliftPct',
+            width: 110,
+            align: 'right',
+            render: (v: number | null) => <span className="rs-num">{pct(v)}</span>,
+          },
+          {
+            title: 'Tăng lãi gộp',
+            dataIndex: 'gpUpliftPct',
+            width: 110,
+            align: 'right',
+            render: (v: number | null) => <span className="rs-num">{pct(v)}</span>,
+          },
+          {
+            title: 'Lãi gộp tăng thêm',
+            dataIndex: 'incrementalGrossProfit',
+            width: 140,
+            align: 'right',
+            render: (v: number | null) =>
+              v === null ? (
+                '—'
+              ) : (
+                <span style={{ color: v < 0 ? BRAND.red : undefined }}>
+                  <MoneyText value={Math.round(v)} />
+                </span>
+              ),
+          },
+          {
+            title: 'Sụt sau KM',
+            dataIndex: 'postPromoDipPct',
+            width: 96,
+            align: 'right',
+            render: (v: number | null) => <span className="rs-num">{pct(v)}</span>,
+          },
+          {
+            title: 'Tăng trưởng',
+            dataIndex: 'growthTier',
+            width: 130,
+            render: (v: string | null) => (v ? (TANG_TRUONG[v] ?? v) : '—'),
+          },
+          {
+            title: 'Kết luận',
+            dataIndex: 'outcomeStatus',
+            width: 170,
+            render: (v: string) => {
+              const l = labelOr(KET_QUA_KM, v, { label: v, tone: 'neutral' })
+              return <BrandTag tone={l.tone}>{l.label}</BrandTag>
+            },
+          },
+          {
+            title: 'An toàn tài chính',
+            dataIndex: 'financialSafety',
+            width: 170,
+            render: (v: string) => {
+              const l = labelOr(AN_TOAN_TAI_CHINH, v, { label: v, tone: 'red' })
+              return <BrandTag tone={l.tone}>{l.label}</BrandTag>
+            },
+          },
+        ]}
+      />
+    </PageContainer>
+  )
+}

@@ -31,6 +31,7 @@ import { compareDecimal, isPositiveDecimal } from '../../domain/decimal.ts'
 import { type ExpiryRules, expiryRulesForSku, expiryStatus } from '../../domain/expiry.ts'
 import { grossMarginBps } from '../../domain/pricing.ts'
 import { formatQuantity } from '../../domain/uom.ts'
+import { SanPhamAiTab } from '../ai/SanPhamAiTab.tsx'
 import { SanPhamFormDrawer } from './SanPhamFormDrawer.tsx'
 
 const yesNo = (v: boolean) => (v ? 'Có' : 'Không')
@@ -469,6 +470,7 @@ export function SanPhamDetail({ maSKU, embedded = false }: { maSKU: string; embe
           },
           { key: 'the-kho', label: 'Thẻ kho', children: <TheKhoTab sp={sp} /> },
           { key: 'lich-su-gia', label: 'Lịch sử giá', children: <LichSuGiaTab sp={sp} /> },
+          ...(can('AI_XEM') ? [{ key: 'ai', label: 'AI', children: <SanPhamAiTab maSKU={sp.maSKU} /> }] : []),
         ]}
       />
     </>

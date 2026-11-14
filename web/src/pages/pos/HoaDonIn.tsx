@@ -6,18 +6,29 @@ import { formatInstant } from '../../domain/date.ts'
 import { formatVnd } from '../../domain/money.ts'
 import { formatQuantity } from '../../domain/uom.ts'
 import { PHUONG_THUC_LABEL } from '../../app/labels.ts'
+import { type MauIn, useMauIn } from './printSettings.ts'
 
 const v = (n: number) => formatVnd(n, { symbol: false })
 
-/** Hóa đơn bán lẻ khổ 80 mm (xem trước & in bằng trình duyệt; máy in nhiệt ESC/POS ở Phase 5). */
-export function HoaDonIn({ hd }: { hd: HoaDon }) {
+/**
+ * Hóa đơn bán lẻ khổ 80/58 mm theo Mẫu in (xem trước & in bằng trình duyệt; máy in nhiệt ESC/POS ở Phase 5).
+ * `mau` truyền vào khi xem trước ở Thiết lập → Mẫu in; mặc định đọc mẫu đã lưu của máy này.
+ */
+export function HoaDonIn({ hd, mau }: { hd: HoaDon; mau?: MauIn }) {
   const store = useCuaHangHienTai().data
+  const saved = useMauIn()
+  const m = mau ?? saved
   const giamDong = hd.chiTiet.reduce((s, l) => s + l.giamGiaDong, 0)
   return (
-    <div className="rs-receipt" aria-label={`Hóa đơn ${hd.maHoaDon}`}>
+    <div className={`rs-receipt rs-receipt-${m.khoGiay}`} aria-label={`Hóa đơn ${hd.maHoaDon}`}>
+      {m.khoGiay === '58' ? (
+        <style>{'@media print { @page { size: 58mm auto; margin: 3mm; } }'}</style>
+      ) : null}
       <div className="rs-receipt-center">
         <div className="rs-receipt-title">{store?.tenCuaHang ?? 'RSMart'}</div>
-        <div>{[store?.diaChi, store?.tinhThanh].filter(Boolean).join(', ')}</div>
+        {m.hienDiaChi ? <div>{[store?.diaChi, store?.tinhThanh].filter(Boolean).join(', ')}</div> : null}
+        {m.hienSoDienThoai && store?.soDienThoai ? <div>ĐT: {store.soDienThoai}</div> : null}
+        {m.hienMaSoThue && store?.maSoThue ? <div>MST: {store.maSoThue}</div> : null}
         <div className="rs-receipt-title" style={{ marginTop: 6 }}>
           HÓA ĐƠN BÁN HÀNG
         </div>
@@ -98,10 +109,12 @@ export function HoaDonIn({ hd }: { hd: HoaDon }) {
         </>
       ) : null}
       <hr />
-      <div className="rs-receipt-center">Cảm ơn quý khách — hẹn gặp lại!</div>
-      <div className="rs-receipt-center" style={{ fontSize: 10 }}>
-        Giá đã gồm thuế. Hàng đã mua đổi/trả kèm hóa đơn.
-      </div>
+      {m.loiCamOn ? <div className="rs-receipt-center">{m.loiCamOn}</div> : null}
+      {m.ghiChuCuoi ? (
+        <div className="rs-receipt-center" style={{ fontSize: 10 }}>
+          {m.ghiChuCuoi}
+        </div>
+      ) : null}
     </div>
   )
 }

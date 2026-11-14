@@ -1,6 +1,33 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiSend } from './client.ts'
 import type {
+  AiCanhBaoTonKho,
+  AiDeXuatGiamGia,
+  AiDeXuatNhapNhom,
+  AiDuBao,
+  AiEnvelopeMeta,
+  AiHieuQuaKm,
+  AiModuleId,
+  AiSanPham,
+  AiTongQuan,
+  BaoCaoBanHang,
+  BaoCaoHangHoaDong,
+  BaoCaoHangHoaMeta,
+  BaoCaoHanSuDung,
+  CauHinhBody,
+  CuaHangBody,
+  CuoiNgay,
+  DuyetGiamGiaBody,
+  DuyetNhapBody,
+  DuyetNhapKetQua,
+  ListMeta,
+  NguoiDung,
+  NguoiDungBody,
+  ThuongHieuBody,
+  TongQuan,
+  TuChoiBody,
+  XuatNhapTonDong,
+  XuatNhapTonMeta,
   CaLamViec,
   CongNoNccDong,
   DatHangNhap,
@@ -82,7 +109,7 @@ export const queryKeys = {
   cuaHangHienTai: ['cua-hang', 'hien-tai'] as const,
   cauHinh: ['cau-hinh'] as const,
   danhMuc: ['danh-muc'] as const,
-  thuongHieu: ['thuong-hieu'] as const,
+  thuongHieu: (tatCa: boolean) => ['thuong-hieu', tatCa] as const,
   sanPhamList: (p: SanPhamListParams) => ['san-pham', 'list', p] as const,
   sanPham: (maSKU: string) => ['san-pham', 'chi-tiet', maSKU] as const,
   theKho: (maSKU: string, p: ListParams) => ['san-pham', 'the-kho', maSKU, p] as const,
@@ -116,7 +143,41 @@ export const queryKeys = {
   khuyenMai: (ma: string) => ['khuyen-mai', 'chi-tiet', ma] as const,
   khuyenMaiDangApDung: ['khuyen-mai', 'dang-ap-dung'] as const,
   soQuyList: (p: SoQuyListParams) => ['so-quy', 'list', p] as const,
+  tongQuan: ['bao-cao', 'tong-quan'] as const,
+  cuoiNgay: (ngay: string) => ['bao-cao', 'cuoi-ngay', ngay] as const,
+  baoCaoBanHang: (p: BaoCaoKhoangNgay & { nhom: string }) => ['bao-cao', 'ban-hang', p] as const,
+  baoCaoHangHoa: (p: BaoCaoHangHoaParams) => ['bao-cao', 'hang-hoa', p] as const,
+  xuatNhapTon: (p: XuatNhapTonParams) => ['bao-cao', 'xuat-nhap-ton', p] as const,
+  hanSuDung: ['bao-cao', 'han-su-dung'] as const,
+  aiTongQuan: ['ai', 'tong-quan'] as const,
+  aiDuBao: (maSKU: string | null) => ['ai', 'du-bao', maSKU] as const,
+  aiCanhBao: (p: AiCanhBaoParams) => ['ai', 'canh-bao', p] as const,
+  aiDeXuatNhap: (cheDo: string) => ['ai', 'de-xuat-nhap', cheDo] as const,
+  aiDeXuatGiamGia: ['ai', 'de-xuat-giam-gia'] as const,
+  aiHieuQuaKm: ['ai', 'hieu-qua-km'] as const,
+  aiSanPham: (maSKU: string) => ['ai', 'san-pham', maSKU] as const,
+  nguoiDung: ['nguoi-dung'] as const,
 }
+
+export interface BaoCaoKhoangNgay {
+  tuNgay: string
+  denNgay: string
+}
+export interface BaoCaoHangHoaParams extends ListParams, BaoCaoKhoangNgay {
+  q?: string
+  maDanhMuc?: string
+  orderBy?: 'doanhThu' | 'soLuong' | 'laiGop'
+}
+export interface XuatNhapTonParams extends ListParams, BaoCaoKhoangNgay {
+  q?: string
+  maDanhMuc?: string
+  coPhatSinh?: boolean
+}
+export interface AiCanhBaoParams extends ListParams {
+  mucDo?: string
+  q?: string
+}
+export type AiEnvelopeResponse<T> = ItemResponse<T> & { meta: { envelope: AiEnvelopeMeta } }
 
 /** Tham số danh sách hàng hóa → query string (bỏ giá trị rỗng). */
 export function sanPhamListQuery(p: SanPhamListParams) {
@@ -186,10 +247,12 @@ export function useDanhMucList() {
   })
 }
 
-export function useThuongHieuList() {
+/** Mặc định: thương hiệu đang có hàng (bộ lọc). `tatCa`: mọi thương hiệu (thiết lập, form hàng hóa). */
+export function useThuongHieuList(tatCa = false) {
   return useQuery({
-    queryKey: queryKeys.thuongHieu,
-    queryFn: ({ signal }) => apiGet<ItemResponse<ThuongHieu[]>>('/thuong-hieu', undefined, signal),
+    queryKey: queryKeys.thuongHieu(tatCa),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<ThuongHieu[]>>('/thuong-hieu', tatCa ? { tatCa: true } : undefined, signal),
     select: (r) => r.data,
     staleTime: 5 * 60_000,
   })
@@ -957,6 +1020,242 @@ export function useHuyPhieuThuChi() {
   return useMutation({
     mutationFn: ({ ma, lyDo }: { ma: string; lyDo: string }) =>
       apiSend<ItemResponse<PhieuThuChi>>('POST', `/so-quy/${enc(ma)}/huy`, { lyDo }).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+// ---------------------------------------------------------------- Báo cáo & Tổng quan (UI-4)
+/** Báo cáo đọc từ chứng từ — làm mới khi quay lại trang (staleTime ngắn). */
+const REPORT_STALE = 30_000
+
+export function useTongQuan() {
+  return useQuery({
+    queryKey: queryKeys.tongQuan,
+    queryFn: ({ signal }) => apiGet<ItemResponse<TongQuan>>('/bao-cao/tong-quan', undefined, signal),
+    select: (r) => r.data,
+    staleTime: REPORT_STALE,
+  })
+}
+
+export function useCuoiNgay(ngay: string) {
+  return useQuery({
+    queryKey: queryKeys.cuoiNgay(ngay),
+    queryFn: ({ signal }) => apiGet<ItemResponse<CuoiNgay>>('/bao-cao/cuoi-ngay', { ngay }, signal),
+    select: (r) => r.data,
+    staleTime: REPORT_STALE,
+  })
+}
+
+export function useBaoCaoBanHang(p: BaoCaoKhoangNgay & { nhom: 'ngay' | 'tuan' | 'thang' }) {
+  return useQuery({
+    queryKey: queryKeys.baoCaoBanHang(p),
+    queryFn: ({ signal }) => apiGet<ItemResponse<BaoCaoBanHang>>('/bao-cao/ban-hang', { ...p }, signal),
+    select: (r) => r.data,
+    staleTime: REPORT_STALE,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function fetchBaoCaoHangHoa(p: BaoCaoHangHoaParams, signal?: AbortSignal) {
+  return apiGet<ListResponse<BaoCaoHangHoaDong, BaoCaoHangHoaMeta>>('/bao-cao/hang-hoa', { ...p }, signal)
+}
+export function useBaoCaoHangHoa(p: BaoCaoHangHoaParams) {
+  return useQuery({
+    queryKey: queryKeys.baoCaoHangHoa(p),
+    queryFn: ({ signal }) => fetchBaoCaoHangHoa(p, signal),
+    staleTime: REPORT_STALE,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function fetchXuatNhapTon(p: XuatNhapTonParams, signal?: AbortSignal) {
+  return apiGet<ListResponse<XuatNhapTonDong, XuatNhapTonMeta>>(
+    '/bao-cao/xuat-nhap-ton',
+    { ...p, coPhatSinh: p.coPhatSinh ? true : undefined },
+    signal,
+  )
+}
+export function useXuatNhapTon(p: XuatNhapTonParams) {
+  return useQuery({
+    queryKey: queryKeys.xuatNhapTon(p),
+    queryFn: ({ signal }) => fetchXuatNhapTon(p, signal),
+    staleTime: REPORT_STALE,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useBaoCaoHanSuDung() {
+  return useQuery({
+    queryKey: queryKeys.hanSuDung,
+    queryFn: ({ signal }) => apiGet<ItemResponse<BaoCaoHanSuDung>>('/bao-cao/han-su-dung', undefined, signal),
+    select: (r) => r.data,
+    staleTime: REPORT_STALE,
+  })
+}
+
+// ---------------------------------------------------------------- AI Center (UI-4) — envelope chỉ đọc
+const AI_STALE = 5 * 60_000
+
+export function useAiTongQuan(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.aiTongQuan,
+    queryFn: ({ signal }) => apiGet<ItemResponse<AiTongQuan>>('/ai/tong-quan', undefined, signal),
+    select: (r) => r.data,
+    staleTime: AI_STALE,
+    enabled,
+  })
+}
+
+export function useAiDuBao(maSKU: string | null) {
+  return useQuery({
+    queryKey: queryKeys.aiDuBao(maSKU),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<AiDuBao>>('/ai/du-bao', { maSKU: maSKU ?? undefined }, signal),
+    select: (r) => r.data,
+    staleTime: AI_STALE,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAiCanhBao(p: AiCanhBaoParams) {
+  return useQuery({
+    queryKey: queryKeys.aiCanhBao(p),
+    queryFn: ({ signal }) =>
+      apiGet<
+        ListResponse<
+          AiCanhBaoTonKho,
+          ListMeta & { envelope: AiEnvelopeMeta; tongHop: Record<string, number> }
+        >
+      >('/ai/canh-bao-ton-kho', { ...p }, signal),
+    staleTime: AI_STALE,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAiDeXuatNhap(cheDo: 'can-nhap' | 'da-xu-ly' | 'tat-ca') {
+  return useQuery({
+    queryKey: queryKeys.aiDeXuatNhap(cheDo),
+    queryFn: ({ signal }) =>
+      apiGet<AiEnvelopeResponse<AiDeXuatNhapNhom[]>>('/ai/de-xuat-nhap-hang', { cheDo }, signal),
+    staleTime: AI_STALE,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAiDeXuatGiamGia() {
+  return useQuery({
+    queryKey: queryKeys.aiDeXuatGiamGia,
+    queryFn: ({ signal }) =>
+      apiGet<AiEnvelopeResponse<AiDeXuatGiamGia[]>>('/ai/de-xuat-giam-gia', undefined, signal),
+    staleTime: AI_STALE,
+  })
+}
+
+export function useAiHieuQuaKm() {
+  return useQuery({
+    queryKey: queryKeys.aiHieuQuaKm,
+    queryFn: ({ signal }) =>
+      apiGet<AiEnvelopeResponse<AiHieuQuaKm[]>>('/ai/hieu-qua-khuyen-mai', undefined, signal),
+    staleTime: AI_STALE,
+  })
+}
+
+export function useAiSanPham(maSKU: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.aiSanPham(maSKU),
+    queryFn: ({ signal }) => apiGet<ItemResponse<AiSanPham>>(`/ai/san-pham/${enc(maSKU)}`, undefined, signal),
+    select: (r) => r.data,
+    staleTime: AI_STALE,
+    enabled,
+  })
+}
+
+/** Duyệt AI-04 → đơn đặt hàng nhập NHÁP (backend thực thi, AI không ghi — INV-03). */
+export function useDuyetDeXuatNhap() {
+  const invalidate = useInvalidate(['ai', 'dat-hang-nhap', 'bao-cao'])
+  return useMutation({
+    mutationFn: (body: DuyetNhapBody) =>
+      apiSend<ItemResponse<DuyetNhapKetQua>>('POST', '/ai/de-xuat/AI-04/duyet', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+/** Duyệt AI-03 → khuyến mại NHÁP theo lô. */
+export function useDuyetDeXuatGiamGia() {
+  const invalidate = useInvalidate(['ai', 'khuyen-mai', 'bao-cao'])
+  return useMutation({
+    mutationFn: (body: DuyetGiamGiaBody) =>
+      apiSend<ItemResponse<{ maKhuyenMai: string }>>('POST', '/ai/de-xuat/AI-03/duyet', body).then(
+        (r) => r.data,
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+export function useTuChoiDeXuat() {
+  const invalidate = useInvalidate(['ai', 'bao-cao'])
+  return useMutation({
+    mutationFn: ({
+      moduleId,
+      body,
+    }: {
+      moduleId: Extract<AiModuleId, 'AI-03' | 'AI-04'>
+      body: TuChoiBody
+    }) =>
+      apiSend<ItemResponse<{ soDeXuat: number }>>('POST', `/ai/de-xuat/${moduleId}/tu-choi`, body).then(
+        (r) => r.data,
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+// ---------------------------------------------------------------- Thiết lập (UI-4)
+export function useUpdateCuaHang() {
+  const invalidate = useInvalidate(['cua-hang', 'tai-khoan'])
+  return useMutation({
+    mutationFn: (body: CuaHangBody) =>
+      apiSend<ItemResponse<CuaHang>>('PUT', '/cua-hang/hien-tai', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateCauHinh() {
+  const invalidate = useInvalidate(['cau-hinh', 'ai', 'san-pham', 'lo-hang', 'bao-cao'])
+  return useMutation({
+    mutationFn: (body: CauHinhBody) =>
+      apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useNguoiDungList() {
+  return useQuery({
+    queryKey: queryKeys.nguoiDung,
+    queryFn: ({ signal }) => apiGet<ItemResponse<NguoiDung[]>>('/nguoi-dung', undefined, signal),
+    select: (r) => r.data,
+  })
+}
+
+export function useSaveNguoiDung() {
+  const invalidate = useInvalidate(['nguoi-dung', 'tai-khoan', 'nguoi-duyet-ket-ca'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: NguoiDungBody }) =>
+      (ma
+        ? apiSend<ItemResponse<NguoiDung>>('PUT', `/nguoi-dung/${enc(ma)}`, body)
+        : apiSend<ItemResponse<NguoiDung>>('POST', '/nguoi-dung', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useSaveThuongHieu() {
+  const invalidate = useInvalidate(['thuong-hieu', 'san-pham'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: ThuongHieuBody }) =>
+      (ma
+        ? apiSend<ItemResponse<ThuongHieu>>('PUT', `/thuong-hieu/${enc(ma)}`, body)
+        : apiSend<ItemResponse<ThuongHieu>>('POST', '/thuong-hieu', body)
+      ).then((r) => r.data),
     onSuccess: invalidate,
   })
 }

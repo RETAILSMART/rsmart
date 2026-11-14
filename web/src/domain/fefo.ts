@@ -125,3 +125,34 @@ export function allocateFefo(
   }
   return { phanBo, soLuongThieu: conLai }
 }
+
+/**
+ * Dự đoán phân bổ lô cho cả giỏ hàng theo đúng cách máy chủ làm khi thanh toán: xét dòng theo thứ tự, các dòng cùng
+ * SKU dùng chung tồn lô; dòng thu ngân chọn lô thì lấy đúng lô đó. Dùng để POS tính trước KM theo lô.
+ * Dòng không đủ hàng → phân bổ phần có được (máy chủ sẽ từ chối khi thanh toán).
+ */
+export function predictCartAllocation(
+  lines: ReadonlyArray<{ maSKU: string; soLuongQuyDoi: DecimalString; maLoThuCong: string | null }>,
+  lotsBySku: ReadonlyMap<string, readonly FefoLot[]>,
+  today: LocalDate,
+  rules: FefoRules,
+): FefoAllocation[][] {
+  const remaining = new Map<string, FefoLot>()
+  const current = (maSKU: string) => (lotsBySku.get(maSKU) ?? []).map((l) => remaining.get(l.maLoHang) ?? l)
+  return lines.map((l) => {
+    if (!isPositiveDecimal(l.soLuongQuyDoi)) return []
+    const take = (lot: FefoLot, qty: DecimalString) =>
+      remaining.set(lot.maLoHang, { ...lot, soLuongTon: subDecimal(lot.soLuongTon, qty) })
+    if (l.maLoThuCong) {
+      const lot = current(l.maSKU).find((x) => x.maLoHang === l.maLoThuCong)
+      if (lot) take(lot, minDecimal(lot.soLuongTon, l.soLuongQuyDoi))
+      return [{ maLoHang: l.maLoThuCong, soLuong: normalizeDecimal(l.soLuongQuyDoi) }]
+    }
+    const r = allocateFefo(current(l.maSKU), l.soLuongQuyDoi, today, rules)
+    for (const a of r.phanBo) {
+      const lot = current(l.maSKU).find((x) => x.maLoHang === a.maLoHang)
+      if (lot) take(lot, a.soLuong)
+    }
+    return r.phanBo
+  })
+}

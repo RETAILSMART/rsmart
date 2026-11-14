@@ -202,7 +202,7 @@ export function SanPhamFormDrawer({
   const [form] = Form.useForm<FormValues>()
   const danhMuc = useDanhMucList()
   const donVi = useDonViTinhList()
-  const thuongHieu = useThuongHieuList()
+  const thuongHieu = useThuongHieuList(true)
   const cauHinh = useCauHinh()
   const { can } = usePermissions()
   const create = useCreateSanPham()
@@ -335,10 +335,12 @@ export function SanPhamFormDrawer({
                 allowClear
                 showSearch={{ optionFilterProp: 'label' }}
                 placeholder="Không thương hiệu"
-                options={(thuongHieu.data ?? []).map((t) => ({
-                  value: t.maThuongHieu,
-                  label: t.tenThuongHieu,
-                }))}
+                options={(thuongHieu.data ?? [])
+                  .filter((t) => t.dangKinhDoanh || t.maThuongHieu === sanPham?.maThuongHieu)
+                  .map((t) => ({
+                    value: t.maThuongHieu,
+                    label: t.dangKinhDoanh ? t.tenThuongHieu : `${t.tenThuongHieu} (ngừng)`,
+                  }))}
                 aria-label="Thương hiệu"
               />
             </Form.Item>

@@ -1,5 +1,4 @@
-import { BellOutlined } from '@ant-design/icons'
-import { Alert, Button, Layout, Menu, type MenuProps, Tooltip } from 'antd'
+import { Alert, Button, Layout, Menu, type MenuProps } from 'antd'
 import { createElement, useMemo } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { BRAND } from '../app/brand.ts'
@@ -9,6 +8,7 @@ import { usePermissions, useToggleServerError } from '../auth/usePermissions.ts'
 import { BanHangButton } from '../components/CtaButton.tsx'
 import { Logo } from '../components/Logo.tsx'
 import { HeaderSearch } from './HeaderSearch.tsx'
+import { NotificationBell } from './NotificationBell.tsx'
 import { StoreChip } from './StoreChip.tsx'
 import { UserMenu } from './UserMenu.tsx'
 
@@ -65,9 +65,7 @@ export function AdminLayout() {
           <StoreChip />
           <span style={{ flex: 1 }} />
           {can('HANG_HOA_XEM') ? <HeaderSearch /> : null}
-          <Tooltip title="Thông báo (Phase 2)">
-            <Button type="text" icon={<BellOutlined />} aria-label="Thông báo" disabled />
-          </Tooltip>
+          <NotificationBell />
           <UserMenu />
         </div>
         <nav
