@@ -100,6 +100,7 @@
      "donGia",
      "giamGiaDong",
      "khuyenMai",
+     "laHangTang",
      "giamGiaHoaDonPhanBo",
      "thanhTien",
      "giaVonDonVi",
@@ -189,6 +190,10 @@
        },
        "additionalProperties": false
       }
+     },
+     "laHangTang": {
+      "bsonType": "bool",
+      "description": "Dòng quà tặng của KM tặng hàng (MUA_HANG_TANG_HANG) — báo cáo và AI-05 đọc thẳng, không suy luận (DMC-11)."
      },
      "giamGiaHoaDonPhanBo": {
       "bsonType": [

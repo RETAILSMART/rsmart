@@ -1,12 +1,11 @@
 {
  "bsonType": "object",
  "title": "Nhom_khach_hang",
- "description": "Nhóm khách hàng.",
+ "description": "Nhóm khách hàng. Ưu đãi theo nhóm làm bằng Khuyến mại (nhomKhachHangApDung) để qua rào chắn biên — không có giảm giá mặc định theo nhóm (DMC-13).",
  "required": [
   "_id",
   "maNhom",
   "tenNhom",
-  "phanTramGiamMacDinh",
   "moTa",
   "ngayTao"
  ],
@@ -23,12 +22,6 @@
   "tenNhom": {
    "bsonType": "string",
    "description": "Tên nhóm."
-  },
-  "phanTramGiamMacDinh": {
-   "bsonType": "decimal",
-   "description": "Giảm giá mặc định cho nhóm (%).",
-   "minimum": 0,
-   "maximum": 100
   },
   "moTa": {
    "bsonType": [

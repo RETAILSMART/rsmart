@@ -1,13 +1,14 @@
 {
  "bsonType": "object",
  "title": "Phieu_nhap",
- "description": "Phiếu nhập hàng (tạo lô, tăng tồn, cập nhật giá vốn). TON_DAU_KY = tồn đầu kỳ khi khởi tạo.",
+ "description": "Phiếu nhập hàng (tạo lô, tăng tồn, cập nhật giá vốn). TON_DAU_KY = tồn đầu kỳ khi khởi tạo; KIEM_KE_THUA = hàng kiểm kho đếm thừa (DMC-02). Phiếu đã hoàn thành không hủy được — điều chỉnh bằng Trả hàng nhập (DMC-16).",
  "required": [
   "_id",
   "maPhieuNhap",
   "maCuaHang",
   "loaiPhieu",
   "maNhaCungCap",
+  "maPhieuKiemKho",
   "maDatHangNhap",
   "trangThai",
   "thoiDiemNhap",
@@ -43,10 +44,11 @@
   },
   "loaiPhieu": {
    "bsonType": "string",
-   "description": "NHAP_MUA hoặc TON_DAU_KY.",
+   "description": "NHAP_MUA (mua của NCC) · TON_DAU_KY (tồn đầu kỳ khi khởi tạo) · KIEM_KE_THUA (sinh tự động khi cân bằng kho cho phần đếm vượt số đã nhập của lô: lô mới cùng NSX/HSD lô được đếm, giá nhập = giá vốn bình quân lúc cân bằng, không NCC, không tiền/công nợ).",
    "enum": [
     "NHAP_MUA",
-    "TON_DAU_KY"
+    "TON_DAU_KY",
+    "KIEM_KE_THUA"
    ]
   },
   "maNhaCungCap": {
@@ -54,8 +56,16 @@
     "string",
     "null"
    ],
-   "description": "NCC.",
+   "description": "NCC (null với KIEM_KE_THUA).",
    "pattern": "^NCC\\d{3}$"
+  },
+  "maPhieuKiemKho": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Phiếu kiểm kho sinh ra phiếu này (chỉ KIEM_KE_THUA, còn lại null).",
+   "pattern": "^KK\\d{6}$"
   },
   "maDatHangNhap": {
    "bsonType": [
@@ -67,7 +77,7 @@
   },
   "trangThai": {
    "bsonType": "string",
-   "description": "Trạng thái.",
+   "description": "Trạng thái. DA_HUY chỉ từ PHIEU_TAM (phiếu hoàn thành không hủy — DMC-16).",
    "enum": [
     "PHIEU_TAM",
     "HOAN_THANH",
@@ -166,8 +176,11 @@
       "minimum": 0
      },
      "maLoHang": {
-      "bsonType": "string",
-      "description": "Lô được tạo/cộng.",
+      "bsonType": [
+       "string",
+       "null"
+      ],
+      "description": "Lô được tạo khi hoàn thành; null khi PHIEU_TAM / DA_HUY (lô chỉ cấp mã lúc nhập kho, phiếu tạm bị hủy không 'đốt' mã lô — DMC-10).",
       "pattern": "^LH\\d{6}_\\d{4}$"
      },
      "ngaySanXuat": {
@@ -235,7 +248,7 @@
     "int",
     "long"
    ],
-   "description": "Đã trả NCC (NHAP_MUA: daTra + conNo = tongCong; TON_DAU_KY: 0).",
+   "description": "Đã trả NCC (NHAP_MUA: daTra + conNo = tongCong; TON_DAU_KY, KIEM_KE_THUA: 0).",
    "minimum": 0
   },
   "conNo": {
@@ -248,7 +261,7 @@
   },
   "ghiNhanCongNo": {
    "bsonType": "bool",
-   "description": "false với TON_DAU_KY (không phát sinh công nợ, sổ quỹ)."
+   "description": "false với TON_DAU_KY và KIEM_KE_THUA (không phát sinh công nợ, sổ quỹ)."
   },
   "ghiChu": {
    "bsonType": [
@@ -271,7 +284,7 @@
     "date",
     "null"
    ],
-   "description": "Thời điểm hủy."
+   "description": "Thời điểm hủy phiếu tạm."
   },
   "lyDoHuy": {
    "bsonType": [

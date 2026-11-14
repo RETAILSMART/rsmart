@@ -52,7 +52,6 @@
     "XUAT_HUY",
     "HUY_HOA_DON",
     "HUY_TRA_HANG",
-    "HUY_PHIEU_NHAP",
     "DIEU_CHINH"
    ]
   },
@@ -74,7 +73,7 @@
     "int",
     "long"
    ],
-   "description": "Giá vốn / đơn vị cơ bản dùng cho bút toán.",
+   "description": "Giá vốn / đơn vị cơ bản của bút toán. Bút toán tạo lô (TON_DAU_KY, NHAP_HANG, KIEM_KHO của lô kiểm kê thừa) = giá nhập thực của lô (đã phân bổ giảm giá phiếu và chi phí nhập); bút toán xuất và điều chỉnh = giá vốn bình quân tại thời điểm ghi (DMC-15).",
    "minimum": 0
   },
   "giaTriThayDoi": {

@@ -29,7 +29,7 @@ import type {
   TraHangNhapRecord,
 } from '../records.ts'
 import { BusinessError, type ServiceContext, audit, edit, invalid, nextCounter } from './core.ts'
-import { INVENTORY_COLLECTIONS, postMovements } from './inventory.ts'
+import { INVENTORY_COLLECTIONS, nextLotCode, postMovements } from './inventory.ts'
 import { addCashbook } from './soQuy.ts'
 
 export const MUA_HANG_COLLECTIONS: readonly CollectionName[] = [
@@ -392,19 +392,6 @@ function buildReceipt(tx: Tx, ctx: ServiceContext, input: PhieuNhapInput) {
 }
 
 /** Mã lô tháng nghiệp vụ: LH{YYYYMM}_{4 số}; bộ đếm tháng mới tự tạo (backend: upsert trong transaction). */
-function nextLotCode(tx: Tx, ctx: ServiceContext): string {
-  const id = `LH${ctx.today.slice(0, 4)}${ctx.today.slice(5, 7)}`
-  if (!tx.all('Bo_dem').some((c) => c._id === id)) {
-    tx.put('Bo_dem', {
-      _id: id,
-      giaTri: 0,
-      doDai: 4,
-      moTa: `Lô hàng tháng ${ctx.today.slice(5, 7)}/${ctx.today.slice(0, 4)}`,
-    })
-  }
-  return nextCounter(tx, id).ma.replace(id, `${id}_`)
-}
-
 function completeReceipt(
   tx: Tx,
   ctx: ServiceContext,
@@ -561,6 +548,7 @@ export function savePhieuNhap(
     maPhieuNhap: maPhieu,
     maCuaHang: ctx.maCuaHang,
     loaiPhieu: 'NHAP_MUA',
+    maPhieuKiemKho: null,
     maNhaCungCap: ncc.maNhaCungCap,
     maDatHangNhap: input.maDatHangNhap,
     trangThai: 'PHIEU_TAM',

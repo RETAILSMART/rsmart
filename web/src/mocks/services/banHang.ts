@@ -159,7 +159,7 @@ export function closeShift(
     // Tiền thừa/thiếu khi kết ca đi vào sổ quỹ (két quầy của ca) để tồn quỹ sổ sách khớp tiền thật
     addCashbook(tx, ctx, {
       loaiPhieu: chenhLech > 0 ? 'THU' : 'CHI',
-      nhomThuChi: chenhLech > 0 ? 'THU_KHAC' : 'CHI_KHAC',
+      nhomThuChi: 'CHENH_LECH_KET_CA', // DMC-12: báo cáo hao hụt tiền mặt theo thu ngân
       phuongThuc: 'TIEN_MAT',
       soTien: Math.abs(chenhLech),
       maChungTuLienQuan: maCa,
@@ -276,7 +276,8 @@ export function createHoaDon(
   const cfg = tx.all('Cau_hinh').find((c) => c.maCuaHang === ctx.maCuaHang)
   if (!cfg) throw new Error('Thiếu Cau_hinh')
   const rules = { soNgayNgungBanTruocHSD: cfg.tonKho.soNgayNgungBanTruocHSD }
-  const capBps = cfg.quyTacGiamGia.tranGiamToiDaPhanTram * 100
+  // DMC-07: ngưỡng giảm tay của thu ngân — tách khỏi trần giảm của KM/AI (tranGiamToiDaPhanTram)
+  const capBps = cfg.quyTacGiamGia.nguongGiamGiaThuNganPhanTram * 100
   const products = new Map(tx.all('San_pham').map((s) => [s.maSKU, s]))
   const units = new Map(tx.all('Don_vi_tinh').map((d) => [d.maDonVi, d]))
   const stock = new Map(
@@ -464,7 +465,7 @@ export function createHoaDon(
     throw e
   }
   const coKhuyenMai = promo.dong.some((d) => d.length) || promo.hoaDon.length > 0 || gifts.length > 0
-  // Quyền giảm giá: > 0 cần GIAM_GIA_DONG; vượt trần (Cau_hinh.tranGiamToiDaPhanTram) cần GIAM_GIA_VUOT_NGUONG
+  // Quyền giảm giá: > 0 cần GIAM_GIA_DONG; vượt ngưỡng (Cau_hinh.nguongGiamGiaThuNganPhanTram) cần GIAM_GIA_VUOT_NGUONG
   const needs = (bps: number): Quyen | null =>
     bps === 0 ? null : bps > capBps ? 'GIAM_GIA_VUOT_NGUONG' : 'GIAM_GIA_DONG'
   const perms = [
@@ -477,7 +478,7 @@ export function createHoaDon(
         403,
         'KHONG_CO_QUYEN',
         q === 'GIAM_GIA_VUOT_NGUONG'
-          ? `Giảm quá ${cfg.quyTacGiamGia.tranGiamToiDaPhanTram}% cần quản lý (quyền GIAM_GIA_VUOT_NGUONG)`
+          ? `Giảm quá ${cfg.quyTacGiamGia.nguongGiamGiaThuNganPhanTram}% cần quản lý (quyền GIAM_GIA_VUOT_NGUONG)`
           : 'Vai trò này không được giảm giá (GIAM_GIA_DONG)',
       )
     }
@@ -559,6 +560,7 @@ export function createHoaDon(
           donGia: l.giaHienTai,
           giamGiaDong: l.d.giamGiaDong,
           khuyenMai: promo.dong[i] ?? [],
+          laHangTang: false,
           giamGiaHoaDonPhanBo: r.giamGiaHoaDonPhanBo,
           thanhTien: r.thanhTien,
           giaVonDonVi: stock.get(l.sp.maSKU)?.giaVonBinhQuan ?? 0,
@@ -579,6 +581,8 @@ export function createHoaDon(
             donGia: g.sp.giaBan,
             giamGiaDong: 0,
             khuyenMai: [{ maKhuyenMai: g.maKhuyenMai, soTienGiam: r.thanhTienTruocGiam }],
+            // DMC-11: dòng quà tặng ghi cờ tường minh — báo cáo & AI-05 đọc thẳng, không suy luận
+            laHangTang: true,
             giamGiaHoaDonPhanBo: r.giamGiaHoaDonPhanBo,
             thanhTien: r.thanhTien,
             giaVonDonVi: stock.get(g.sp.maSKU)?.giaVonBinhQuan ?? 0,

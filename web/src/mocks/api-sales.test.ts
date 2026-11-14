@@ -197,6 +197,30 @@ describe('Bán hàng', () => {
     await assertInvariants()
   })
 
+  it('DMC-07: ngưỡng giảm tay của thu ngân lấy từ Cau_hinh.nguongGiamGiaThuNganPhanTram, tách khỏi trần giảm KM/AI', async () => {
+    await apiSend('PUT', '/cau-hinh', {
+      quyTacGiamGia: {
+        tranGiamToiDaPhanTram: 30,
+        bienLaiGopToiThieuPhanTram: 5,
+        donViLamTronGia: 100,
+        nguongGiamGiaThuNganPhanTram: 10,
+      },
+      tonKho: { soNgayCanhBaoHetHan: 7, soNgayNgungBanTruocHSD: 0 },
+      ai: { soGioCanhBaoDuLieuCu: 36 },
+    })
+    setDemoVaiTro('THU_NGAN')
+    await openShift()
+    const err = await expectError(
+      sell({ chiTiet: [line('SP000001', 'GOI', '1', 22000, 2300)], thanhToan: cash(19700) }), // 10,45%
+      403,
+      'KHONG_CO_QUYEN',
+    )
+    expect(err.message).toMatch(/Giảm quá 10%/)
+    const ok = await sell({ chiTiet: [line('SP000001', 'GOI', '1', 22000, 2200)], thanhToan: cash(19800) }) // đúng 10%
+    expect(ok.tongThanhToan).toBe(19800)
+    await assertInvariants()
+  })
+
   it('thanh toán: tổng phải khớp, tiền mặt khách đưa đủ; kết hợp tiền mặt + chuyển khoản', async () => {
     await openShift()
     await expectError(

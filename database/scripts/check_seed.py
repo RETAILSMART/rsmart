@@ -3,7 +3,7 @@
 
 1. Validate từng document theo database/schema/<Collection>.json ($jsonSchema, cùng ngữ nghĩa MongoDB draft-4).
 2. Giả lập unique index trong database/schema/indexes.json.
-3. Kiểm tra bất biến nghiệp vụ chéo collection (I-01 … I-24).
+3. Kiểm tra bất biến nghiệp vụ chéo collection (I-01 … I-25).
 
 Chạy: python3 database/scripts/check_seed.py      (exit 0 = đạt, 1 = có lỗi)
 """
@@ -618,6 +618,52 @@ def main() -> int:
     errs = [f"{s['maSKU']}: hàng đông lạnh/mát nhưng không dễ hỏng" for s in sp
             if s["dieuKienBaoQuan"] == "MAT" and not s["deHong"]]
     rule("I-23", "Hàng bảo quản mát phải là hàng dễ hỏng", errs)
+
+    # ---------- I-25 quy tắc có điều kiện của chứng từ (DMC Phase 3 · áp ở Phase 4). $jsonSchema của MongoDB
+    # không diễn đạt được "null chỉ khi trạng thái X" → backend cưỡng chế lúc ghi, ở đây kiểm trên dữ liệu.
+    errs = []
+    for pn in seed["Phieu_nhap"]:
+        m = pn["maPhieuNhap"]
+        for ln in pn["chiTiet"]:
+            if (ln["maLoHang"] is None) != (pn["trangThai"] != "HOAN_THANH"):
+                errs.append(f"{m} dòng {ln['dong']}: maLoHang phải có khi HOAN_THANH và null khi chưa nhập kho (DMC-10)")
+        if pn["loaiPhieu"] == "KIEM_KE_THUA":
+            if pn["maNhaCungCap"] is not None or pn["maPhieuKiemKho"] is None:
+                errs.append(f"{m}: KIEM_KE_THUA không có NCC và phải trỏ về phiếu kiểm kho (DMC-02)")
+            if pn["daTra"] or pn["conNo"] or pn["ghiNhanCongNo"] or pn["giamGiaPhieu"] or pn["chiPhiNhap"]:
+                errs.append(f"{m}: KIEM_KE_THUA không phát sinh tiền, công nợ, giảm giá, chi phí")
+        elif pn["maPhieuKiemKho"] is not None:
+            errs.append(f"{m}: chỉ phiếu KIEM_KE_THUA mới có maPhieuKiemKho")
+    pn_by = {pn["maPhieuNhap"]: pn for pn in seed["Phieu_nhap"]}
+    lot_by = {l["maLoHang"]: l for l in lots}
+    for kk in seed.get("Phieu_kiem_kho", []):
+        m = kk["maPhieuKiemKho"]
+        for ln in kk["chiTiet"]:
+            counted = ln["tonThucTe"] is not None
+            if not counted and kk["trangThai"] == "DA_CAN_BANG":
+                errs.append(f"{m} lô {ln['maLoHang']}: phiếu đã cân bằng phải có số đếm mọi dòng (DMC-01)")
+            if (ln["chenhLech"] is None) == counted or (ln["giaTriChenhLech"] is None) == counted:
+                errs.append(f"{m} lô {ln['maLoHang']}: chenhLech/giaTriChenhLech null ⇔ chưa đếm")
+            if counted and ln["chenhLech"] != ln["tonThucTe"] - ln["tonHeThong"]:
+                errs.append(f"{m} lô {ln['maLoHang']}: chenhLech sai")
+            if ln["maLoHangThua"] is not None:
+                extra = lot_by.get(ln["maLoHangThua"])
+                if kk["trangThai"] != "DA_CAN_BANG" or extra is None or extra["maChungTuNhap"] != kk["maPhieuNhapThua"]:
+                    errs.append(f"{m} lô {ln['maLoHang']}: lô kiểm kê thừa phải được tạo bởi maPhieuNhapThua khi cân bằng (DMC-02)")
+        if kk["maPhieuNhapThua"] is not None:
+            p2 = pn_by.get(kk["maPhieuNhapThua"])
+            if p2 is None or p2["loaiPhieu"] != "KIEM_KE_THUA" or p2["maPhieuKiemKho"] != m:
+                errs.append(f"{m}: maPhieuNhapThua phải là phiếu KIEM_KE_THUA trỏ ngược về phiếu này")
+    km_type = {k["maKhuyenMai"]: k["hinhThuc"] for k in seed["Khuyen_mai"]}
+    for hd in seed.get("Hoa_don", []):
+        for ln in hd["chiTiet"]:
+            gift = any(km_type.get(x["maKhuyenMai"]) == "MUA_HANG_TANG_HANG" for x in ln["khuyenMai"])
+            if ln["laHangTang"] and not gift:
+                errs.append(f"{hd['maHoaDon']} dòng {ln['dong']}: laHangTang nhưng không có KM tặng hàng (DMC-11)")
+    for pq in seed.get("So_quy", []):
+        if pq["nhomThuChi"] == "CHENH_LECH_KET_CA" and not str(pq.get("maChungTuLienQuan") or "").startswith("CA"):
+            errs.append(f"{pq['maPhieu']}: chênh lệch kết ca phải gắn mã ca (DMC-12)")
+    rule("I-25", "Quy tắc có điều kiện: phiếu tạm được để trống số đếm / mã lô; phiếu nhập kiểm kê thừa; hàng tặng; chênh lệch kết ca", errs)
 
     # ---------- in kết quả
     results.sort(key=lambda r: r[0])

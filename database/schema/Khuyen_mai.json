@@ -133,7 +133,7 @@
       "decimal",
       "null"
      ],
-     "description": "SL tối thiểu trên 1 dòng.",
+     "description": "SL tối thiểu. Với MUA_HANG_TANG_HANG: X tính theo SKU (cộng mọi dòng cùng SKU, quy về đơn vị cơ bản), số lần tặng = ⌊SL mua / X⌋ — nhân bội (DMC-11).",
      "minimum": 0
     },
     "giaTriDonToiThieu": {

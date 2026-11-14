@@ -103,16 +103,36 @@ export interface CuaHang {
   gioMoCua: string | null
   gioDongCua: string | null
   trangThai: 'HOAT_DONG' | 'TAM_NGUNG'
+  /**
+   * Tài khoản nhận chuyển khoản để sinh VietQR động (DMC-08). null = chưa khai báo → POS chỉ hiện QR minh họa.
+   * Màn hình khai báo + QR động + đối soát làm khi có backend (Phase 5+).
+   */
+  taiKhoanNhanTien: { maNganHang: string; soTaiKhoan: string; tenChuTaiKhoan: string } | null
   ngayTao: IsoInstant
+}
+
+/** Mẫu in hóa đơn (Cau_hinh.mauIn — DMC-18). */
+export interface MauIn {
+  khoGiay: '58' | '80'
+  hienDiaChi: boolean
+  hienSoDienThoai: boolean
+  hienMaSoThue: boolean
+  /** ≤ 120 ký tự. */
+  loiCamOn: string
+  /** ≤ 200 ký tự. */
+  ghiChuCuoi: string
 }
 
 export interface CauHinh {
   _id: string
   maCuaHang: string
   quyTacGiamGia: {
+    /** Trần giảm của khuyến mại và đề xuất AI (%). */
     tranGiamToiDaPhanTram: number
     bienLaiGopToiThieuPhanTram: number
     donViLamTronGia: 100 | 500 | 1000
+    /** Giảm tay ở POS tới ngưỡng này (%) cần GIAM_GIA_DONG; vượt ngưỡng cần GIAM_GIA_VUOT_NGUONG (DMC-07). */
+    nguongGiamGiaThuNganPhanTram: number
   }
   tonKho: {
     choPhepBanAm: boolean
@@ -129,6 +149,8 @@ export interface CauHinh {
     giaBanDaGomThue: boolean
   }
   ai: { soGioCanhBaoDuLieuCu: number }
+  /** Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). */
+  mauIn: MauIn
   ngayKhoiTao: LocalDate
   phienBanDuLieu: string
   ngayCapNhat: IsoInstant
@@ -301,7 +323,6 @@ export type LoaiGiaoDichKho =
   | 'XUAT_HUY'
   | 'HUY_HOA_DON'
   | 'HUY_TRA_HANG'
-  | 'HUY_PHIEU_NHAP'
   | 'DIEU_CHINH'
 
 /** GET /san-pham/:maSKU/the-kho — mới nhất trước. */
@@ -427,11 +448,14 @@ export interface PhieuKiemKhoDong {
   maLoHang: string
   hanSuDung: LocalDate | null
   tonHeThong: DecimalString
-  tonThucTe: DecimalString
-  chenhLech: DecimalString
+  /** null = chưa đếm (chỉ ở phiếu tạm / đã hủy — DMC-01). */
+  tonThucTe: DecimalString | null
+  chenhLech: DecimalString | null
   /** Chỉ có khi có quyền GIA_VON_XEM. */
   giaVonDonVi?: Vnd
-  giaTriChenhLech?: Vnd
+  giaTriChenhLech?: Vnd | null
+  /** Lô mới nhận phần đếm vượt số đã nhập của lô, tạo bằng phiếu nhập kiểm kê thừa khi cân bằng (DMC-02). */
+  maLoHangThua: string | null
 }
 
 export interface PhieuKiemKhoTomTat {
@@ -443,6 +467,8 @@ export interface PhieuKiemKhoTomTat {
   tongChenhLechGiam: DecimalString
   /** Chỉ có khi có quyền GIA_VON_XEM. */
   tongGiaTriChenhLech?: Vnd
+  /** Phiếu nhập KIEM_KE_THUA sinh khi cân bằng (null nếu không có dòng vượt số đã nhập của lô) — DMC-02. */
+  maPhieuNhapThua: string | null
   ngayNghiepVu: LocalDate
   thoiDiemCanBang: IsoInstant | null
   ghiChu: string | null
@@ -455,7 +481,8 @@ export interface PhieuKiemKho extends PhieuKiemKhoTomTat {
 }
 
 export interface PhieuKiemKhoBody {
-  chiTiet: Array<{ maSKU: string; maLoHang: string; tonThucTe: DecimalString }>
+  /** tonThucTe = null: chưa đếm — chỉ được khi lưu phiếu tạm (canBang = false). */
+  chiTiet: Array<{ maSKU: string; maLoHang: string; tonThucTe: DecimalString | null }>
   ghiChu: string | null
   canBang: boolean
 }
@@ -891,9 +918,12 @@ export type TrangThaiPhieuNhap = 'PHIEU_TAM' | 'HOAN_THANH' | 'DA_HUY'
 
 export interface PhieuNhapTomTat {
   maPhieuNhap: string
-  loaiPhieu: 'NHAP_MUA' | 'TON_DAU_KY'
+  /** KIEM_KE_THUA: sinh khi cân bằng kho cho phần đếm vượt số đã nhập của lô (DMC-02). */
+  loaiPhieu: 'NHAP_MUA' | 'TON_DAU_KY' | 'KIEM_KE_THUA'
   maNhaCungCap: string | null
   tenNhaCungCap: string | null
+  /** Chỉ KIEM_KE_THUA: phiếu kiểm kho sinh ra phiếu nhập này. */
+  maPhieuKiemKho: string | null
   maDatHangNhap: string | null
   trangThai: TrangThaiPhieuNhap
   thoiDiemNhap: IsoInstant
@@ -1060,6 +1090,8 @@ export type NhomThuChi =
   | 'NCC_HOAN_TIEN'
   | 'CHI_PHI_VAN_HANH'
   | 'CHI_KHAC'
+  /** Tiền mặt thừa (THU) / thiếu (CHI) khi kết ca — DMC-12. */
+  | 'CHENH_LECH_KET_CA'
 
 export interface PhieuThuChi {
   maPhieu: string

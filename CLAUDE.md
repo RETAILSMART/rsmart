@@ -17,7 +17,7 @@
 7. **Không rò rỉ dữ liệu tương lai** trong feature dự báo. Mọi thay đổi feature phải qua `verify_leakage_immunity`.
 8. **Dữ liệu mô phỏng không bao giờ được trình bày như số thật.** Mọi output AI mang `provenance` + `isSynthetic`.
 9. **Trước khi sửa code AI, đọc §13.** Có 4 lỗi CRITICAL đã xác minh mà chưa sửa (F-01 → F-04).
-10. **Lộ trình thực thi nằm ở [plan.md](plan.md).** **Database đã thiết kế & kiểm chứng: [DATA_MODEL.md](DATA_MODEL.md)** (32 collection, seed 696 SKU, 0 lỗi trên 24 bất biến + test âm trên MongoDB thật). Mọi thay đổi schema phải qua `database/scripts/` và `check_seed.py` phải trả 0 lỗi.
+10. **Lộ trình thực thi nằm ở [plan.md](plan.md).** **Database đã thiết kế & kiểm chứng: [DATA_MODEL.md](DATA_MODEL.md)** (32 collection, seed 696 SKU, 0 lỗi trên 25 bất biến + 27 ca test dương/âm trên MongoDB thật; schema v2 ngày 15/11). Mọi thay đổi schema phải qua `database/scripts/` và `check_seed.py` phải trả 0 lỗi.
 
 ---
 

@@ -32,6 +32,7 @@ import {
   useSaveThuongHieu,
   useThuongHieuList,
   useUpdateCauHinh,
+  useUpdateMauIn,
   useUpdateCuaHang,
   useVaiTroList,
 } from '../../api/hooks.ts'
@@ -51,7 +52,7 @@ import { DateText } from '../../components/format.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
 import { HoaDonIn } from '../pos/HoaDonIn.tsx'
-import { MAU_IN_MAC_DINH, type MauIn, saveMauIn, useMauIn } from '../pos/printSettings.ts'
+import { MAU_IN_MAC_DINH, type MauIn, useMauIn } from '../pos/printSettings.ts'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 /** Lỗi theo trường từ API → ô nhập tương ứng ("a.b" → ["a", "b"]). */
@@ -274,7 +275,7 @@ export function QuyTacKinhDoanhPage() {
                     name={['quyTacGiamGia', 'tranGiamToiDaPhanTram']}
                     label="Trần giảm giá tối đa"
                     rules={[{ required: true, type: 'integer', min: 1, max: 99, message: 'Từ 1 đến 99%' }]}
-                    extra="Áp cho giảm giá tại quầy, khuyến mại và đề xuất AI-03."
+                    extra="Áp cho khuyến mại và đề xuất AI-03."
                   >
                     <InputNumber min={1} max={99} precision={0} suffix="%" style={{ width: '100%' }} />
                   </Form.Item>
@@ -318,6 +319,18 @@ export function QuyTacKinhDoanhPage() {
                         { value: 1000, label: '1.000 ₫' },
                       ]}
                     />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={16}>
+                <Col xs={24} md={8}>
+                  <Form.Item
+                    name={['quyTacGiamGia', 'nguongGiamGiaThuNganPhanTram']}
+                    label="Ngưỡng giảm tay của thu ngân"
+                    rules={[{ required: true, type: 'integer', min: 0, max: 99, message: 'Từ 0 đến 99%' }]}
+                    extra="Giảm tay ở POS (trên dòng hoặc cả hóa đơn) vượt mức này cần quản lý. 0 = mọi mức giảm tay cần quản lý."
+                  >
+                    <InputNumber min={0} max={99} precision={0} suffix="%" style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -725,19 +738,24 @@ const SAMPLE: HoaDon = {
 
 export function MauInPage() {
   const { message } = App.useApp()
+  const cauHinh = useCauHinh()
   const saved = useMauIn()
-  const [draft, setDraft] = useState<MauIn>(saved)
-  const set = <K extends keyof MauIn>(k: K, v: MauIn[K]) => setDraft((d) => ({ ...d, [k]: v }))
+  const save = useUpdateMauIn()
+  // Bản nháp chỉ tạo khi người dùng sửa — trước đó hiện đúng mẫu đang lưu trên máy chủ
+  const [edited, setDraft] = useState<MauIn | null>(null)
+  const draft = edited ?? saved
+  const set = <K extends keyof MauIn>(k: K, v: MauIn[K]) => setDraft({ ...draft, [k]: v })
   return (
     <PageContainer
       title="Mẫu in hóa đơn"
       description="Khổ giấy và nội dung hóa đơn bán lẻ in ở quầy (máy in nhiệt 58/80 mm)."
     >
+      {cauHinh.isError ? <QueryError error={cauHinh.error} onRetry={() => void cauHinh.refetch()} /> : null}
       <Alert
         type="info"
         showIcon
-        title="Mẫu in lưu trên máy này"
-        description="Mỗi máy bán hàng có thể dùng khổ giấy khác nhau. Lưu mẫu dùng chung cho cả cửa hàng cần thêm chỗ lưu trong database (đề xuất DMC-18, quyết định ở Phase 3)."
+        title="Mẫu in dùng chung cho mọi máy bán hàng của cửa hàng"
+        description="Lưu trong quy tắc của cửa hàng (Cau_hinh) — thu ngân ở máy nào cũng in cùng một mẫu."
       />
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
@@ -794,10 +812,17 @@ export function MauInPage() {
                 <Button
                   type="primary"
                   icon={<CheckOutlined />}
-                  onClick={() => {
-                    saveMauIn(draft)
-                    message.success('Đã lưu mẫu in cho máy này')
-                  }}
+                  loading={save.isPending}
+                  disabled={!cauHinh.data || !edited}
+                  onClick={() =>
+                    void save.mutateAsync(draft).then(
+                      () => {
+                        setDraft(null)
+                        message.success('Đã lưu mẫu in cho cả cửa hàng')
+                      },
+                      (e: unknown) => message.error(e instanceof Error ? e.message : String(e)),
+                    )
+                  }
                 >
                   Lưu mẫu in
                 </Button>

@@ -10,6 +10,7 @@
   "tichDiem",
   "thue",
   "ai",
+  "mauIn",
   "ngayKhoiTao",
   "phienBanDuLieu",
   "ngayCapNhat"
@@ -30,7 +31,8 @@
    "required": [
     "tranGiamToiDaPhanTram",
     "bienLaiGopToiThieuPhanTram",
-    "donViLamTronGia"
+    "donViLamTronGia",
+    "nguongGiamGiaThuNganPhanTram"
    ],
    "properties": {
     "tranGiamToiDaPhanTram": {
@@ -62,6 +64,15 @@
       500,
       1000
      ]
+    },
+    "nguongGiamGiaThuNganPhanTram": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Giảm tay ở POS (trên dòng hoặc cả hóa đơn) tới ngưỡng này (%) cần quyền GIAM_GIA_DONG; vượt ngưỡng cần GIAM_GIA_VUOT_NGUONG (quản lý). Tách khỏi tranGiamToiDaPhanTram — trần giảm của khuyến mại và AI (DMC-07).",
+     "minimum": 0,
+     "maximum": 99
     }
    },
    "additionalProperties": false
@@ -212,6 +223,51 @@
      "description": "Output AI cũ hơn N giờ bị gắn cảnh báo AI_OUTPUT_STALE.",
      "minimum": 1,
      "maximum": 720
+    }
+   },
+   "additionalProperties": false
+  },
+  "mauIn": {
+   "bsonType": "object",
+   "description": "Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18).",
+   "required": [
+    "khoGiay",
+    "hienDiaChi",
+    "hienSoDienThoai",
+    "hienMaSoThue",
+    "loiCamOn",
+    "ghiChuCuoi"
+   ],
+   "properties": {
+    "khoGiay": {
+     "bsonType": "string",
+     "description": "Khổ giấy máy in nhiệt (mm).",
+     "enum": [
+      "58",
+      "80"
+     ]
+    },
+    "hienDiaChi": {
+     "bsonType": "bool",
+     "description": "In địa chỉ cửa hàng."
+    },
+    "hienSoDienThoai": {
+     "bsonType": "bool",
+     "description": "In số điện thoại cửa hàng."
+    },
+    "hienMaSoThue": {
+     "bsonType": "bool",
+     "description": "In mã số thuế."
+    },
+    "loiCamOn": {
+     "bsonType": "string",
+     "description": "Lời cảm ơn cuối hóa đơn.",
+     "maxLength": 120
+    },
+    "ghiChuCuoi": {
+     "bsonType": "string",
+     "description": "Ghi chú cuối (chính sách đổi trả...).",
+     "maxLength": 200
     }
    },
    "additionalProperties": false

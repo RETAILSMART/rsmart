@@ -7,7 +7,8 @@
   "quyTacGiamGia": {
    "tranGiamToiDaPhanTram": 30,
    "bienLaiGopToiThieuPhanTram": 5,
-   "donViLamTronGia": 100
+   "donViLamTronGia": 100,
+   "nguongGiamGiaThuNganPhanTram": 30
   },
   "tonKho": {
    "choPhepBanAm": false,
@@ -34,8 +35,16 @@
   "ai": {
    "soGioCanhBaoDuLieuCu": 36
   },
+  "mauIn": {
+   "khoGiay": "80",
+   "hienDiaChi": true,
+   "hienSoDienThoai": true,
+   "hienMaSoThue": false,
+   "loiCamOn": "Cảm ơn quý khách — hẹn gặp lại!",
+   "ghiChuCuoi": "Giá đã gồm thuế. Hàng đã mua đổi/trả kèm hóa đơn."
+  },
   "ngayKhoiTao": "2026-11-12",
-  "phienBanDuLieu": "rsmart_seed_v1",
+  "phienBanDuLieu": "rsmart_seed_v2",
   "ngayCapNhat": {
    "$date": "2026-11-11T17:00:00.000Z"
   }

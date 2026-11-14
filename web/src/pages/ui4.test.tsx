@@ -162,12 +162,15 @@ describe('Thiết lập', () => {
     expect(within(matrix).getAllByLabelText('Có').length).toBeGreaterThan(40)
   })
 
-  it('mẫu in: chọn khổ 58 mm → xem trước đổi khổ, lưu cho máy này', async () => {
+  it('mẫu in (DMC-18): chọn khổ 58 mm → xem trước đổi khổ, lưu cho cả cửa hàng (Cau_hinh.mauIn)', async () => {
     renderApp('/thiet-lap/mau-in')
     expect(await screen.findByLabelText('Hóa đơn HD000123')).toHaveClass('rs-receipt-80')
     await userEvent.click(screen.getByText('58 mm'))
     expect(screen.getByLabelText('Hóa đơn HD000123')).toHaveClass('rs-receipt-58')
     await userEvent.click(screen.getByRole('button', { name: /Lưu mẫu in/ }))
-    expect(window.localStorage.getItem('rsmart.mauIn.v1')).toContain('"khoGiay":"58"')
+    expect(await screen.findByText('Đã lưu mẫu in cho cả cửa hàng')).toBeInTheDocument()
+    const cfg = (await apiGet<ItemResponse<{ mauIn: { khoGiay: string } }>>('/cau-hinh')).data
+    expect(cfg.mauIn.khoGiay).toBe('58')
+    expect(window.localStorage.getItem('rsmart.mauIn.v1')).toBeNull()
   })
 })

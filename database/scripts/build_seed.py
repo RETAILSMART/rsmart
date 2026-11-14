@@ -38,7 +38,7 @@ CUTOVER = datetime(2026, 11, 12, tzinfo=VN).astimezone(timezone.utc)   # 2026-11
 CUTOVER_STR = CUTOVER_DATE.isoformat()
 STORE = "CH001"
 SYSTEM_USER = "ND001"
-SEED_VERSION = "rsmart_seed_v1"
+SEED_VERSION = "rsmart_seed_v2"  # v2 (15/11/2026): áp DMC đã duyệt ở Phase 3 — xem docs/data-model-changes.md
 
 
 # ============================================================ typed values
@@ -710,7 +710,8 @@ def main() -> int:
         total = sum(x["thanhTien"] for x in lines)
         phieu_nhap.append(OrderedDict([
             ("_id", oid("Phieu_nhap", code)), ("maPhieuNhap", code), ("maCuaHang", STORE), ("loaiPhieu", "TON_DAU_KY"),
-            ("maNhaCungCap", sup), ("maDatHangNhap", None), ("trangThai", "HOAN_THANH"), ("thoiDiemNhap", CUTOVER),
+            ("maNhaCungCap", sup), ("maPhieuKiemKho", None), ("maDatHangNhap", None), ("trangThai", "HOAN_THANH"),
+            ("thoiDiemNhap", CUTOVER),
             ("ngayNghiepVu", CUTOVER_STR), ("chiTiet", lines), ("tongTienHang", total), ("giamGiaPhieu", 0),
             ("chiPhiNhap", 0), ("tongCong", total), ("daTra", 0), ("conNo", 0), ("ghiNhanCongNo", False),
             ("ghiChu", "Phiếu nhập tồn đầu kỳ khi khởi tạo hệ thống (không phát sinh công nợ, sổ quỹ)."),
@@ -838,11 +839,12 @@ def main() -> int:
         ("_id", oid("Cua_hang", STORE)), ("maCuaHang", STORE), ("tenCuaHang", "RSMart"), ("diaChi", "120 Tôn Đức Thắng"),
         ("tinhThanh", "Đà Nẵng"), ("soDienThoai", None), ("maSoThue", None), ("muiGio", "Asia/Ho_Chi_Minh"),
         ("tienTe", "VND"), ("hoatDong24h", True), ("gioMoCua", None), ("gioDongCua", None), ("trangThai", "HOAT_DONG"),
-        ("ngayTao", CUTOVER),
+        ("taiKhoanNhanTien", None), ("ngayTao", CUTOVER),
     ])]
     cau_hinh = [OrderedDict([
         ("_id", oid("Cau_hinh", STORE)), ("maCuaHang", STORE),
-        ("quyTacGiamGia", OrderedDict([("tranGiamToiDaPhanTram", 30), ("bienLaiGopToiThieuPhanTram", 5), ("donViLamTronGia", 100)])),
+        ("quyTacGiamGia", OrderedDict([("tranGiamToiDaPhanTram", 30), ("bienLaiGopToiThieuPhanTram", 5), ("donViLamTronGia", 100),
+                                        ("nguongGiamGiaThuNganPhanTram", 30)])),
         ("tonKho", OrderedDict([("choPhepBanAm", False), ("soNgayCanhBaoHetHan", 7), ("soNgayNgungBanTruocHSD", 0),
                                 ("phuongPhapGiaVon", "BINH_QUAN_DI_DONG")])),
         ("tichDiem", OrderedDict([("batTichDiem", False), ("soTienQuyDoi1Diem", None), ("giaTri1DiemKhiDoi", None)])),
@@ -850,6 +852,9 @@ def main() -> int:
                               ("tyLeGTGTTrenDoanhThuPhanTram", D("1")), ("tyLeTNCNTrenDoanhThuPhanTram", D("0.5")),
                               ("giaBanDaGomThue", True)])),
         ("ai", OrderedDict([("soGioCanhBaoDuLieuCu", 36)])),
+        ("mauIn", OrderedDict([("khoGiay", "80"), ("hienDiaChi", True), ("hienSoDienThoai", True), ("hienMaSoThue", False),
+                               ("loiCamOn", "Cảm ơn quý khách — hẹn gặp lại!"),
+                               ("ghiChuCuoi", "Giá đã gồm thuế. Hàng đã mua đổi/trả kèm hóa đơn.")])),
         ("ngayKhoiTao", CUTOVER_STR), ("phienBanDuLieu", SEED_VERSION), ("ngayCapNhat", CUTOVER),
     ])]
     all_q = list(schema_def.QUYEN)
@@ -871,7 +876,7 @@ def main() -> int:
                                ("maVaiTro", r), ("matKhauHash", None), ("batBuocDoiMatKhau", True), ("soDienThoai", None),
                                ("trangThai", "CHO_KICH_HOAT"), ("lanDangNhapCuoi", None), ("ngayTao", CUTOVER)])
                   for c, u, h, r in users_def]
-    nhom_kh = [OrderedDict([("_id", oid("Nhom_khach_hang", m)), ("maNhom", m), ("tenNhom", t), ("phanTramGiamMacDinh", D(0)),
+    nhom_kh = [OrderedDict([("_id", oid("Nhom_khach_hang", m)), ("maNhom", m), ("tenNhom", t),
                             ("moTa", mt), ("ngayTao", CUTOVER)])
                for m, t, mt in [("NKH_THANH_VIEN", "Thành viên", "Khách đăng ký số điện thoại."),
                                 ("NKH_VIP", "Khách VIP", "Khách mua thường xuyên; ưu đãi do quản lý cấu hình.")]]

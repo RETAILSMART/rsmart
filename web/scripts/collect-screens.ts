@@ -36,7 +36,12 @@ const SCREENS: Array<{ menu: string; route: string; files: string[] }> = [
   {
     menu: 'Hàng hóa → Kiểm kho',
     route: '/hang-hoa/kiem-kho/:ma',
-    files: ['16-kiem-kho-1366.png', 'demo-08-kiem-kho-do-uong.png'],
+    files: [
+      '16-kiem-kho-1366.png',
+      'demo-08-kiem-kho-do-uong.png',
+      '47-kiem-ke-thua-1366.png',
+      '48-kiem-ke-thua-da-can-bang-1366.png',
+    ],
   },
   { menu: 'Hàng hóa → Xuất hủy', route: '/hang-hoa/xuat-huy/:ma', files: ['17-xuat-huy-1366.png'] },
   {

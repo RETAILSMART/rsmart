@@ -2,7 +2,7 @@
  * Thiết lập (plan.md 2.21): thông tin cửa hàng, quy tắc kinh doanh (Cau_hinh — nguồn duy nhất cho backend & AI,
  * CLAUDE.md §0.6), người dùng (4 vai trò hệ thống chỉ xem quyền — chủ dự án chốt 14/11/2026), thương hiệu (DMC-03).
  */
-import type { CauHinhBody, CuaHangBody, NguoiDungBody, ThuongHieuBody } from '../../api/types.ts'
+import type { CauHinhBody, CuaHangBody, MauIn, NguoiDungBody, ThuongHieuBody } from '../../api/types.ts'
 import { meetsMarginFloor } from '../../domain/pricing.ts'
 import { normalizeVi } from '../../domain/text.ts'
 import { type Tx, newObjectId } from '../db.ts'
@@ -86,6 +86,8 @@ export function updateCauHinh(tx: Tx, ctx: ServiceContext, input: CauHinhBody): 
   const intIn = (v: unknown, lo: number, hi: number) =>
     Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi
   if (!intIn(q.tranGiamToiDaPhanTram, 1, 99)) e['quyTacGiamGia.tranGiamToiDaPhanTram'] = 'Từ 1 đến 99%'
+  if (!intIn(q.nguongGiamGiaThuNganPhanTram, 0, 99))
+    e['quyTacGiamGia.nguongGiamGiaThuNganPhanTram'] = 'Từ 0 đến 99% (0 = mọi mức giảm tay cần quản lý)'
   if (!intIn(q.bienLaiGopToiThieuPhanTram, 5, 99))
     e['quyTacGiamGia.bienLaiGopToiThieuPhanTram'] = 'Từ 5% đến 99% (sàn cứng 5%)'
   if (![100, 500, 1000].includes(q.donViLamTronGia))
@@ -158,6 +160,29 @@ export function updateCauHinh(tx: Tx, ctx: ServiceContext, input: CauHinhBody): 
     ma: ctx.maCuaHang,
     truoc: { quyTacGiamGia: cur.quyTacGiamGia, tonKho: cur.tonKho, ai: cur.ai },
     sau: { quyTacGiamGia: doc.quyTacGiamGia, tonKho: doc.tonKho, ai: doc.ai },
+  })
+  return doc
+}
+
+/** Mẫu in hóa đơn dùng chung cả cửa hàng (Cau_hinh.mauIn — DMC-18). */
+export function updateMauIn(tx: Tx, ctx: ServiceContext, input: MauIn): CauHinhRecord {
+  const cur = tx.all('Cau_hinh').find((c) => c.maCuaHang === ctx.maCuaHang)
+  if (!cur) throw new Error('Thiếu Cau_hinh')
+  const e: Record<string, string> = {}
+  if (input.khoGiay !== '58' && input.khoGiay !== '80') e.khoGiay = 'Khổ 58 hoặc 80 mm'
+  const loiCamOn = input.loiCamOn.trim()
+  const ghiChuCuoi = input.ghiChuCuoi.trim()
+  if (loiCamOn.length > 120) e.loiCamOn = 'Tối đa 120 ký tự'
+  if (ghiChuCuoi.length > 200) e.ghiChuCuoi = 'Tối đa 200 ký tự'
+  if (Object.keys(e).length) throw invalid('Mẫu in chưa hợp lệ', { truongLoi: e })
+  const doc: CauHinhRecord = { ...cur, mauIn: { ...input, loiCamOn, ghiChuCuoi }, ngayCapNhat: ctx.now }
+  tx.put('Cau_hinh', doc)
+  audit(tx, ctx, {
+    hanhDong: 'SUA_MAU_IN',
+    collection: 'Cau_hinh',
+    ma: ctx.maCuaHang,
+    truoc: { mauIn: cur.mauIn },
+    sau: { mauIn: doc.mauIn },
   })
   return doc
 }

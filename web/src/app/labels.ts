@@ -7,6 +7,7 @@ import type {
   DieuKienBaoQuan,
   LichSuGiaDong,
   LoaiGiaoDichKho,
+  PhieuNhapTomTat,
   PhuongThucThanhToan,
   Quyen,
   SanPham,
@@ -22,8 +23,14 @@ export const LOAI_GIAO_DICH_LABEL: Record<LoaiGiaoDichKho, string> = {
   XUAT_HUY: 'Xuất hủy',
   HUY_HOA_DON: 'Hủy hóa đơn',
   HUY_TRA_HANG: 'Hủy phiếu trả hàng',
-  HUY_PHIEU_NHAP: 'Hủy phiếu nhập',
   DIEU_CHINH: 'Điều chỉnh',
+}
+
+/** Loại phiếu nhập (KIEM_KE_THUA — DMC-02: sinh khi cân bằng kho cho phần đếm vượt số đã nhập của lô). */
+export const LOAI_PHIEU_NHAP_LABEL: Record<PhieuNhapTomTat['loaiPhieu'], string> = {
+  NHAP_MUA: 'Nhập mua',
+  TON_DAU_KY: 'Tồn đầu kỳ',
+  KIEM_KE_THUA: 'Kiểm kê thừa',
 }
 
 export const NGUON_GIA_LABEL: Record<LichSuGiaDong['nguon'], string> = {
@@ -62,6 +69,7 @@ export const NHOM_THU_CHI_LABEL: Record<NhomThuChi, string> = {
   NCC_HOAN_TIEN: 'NCC hoàn tiền',
   CHI_PHI_VAN_HANH: 'Chi phí vận hành',
   CHI_KHAC: 'Chi khác',
+  CHENH_LECH_KET_CA: 'Chênh lệch kết ca',
 }
 
 export const HINH_THUC_KM_LABEL: Record<HinhThucKhuyenMai, string> = {

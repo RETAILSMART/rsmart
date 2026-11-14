@@ -321,8 +321,7 @@ export function saveNhomKhachHang(
         _id: newObjectId(new Date(ctx.now)),
         maNhom: groupCode(tx, ten),
         tenNhom: ten,
-        // Ưu đãi theo nhóm làm bằng khuyến mại (nhomKhachHangApDung) — field này chưa áp dụng ở POS (DMC-13)
-        phanTramGiamMacDinh: '0',
+        // Ưu đãi theo nhóm làm bằng khuyến mại (nhomKhachHangApDung) — không có giảm giá mặc định theo nhóm (DMC-13)
         moTa: nul(input.moTa),
         ngayTao: ctx.now,
       }

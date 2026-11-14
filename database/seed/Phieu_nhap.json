@@ -7,6 +7,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC001",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -395,6 +396,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC002",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -657,6 +659,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC004",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -1024,6 +1027,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC005",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -1244,6 +1248,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC006",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -1632,6 +1637,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC012",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -2167,6 +2173,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC013",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -2723,6 +2730,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC014",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -3195,6 +3203,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC015",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -3562,6 +3571,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC017",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -3908,6 +3918,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC018",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -4128,6 +4139,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC020",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -5398,6 +5410,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC021",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -5828,6 +5841,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC023",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -10248,6 +10262,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC026",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -11161,6 +11176,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC027",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -11570,6 +11586,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC028",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -12903,6 +12920,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC030",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -13207,6 +13225,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC031",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -14792,6 +14811,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC032",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -16251,6 +16271,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC033",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -17605,6 +17626,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC034",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -18896,6 +18918,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC035",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -19158,6 +19181,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC037",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -20617,6 +20641,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC039",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {
@@ -20963,6 +20988,7 @@
   "maCuaHang": "CH001",
   "loaiPhieu": "TON_DAU_KY",
   "maNhaCungCap": "NCC040",
+  "maPhieuKiemKho": null,
   "maDatHangNhap": null,
   "trangThai": "HOAN_THANH",
   "thoiDiemNhap": {

@@ -1,7 +1,7 @@
 # DATA_MODEL.md — Cơ sở dữ liệu RSMart
 
 > **MongoDB (replica set) · 1 cửa hàng (`CH001`) · backend Node.js + TypeScript · dữ liệu demo/kiểm thử đã chuẩn hóa.**
-> Phiên bản dữ liệu: `rsmart_seed_v1`. Mốc khởi tạo (tồn đầu kỳ): **12/11/2026 00:00 giờ Việt Nam**.
+> Phiên bản dữ liệu: `rsmart_seed_v2` (15/11/2026 — áp 13 thay đổi chủ dự án duyệt ở Phase 3, xem [docs/data-model-changes.md](docs/data-model-changes.md)). Mốc khởi tạo (tồn đầu kỳ): **12/11/2026 00:00 giờ Việt Nam**.
 >
 > Tài liệu này là hợp đồng dữ liệu giữa backend, frontend và lớp AI. Các phần có nhãn *(tự sinh)* được `database/scripts/build_seed.py` và `check_seed.py` ghi đè từ chính schema và dữ liệu. **Không sửa tay** các phần đó; muốn thay đổi thì sửa `database/scripts/schema_def.py` rồi chạy lại script.
 
@@ -65,11 +65,12 @@ erDiagram
     Dat_hang_nhap |o--o{ Phieu_nhap : "nhận hàng"
     Phieu_nhap ||--|{ Lo_hang : "tạo / cộng lô"
     Lo_hang ||--o{ The_kho : "mọi bút toán theo lô"
-    Phieu_nhap ||--o{ The_kho : "NHAP_HANG / TON_DAU_KY"
+    Phieu_nhap ||--o{ The_kho : "NHAP_HANG / TON_DAU_KY / KIEM_KHO (kiểm kê thừa)"
     Hoa_don ||--o{ The_kho : "BAN_HANG"
     Tra_hang ||--o{ The_kho : "TRA_HANG"
     Tra_hang_nhap ||--o{ The_kho : "TRA_HANG_NHAP"
     Phieu_kiem_kho ||--o{ The_kho : "KIEM_KHO"
+    Phieu_kiem_kho |o--o| Phieu_nhap : "phần đếm vượt số đã nhập → KIEM_KE_THUA"
     Phieu_xuat_huy ||--o{ The_kho : "XUAT_HUY"
     Khach_hang |o--o{ Hoa_don : "khách (null = khách lẻ)"
     Nhom_khach_hang ||--o{ Khach_hang : ""
@@ -267,6 +268,7 @@ Số bản ghi chính xác do script ghi *(tự sinh)*:
 | B-16 | Tên sản phẩm không trùng (không phân biệt hoa thường) | | | ✅ | I-17 |
 | B-17 | Chứng từ POS đồng bộ lại không bị ghi trùng | | ✅ (`idempotencyKey`) | ✅ | — |
 | B-18 | Biên lãi tối thiểu cấu hình không thể < 5% | ✅ | | | test âm |
+| B-19 | Quy tắc có điều kiện của chứng từ (schema v2): số đếm kiểm kho / mã lô phiếu nhập chỉ được null khi phiếu chưa chốt; phiếu nhập `KIEM_KE_THUA` không NCC, không tiền/công nợ, trỏ ngược phiếu kiểm kho; `laHangTang` ⇔ dòng quà của KM tặng hàng; chênh lệch kết ca gắn mã ca | phần (kiểu, enum) | | ✅ | I-25, test âm |
 
 Cột "Transaction backend" là những ràng buộc liên document mà MongoDB không tự kiểm. Backend **bắt buộc** kiểm trong cùng transaction. Job đối soát hằng đêm chạy lại các truy vấn của `verify_db.js`.
 
@@ -293,10 +295,11 @@ Mọi luồng dưới đây chạy trong **một** `session.withTransaction()`. 
 | Đặt hàng NCC | `Dat_hang_nhap` (`DA_GUI`) | — | `Ton_kho.soLuongDatHangChoNhap` (+) | Có thể tạo nháp từ đề xuất AI-04 sau khi duyệt. |
 | Nhập hàng | `Phieu_nhap` (`NHAP_MUA`) | `NHAP_HANG` (+) | `Lo_hang` (tạo lô / cộng lô), `Ton_kho` (+ và tính lại giá vốn BQ), `NCC_San_pham.giaNhapGanNhat`, `Nha_cung_cap.congNo` (+ `conNo`), `So_quy` (PC `NHAP_HANG` = `daTra`), `Dat_hang_nhap`, `Su_kien_het_hang` (đóng) | Lô mới: mã `LH{YYYYMM}_{4 số}`. |
 | Trả hàng NCC | `Tra_hang_nhap` | `TRA_HANG_NHAP` (−) | `Lo_hang`, `Ton_kho` (giá vốn BQ giữ nguyên), `Nha_cung_cap.congNo` (−), `So_quy` (PT `NCC_HOAN_TIEN`) | Chọn đúng lô. |
-| Kiểm kho | `Phieu_kiem_kho` → `DA_CAN_BANG` | `KIEM_KHO` (±) | `Lo_hang`, `Ton_kho` | Chỉ dòng có chênh lệch ≠ 0 mới sinh bút toán. |
+| Kiểm kho | `Phieu_kiem_kho` → `DA_CAN_BANG` | `KIEM_KHO` (±) | `Lo_hang`, `Ton_kho` | Phiếu tạm được để trống số đếm; cân bằng thì mọi dòng phải có số đếm (DMC-01). Lô được đếm điều chỉnh tới `min(số đếm, soLuongNhap)`; chỉ chênh lệch ≠ 0 mới sinh bút toán. |
+| Kiểm kê thừa (khi cân bằng) | `Phieu_nhap` (`KIEM_KE_THUA`, `maPhieuKiemKho`) + `Phieu_kiem_kho.maPhieuNhapThua` | `KIEM_KHO` (+, `maChungTu` = phiếu nhập) | `Lo_hang` (lô mới: cùng NSX/HSD lô được đếm, `giaNhap` = giá vốn BQ, không NCC), `Ton_kho` | Phần đếm vượt số đã nhập của lô (DMC-02). Giá vốn BQ không đổi; không `So_quy`, không công nợ. Cùng transaction với cân bằng. |
 | Xuất hủy | `Phieu_xuat_huy` | `XUAT_HUY` (−) | `Lo_hang`, `Ton_kho`, `Su_kien_het_hang` | Lý do `HET_HAN/HONG/MAT/KHAC` là dữ liệu waste cho AI. |
 | Đổi giá bán | — | — | `San_pham` (`giaBan` / `donViQuyDoi.giaBan`), `Lich_su_gia` (đóng bản ghi cũ `hieuLucDen = now` + thêm bản ghi mới), `Audit_log` | Unique partial index bảo đảm chỉ 1 giá hiệu lực. |
-| Kết ca | `Ca_lam_viec` → `DA_DONG` | — | — | Chênh lệch ≠ 0 thì cần `nguoiDuyet`. |
+| Kết ca | `Ca_lam_viec` → `DA_DONG` | — | `So_quy` (PT/PC `CHENH_LECH_KET_CA`, `maChungTuLienQuan` = mã ca) nếu chênh lệch ≠ 0 | Chênh lệch ≠ 0 thì cần `nguoiDuyet` (DMC-12). |
 | Duyệt đề xuất AI | `AI_phan_hoi` | — | Chứng từ nháp (`Dat_hang_nhap` / `Khuyen_mai` trạng thái `NHAP`), `Audit_log` | AI không ghi DB (CLAUDE.md INV-01/03). |
 
 **Ví dụ (TypeScript, driver `mongodb`):**
@@ -329,6 +332,10 @@ Số lượng tính bằng thư viện thập phân (decimal.js / big.js) rồi 
 | FEFO | Sắp lô còn bán được theo `hanSuDung` tăng dần (null xếp cuối), rồi `ngayNhap`, rồi `maLoHang`. Hiện thực chuẩn: `web/src/domain/fefo.ts` |
 | Giá vốn bình quân di động (khi nhập) | `BQ_mới = round((tồn_cũ × BQ_cũ + SL_nhập × giá_nhập_thực) / (tồn_cũ + SL_nhập))`; nếu `tồn_cũ ≤ 0` thì `BQ_mới = giá_nhập_thực`. `giá_nhập_thực = (thành tiền − giảm giá phân bổ + chi phí nhập phân bổ) / SL quy đổi` |
 | Giá vốn khi bán / trả / hủy | Dùng `Ton_kho.giaVonBinhQuan` tại thời điểm giao dịch; trả hàng dùng lại `giaVonDonVi` của dòng hóa đơn gốc |
+| `The_kho.giaVonDonVi` | Bút toán tạo lô (`TON_DAU_KY`, `NHAP_HANG`, `KIEM_KHO` của lô kiểm kê thừa) = giá nhập thực của lô; bút toán xuất / điều chỉnh = giá vốn BQ lúc ghi (DMC-15) |
+| Tiền hoàn trả hàng | `thanhTienHoan = round(thựcTrả_dòng × SL_trả / SL_mua)` với `thựcTrả_dòng = thanhTien − giamGiaHoaDonPhanBo`; lần trả hết phần còn lại hoàn đúng phần dư để Σ các lần hoàn = số khách đã trả. `donGiaHoan` chỉ để hiển thị (DMC-06). Hiện thực chuẩn: `web/src/domain/invoice.ts › refundAmount` |
+| Giảm tay ở POS | ≤ `nguongGiamGiaThuNganPhanTram` cần `GIAM_GIA_DONG`; vượt cần `GIAM_GIA_VUOT_NGUONG` (DMC-07). Trần giảm `tranGiamToiDaPhanTram` chỉ áp cho KM và AI |
+| Hàng tặng (`MUA_HANG_TANG_HANG`) | X = `soLuongToiThieuMoiDong` tính theo SKU (cộng mọi dòng cùng SKU, quy về đơn vị cơ bản); số lần tặng = ⌊SL mua / X⌋ (nhân bội). Dòng quà ghi `laHangTang = true` (DMC-11) |
 | Thành tiền dòng | `round(soLuong × donGia)` (làm tròn 0,5 lên) − `giamGiaDong` − Σ tiền KM trên dòng |
 | Tiền giảm của KM % | `min(floor(thanhTienTruocGiam × % / 100), giamToiDaMoiDong)` (làm tròn xuống, có lợi cho cửa hàng) |
 | Tiền giảm của KM cố định / dòng | `min(soTienGiam, thanhTienTruocGiam)` |
@@ -478,7 +485,7 @@ Các nhóm hàng phổ biến ở siêu thị mini Việt Nam mà dữ liệu c�
 
 Ba lớp kiểm chứng, mỗi lớp độc lập với lớp kia:
 
-**Lớp 1 — `check_seed.py` (offline, không tin script build).** Validate mọi document theo đúng file `$jsonSchema`, giả lập unique/partial/multikey index và kiểm 24 bất biến chéo collection *(tự sinh)*:
+**Lớp 1 — `check_seed.py` (offline, không tin script build).** Validate mọi document theo đúng file `$jsonSchema`, giả lập unique/partial/multikey index và kiểm 25 bất biến chéo collection *(tự sinh)*:
 
 <!-- BEGIN:CHECK_SEED -->
 | Mã | Bất biến | Kết quả |
@@ -508,6 +515,7 @@ Ba lớp kiểm chứng, mỗi lớp độc lập với lớp kia:
 | I-22 | Hàng dễ hỏng bắt buộc theo dõi HSD | ✅ Đạt |
 | I-23 | Hàng bảo quản mát phải là hàng dễ hỏng | ✅ Đạt |
 | I-24 | Không vi phạm unique index (kể cả partial/multikey) | ✅ Đạt |
+| I-25 | Quy tắc có điều kiện: phiếu tạm được để trống số đếm / mã lô; phiếu nhập kiểm kê thừa; hàng tặng; chênh lệch kết ca | ✅ Đạt |
 <!-- END:CHECK_SEED -->
 
 **Lớp 2 — MongoDB 9.0.2 thật** (`init_db.sh` → `verify_db.js`, chạy trên replica set tạm ngày 12/11/2026):
@@ -519,6 +527,9 @@ Ba lớp kiểm chứng, mỗi lớp độc lập với lớp kia:
   - 11000 (trùng khóa): trùng mã vạch, trùng mã SKU, 2 giá cùng hiệu lực, 2 sự kiện hết hàng cùng mở.
 - **Đối chứng dương:** bản sao hợp lệ của sản phẩm và lô (chỉ đổi khóa) được chấp nhận. Điều này chứng minh test âm bị chặn đúng lý do.
 - `init_db.sh` từ chối chạy trên DB đã có dữ liệu nếu không có `--force`.
+- **Schema v2 (15/11/2026, MongoDB dev của RSMart `127.0.0.1:27020`, sao lưu `mongodump` trước khi `init-db --force`):** thêm 11 ca cho các thay đổi DMC, tổng 27 ca đều đạt.
+  - Bị chặn (121): cấu hình thiếu ngưỡng giảm tay thu ngân (DMC-07), mẫu in khổ giấy lạ (DMC-18), mã BIN ngân hàng sai (DMC-08), nhóm khách còn giảm giá mặc định (DMC-13), loại phiếu nhập lạ, sổ kho loại `HUY_PHIEU_NHAP` (DMC-16).
+  - Được chấp nhận: tài khoản nhận tiền hợp lệ (DMC-08), phiếu nhập `KIEM_KE_THUA` không NCC (DMC-02), phiếu nhập tạm chưa có mã lô (DMC-10), phiếu kiểm kho tạm chưa đếm (DMC-01), phiếu thu `CHENH_LECH_KET_CA` (DMC-12).
 
 **Lớp 3 — tính tái lập:** chạy `build_seed.py` hai lần cho ra cùng SHA-256 trên toàn bộ seed + schema.
 
@@ -637,6 +648,10 @@ Thông tin cửa hàng (hệ thống 1 cửa hàng; giữ mã để mở rộng 
 | `gioMoCua` | string | ✓ | ✓ | `^([01]\d|2[0-3]):[0-5]\d$` | Giờ mở cửa HH:mm (null nếu hoatDong24h). |
 | `gioDongCua` | string | ✓ | ✓ | `^([01]\d|2[0-3]):[0-5]\d$` | Giờ đóng cửa HH:mm (null nếu hoatDong24h). |
 | `trangThai` | string | ✓ |  | ∈ {HOAT_DONG, TAM_NGUNG} | Trạng thái hoạt động. |
+| `taiKhoanNhanTien` | object | ✓ | ✓ |  | Tài khoản nhận chuyển khoản để sinh mã VietQR động theo số tiền + mã hóa đơn (DMC-08); null = chưa khai báo, POS chỉ hiện QR minh họa. |
+| `taiKhoanNhanTien.maNganHang` | string | ✓ |  | `^\d{6}$` | Mã BIN ngân hàng 6 số theo NAPAS (VD 970436 = Vietcombank). |
+| `taiKhoanNhanTien.soTaiKhoan` | string | ✓ |  | `^[0-9]{6,19}$` | Số tài khoản nhận tiền. |
+| `taiKhoanNhanTien.tenChuTaiKhoan` | string | ✓ |  | `^[A-Z0-9 ]{2,50}$` | Tên chủ tài khoản (in hoa không dấu, như trên ứng dụng ngân hàng). |
 | `ngayTao` | Date | ✓ |  |  | Thời điểm tạo (UTC). |
 
 **Index:** 🔑 `{maCuaHang: 1}`
@@ -653,6 +668,7 @@ Quy tắc kinh doanh & tham số vận hành. Nguồn sự thật cho backend v�
 | `quyTacGiamGia.tranGiamToiDaPhanTram` | int (VND) | ✓ |  | ≥ 1; ≤ 99 | Trần giảm giá tối đa (%), quản lý cấu hình. |
 | `quyTacGiamGia.bienLaiGopToiThieuPhanTram` | int (VND) | ✓ |  | ≥ 5; ≤ 99 | Biên lãi gộp tối thiểu sau giảm giá (%); sàn cứng 5. |
 | `quyTacGiamGia.donViLamTronGia` | int (VND) | ✓ |  | ∈ {100, 500, 1000} | Làm tròn giá sau giảm theo bội số (VND). |
+| `quyTacGiamGia.nguongGiamGiaThuNganPhanTram` | int | ✓ |  | ≥ 0; ≤ 99 | Giảm tay ở POS (trên dòng hoặc cả hóa đơn) tới ngưỡng này (%) cần quyền GIAM_GIA_DONG; vượt ngưỡng cần GIAM_GIA_VUOT_NGUONG (quản lý). Tách khỏi tranGiamToiDaPhanTram — trần giảm của khuyến mại và AI (DMC-07). |
 | `tonKho` | object | ✓ |  |  | Tham số tồn kho. |
 | `tonKho.choPhepBanAm` | bool | ✓ |  |  | Cho phép bán khi tồn khả dụng không đủ. |
 | `tonKho.soNgayCanhBaoHetHan` | int | ✓ |  | ≥ 1; ≤ 90 | Số ngày trước HSD bắt đầu cảnh báo 'sắp hết hạn'. |
@@ -670,6 +686,13 @@ Quy tắc kinh doanh & tham số vận hành. Nguồn sự thật cho backend v�
 | `thue.giaBanDaGomThue` | bool | ✓ |  |  | Giá bán niêm yết đã gồm thuế. |
 | `ai` | object | ✓ |  |  | Tham số lớp AI. |
 | `ai.soGioCanhBaoDuLieuCu` | int | ✓ |  | ≥ 1; ≤ 720 | Output AI cũ hơn N giờ bị gắn cảnh báo AI_OUTPUT_STALE. |
+| `mauIn` | object | ✓ |  |  | Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). |
+| `mauIn.khoGiay` | string | ✓ |  | ∈ {58, 80} | Khổ giấy máy in nhiệt (mm). |
+| `mauIn.hienDiaChi` | bool | ✓ |  |  | In địa chỉ cửa hàng. |
+| `mauIn.hienSoDienThoai` | bool | ✓ |  |  | In số điện thoại cửa hàng. |
+| `mauIn.hienMaSoThue` | bool | ✓ |  |  | In mã số thuế. |
+| `mauIn.loiCamOn` | string | ✓ |  | dài 0–120 | Lời cảm ơn cuối hóa đơn. |
+| `mauIn.ghiChuCuoi` | string | ✓ |  | dài 0–200 | Ghi chú cuối (chính sách đổi trả...). |
 | `ngayKhoiTao` | string (YYYY-MM-DD) | ✓ |  |  | Ngày khởi tạo hệ thống (mốc tồn đầu kỳ). |
 | `phienBanDuLieu` | string | ✓ |  |  | Phiên bản bộ dữ liệu seed. |
 | `ngayCapNhat` | Date | ✓ |  |  | Thời điểm cập nhật gần nhất (UTC). |
@@ -904,14 +927,13 @@ Nhà cung cấp.
 
 #### `Nhom_khach_hang`
 
-Nhóm khách hàng.
+Nhóm khách hàng. Ưu đãi theo nhóm làm bằng Khuyến mại (nhomKhachHangApDung) để qua rào chắn biên — không có giảm giá mặc định theo nhóm (DMC-13).
 
 | Field | Kiểu | Bắt buộc | Null | Ràng buộc | Mô tả |
 |---|---|:-:|:-:|---|---|
 | `_id` | ObjectId | ✓ |  |  | Khóa nội bộ MongoDB (ObjectId). |
 | `maNhom` | string | ✓ |  | `^NKH_[A-Z_]+$` | Mã nhóm. |
 | `tenNhom` | string | ✓ |  |  | Tên nhóm. |
-| `phanTramGiamMacDinh` | Decimal128 | ✓ |  | ≥ 0; ≤ 100 | Giảm giá mặc định cho nhóm (%). |
 | `moTa` | string | ✓ | ✓ |  | Mô tả. |
 | `ngayTao` | Date | ✓ |  |  | Thời điểm tạo (UTC). |
 
@@ -936,6 +958,7 @@ Khách hàng (dữ liệu cá nhân — chỉ backend đọc/ghi; AI nhận bả
 | `congNo` | int | ✓ |  |  | Khách đang nợ cửa hàng (projection). |
 | `tongChiTieu` | int | ✓ |  | ≥ 0 | Tổng chi tiêu thuần (projection). |
 | `dangHoatDong` | bool | ✓ |  |  | Đang hoạt động. |
+| `loaiDuLieu` | string | ✓ |  | ∈ {MO_PHONG, THAT, NHAP_KIOTVIET} | Nguồn gốc dữ liệu (DMC-09): MO_PHONG = khách demo (xóa sạch trước khi bán thật), THAT = khách thật, NHAP_KIOTVIET = chuyển đổi. |
 | `ghiChu` | string | ✓ | ✓ |  | Ghi chú tự do. |
 | `ngayTao` | Date | ✓ |  |  | Thời điểm tạo (UTC). |
 | `ngayCapNhat` | Date | ✓ |  |  | Thời điểm cập nhật gần nhất (UTC). |
@@ -1001,11 +1024,11 @@ Sổ kho (ledger) — nguồn sự thật của tồn kho. Chỉ thêm, không s
 | `maCuaHang` | string | ✓ |  | `^CH\d{3}$` | Cửa hàng. |
 | `maSKU` | string | ✓ |  | `^SP\d{6}$` | Mã sản phẩm. |
 | `maLoHang` | string | ✓ |  | `^LH\d{6}_\d{4}$` | Lô bị tác động. |
-| `loaiGiaoDich` | string | ✓ |  | ∈ {TON_DAU_KY, NHAP_HANG, BAN_HANG, TRA_HANG, TRA_HANG_NHAP, KIEM_KHO, XUAT_HUY, HUY_HOA_DON, HUY_TRA_HANG, HUY_PHIEU_NHAP, DIEU_CHINH} | Loại giao dịch. |
+| `loaiGiaoDich` | string | ✓ |  | ∈ {TON_DAU_KY, NHAP_HANG, BAN_HANG, TRA_HANG, TRA_HANG_NHAP, KIEM_KHO, XUAT_HUY, HUY_HOA_DON, HUY_TRA_HANG, DIEU_CHINH} | Loại giao dịch. |
 | `maChungTu` | string | ✓ |  | `^(HD|PN|TH|DH|DHN|THN|KK|XH|PT|PC|CA)\d{6}$` | Chứng từ gốc. |
 | `soLuongThayDoi` | Decimal128 | ✓ |  |  | + nhập / − xuất (đơn vị cơ bản), khác 0. |
 | `tonSauGiaoDich` | Decimal128 | ✓ |  |  | Tồn của SKU (cả cửa hàng) sau bút toán. |
-| `giaVonDonVi` | int (VND) | ✓ |  | ≥ 0 | Giá vốn / đơn vị cơ bản dùng cho bút toán. |
+| `giaVonDonVi` | int (VND) | ✓ |  | ≥ 0 | Giá vốn / đơn vị cơ bản của bút toán. Bút toán tạo lô (TON_DAU_KY, NHAP_HANG, KIEM_KHO của lô kiểm kê thừa) = giá nhập thực của lô (đã phân bổ giảm giá phiếu và chi phí nhập); bút toán xuất và điều chỉnh = giá vốn bình quân tại thời điểm ghi (DMC-15). |
 | `giaTriThayDoi` | int | ✓ |  |  | = round(soLuongThayDoi × giaVonDonVi). |
 | `thoiDiem` | Date | ✓ |  |  | Thời điểm ghi sổ (UTC). |
 | `ngayNghiepVu` | string (YYYY-MM-DD) | ✓ |  |  | Ngày nghiệp vụ (giờ VN). |
@@ -1051,7 +1074,7 @@ Khách hỏi mua nhưng không có hàng (lost sales) — tín hiệu cho AI-01/
 
 #### `Phieu_kiem_kho`
 
-Kiểm kho: phiếu tạm → cân bằng kho (sinh The_kho loại KIEM_KHO).
+Kiểm kho: phiếu tạm → cân bằng kho (sinh The_kho loại KIEM_KHO). Phần đếm vượt số đã nhập của lô → phiếu nhập KIEM_KE_THUA tự sinh khi cân bằng (DMC-02).
 
 | Field | Kiểu | Bắt buộc | Null | Ràng buộc | Mô tả |
 |---|---|:-:|:-:|---|---|
@@ -1062,14 +1085,16 @@ Kiểm kho: phiếu tạm → cân bằng kho (sinh The_kho loại KIEM_KHO).
 | `chiTiet` | array<object> | ✓ |  | ≥ 1 phần tử | Dòng kiểm theo lô. |
 | `chiTiet[].maSKU` | string | ✓ |  | `^SP\d{6}$` | Mã sản phẩm. |
 | `chiTiet[].maLoHang` | string | ✓ |  | `^LH\d{6}_\d{4}$` | Lô. |
-| `chiTiet[].tonHeThong` | Decimal128 | ✓ |  | ≥ 0 | Tồn hệ thống tại lúc cân bằng. |
-| `chiTiet[].tonThucTe` | Decimal128 | ✓ |  | ≥ 0 | Tồn đếm thực tế. |
-| `chiTiet[].chenhLech` | Decimal128 | ✓ |  |  | = tonThucTe − tonHeThong. |
+| `chiTiet[].tonHeThong` | Decimal128 | ✓ |  | ≥ 0 | Tồn hệ thống của lô (lúc lưu phiếu tạm; chốt lại lúc cân bằng). |
+| `chiTiet[].tonThucTe` | Decimal128 | ✓ | ✓ | ≥ 0 | Tồn đếm thực tế; null = chưa đếm (chỉ khi PHIEU_TAM / DA_HUY) — DMC-01. |
+| `chiTiet[].chenhLech` | Decimal128 | ✓ | ✓ |  | = tonThucTe − tonHeThong; null khi chưa đếm. |
 | `chiTiet[].giaVonDonVi` | int (VND) | ✓ |  | ≥ 0 | Giá vốn / đơn vị cơ bản. |
-| `chiTiet[].giaTriChenhLech` | int | ✓ |  |  | = round(chenhLech × giaVonDonVi). |
+| `chiTiet[].giaTriChenhLech` | int | ✓ | ✓ |  | = round(chenhLech × giaVonDonVi); null khi chưa đếm. |
+| `chiTiet[].maLoHangThua` | string | ✓ | ✓ | `^LH\d{6}_\d{4}$` | Lô mới nhận phần đếm vượt số đã nhập của lô (= tonThucTe − soLuongNhap), tạo bằng phiếu nhập maPhieuNhapThua khi cân bằng; null nếu không vượt (DMC-02). |
 | `tongChenhLechTang` | Decimal128 | ✓ |  | ≥ 0 | Σ chênh lệch dương. |
 | `tongChenhLechGiam` | Decimal128 | ✓ |  | ≥ 0 | Σ |chênh lệch âm|. |
 | `tongGiaTriChenhLech` | int | ✓ |  |  | Σ giaTriChenhLech. |
+| `maPhieuNhapThua` | string | ✓ | ✓ | `^PN\d{6}$` | Phiếu nhập loại KIEM_KE_THUA sinh khi cân bằng (null nếu không có dòng đếm vượt số đã nhập của lô). |
 | `ngayNghiepVu` | string (YYYY-MM-DD) | ✓ |  |  | Ngày kiểm. |
 | `thoiDiemCanBang` | Date | ✓ | ✓ |  | Thời điểm cân bằng. |
 | `ghiChu` | string | ✓ | ✓ |  | Ghi chú tự do. |
@@ -1139,17 +1164,18 @@ Xuất hủy theo lô kèm lý do — dữ liệu waste để đo hiệu quả A
 
 #### `Phieu_nhap`
 
-Phiếu nhập hàng (tạo lô, tăng tồn, cập nhật giá vốn). TON_DAU_KY = tồn đầu kỳ khi khởi tạo.
+Phiếu nhập hàng (tạo lô, tăng tồn, cập nhật giá vốn). TON_DAU_KY = tồn đầu kỳ khi khởi tạo; KIEM_KE_THUA = hàng kiểm kho đếm thừa (DMC-02). Phiếu đã hoàn thành không hủy được — điều chỉnh bằng Trả hàng nhập (DMC-16).
 
 | Field | Kiểu | Bắt buộc | Null | Ràng buộc | Mô tả |
 |---|---|:-:|:-:|---|---|
 | `_id` | ObjectId | ✓ |  |  | Khóa nội bộ MongoDB (ObjectId). |
 | `maPhieuNhap` | string | ✓ |  | `^PN\d{6}$` | Mã phiếu. |
 | `maCuaHang` | string | ✓ |  | `^CH\d{3}$` | Cửa hàng. |
-| `loaiPhieu` | string | ✓ |  | ∈ {NHAP_MUA, TON_DAU_KY} | NHAP_MUA hoặc TON_DAU_KY. |
-| `maNhaCungCap` | string | ✓ | ✓ | `^NCC\d{3}$` | NCC. |
+| `loaiPhieu` | string | ✓ |  | ∈ {NHAP_MUA, TON_DAU_KY, KIEM_KE_THUA} | NHAP_MUA (mua của NCC) · TON_DAU_KY (tồn đầu kỳ khi khởi tạo) · KIEM_KE_THUA (sinh tự động khi cân bằng kho cho phần đếm vượt số đã nhập của lô: lô mới cùng NSX/HSD lô được đếm, giá nhập = giá vốn bình quân lúc cân bằng, không NCC, không tiền/công nợ). |
+| `maNhaCungCap` | string | ✓ | ✓ | `^NCC\d{3}$` | NCC (null với KIEM_KE_THUA). |
+| `maPhieuKiemKho` | string | ✓ | ✓ | `^KK\d{6}$` | Phiếu kiểm kho sinh ra phiếu này (chỉ KIEM_KE_THUA, còn lại null). |
 | `maDatHangNhap` | string | ✓ | ✓ | `^DHN\d{6}$` | Đơn đặt hàng liên quan. |
-| `trangThai` | string | ✓ |  | ∈ {PHIEU_TAM, HOAN_THANH, DA_HUY} | Trạng thái. |
+| `trangThai` | string | ✓ |  | ∈ {PHIEU_TAM, HOAN_THANH, DA_HUY} | Trạng thái. DA_HUY chỉ từ PHIEU_TAM (phiếu hoàn thành không hủy — DMC-16). |
 | `thoiDiemNhap` | Date | ✓ |  |  | Thời điểm nhập kho. |
 | `ngayNghiepVu` | string (YYYY-MM-DD) | ✓ |  |  | Ngày nghiệp vụ. |
 | `chiTiet` | array<object> | ✓ |  | ≥ 1 phần tử | Dòng nhập (mỗi dòng tạo/cộng 1 lô). |
@@ -1162,7 +1188,7 @@ Phiếu nhập hàng (tạo lô, tăng tồn, cập nhật giá vốn). TON_DAU_
 | `chiTiet[].donGia` | int (VND) | ✓ |  | ≥ 0 | Đơn giá / đơn vị giao dịch. |
 | `chiTiet[].giamGia` | int (VND) | ✓ |  | ≥ 0 | Giảm giá trên dòng. |
 | `chiTiet[].thanhTien` | int | ✓ |  | ≥ 0 | = round(soLuong × donGia) − giamGia. |
-| `chiTiet[].maLoHang` | string | ✓ |  | `^LH\d{6}_\d{4}$` | Lô được tạo/cộng. |
+| `chiTiet[].maLoHang` | string | ✓ | ✓ | `^LH\d{6}_\d{4}$` | Lô được tạo khi hoàn thành; null khi PHIEU_TAM / DA_HUY (lô chỉ cấp mã lúc nhập kho, phiếu tạm bị hủy không 'đốt' mã lô — DMC-10). |
 | `chiTiet[].ngaySanXuat` | string (YYYY-MM-DD) | ✓ | ✓ |  | NSX. |
 | `chiTiet[].hanSuDung` | string (YYYY-MM-DD) | ✓ | ✓ |  | HSD. |
 | `chiTiet[].soLoNhaSanXuat` | string | ✓ | ✓ |  | Số lô NSX. |
@@ -1170,13 +1196,13 @@ Phiếu nhập hàng (tạo lô, tăng tồn, cập nhật giá vốn). TON_DAU_
 | `giamGiaPhieu` | int (VND) | ✓ |  | ≥ 0 | Giảm giá cả phiếu. |
 | `chiPhiNhap` | int (VND) | ✓ |  | ≥ 0 | Chi phí nhập (vận chuyển...) phân bổ vào giá vốn. |
 | `tongCong` | int | ✓ |  | ≥ 0 | = tongTienHang − giamGiaPhieu + chiPhiNhap. |
-| `daTra` | int | ✓ |  | ≥ 0 | Đã trả NCC (NHAP_MUA: daTra + conNo = tongCong; TON_DAU_KY: 0). |
+| `daTra` | int | ✓ |  | ≥ 0 | Đã trả NCC (NHAP_MUA: daTra + conNo = tongCong; TON_DAU_KY, KIEM_KE_THUA: 0). |
 | `conNo` | int | ✓ |  | ≥ 0 | Còn nợ NCC. |
-| `ghiNhanCongNo` | bool | ✓ |  |  | false với TON_DAU_KY (không phát sinh công nợ, sổ quỹ). |
+| `ghiNhanCongNo` | bool | ✓ |  |  | false với TON_DAU_KY và KIEM_KE_THUA (không phát sinh công nợ, sổ quỹ). |
 | `ghiChu` | string | ✓ | ✓ |  | Ghi chú tự do. |
 | `nguoiTao` | string | ✓ |  | `^ND\d{3}$` | Mã người dùng tạo chứng từ. |
 | `thoiDiemTao` | Date | ✓ |  |  | Thời điểm tạo. |
-| `thoiDiemHuy` | Date | ✓ | ✓ |  | Thời điểm hủy. |
+| `thoiDiemHuy` | Date | ✓ | ✓ |  | Thời điểm hủy phiếu tạm. |
 | `lyDoHuy` | string | ✓ | ✓ |  | Lý do hủy. |
 
 **Index:** 🔑 `{maPhieuNhap: 1}` · `{maNhaCungCap: 1, ngayNghiepVu: -1}` · `{chiTiet.maLoHang: 1}`
@@ -1267,6 +1293,7 @@ Hóa đơn bán (header + dòng nhúng). Ghi cùng transaction với The_kho, Lo
 | `chiTiet[].khuyenMai` | array<object> | ✓ |  |  | KM áp dụng trên dòng. |
 | `chiTiet[].khuyenMai[].maKhuyenMai` | string | ✓ |  | `^KM_CH\d{3}_\d{3}$` | Mã KM. |
 | `chiTiet[].khuyenMai[].soTienGiam` | int (VND) | ✓ |  | ≥ 1 | Số tiền giảm của KM trên dòng. |
+| `chiTiet[].laHangTang` | bool | ✓ |  |  | Dòng quà tặng của KM tặng hàng (MUA_HANG_TANG_HANG) — báo cáo và AI-05 đọc thẳng, không suy luận (DMC-11). |
 | `chiTiet[].giamGiaHoaDonPhanBo` | int (VND) | ✓ |  | ≥ 0 | Phần giảm giá hóa đơn phân bổ xuống dòng (theo tỷ lệ thành tiền). |
 | `chiTiet[].thanhTien` | int | ✓ |  | ≥ 0 | = round(soLuong × donGia) − giamGiaDong − Σ khuyenMai.soTienGiam. |
 | `chiTiet[].giaVonDonVi` | int (VND) | ✓ |  | ≥ 0 | Giá vốn bình quân / đơn vị cơ bản tại thời điểm bán. |
@@ -1316,8 +1343,8 @@ Khách trả hàng (theo hóa đơn gốc). Hoàn theo giá thực trả; nhập
 | `chiTiet[].soLuong` | Decimal128 | ✓ |  | > 0 | Số lượng theo đơn vị giao dịch. |
 | `chiTiet[].soLuongQuyDoi` | Decimal128 | ✓ |  | > 0 | = soLuong × heSoQuyDoi (đơn vị cơ bản). |
 | `chiTiet[].dongHoaDonGoc` | int | ✓ | ✓ | ≥ 1 | Dòng tương ứng trên hóa đơn gốc. |
-| `chiTiet[].donGiaHoan` | int (VND) | ✓ |  | ≥ 0 | Đơn giá hoàn / đơn vị giao dịch (giá thực trả). |
-| `chiTiet[].thanhTienHoan` | int | ✓ |  | ≥ 0 | = round(soLuong × donGiaHoan). |
+| `chiTiet[].donGiaHoan` | int (VND) | ✓ |  | ≥ 0 | Đơn giá hoàn / đơn vị giao dịch — chỉ để hiển thị (= round(thanhTienHoan / soLuong)). |
+| `chiTiet[].thanhTienHoan` | int (VND) | ✓ |  | ≥ 0 | Tiền hoàn của dòng = phân bổ theo tỷ lệ số tiền khách thực trả của dòng gốc (sau KM và giảm giá hóa đơn phân bổ): round(thựcTrả × SL trả / SL mua); lần trả hết phần còn lại hoàn đúng phần dư để Σ các lần hoàn = số khách đã trả (DMC-06). |
 | `chiTiet[].nhapLaiKho` | bool | ✓ |  |  | false = hàng hỏng, chuyển xuất hủy. |
 | `chiTiet[].lo` | array<object> | ✓ |  | ≥ 1 phần tử | Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. |
 | `chiTiet[].lo[].maLoHang` | string | ✓ |  | `^LH\d{6}_\d{4}$` | Mã lô. |
@@ -1383,7 +1410,7 @@ Chương trình khuyến mại (quy tắc có cấu trúc, máy tính được).
 | `apDungCho.maDanhMucLoaiTru` | array<string> | ✓ |  | không trùng | Nhóm hàng loại trừ. |
 | `apDungCho.maSKU` | array<string> | ✓ |  | không trùng | SKU áp dụng. |
 | `dieuKien` | object | ✓ |  |  | Điều kiện kích hoạt. |
-| `dieuKien.soLuongToiThieuMoiDong` | Decimal128 | ✓ | ✓ | ≥ 0 | SL tối thiểu trên 1 dòng. |
+| `dieuKien.soLuongToiThieuMoiDong` | Decimal128 | ✓ | ✓ | ≥ 0 | SL tối thiểu. Với MUA_HANG_TANG_HANG: X tính theo SKU (cộng mọi dòng cùng SKU, quy về đơn vị cơ bản), số lần tặng = ⌊SL mua / X⌋ — nhân bội (DMC-11). |
 | `dieuKien.giaTriDonToiThieu` | int (VND) | ✓ | ✓ | ≥ 0 | Giá trị hóa đơn tối thiểu. |
 | `uuDai` | object | ✓ |  |  | Ưu đãi. |
 | `uuDai.phanTramGiam` | Decimal128 | ✓ | ✓ | > 0; ≤ 100 | % giảm (0–100). |
@@ -1434,7 +1461,7 @@ Sổ quỹ: phiếu thu/chi (tiền mặt & ngân hàng). Tự sinh từ chứng
 | `maPhieu` | string | ✓ |  | `^(PT|PC)\d{6}$` | PT = thu, PC = chi. |
 | `maCuaHang` | string | ✓ |  | `^CH\d{3}$` | Cửa hàng. |
 | `loaiPhieu` | string | ✓ |  | ∈ {THU, CHI} | Thu/chi. |
-| `nhomThuChi` | string | ✓ |  | ∈ {BAN_HANG, THU_NO_KHACH, THU_KHAC, TRA_HANG_KHACH, NHAP_HANG, TRA_NO_NCC, NCC_HOAN_TIEN, CHI_PHI_VAN_HANH, CHI_KHAC} | Nhóm. |
+| `nhomThuChi` | string | ✓ |  | ∈ {BAN_HANG, THU_NO_KHACH, THU_KHAC, TRA_HANG_KHACH, NHAP_HANG, TRA_NO_NCC, NCC_HOAN_TIEN, CHI_PHI_VAN_HANH, CHI_KHAC, CHENH_LECH_KET_CA} | Nhóm. CHENH_LECH_KET_CA = tiền mặt thừa (THU) / thiếu (CHI) khi kết ca, maChungTuLienQuan = mã ca (DMC-12). |
 | `phuongThuc` | string | ✓ |  | ∈ {TIEN_MAT, CHUYEN_KHOAN, THE, VI_DIEN_TU} | Phương thức. |
 | `soTien` | int (VND) | ✓ |  | ≥ 1 | Số tiền (> 0). |
 | `maChungTuLienQuan` | string | ✓ | ✓ | `^(HD|PN|TH|DH|DHN|THN|KK|XH|PT|PC|CA)\d{6}$` | Chứng từ gốc. |
@@ -1463,7 +1490,7 @@ Phản hồi của người duyệt với đề xuất AI (backend ghi; AI chỉ
 |---|---|:-:|:-:|---|---|
 | `_id` | ObjectId | ✓ |  |  | Khóa nội bộ MongoDB (ObjectId). |
 | `moduleId` | string | ✓ |  | ∈ {AI-01, AI-02, AI-03, AI-04, AI-05} | Module AI. |
-| `maBanGhi` | string | ✓ |  |  | Khóa bản ghi trong envelope (VD maSKU hoặc maLoHang). |
+| `maBanGhi` | string | ✓ |  |  | Khóa bản ghi của envelope tại generatedAt đó, giữ nguyên như AI xuất (AI-02/AI-04: mã SKU của envelope; AI-03: batchId). Envelope hiện còn mã cũ SP_xxx; khi AI đọc DB rsmart thì là mã mới (DMC-17). Duyệt nhiều dòng một lần → mỗi dòng một bản ghi, cùng maChungTuTao. |
 | `generatedAt` | Date | ✓ |  |  | generatedAt của envelope. |
 | `modelVersion` | string | ✓ |  |  | modelVersion của envelope. |
 | `hanhDong` | string | ✓ |  | ∈ {DUYET, SUA, TU_CHOI} | Quyết định. |

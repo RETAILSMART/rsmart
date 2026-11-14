@@ -29,3 +29,4 @@ Tổng lỗi: **0**
 | I-22 | Hàng dễ hỏng bắt buộc theo dõi HSD | ✅ Đạt |
 | I-23 | Hàng bảo quản mát phải là hàng dễ hỏng | ✅ Đạt |
 | I-24 | Không vi phạm unique index (kể cả partial/multikey) | ✅ Đạt |
+| I-25 | Quy tắc có điều kiện: phiếu tạm được để trống số đếm / mã lô; phiếu nhập kiểm kê thừa; hàng tặng; chênh lệch kết ca | ✅ Đạt |

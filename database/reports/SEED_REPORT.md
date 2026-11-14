@@ -1,6 +1,6 @@
 # SEED_REPORT — RSMart (tự sinh bởi build_seed.py, không sửa tay)
 
-Mốc khởi tạo: **2026-11-12 00:00 giờ VN** (`2026-11-11T17:00:00Z`). Phiên bản: `rsmart_seed_v1`.
+Mốc khởi tạo: **2026-11-12 00:00 giờ VN** (`2026-11-11T17:00:00Z`). Phiên bản: `rsmart_seed_v2`.
 
 ## Tóm tắt
 

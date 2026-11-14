@@ -34,7 +34,7 @@
   },
   "maBanGhi": {
    "bsonType": "string",
-   "description": "Khóa bản ghi trong envelope (VD maSKU hoặc maLoHang)."
+   "description": "Khóa bản ghi của envelope tại generatedAt đó, giữ nguyên như AI xuất (AI-02/AI-04: mã SKU của envelope; AI-03: batchId). Envelope hiện còn mã cũ SP_xxx; khi AI đọc DB rsmart thì là mã mới (DMC-17). Duyệt nhiều dòng một lần → mỗi dòng một bản ghi, cùng maChungTuTao."
   },
   "generatedAt": {
    "bsonType": "date",

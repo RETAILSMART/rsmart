@@ -33,8 +33,14 @@ import {
   useSaveNhaCungCap,
   useThanhToanNcc,
 } from '../../api/hooks.ts'
-import type { NccSanPham, NccSanPhamBody, NhaCungCap, NhaCungCapBody } from '../../api/types.ts'
-import { NGUON_LEAD_TIME_LABEL, THU_LABEL } from '../../app/labels.ts'
+import type {
+  NccSanPham,
+  NccSanPhamBody,
+  NhaCungCap,
+  NhaCungCapBody,
+  PhieuNhapTomTat,
+} from '../../api/types.ts'
+import { LOAI_PHIEU_NHAP_LABEL, NGUON_LEAD_TIME_LABEL, THU_LABEL } from '../../app/labels.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { EmptyState } from '../../components/EmptyState.tsx'
@@ -590,7 +596,7 @@ function LichSuNhapTab({ ncc }: { ncc: NhaCungCap }) {
           title: 'Loại',
           dataIndex: 'loaiPhieu',
           width: 120,
-          render: (v: string) => (v === 'TON_DAU_KY' ? 'Tồn đầu kỳ' : 'Nhập mua'),
+          render: (v: PhieuNhapTomTat['loaiPhieu']) => LOAI_PHIEU_NHAP_LABEL[v],
         },
         { title: 'Số dòng', dataIndex: 'soDong', width: 80, align: 'right' },
         ...(can('GIA_VON_XEM')

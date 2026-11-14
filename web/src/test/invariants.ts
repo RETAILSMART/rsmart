@@ -5,6 +5,7 @@
  * B-12 số học hóa đơn, phân bổ giảm giá, Σ lô = SL quy đổi · sổ quỹ khớp thanh toán · tiền mặt trong ca khớp chứng từ ·
  * (UI-3) số học phiếu nhập, lô ↔ phiếu nhập, công nợ NCC = sổ công nợ, hàng chờ nhập = phần còn lại của đơn đã gửi,
  * tổng chi tiêu khách = hóa đơn − trả hàng, lượt dùng KM = số hóa đơn dùng KM.
+ * (Schema v2) phiếu nhập kiểm kê thừa, số đếm null ⇔ chưa đếm, cờ hàng tặng, chênh lệch kết ca gắn mã ca.
  */
 import { expect } from 'vitest'
 import { addDecimal, compareDecimal, mulDecimal, subDecimal, sumDecimal } from '../domain/decimal.ts'
@@ -198,4 +199,47 @@ export async function assertPurchaseInvariants() {
     ).length
     expect(k.soLuotDaDung, `lượt dùng ${k.maKhuyenMai}`).toBe(used)
   }
+
+  // ---- Schema v2 (DMC duyệt 15/11/2026) — cùng quy tắc với check_seed I-25
+  const kiemKho = await collection('Phieu_kiem_kho')
+  const kmType = new Map(km.map((k) => [k.maKhuyenMai, k.hinhThuc]))
+  for (const p of phieuNhap) {
+    if (p.loaiPhieu === 'KIEM_KE_THUA') {
+      expect(p.maNhaCungCap, `${p.maPhieuNhap} không NCC`).toBeNull()
+      expect(p.maPhieuKiemKho, `${p.maPhieuNhap} trỏ phiếu kiểm kho`).not.toBeNull()
+      expect([p.daTra, p.conNo, p.giamGiaPhieu, p.chiPhiNhap, p.ghiNhanCongNo], p.maPhieuNhap).toEqual([
+        0,
+        0,
+        0,
+        0,
+        false,
+      ])
+      expect(soQuy.some((q) => q.maChungTuLienQuan === p.maPhieuNhap)).toBe(false)
+    } else expect(p.maPhieuKiemKho, p.maPhieuNhap).toBeNull()
+  }
+  for (const k of kiemKho) {
+    for (const l of k.chiTiet) {
+      const counted = l.tonThucTe !== null
+      if (k.trangThai === 'DA_CAN_BANG')
+        expect(counted, `${k.maPhieuKiemKho} ${l.maLoHang} đã đếm`).toBe(true)
+      expect(l.chenhLech === null, 'chenhLech null ⇔ chưa đếm').toBe(!counted)
+      expect(l.giaTriChenhLech === null, 'giaTriChenhLech null ⇔ chưa đếm').toBe(!counted)
+      if (l.maLoHangThua) {
+        const extra = lots.find((x) => x.maLoHang === l.maLoHangThua)
+        expect(extra?.maChungTuNhap, `lô thừa ${l.maLoHangThua}`).toBe(k.maPhieuNhapThua)
+      }
+    }
+    if (k.maPhieuNhapThua) {
+      const pn = phieuNhap.find((p) => p.maPhieuNhap === k.maPhieuNhapThua)
+      expect([pn?.loaiPhieu, pn?.maPhieuKiemKho]).toEqual(['KIEM_KE_THUA', k.maPhieuKiemKho])
+    }
+  }
+  for (const h of hoaDon)
+    for (const l of h.chiTiet)
+      expect(l.laHangTang, `${h.maHoaDon} dòng ${l.dong} hàng tặng`).toBe(
+        l.khuyenMai.some((x) => kmType.get(x.maKhuyenMai) === 'MUA_HANG_TANG_HANG') && l.thanhTien === 0,
+      )
+  for (const q of soQuy)
+    if (q.nhomThuChi === 'CHENH_LECH_KET_CA')
+      expect(q.maChungTuLienQuan ?? '', q.maPhieu).toMatch(/^CA\d{6}$/)
 }

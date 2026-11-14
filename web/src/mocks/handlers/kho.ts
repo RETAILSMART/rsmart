@@ -45,10 +45,11 @@ function kiemKhoSummary(doc: PhieuKiemKhoRecord, withCost: boolean): PhieuKiemKh
     maPhieuKiemKho: doc.maPhieuKiemKho,
     trangThai: doc.trangThai,
     soDong: doc.chiTiet.length,
-    soDongLech: doc.chiTiet.filter((l) => !isZeroDecimal(l.chenhLech)).length,
+    soDongLech: doc.chiTiet.filter((l) => l.chenhLech !== null && !isZeroDecimal(l.chenhLech)).length,
     tongChenhLechTang: doc.tongChenhLechTang,
     tongChenhLechGiam: doc.tongChenhLechGiam,
     ngayNghiepVu: doc.ngayNghiepVu,
+    maPhieuNhapThua: doc.maPhieuNhapThua,
     thoiDiemCanBang: doc.thoiDiemCanBang,
     ghiChu: doc.ghiChu,
     nguoiTao: doc.nguoiTao,
@@ -74,6 +75,7 @@ function kiemKhoDetail(ctx: CatalogContext, doc: PhieuKiemKhoRecord, withCost: b
         tonHeThong: l.tonHeThong,
         tonThucTe: l.tonThucTe,
         chenhLech: l.chenhLech,
+        maLoHangThua: l.maLoHangThua,
       }
       if (withCost) {
         row.giaVonDonVi = l.giaVonDonVi

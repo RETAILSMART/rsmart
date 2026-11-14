@@ -214,29 +214,29 @@ npm run lint && npm run build
   3. [`docs/screens/`](docs/screens/README.md) — 60 ảnh / 29 màn hình (`npm run e2e && npm run screens`), **đã duyệt 15/11**.
 - **Gate:** ✅ **15/11/2026 chủ dự án "duyệt theo đề xuất"**: danh sách màn hình, luồng nghiệp vụ, hai tài liệu trên, 5 mặc định UI-2, 7 mặc định UI-3, 6 phản hồi FB và 13 mục DMC chờ quyết định. Từ mốc này, mọi thay đổi UI lớn đi qua `ui-feedback.md`.
 
-### Phase 4 — Chuẩn hóa database (1–1,5 tuần)
+### Phase 4 — Chuẩn hóa database — ✅ 15/11/2026
 
-> Làm trên **bản sao** DB trước. Mỗi migration: idempotent, có `--dry-run`, backup (`mongodump`) trước khi chạy, log số bản ghi thay đổi.
+> Thiết kế lại v1 ([DATA_MODEL.md](DATA_MODEL.md), 12/11) đã xử lý toàn bộ M1–M12 của đánh giá DB cũ (Phụ lục A). Phase 4 chỉ còn áp các thay đổi phát sinh từ UI freeze ([docs/data-model-changes.md](docs/data-model-changes.md)). **Chủ dự án chốt 15/11:** nối AI vào DB `rsmart` (mục 4.3 cũ) **chuyển sang Phase 6 · S1** vì dùng chung code với F-02/F-03/F-04/F-13; kiểm kho đếm vượt số đã nhập của lô → **tự lập phiếu nhập kiểm kê thừa khi cân bằng**.
 
-- [ ] **4.1** Viết lại script audit (Phụ lục A) thành `scripts/db-audit` chạy trực tiếp trên Mongo (read-only) để đo trước và sau migration.
-- [ ] **4.2 Migration theo thứ tự phụ thuộc:**
-  | Bước | Việc | Mã lỗi |
-  |---|---|---|
-  | M1 | Chuẩn hóa ngày: ngày nghiệp vụ (`hanSuDung`, `ngaySanXuat`, `ngayNhap`, hiệu lực KM) = 00:00 giờ VN (`…T17:00:00Z` ngày hôm trước) **hoặc** chuỗi `YYYY-MM-DD`, chọn 1 quy ước và áp dụng mọi nơi | D-04 |
-  | M2 | Cây danh mục: chuyển sản phẩm xuống danh mục lá (hoặc chốt quy tắc "cho phép gắn cấp cha", cập nhật config AI theo đó) | D-06 |
-  | M3 | Gộp/phân biệt 10 cặp SKU trùng tên; sửa "Trứng gà" đặt nhầm `DM_SUA` | D-07 |
-  | M4 | `San_pham`: thêm `maVach[]`, `donViQuyDoi[] {maDonVi, heSoQuyDoi, giaBan, maVach}`, `maHienThi`, `loaiHang` (enum `HANG_HOA/DICH_VU/COMBO`), `anhSanPham` | D-02, D-03, D-12, D-13, D-14 |
-  | M5 | `Ton_kho`: bỏ các field `*ThamKhao` phụ thuộc "hôm nay" (tính khi đọc); thêm `giaVonBinhQuan` theo cửa hàng; khởi tạo `mucTonToiThieu/ToiDa` | D-05, D-10, D-11 |
-  | M6 | Tách trạng thái nghiệp vụ khỏi nhãn mô phỏng: `trangThaiLo` → `HOAT_DONG/HET_HAN/HONG`; nhãn nguồn chỉ nằm ở `loaiDuLieu` | D-16 |
-  | M7 | Tạo collection mới theo `data-model-changes.md`: `Cua_hang`, `Nguoi_dung`, `Vai_tro`, `Hoa_don`, `Chi_tiet_hoa_don`, `Tra_hang`, `Phieu_nhap`, `Dat_hang_nhap`, `Tra_hang_nhap`, `NCC_San_pham`, `The_kho`, `Phieu_kiem_kho`, `Phieu_xuat_huy`, `Khach_hang`, `Nhom_khach_hang`, `So_quy`, `Ca_lam_viec`, `Lich_su_gia`, `Su_kien_het_hang`, `Nhu_cau_bi_mat`, `AI_phan_hoi`, `Audit_log` | D-01 |
-  | M8 | Sinh **phiếu nhập gốc** cho 1.000 lô hiện có + bút toán mở đầu trong `The_kho` (để tồn kho có nguồn gốc) | D-01, D-09 |
-  | M9 | Sinh **phiếu xuất hủy** cho 209 lô hết hạn (hoặc giữ làm dữ liệu demo cho màn hình Xuất hủy, phải chốt) | D-09 |
-  | M10 | `Khuyen_mai`: thay `quyTacTinhTien` (văn bản) bằng schema quy tắc có cấu trúc; thêm hình thức KM hóa đơn / mua X tặng Y; phạm vi chi nhánh, nhóm KH | D-08 |
-  | M11 | Đổi nhãn thương hiệu WinMart sang nhãn hư cấu (nếu chốt Q9) | D-15 |
-  | M12 | Thêm `$jsonSchema` validator + index (CLAUDE.md §7.4) | D-17 |
-- [ ] **4.3** Cập nhật code AI đọc dữ liệu theo schema mới (ngày, danh mục, HSD từ lô): sửa F-02, F-14 trong CLAUDE.md.
-- [ ] **4.4** Seed script idempotent (`npm run seed`) dựng DB demo sạch từ đầu.
-- **Gate:** audit = 0 lỗi blocking; toàn bộ test AI PASS; export AI chạy được trên DB mới; fixture của web sinh lại từ DB mới không lỗi.
+- [x] **4.1 Audit** thay cho script đo `Chuoi_Ban_le`: `check_seed.py` (offline, **25 bất biến**, thêm I-25 cho quy tắc có điều kiện) + `verify_db.js` (MongoDB thật, **27 ca** dương/âm, thêm 11 ca cho schema v2).
+- [x] **4.2 Migration.** M1–M12 đã nằm trong v1: ngày nghiệp vụ/HSD là chuỗi `YYYY-MM-DD` giờ VN (M1), sản phẩm chỉ gắn nhóm lá (M2), gộp SKU trùng (M3), mã vạch + đa đơn vị (M4), `Ton_kho` không còn field phụ thuộc "hôm nay" (M5), trạng thái lô tách nhãn nguồn (M6), 22 collection nghiệp vụ (M7), phiếu nhập tồn đầu kỳ + bút toán mở đầu (M8), **209 lô hết hạn giữ làm dữ liệu demo cho Xuất hủy** (M9, Phụ lục C bước 4), KM có cấu trúc (M10), nhãn RSMart (M11), validator + 69 index (M12). Phase 4 thêm **schema v2** (`rsmart_seed_v2`) — 13 mục DMC chủ dự án duyệt + field DMC-08:
+  | Mục | Thay đổi |
+  |---|---|
+  | DMC-01, 10 | Phiếu tạm được để trống số đếm kiểm kho / mã lô phiếu nhập; chốt phiếu thì bắt buộc |
+  | DMC-02 | `Phieu_nhap.loaiPhieu = KIEM_KE_THUA` + `maPhieuKiemKho`; `Phieu_kiem_kho.maPhieuNhapThua`, `chiTiet[].maLoHangThua` |
+  | DMC-07 | `Cau_hinh.quyTacGiamGia.nguongGiamGiaThuNganPhanTram` (ngưỡng giảm tay ở POS, tách khỏi trần giảm KM/AI) |
+  | DMC-08 | `Cua_hang.taiKhoanNhanTien` (null; VietQR động ở Phase 5+) |
+  | DMC-09 | `Khach_hang.loaiDuLieu` |
+  | DMC-11 | `Hoa_don.chiTiet[].laHangTang`; mô tả "mua X tặng Y" nhân bội theo SKU |
+  | DMC-12 | `So_quy.nhomThuChi = CHENH_LECH_KET_CA` |
+  | DMC-13 | Bỏ `Nhom_khach_hang.phanTramGiamMacDinh` |
+  | DMC-16 | Bỏ `HUY_PHIEU_NHAP` khỏi enum sổ kho (phiếu nhập hoàn thành không hủy) |
+  | DMC-18 | `Cau_hinh.mauIn` — mẫu in dùng chung cả cửa hàng |
+  | DMC-06, 15, 17 | Chỉ đổi mô tả field (DATA_MODEL §7) |
+- [x] **4.3 → Phase 6 · S1** (chủ dự án chốt 15/11). AI vẫn đọc snapshot DB cũ; không ảnh hưởng vì AI không ghi DB.
+- [x] **4.4 Seed idempotent:** `./database/local/rsmart-mongo.sh init-db --force` (build → check → tạo DB → nạp → verify), deterministic (2 lần build cùng SHA-256). Đã áp lên MongoDB dev `127.0.0.1:27020` sau khi `mongodump` ra `~/rsmart-backup-2026-11-15-seed-v1`.
+- [x] **Giao diện theo schema v2:** kiểm kho (lưu tạm còn dòng trống, phần đếm thừa thành lô mới qua phiếu nhập kiểm kê thừa, liên kết 2 chiều), phiếu nhập loại "Kiểm kê thừa", POS ghi `laHangTang`, kết ca ghi `CHENH_LECH_KET_CA`, ô "Ngưỡng giảm tay của thu ngân", Mẫu in lưu cho cả cửa hàng (`PUT /cau-hinh/mau-in`). Bất biến dữ liệu giả lập (`src/test/invariants.ts`) thêm đúng các quy tắc I-25.
+- **Gate:** ✅ audit 0 lỗi (check_seed 0/25, verify_db 27/27); ✅ fixture web sinh lại từ seed v2, `npm run check` + `npm run e2e` đạt; ✅ test AI (163) đạt — AI chưa đọc DB mới; "export AI chạy trên DB mới" chuyển thành điều kiện của Phase 6 · S1.
 
 ### Phase 5 — Backend MVP theo hợp đồng (6–8 tuần)
 
@@ -250,7 +250,7 @@ npm run lint && npm run build
 - **Gate:** các module P0 chạy API thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
 
 ### Phase 6 — AI (song song từ Phase 4)
-Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau Phase 4: **S1 (sửa lỗi chặn F-02, F-03, F-04, F-07, F-11, F-15)**. Cột mốc: AI Center trên web chuyển từ đọc file mô phỏng sang output chạy trên DB đã chuẩn hóa.
+Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau Phase 4: **S1 (sửa lỗi chặn F-02, F-03, F-04, F-07, F-11, F-15) + nối AI vào DB `rsmart` (mục 4.3 cũ, chủ dự án chốt 15/11): đọc bằng user `rsmart_ai` chỉ đọc, mã SKU mới (giữ ánh xạ `maSKUCu`), HSD/lead time từ lô — gate thêm: export AI chạy được trên DB mới**. Cột mốc: AI Center trên web chuyển từ đọc file mô phỏng sang output chạy trên DB đã chuẩn hóa.
 
 ### Phase 7 — Pilot (2–4 tuần)
 1 cửa hàng thật, AI ở shadow mode trong 2 tuần đầu rồi chuyển sang advisory. Đo: thời gian bán/hóa đơn, lệch tồn khi kiểm kê, lượng hủy hàng, tỷ lệ chấp nhận đề xuất AI và lý do từ chối. Đạt ≥ 90 ngày dữ liệu thật thì retrain AI-01 (CLAUDE.md §16.3).
@@ -295,7 +295,7 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 - [x] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ (14/11/2026)
 - [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
-- [ ] Phase 4 — Database chuẩn hóa
+- [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
 - [ ] Phase 5 — Backend MVP
 - [ ] Phase 6 — AI S1 (sửa lỗi chặn)
 - [ ] Phase 7 — Pilot

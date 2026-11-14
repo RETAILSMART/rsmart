@@ -129,7 +129,7 @@
        "int",
        "long"
       ],
-      "description": "Đơn giá hoàn / đơn vị giao dịch (giá thực trả).",
+      "description": "Đơn giá hoàn / đơn vị giao dịch — chỉ để hiển thị (= round(thanhTienHoan / soLuong)).",
       "minimum": 0
      },
      "thanhTienHoan": {
@@ -137,7 +137,7 @@
        "int",
        "long"
       ],
-      "description": "= round(soLuong × donGiaHoan).",
+      "description": "Tiền hoàn của dòng = phân bổ theo tỷ lệ số tiền khách thực trả của dòng gốc (sau KM và giảm giá hóa đơn phân bổ): round(thựcTrả × SL trả / SL mua); lần trả hết phần còn lại hoàn đúng phần dư để Σ các lần hoàn = số khách đã trả (DMC-06).",
       "minimum": 0
      },
      "nhapLaiKho": {

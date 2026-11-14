@@ -45,7 +45,7 @@
   },
   "nhomThuChi": {
    "bsonType": "string",
-   "description": "Nhóm.",
+   "description": "Nhóm. CHENH_LECH_KET_CA = tiền mặt thừa (THU) / thiếu (CHI) khi kết ca, maChungTuLienQuan = mã ca (DMC-12).",
    "enum": [
     "BAN_HANG",
     "THU_NO_KHACH",
@@ -55,7 +55,8 @@
     "TRA_NO_NCC",
     "NCC_HOAN_TIEN",
     "CHI_PHI_VAN_HANH",
-    "CHI_KHAC"
+    "CHI_KHAC",
+    "CHENH_LECH_KET_CA"
    ]
   },
   "phuongThuc": {

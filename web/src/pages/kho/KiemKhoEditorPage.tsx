@@ -81,8 +81,14 @@ const fromLot = (l: LoHangListItem): Line => ({
   giaVon: l.giaVonBinhQuan,
 })
 
-const lineError = (l: Line) =>
-  qtyError(l.tonThucTe, l.donVi, { allowZero: true, max: l.soLuongNhap, maxLabel: 'Vượt số đã nhập của lô' })
+/** Lỗi số đếm đã nhập (dòng chưa đếm không phải lỗi khi lưu tạm — DMC-01; cân bằng mới bắt buộc đếm hết). */
+const countError = (l: Line) => (l.tonThucTe ? qtyError(l.tonThucTe, l.donVi, { allowZero: true }) : null)
+
+/** Phần đếm vượt số đã nhập của lô → thành lô mới (phiếu nhập kiểm kê thừa) khi cân bằng — DMC-02. */
+const overflowOf = (l: Line) =>
+  l.tonThucTe && !countError(l) && compareDecimal(l.tonThucTe, l.soLuongNhap) > 0
+    ? subDecimal(l.tonThucTe, l.soLuongNhap)
+    : null
 
 /** Tải lô theo danh sách SKU (API nhận tối đa 100 mã mỗi lần). */
 async function lotsForSkus(skus: string[], conTon: boolean): Promise<LoHangListItem[]> {
@@ -109,8 +115,17 @@ function KiemKhoView({ doc }: { doc: PhieuKiemKho }) {
     {
       title: 'Lô',
       dataIndex: 'maLoHang',
-      width: 140,
-      render: (v: string) => <span className="rs-mono">{v}</span>,
+      width: 160,
+      render: (v: string, l) => (
+        <div>
+          <span className="rs-mono">{v}</span>
+          {l.maLoHangThua ? (
+            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+              Lô thừa <span className="rs-mono">{l.maLoHangThua}</span>
+            </Typography.Text>
+          ) : null}
+        </div>
+      ),
     },
     { title: 'HSD', dataIndex: 'hanSuDung', width: 110, render: (v: string | null) => <DateText date={v} /> },
     {
@@ -125,14 +140,15 @@ function KiemKhoView({ doc }: { doc: PhieuKiemKho }) {
       dataIndex: 'tonThucTe',
       align: 'right',
       width: 100,
-      render: (v: string) => <QtyText value={v} />,
+      render: (v: string | null) =>
+        v === null ? <Typography.Text type="secondary">Chưa đếm</Typography.Text> : <QtyText value={v} />,
     },
     {
       title: 'Lệch',
       dataIndex: 'chenhLech',
       align: 'right',
       width: 90,
-      render: (v: string) => <Variance value={v} />,
+      render: (v: string | null) => <Variance value={v} />,
     },
     ...(can('GIA_VON_XEM')
       ? [
@@ -141,7 +157,7 @@ function KiemKhoView({ doc }: { doc: PhieuKiemKho }) {
             dataIndex: 'giaTriChenhLech',
             align: 'right' as const,
             width: 130,
-            render: (v: number | undefined) => (v === undefined ? '—' : <MoneyText value={v} />),
+            render: (v: number | null | undefined) => (v == null ? '—' : <MoneyText value={v} />),
           },
         ]
       : []),
@@ -170,7 +186,19 @@ function KiemKhoView({ doc }: { doc: PhieuKiemKho }) {
           type="success"
           showIcon
           style={{ marginBottom: 12 }}
-          title={`Đã cân bằng kho: ${doc.soDongLech} dòng lệch được ghi vào thẻ kho (loại "Kiểm kho", chứng từ ${doc.maPhieuKiemKho}).`}
+          title={`Đã cân bằng kho: ${doc.soDongLech} dòng lệch được ghi vào thẻ kho (loại "Kiểm kho", chứng từ ${doc.maPhieuKiemKho}${doc.maPhieuNhapThua ? ` và ${doc.maPhieuNhapThua}` : ''}).`}
+          description={
+            doc.maPhieuNhapThua ? (
+              <span>
+                Phần đếm vượt số đã nhập của lô được ghi thành lô mới (cùng HSD, giá vốn không đổi) qua phiếu
+                nhập kiểm kê thừa{' '}
+                <Link to={`/giao-dich/nhap-hang/${doc.maPhieuNhapThua}`} className="rs-mono">
+                  {doc.maPhieuNhapThua}
+                </Link>
+                .
+              </span>
+            ) : undefined
+          }
         />
       ) : null}
       <Table
@@ -219,6 +247,7 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
   const [onlyIssues, setOnlyIssues] = useState(false)
   const [filter, setFilter] = useState('')
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
+  const [showMissing, setShowMissing] = useState(false)
   const [catOpen, setCatOpen] = useState(false)
   const [cat, setCat] = useState<string>()
   const [adding, setAdding] = useState(false)
@@ -235,7 +264,7 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
         setLines(
           doc.chiTiet.flatMap((l) => {
             const lot = byLot.get(l.maLoHang)
-            return lot ? [{ ...fromLot(lot), tonThucTe: l.tonThucTe }] : []
+            return lot ? [{ ...fromLot(lot), tonThucTe: l.tonThucTe ?? undefined }] : []
           }),
         )
       })
@@ -305,19 +334,23 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
     message.info(`Đã điền tồn hệ thống cho ${n} dòng chưa đếm`)
   }
 
-  const errorOf = (l: Line) => serverErrors[l.maLoHang] ?? lineError(l)
+  // Lỗi chặn lưu = lỗi máy chủ / số đếm sai. "Chưa đếm" chỉ đánh dấu sau khi bấm cân bằng (lưu tạm vẫn được — DMC-01)
+  const blockingError = (l: Line) => serverErrors[l.maLoHang] ?? countError(l)
+  const errorOf = (l: Line) => blockingError(l) ?? (showMissing && !l.tonThucTe ? 'Chưa đếm' : null)
   const counted = lines.filter((l) => l.tonThucTe)
+  const uncounted = lines.filter((l) => !l.tonThucTe)
+  const overflowLines = lines.filter((l) => overflowOf(l))
   const variances = counted
-    .filter((l) => !lineError(l))
+    .filter((l) => !countError(l))
     .map((l) => subDecimal(l.tonThucTe as string, l.tonHeThong))
   const up = sumDecimal(variances.filter((v) => compareDecimal(v, '0') > 0))
   const down = sumDecimal(variances.filter((v) => compareDecimal(v, '0') < 0).map((v) => subDecimal('0', v)))
   const value = counted
-    .filter((l) => !lineError(l) && l.giaVon != null)
+    .filter((l) => !countError(l) && l.giaVon != null)
     .reduce((s, l) => s + lineAmount(subDecimal(l.tonThucTe as string, l.tonHeThong), l.giaVon as number), 0)
-  const issues = lines.filter((l) => errorOf(l))
+  const issues = lines.filter((l) => blockingError(l))
   const lineVariance = (l: Line) =>
-    l.tonThucTe && !lineError(l) ? subDecimal(l.tonThucTe, l.tonHeThong) : null
+    l.tonThucTe && !countError(l) ? subDecimal(l.tonThucTe, l.tonHeThong) : null
   const visible = lines.filter((l) => {
     if (onlyIssues && !errorOf(l) && (lineVariance(l) === null || isZeroDecimal(lineVariance(l) as string)))
       return false
@@ -334,7 +367,14 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
     if (!lines.length) return message.warning('Phiếu chưa có dòng nào')
     if (issues.length) {
       setOnlyIssues(true)
-      return message.error(`Còn ${issues.length} dòng chưa nhập hoặc sai số đếm`)
+      return message.error(`Còn ${issues.length} dòng sai số đếm`)
+    }
+    if (canBang && uncounted.length) {
+      setShowMissing(true)
+      setOnlyIssues(true)
+      return message.error(
+        `Còn ${uncounted.length} dòng chưa đếm — nhập số đếm hoặc bấm "Điền tồn hệ thống cho dòng chưa đếm" trước khi cân bằng`,
+      )
     }
     const run = async () => {
       try {
@@ -344,7 +384,7 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
             chiTiet: lines.map((l) => ({
               maSKU: l.maSKU,
               maLoHang: l.maLoHang,
-              tonThucTe: l.tonThucTe as string,
+              tonThucTe: l.tonThucTe ?? null,
             })),
             ghiChu: ghiChu.trim() || null,
             canBang,
@@ -379,7 +419,15 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
           {variances.filter((v) => !isZeroDecimal(v)).length} dòng lệch sẽ được ghi vào thẻ kho và cập nhật
           tồn kho ngay. Lệch tăng <strong>{formatQuantity(up)}</strong>, lệch giảm{' '}
           <strong>{formatQuantity(down)}</strong>
-          {can('GIA_VON_XEM') ? <> — giá trị {<MoneyText value={value} />}</> : null}. Không hoàn tác được.
+          {can('GIA_VON_XEM') ? <> — giá trị {<MoneyText value={value} />}</> : null}.
+          {overflowLines.length ? (
+            <>
+              {' '}
+              {overflowLines.length} dòng đếm vượt số đã nhập của lô: phần vượt được ghi thành lô mới (cùng
+              HSD, giá vốn không đổi) bằng một phiếu nhập kiểm kê thừa.
+            </>
+          ) : null}{' '}
+          Không hoàn tác được.
         </span>
       ),
       okText: 'Cân bằng kho',
@@ -478,15 +526,20 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
               size="small"
               value={l.tonThucTe ?? null}
               onChange={(v) => setCount(l.maLoHang, v ?? undefined)}
-              status={err && (l.tonThucTe || serverErrors[l.maLoHang]) ? 'error' : undefined}
+              status={err ? 'error' : undefined}
               placeholder="Số đếm"
               aria-label={`Số đếm thực tế lô ${l.maLoHang}`}
               keyboard={false}
               onKeyDown={moveBetweenCounts}
             />
-            {err && (l.tonThucTe || serverErrors[l.maLoHang]) ? (
+            {err ? (
               <Typography.Text type="danger" style={{ fontSize: 12 }}>
                 {err}
+              </Typography.Text>
+            ) : overflowOf(l) ? (
+              <Typography.Text type="warning" style={{ display: 'block', fontSize: 12 }}>
+                Vượt số đã nhập ({formatQuantity(l.soLuongNhap)}) — thừa{' '}
+                {formatQuantity(overflowOf(l) as string)} thành lô mới khi cân bằng
               </Typography.Text>
             ) : null}
           </div>
@@ -621,7 +674,7 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
           <Alert
             type="info"
             showIcon
-            title="Tồn hệ thống được tính lại tại lúc cân bằng. Số đếm của một lô không được vượt số đã nhập của lô đó."
+            title="Tồn hệ thống được tính lại tại lúc cân bằng. Lưu tạm được khi còn dòng chưa đếm; cân bằng thì phải đếm hết. Đếm vượt số đã nhập của lô thì phần vượt thành lô mới (phiếu nhập kiểm kê thừa)."
           />
           <Button
             icon={<CheckOutlined />}

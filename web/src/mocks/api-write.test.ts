@@ -11,6 +11,7 @@ import type {
   LoHangListItem,
   LoHangListMeta,
   PhieuKiemKho,
+  PhieuNhap,
   PhieuXuatHuy,
   SanPhamChiTiet,
   SanPhamInput,
@@ -421,12 +422,12 @@ describe('Kiểm kho', () => {
     await expectError(apiSend('POST', '/phieu-kiem-kho/KK000001/huy'), 409, 'PHIEU_DA_CHOT')
   })
 
-  it('chặn: đếm vượt số đã nhập của lô (B-04), số lẻ với đơn vị rời, số âm, lô không thuộc hàng', async () => {
+  it('chặn: số lẻ với đơn vị rời, số âm, chữ, lô không thuộc hàng', async () => {
     const [a] = (await lotsOf('SP000001')) as [LoHangListItem]
     const err = await expectError(
       apiSend('POST', '/phieu-kiem-kho', {
         chiTiet: [
-          { maSKU: 'SP000001', maLoHang: a.maLoHang, tonThucTe: addDecimal(a.soLuongNhap, '1') },
+          { maSKU: 'SP000001', maLoHang: a.maLoHang, tonThucTe: '1' },
           { maSKU: 'SP000002', maLoHang: a.maLoHang, tonThucTe: '1' },
         ],
         ghiChu: null,
@@ -435,7 +436,6 @@ describe('Kiểm kho', () => {
       400,
       'DU_LIEU_KHONG_HOP_LE',
     )
-    expect(err.fieldErrors['chiTiet.0.tonThucTe']).toMatch(/Vượt số đã nhập/)
     expect(err.fieldErrors['chiTiet.1.tonThucTe']).toMatch(/không thuộc/)
     for (const bad of ['1.5', '-1', 'abc']) {
       await expectError(
@@ -449,6 +449,86 @@ describe('Kiểm kho', () => {
       )
     }
     expect(await collection('Phieu_kiem_kho')).toHaveLength(0)
+  })
+
+  it('DMC-01: phiếu tạm để trống số đếm được; cân bằng khi còn dòng chưa đếm bị chặn', async () => {
+    const [a, b] = (await lotsOf('SP000001')) as [LoHangListItem, LoHangListItem]
+    const draft = await apiSend<ItemResponse<PhieuKiemKho>>('POST', '/phieu-kiem-kho', {
+      chiTiet: [
+        { maSKU: 'SP000001', maLoHang: a.maLoHang, tonThucTe: a.soLuongTon },
+        { maSKU: 'SP000001', maLoHang: b.maLoHang, tonThucTe: null },
+      ],
+      ghiChu: null,
+      canBang: false,
+    })
+    expect(draft.data).toMatchObject({ trangThai: 'PHIEU_TAM', soDong: 2, soDongLech: 0 })
+    expect(draft.data.chiTiet[1]).toMatchObject({ tonThucTe: null, chenhLech: null, giaTriChenhLech: null })
+    const err = await expectError(
+      apiSend('PUT', '/phieu-kiem-kho/KK000001', {
+        chiTiet: [
+          { maSKU: 'SP000001', maLoHang: a.maLoHang, tonThucTe: a.soLuongTon },
+          { maSKU: 'SP000001', maLoHang: b.maLoHang, tonThucTe: null },
+        ],
+        ghiChu: null,
+        canBang: true,
+      }),
+      400,
+      'DU_LIEU_KHONG_HOP_LE',
+    )
+    expect(err.fieldErrors['chiTiet.1.tonThucTe']).toMatch(/Chưa đếm/)
+    await assertInvariants()
+  })
+
+  it('DMC-02: đếm vượt số đã nhập của lô → phần vượt thành lô mới qua phiếu nhập KIEM_KE_THUA (cùng HSD, giá vốn không đổi, không tiền/công nợ)', async () => {
+    const lots = await lotsOf('SP000001')
+    const a = lots.find((l) => l.soLuongTon === l.soLuongNhap) as LoHangListItem // 49/49 — lô tạo từ tồn đầu kỳ
+    const before = (await collection('Ton_kho')).find((t) => t.maSKU === 'SP000001')
+    const kk = (
+      await apiSend<ItemResponse<PhieuKiemKho>>('POST', '/phieu-kiem-kho', {
+        chiTiet: [{ maSKU: 'SP000001', maLoHang: a.maLoHang, tonThucTe: addDecimal(a.soLuongNhap, '3') }],
+        ghiChu: null,
+        canBang: true,
+      })
+    ).data
+    expect(kk).toMatchObject({
+      trangThai: 'DA_CAN_BANG',
+      maPhieuNhapThua: 'PN000027',
+      tongChenhLechTang: '3',
+      chiTiet: [{ chenhLech: '3', maLoHangThua: expect.stringMatching(/^LH\d{6}_\d{4}$/) }],
+    })
+    const extraLot = kk.chiTiet[0]?.maLoHangThua as string
+    const pn = (await apiGet<ItemResponse<PhieuNhap>>('/phieu-nhap/PN000027')).data
+    expect(pn).toMatchObject({
+      loaiPhieu: 'KIEM_KE_THUA',
+      maNhaCungCap: null,
+      maPhieuKiemKho: kk.maPhieuKiemKho,
+      trangThai: 'HOAN_THANH',
+      tongCong: 3 * (before?.giaVonBinhQuan ?? 0),
+      daTra: 0,
+      conNo: 0,
+      chiTiet: [
+        { soLuongQuyDoi: '3', donGia: before?.giaVonBinhQuan, hanSuDung: a.hanSuDung, maLoHang: extraLot },
+      ],
+    })
+    const after = (await collection('Ton_kho')).find((t) => t.maSKU === 'SP000001')
+    expect(after?.soLuongTon).toBe(addDecimal(before?.soLuongTon ?? '0', '3'))
+    expect(after?.giaVonBinhQuan, 'giá vốn BQ không đổi').toBe(before?.giaVonBinhQuan)
+    const lot = (await collection('Lo_hang')).find((l) => l.maLoHang === extraLot)
+    expect(lot).toMatchObject({
+      soLuongNhap: '3',
+      soLuongTon: '3',
+      maChungTuNhap: 'PN000027',
+      hanSuDung: a.hanSuDung,
+    })
+    // Lô được đếm đã tồn = nhập → không có bút toán; lô mới 1 bút toán KIEM_KHO (cột "Kiểm kho" của xuất nhập tồn)
+    const entries = (await collection('The_kho')).filter(
+      (e) => e.maChungTu === 'PN000027' || e.maChungTu === kk.maPhieuKiemKho,
+    )
+    expect(entries).toMatchObject([
+      { loaiGiaoDich: 'KIEM_KHO', maChungTu: 'PN000027', maLoHang: extraLot, soLuongThayDoi: '3' },
+    ])
+    expect((await collection('So_quy')).some((q) => q.maChungTuLienQuan === 'PN000027')).toBe(false)
+    await assertInvariants()
   })
 
   it('hủy phiếu tạm; thu ngân không có quyền kiểm kho', async () => {

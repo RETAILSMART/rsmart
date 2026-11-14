@@ -1,7 +1,7 @@
 {
  "bsonType": "object",
  "title": "Phieu_kiem_kho",
- "description": "Kiểm kho: phiếu tạm → cân bằng kho (sinh The_kho loại KIEM_KHO).",
+ "description": "Kiểm kho: phiếu tạm → cân bằng kho (sinh The_kho loại KIEM_KHO). Phần đếm vượt số đã nhập của lô → phiếu nhập KIEM_KE_THUA tự sinh khi cân bằng (DMC-02).",
  "required": [
   "_id",
   "maPhieuKiemKho",
@@ -11,6 +11,7 @@
   "tongChenhLechTang",
   "tongChenhLechGiam",
   "tongGiaTriChenhLech",
+  "maPhieuNhapThua",
   "ngayNghiepVu",
   "thoiDiemCanBang",
   "ghiChu",
@@ -54,7 +55,8 @@
      "tonThucTe",
      "chenhLech",
      "giaVonDonVi",
-     "giaTriChenhLech"
+     "giaTriChenhLech",
+     "maLoHangThua"
     ],
     "properties": {
      "maSKU": {
@@ -69,17 +71,23 @@
      },
      "tonHeThong": {
       "bsonType": "decimal",
-      "description": "Tồn hệ thống tại lúc cân bằng.",
+      "description": "Tồn hệ thống của lô (lúc lưu phiếu tạm; chốt lại lúc cân bằng).",
       "minimum": 0
      },
      "tonThucTe": {
-      "bsonType": "decimal",
-      "description": "Tồn đếm thực tế.",
+      "bsonType": [
+       "decimal",
+       "null"
+      ],
+      "description": "Tồn đếm thực tế; null = chưa đếm (chỉ khi PHIEU_TAM / DA_HUY) — DMC-01.",
       "minimum": 0
      },
      "chenhLech": {
-      "bsonType": "decimal",
-      "description": "= tonThucTe − tonHeThong."
+      "bsonType": [
+       "decimal",
+       "null"
+      ],
+      "description": "= tonThucTe − tonHeThong; null khi chưa đếm."
      },
      "giaVonDonVi": {
       "bsonType": [
@@ -92,9 +100,18 @@
      "giaTriChenhLech": {
       "bsonType": [
        "int",
-       "long"
+       "long",
+       "null"
       ],
-      "description": "= round(chenhLech × giaVonDonVi)."
+      "description": "= round(chenhLech × giaVonDonVi); null khi chưa đếm."
+     },
+     "maLoHangThua": {
+      "bsonType": [
+       "string",
+       "null"
+      ],
+      "description": "Lô mới nhận phần đếm vượt số đã nhập của lô (= tonThucTe − soLuongNhap), tạo bằng phiếu nhập maPhieuNhapThua khi cân bằng; null nếu không vượt (DMC-02).",
+      "pattern": "^LH\\d{6}_\\d{4}$"
      }
     },
     "additionalProperties": false
@@ -117,6 +134,14 @@
     "long"
    ],
    "description": "Σ giaTriChenhLech."
+  },
+  "maPhieuNhapThua": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Phiếu nhập loại KIEM_KE_THUA sinh khi cân bằng (null nếu không có dòng đếm vượt số đã nhập của lô).",
+   "pattern": "^PN\\d{6}$"
   },
   "ngayNghiepVu": {
    "bsonType": "string",

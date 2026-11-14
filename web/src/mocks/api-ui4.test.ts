@@ -373,7 +373,12 @@ describe('AI Center', () => {
 describe('Thiết lập', () => {
   it('quy tắc kinh doanh: sàn biên ≥ 5%; nâng sàn khi còn giá vi phạm → từ chối kèm danh sách; sửa hợp lệ', async () => {
     const base = {
-      quyTacGiamGia: { tranGiamToiDaPhanTram: 30, bienLaiGopToiThieuPhanTram: 5, donViLamTronGia: 100 },
+      quyTacGiamGia: {
+        tranGiamToiDaPhanTram: 30,
+        bienLaiGopToiThieuPhanTram: 5,
+        donViLamTronGia: 100,
+        nguongGiamGiaThuNganPhanTram: 30,
+      },
       tonKho: { soNgayCanhBaoHetHan: 7, soNgayNgungBanTruocHSD: 0 },
       ai: { soGioCanhBaoDuLieuCu: 36 },
     }

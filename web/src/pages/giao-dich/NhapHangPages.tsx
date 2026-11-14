@@ -44,7 +44,7 @@ import type {
   SanPhamChiTiet,
   SanPhamListItem,
 } from '../../api/types.ts'
-import { PHUONG_THUC_LABEL } from '../../app/labels.ts'
+import { LOAI_PHIEU_NHAP_LABEL, PHUONG_THUC_LABEL } from '../../app/labels.ts'
 import { useToday } from '../../app/useToday.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
@@ -234,7 +234,19 @@ function PhieuNhapView({ doc }: { doc: PhieuNhap }) {
           { label: 'Trạng thái', children: <TrangThaiPhieuTag trangThai={doc.trangThai} /> },
           {
             label: 'Loại',
-            children: doc.loaiPhieu === 'TON_DAU_KY' ? 'Tồn đầu kỳ (khởi tạo hệ thống)' : 'Nhập mua',
+            children:
+              doc.loaiPhieu === 'TON_DAU_KY' ? (
+                'Tồn đầu kỳ (khởi tạo hệ thống)'
+              ) : doc.loaiPhieu === 'KIEM_KE_THUA' && doc.maPhieuKiemKho ? (
+                <span>
+                  Kiểm kê thừa — từ phiếu{' '}
+                  <Link to={`/hang-hoa/kiem-kho/${doc.maPhieuKiemKho}`} className="rs-mono">
+                    {doc.maPhieuKiemKho}
+                  </Link>
+                </span>
+              ) : (
+                LOAI_PHIEU_NHAP_LABEL[doc.loaiPhieu]
+              ),
           },
           { label: 'Nhà cung cấp', children: doc.tenNhaCungCap ?? '—' },
           { label: 'Ngày nhập', children: <DateText instant={doc.thoiDiemNhap} /> },
@@ -991,8 +1003,8 @@ export function NhapHangListPage() {
       title: 'Loại',
       dataIndex: 'loaiPhieu',
       width: 110,
-      render: (v: string, r) =>
-        v === 'TON_DAU_KY' ? 'Tồn đầu kỳ' : r.maDatHangNhap ? `Theo ${r.maDatHangNhap}` : 'Nhập mua',
+      render: (v: PhieuNhapTomTat['loaiPhieu'], r) =>
+        v === 'NHAP_MUA' && r.maDatHangNhap ? `Theo ${r.maDatHangNhap}` : LOAI_PHIEU_NHAP_LABEL[v],
     },
     { title: 'Số dòng', dataIndex: 'soDong', width: 80, align: 'right' },
     ...(can('GIA_VON_XEM')

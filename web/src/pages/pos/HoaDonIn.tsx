@@ -12,7 +12,7 @@ const v = (n: number) => formatVnd(n, { symbol: false })
 
 /**
  * Hóa đơn bán lẻ khổ 80/58 mm theo Mẫu in (xem trước & in bằng trình duyệt; máy in nhiệt ESC/POS ở Phase 5).
- * `mau` truyền vào khi xem trước ở Thiết lập → Mẫu in; mặc định đọc mẫu đã lưu của máy này.
+ * `mau` truyền vào khi xem trước ở Thiết lập → Mẫu in; mặc định đọc mẫu in của cửa hàng (Cau_hinh.mauIn).
  */
 export function HoaDonIn({ hd, mau }: { hd: HoaDon; mau?: MauIn }) {
   const store = useCuaHangHienTai().data

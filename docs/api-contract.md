@@ -13,7 +13,7 @@
 - Chứng từ POS gửi `idempotencyKey` (UUID sinh ở client) trong body; gửi lại cùng key → trả chứng từ cũ, không ghi trùng.
 - Bản demo xác thực bằng header `X-Demo-Vai-Tro`; Phase 5 thay bằng đăng nhập thật (phiên/JWT), giữ nguyên mã lỗi 401/403.
 
-**100 endpoint** trong 14 nhóm.
+**101 endpoint** trong 14 nhóm.
 
 ## Tài khoản & phân quyền
 
@@ -178,6 +178,7 @@
 | Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
 |---|---|---|---|---|---|---|---|
 | PUT | `/cau-hinh` | `CAU_HINH_SUA` | — | — | `CauHinhBody` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu, 409 `VI_PHAM_QUY_TAC_MOI` |
+| PUT | `/cau-hinh/mau-in` | `CAU_HINH_SUA` | — | — | `MauIn` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
 | PUT | `/cua-hang/hien-tai` | `CAU_HINH_SUA` | — | — | `CuaHangBody` | `ItemResponse<CuaHang>` | 400 tham số, 400 dữ liệu |
 | GET | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | — | `ItemResponse<NguoiDung[]>` | — |
 | POST | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | `NguoiDungBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
@@ -252,7 +253,7 @@
 | 409 | `VUOT_SO_LUONG_NHAP_CUA_LO` | Lô … sẽ có …, vượt số đã nhập … | `services/inventory.ts` |
 | 409 | `XUNG_DOT_PHIEN_BAN` | Hàng hóa vừa được người khác sửa — tải lại để xem bản mới nhất | `services/sanPham.ts` |
 
-## Phụ lục — kiểu dữ liệu (118 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (119 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -311,9 +312,12 @@ export interface CauHinh {
   _id: string
   maCuaHang: string
   quyTacGiamGia: {
+    /** Trần giảm của khuyến mại và đề xuất AI (%). */
     tranGiamToiDaPhanTram: number
     bienLaiGopToiThieuPhanTram: number
     donViLamTronGia: 100 | 500 | 1000
+    /** Giảm tay ở POS tới ngưỡng này (%) cần GIAM_GIA_DONG; vượt ngưỡng cần GIAM_GIA_VUOT_NGUONG (DMC-07). */
+    nguongGiamGiaThuNganPhanTram: number
   }
   tonKho: {
     choPhepBanAm: boolean
@@ -330,9 +334,23 @@ export interface CauHinh {
     giaBanDaGomThue: boolean
   }
   ai: { soGioCanhBaoDuLieuCu: number }
+  /** Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). */
+  mauIn: MauIn
   ngayKhoiTao: LocalDate
   phienBanDuLieu: string
   ngayCapNhat: IsoInstant
+}
+
+/** Mẫu in hóa đơn (Cau_hinh.mauIn — DMC-18). */
+export interface MauIn {
+  khoGiay: '58' | '80'
+  hienDiaChi: boolean
+  hienSoDienThoai: boolean
+  hienMaSoThue: boolean
+  /** ≤ 120 ký tự. */
+  loiCamOn: string
+  /** ≤ 200 ký tự. */
+  ghiChuCuoi: string
 }
 
 // ---------- Cửa hàng & cấu hình ----------
@@ -350,6 +368,11 @@ export interface CuaHang {
   gioMoCua: string | null
   gioDongCua: string | null
   trangThai: 'HOAT_DONG' | 'TAM_NGUNG'
+  /**
+   * Tài khoản nhận chuyển khoản để sinh VietQR động (DMC-08). null = chưa khai báo → POS chỉ hiện QR minh họa.
+   * Màn hình khai báo + QR động + đối soát làm khi có backend (Phase 5+).
+   */
+  taiKhoanNhanTien: { maNganHang: string; soTaiKhoan: string; tenChuTaiKhoan: string } | null
   ngayTao: IsoInstant
 }
 
@@ -549,7 +572,6 @@ export type LoaiGiaoDichKho =
   | 'XUAT_HUY'
   | 'HUY_HOA_DON'
   | 'HUY_TRA_HANG'
-  | 'HUY_PHIEU_NHAP'
   | 'DIEU_CHINH'
 
 export interface CapNhatGiaKetQua {
@@ -605,6 +627,8 @@ export interface PhieuKiemKhoTomTat {
   tongChenhLechGiam: DecimalString
   /** Chỉ có khi có quyền GIA_VON_XEM. */
   tongGiaTriChenhLech?: Vnd
+  /** Phiếu nhập KIEM_KE_THUA sinh khi cân bằng (null nếu không có dòng vượt số đã nhập của lô) — DMC-02. */
+  maPhieuNhapThua: string | null
   ngayNghiepVu: LocalDate
   thoiDiemCanBang: IsoInstant | null
   ghiChu: string | null
@@ -626,15 +650,19 @@ export interface PhieuKiemKhoDong {
   maLoHang: string
   hanSuDung: LocalDate | null
   tonHeThong: DecimalString
-  tonThucTe: DecimalString
-  chenhLech: DecimalString
+  /** null = chưa đếm (chỉ ở phiếu tạm / đã hủy — DMC-01). */
+  tonThucTe: DecimalString | null
+  chenhLech: DecimalString | null
   /** Chỉ có khi có quyền GIA_VON_XEM. */
   giaVonDonVi?: Vnd
-  giaTriChenhLech?: Vnd
+  giaTriChenhLech?: Vnd | null
+  /** Lô mới nhận phần đếm vượt số đã nhập của lô, tạo bằng phiếu nhập kiểm kê thừa khi cân bằng (DMC-02). */
+  maLoHangThua: string | null
 }
 
 export interface PhieuKiemKhoBody {
-  chiTiet: Array<{ maSKU: string; maLoHang: string; tonThucTe: DecimalString }>
+  /** tonThucTe = null: chưa đếm — chỉ được khi lưu phiếu tạm (canBang = false). */
+  chiTiet: Array<{ maSKU: string; maLoHang: string; tonThucTe: DecimalString | null }>
   ghiChu: string | null
   canBang: boolean
 }
@@ -1032,9 +1060,12 @@ export interface DatHangNhapBody {
 
 export interface PhieuNhapTomTat {
   maPhieuNhap: string
-  loaiPhieu: 'NHAP_MUA' | 'TON_DAU_KY'
+  /** KIEM_KE_THUA: sinh khi cân bằng kho cho phần đếm vượt số đã nhập của lô (DMC-02). */
+  loaiPhieu: 'NHAP_MUA' | 'TON_DAU_KY' | 'KIEM_KE_THUA'
   maNhaCungCap: string | null
   tenNhaCungCap: string | null
+  /** Chỉ KIEM_KE_THUA: phiếu kiểm kho sinh ra phiếu nhập này. */
+  maPhieuKiemKho: string | null
   maDatHangNhap: string | null
   trangThai: TrangThaiPhieuNhap
   thoiDiemNhap: IsoInstant
@@ -1213,6 +1244,8 @@ export type NhomThuChi =
   | 'NCC_HOAN_TIEN'
   | 'CHI_PHI_VAN_HANH'
   | 'CHI_KHAC'
+  /** Tiền mặt thừa (THU) / thiếu (CHI) khi kết ca — DMC-12. */
+  | 'CHENH_LECH_KET_CA'
 
 export interface SoQuyListMeta extends ListMeta {
   /** Theo quỹ đang lọc (vắng loaiQuy = mọi quỹ), chỉ phiếu hoàn thành; đầu kỳ = trước tuNgay. */

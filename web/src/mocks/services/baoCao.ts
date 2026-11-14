@@ -483,7 +483,6 @@ export function xuatNhapTon(
     } else {
       switch (e.loaiGiaoDich) {
         case 'NHAP_HANG':
-        case 'HUY_PHIEU_NHAP':
           r.nhap = addDecimal(r.nhap, q)
           break
         case 'BAN_HANG':

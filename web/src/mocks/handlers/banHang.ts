@@ -136,7 +136,7 @@ async function hoaDonDetail(h: HoaDonRecord, session: MockSession): Promise<HoaD
         donGia: l.donGia,
         giamGiaDong: l.giamGiaDong,
         khuyenMai: withName(l.khuyenMai),
-        laHangTang: l.khuyenMai.some((x) => km.get(x.maKhuyenMai)?.hinhThuc === 'MUA_HANG_TANG_HANG'),
+        laHangTang: l.laHangTang,
         giamGiaHoaDonPhanBo: l.giamGiaHoaDonPhanBo,
         thanhTien: l.thanhTien,
         lo: l.lo.map((x) => ({ ...x, hanSuDung: hsd.get(x.maLoHang) ?? null })),

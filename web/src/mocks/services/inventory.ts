@@ -31,6 +31,20 @@ export const INVENTORY_COLLECTIONS = [
   'Cau_hinh',
 ] as const
 
+/** Mã lô mới LH{YYYYMM}_{4 số} theo tháng nghiệp vụ (bộ đếm riêng mỗi tháng, tạo khi cần). */
+export function nextLotCode(tx: Tx, ctx: ServiceContext): string {
+  const id = `LH${ctx.today.slice(0, 4)}${ctx.today.slice(5, 7)}`
+  if (!tx.all('Bo_dem').some((c) => c._id === id)) {
+    tx.put('Bo_dem', {
+      _id: id,
+      giaTri: 0,
+      doDai: 4,
+      moTa: `Lô hàng tháng ${ctx.today.slice(5, 7)}/${ctx.today.slice(0, 4)}`,
+    })
+  }
+  return nextCounter(tx, id).ma.replace(id, `${id}_`)
+}
+
 export function postMovements(tx: Tx, ctx: ServiceContext, movements: readonly StockMovement[]): void {
   const lots = new Map<string, LoHangRecord>()
   const stock = new Map<string, TonKhoRecord>()

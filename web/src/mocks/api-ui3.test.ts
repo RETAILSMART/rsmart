@@ -801,7 +801,7 @@ describe('Sổ quỹ (plan.md 2.17)', () => {
     const lech = (await collection('So_quy')).find((q) => q.maChungTuLienQuan === ca.maCa)
     expect(lech).toMatchObject({
       loaiPhieu: 'CHI',
-      nhomThuChi: 'CHI_KHAC',
+      nhomThuChi: 'CHENH_LECH_KET_CA', // DMC-12
       soTien: 10_000,
       maCa: ca.maCa,
       hachToanKetQuaKinhDoanh: true,

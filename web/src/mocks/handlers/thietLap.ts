@@ -6,6 +6,7 @@ import type {
   CuaHang,
   CuaHangBody,
   ItemResponse,
+  MauIn,
   NguoiDung,
   NguoiDungBody,
   ThuongHieu,
@@ -19,6 +20,7 @@ import {
   saveThuongHieu,
   updateCauHinh,
   updateCuaHang,
+  updateMauIn,
 } from '../services/thietLap.ts'
 import { apiPath, authorize, badRequest, readJsonBody, runWrite, simulateLatency } from './http.ts'
 
@@ -99,6 +101,7 @@ export const thietLapHandlers = [
       if (
         !isObj(q) ||
         !int(q.tranGiamToiDaPhanTram) ||
+        !int(q.nguongGiamGiaThuNganPhanTram) ||
         !int(q.bienLaiGopToiThieuPhanTram) ||
         !int(q.donViLamTronGia) ||
         !isObj(t) ||
@@ -113,6 +116,7 @@ export const thietLapHandlers = [
           tranGiamToiDaPhanTram: q.tranGiamToiDaPhanTram as number,
           bienLaiGopToiThieuPhanTram: q.bienLaiGopToiThieuPhanTram as number,
           donViLamTronGia: q.donViLamTronGia as 100 | 500 | 1000,
+          nguongGiamGiaThuNganPhanTram: q.nguongGiamGiaThuNganPhanTram as number,
         },
         tonKho: {
           soNgayCanhBaoHetHan: t.soNgayCanhBaoHetHan as number,
@@ -122,6 +126,36 @@ export const thietLapHandlers = [
       }
       const out = await runWrite(request, 'CAU_HINH_SUA', THIET_LAP_COLLECTIONS, (tx, ctx) =>
         updateCauHinh(tx, ctx, input),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })
+    },
+  ),
+  http.put<PathParams, DefaultBodyType, ItemResponse<CauHinh> | ApiErrorBody>(
+    apiPath('/cau-hinh/mau-in'),
+    async ({ request }) => {
+      await simulateLatency()
+      const b = await readJsonBody(request)
+      if (
+        !isObj(b) ||
+        typeof b.khoGiay !== 'string' ||
+        typeof b.hienDiaChi !== 'boolean' ||
+        typeof b.hienSoDienThoai !== 'boolean' ||
+        typeof b.hienMaSoThue !== 'boolean' ||
+        typeof b.loiCamOn !== 'string' ||
+        typeof b.ghiChuCuoi !== 'string'
+      )
+        return badRequest('Body mẫu in sai kiểu dữ liệu')
+      const input: MauIn = {
+        khoGiay: b.khoGiay as MauIn['khoGiay'],
+        hienDiaChi: b.hienDiaChi,
+        hienSoDienThoai: b.hienSoDienThoai,
+        hienMaSoThue: b.hienMaSoThue,
+        loiCamOn: b.loiCamOn,
+        ghiChuCuoi: b.ghiChuCuoi,
+      }
+      const out = await runWrite(request, 'CAU_HINH_SUA', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+        updateMauIn(tx, ctx, input),
       )
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })

@@ -101,6 +101,35 @@ test('kiểm kho: thêm hàng, nhập số đếm, cân bằng kho → thẻ kho
   expect(errors, errors.join('\n')).toEqual([])
 })
 
+test('kiểm kê thừa (DMC-02): đếm vượt số đã nhập của lô → cân bằng tự lập phiếu nhập, lô mới cùng HSD', async ({
+  page,
+}) => {
+  const errors = watchConsole(page)
+  await page.goto('/hang-hoa/kiem-kho/tao-moi')
+  await page.getByLabel('Chọn hàng hóa').fill('SP000001')
+  await page.locator('.ant-select-item-option', { hasText: 'SP000001' }).click()
+  await expect(page.getByLabel(/Số đếm thực tế lô/)).toHaveCount(2)
+  await page.getByLabel('Số đếm thực tế lô LH202610_0692').fill('12') // khớp
+  await page.getByLabel('Số đếm thực tế lô LH202610_0001').fill('52') // lô 49/49 → thừa 3
+  await expect(page.getByText(/thừa 3\s+thành lô mới khi cân bằng/)).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/47-kiem-ke-thua-1366.png` })
+  await page.getByRole('button', { name: /Hoàn thành — cân bằng kho/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(/1 dòng đếm vượt số đã nhập của lô/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cân bằng kho', exact: true }).click()
+  await expect(page).toHaveURL(/kiem-kho\/KK000001$/)
+  await expect(page.getByText(/phiếu nhập\s+kiểm kê thừa/)).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/48-kiem-ke-thua-da-can-bang-1366.png` })
+  await page.getByRole('link', { name: 'PN000027' }).click()
+  await expect(page).toHaveURL(/nhap-hang\/PN000027$/)
+  await expect(page.getByText(/Kiểm kê thừa — từ phiếu/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'KK000001' })).toBeVisible()
+  await page.goto('/hang-hoa/SP000001')
+  await page.getByRole('tab', { name: 'Tồn kho & lô' }).click()
+  await expect(page.getByText('64').first()).toBeVisible() // 61 + 3
+  expect(errors, errors.join('\n')).toEqual([])
+})
+
 test('xuất hủy: thêm tất cả lô hết hạn, hoàn thành → tồn giảm, hàng không còn lô hết hạn', async ({
   page,
 }) => {

@@ -132,7 +132,7 @@ export function parseKiemKhoBody(b: Obj): Parsed<PhieuKiemKhoBody> {
   return guard(() => {
     need(Array.isArray(b.chiTiet), 'chiTiet')
     for (const [i, c] of (b.chiTiet as unknown[]).entries()) {
-      need(isObj(c) && str(c.maSKU) && str(c.maLoHang) && str(c.tonThucTe), `chiTiet.${i}`)
+      need(isObj(c) && str(c.maSKU) && str(c.maLoHang) && strOrNull(c.tonThucTe), `chiTiet.${i}`)
     }
     need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
     need(bool(b.canBang), 'canBang')

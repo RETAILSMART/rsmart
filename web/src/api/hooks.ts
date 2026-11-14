@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiGet, apiSend } from './client.ts'
 import type {
   AiCanhBaoTonKho,
+  MauIn,
   AiDeXuatGiamGia,
   AiDeXuatNhapNhom,
   AiDuBao,
@@ -1224,6 +1225,16 @@ export function useUpdateCauHinh() {
   return useMutation({
     mutationFn: (body: CauHinhBody) =>
       apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+/** Mẫu in hóa đơn dùng chung cả cửa hàng (Cau_hinh.mauIn — DMC-18). */
+export function useUpdateMauIn() {
+  const invalidate = useInvalidate(['cau-hinh'])
+  return useMutation({
+    mutationFn: (body: MauIn) =>
+      apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/mau-in', body).then((r) => r.data),
     onSuccess: invalidate,
   })
 }

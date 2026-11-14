@@ -164,7 +164,6 @@ export interface NhomKhachHangRecord {
   _id: string
   maNhom: string
   tenNhom: string
-  phanTramGiamMacDinh: DecimalString
   moTa: string | null
   ngayTao: IsoInstant
 }
@@ -184,7 +183,7 @@ export interface KhachHangRecord {
   tongChiTieu: number
   dangHoatDong: boolean
   ghiChu: string | null
-  /** ĐỀ XUẤT (docs/data-model-changes.md DMC-09) — schema hiện chưa có; dùng để gắn nhãn khách mô phỏng. */
+  /** Nguồn dữ liệu (DMC-09, schema v2): khách mô phỏng có nhãn, xóa sạch trước khi bán thật. */
   loaiDuLieu: LoaiDuLieu
   ngayTao: IsoInstant
   ngayCapNhat: IsoInstant
@@ -221,8 +220,11 @@ export interface PhieuNhapRecord {
   _id: string
   maPhieuNhap: string
   maCuaHang: string
-  loaiPhieu: 'NHAP_MUA' | 'TON_DAU_KY'
+  /** KIEM_KE_THUA: sinh khi cân bằng kho cho phần đếm vượt số đã nhập của lô (DMC-02). */
+  loaiPhieu: 'NHAP_MUA' | 'TON_DAU_KY' | 'KIEM_KE_THUA'
   maNhaCungCap: string | null
+  /** Chỉ KIEM_KE_THUA: phiếu kiểm kho sinh ra phiếu này. */
+  maPhieuKiemKho: string | null
   maDatHangNhap: string | null
   trangThai: 'PHIEU_TAM' | 'HOAN_THANH' | 'DA_HUY'
   thoiDiemNhap: IsoInstant
@@ -232,7 +234,7 @@ export interface PhieuNhapRecord {
       donGia: number
       giamGia: number
       thanhTien: number
-      /** null khi PHIEU_TAM — lô chỉ được tạo lúc hoàn thành (đề xuất DMC-10). */
+      /** null khi PHIEU_TAM / DA_HUY — lô chỉ được tạo lúc hoàn thành (DMC-10). */
       maLoHang: string | null
       ngaySanXuat: LocalDate | null
       hanSuDung: LocalDate | null
@@ -370,14 +372,19 @@ export interface PhieuKiemKhoRecord {
     maSKU: string
     maLoHang: string
     tonHeThong: DecimalString
-    tonThucTe: DecimalString
-    chenhLech: DecimalString
+    /** null = chưa đếm (chỉ khi PHIEU_TAM / DA_HUY — DMC-01). */
+    tonThucTe: DecimalString | null
+    chenhLech: DecimalString | null
     giaVonDonVi: number
-    giaTriChenhLech: number
+    giaTriChenhLech: number | null
+    /** Lô mới nhận phần đếm vượt số đã nhập của lô (DMC-02). */
+    maLoHangThua: string | null
   }>
   tongChenhLechTang: DecimalString
   tongChenhLechGiam: DecimalString
   tongGiaTriChenhLech: number
+  /** Phiếu nhập KIEM_KE_THUA sinh khi cân bằng (DMC-02). */
+  maPhieuNhapThua: string | null
   ngayNghiepVu: LocalDate
   thoiDiemCanBang: IsoInstant | null
   ghiChu: string | null
@@ -451,6 +458,8 @@ export interface HoaDonRecord {
     donGia: number
     giamGiaDong: number
     khuyenMai: Array<{ maKhuyenMai: string; soTienGiam: number }>
+    /** Dòng quà tặng của KM tặng hàng (DMC-11). */
+    laHangTang: boolean
     giamGiaHoaDonPhanBo: number
     thanhTien: number
     giaVonDonVi: number
@@ -519,6 +528,8 @@ export interface SoQuyRecord {
     | 'NCC_HOAN_TIEN'
     | 'CHI_PHI_VAN_HANH'
     | 'CHI_KHAC'
+    /** Tiền mặt thừa (THU) / thiếu (CHI) khi kết ca — DMC-12. */
+    | 'CHENH_LECH_KET_CA'
   phuongThuc: PhuongThucThanhToan
   soTien: number
   maChungTuLienQuan: string | null

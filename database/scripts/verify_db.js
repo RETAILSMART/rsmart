@@ -87,6 +87,18 @@ const cases = [
   ['Su_kien_het_hang: 2 sự kiện cùng mở', 'Su_kien_het_hang', { ...d.Su_kien_het_hang.findOne(), _id: ObjectId(), batDau: new Date() }, 11000],
   ['Hoa_don thiếu dòng hàng', 'Hoa_don', { _id: ObjectId(), maHoaDon: 'HD000001' }, 121],
   ['Cau_hinh biên lãi < sàn 5%', 'Cau_hinh', (() => { const c = d.Cau_hinh.findOne(); c._id = ObjectId(); c.maCuaHang = 'CH002'; c.quyTacGiamGia.bienLaiGopToiThieuPhanTram = 3; return c; })(), 121],
+  // Thay đổi đã duyệt ở Phase 3 (docs/data-model-changes.md) — schema v2
+  ['DMC-07: Cau_hinh thiếu ngưỡng giảm giá thu ngân', 'Cau_hinh', (() => { const c = d.Cau_hinh.findOne(); c._id = ObjectId(); c.maCuaHang = 'CH002'; delete c.quyTacGiamGia.nguongGiamGiaThuNganPhanTram; return c; })(), 121],
+  ['DMC-18: Cau_hinh mẫu in khổ giấy lạ', 'Cau_hinh', (() => { const c = d.Cau_hinh.findOne(); c._id = ObjectId(); c.maCuaHang = 'CH002'; c.mauIn.khoGiay = '76'; return c; })(), 121],
+  ['DMC-08: Cua_hang tài khoản nhận tiền hợp lệ được chấp nhận', 'Cua_hang', (() => { const c = d.Cua_hang.findOne(); c._id = ObjectId(); c.maCuaHang = 'CH002'; c.taiKhoanNhanTien = { maNganHang: '970436', soTaiKhoan: '0123456789', tenChuTaiKhoan: 'NGUYEN VAN A' }; return c; })(), null],
+  ['DMC-08: Cua_hang mã BIN ngân hàng sai', 'Cua_hang', (() => { const c = d.Cua_hang.findOne(); c._id = ObjectId(); c.maCuaHang = 'CH002'; c.taiKhoanNhanTien = { maNganHang: 'VCB', soTaiKhoan: '0123456789', tenChuTaiKhoan: 'NGUYEN VAN A' }; return c; })(), 121],
+  ['DMC-13: Nhom_khach_hang còn giảm giá mặc định', 'Nhom_khach_hang', { ...d.Nhom_khach_hang.findOne(), _id: ObjectId(), maNhom: 'NKH_THU', phanTramGiamMacDinh: NumberDecimal('5') }, 121],
+  ['DMC-02: phiếu nhập KIEM_KE_THUA (không NCC, trỏ phiếu kiểm kho) được chấp nhận', 'Phieu_nhap', (() => { const p = d.Phieu_nhap.findOne(); p._id = ObjectId(); p.maPhieuNhap = 'PN999999'; p.loaiPhieu = 'KIEM_KE_THUA'; p.maNhaCungCap = null; p.maPhieuKiemKho = 'KK999999'; return p; })(), null],
+  ['Phieu_nhap loại phiếu lạ', 'Phieu_nhap', (() => { const p = d.Phieu_nhap.findOne(); p._id = ObjectId(); p.maPhieuNhap = 'PN999998'; p.loaiPhieu = 'NHAP_KHAC'; return p; })(), 121],
+  ['DMC-10: phiếu nhập tạm chưa có mã lô được chấp nhận', 'Phieu_nhap', (() => { const p = d.Phieu_nhap.findOne(); p._id = ObjectId(); p.maPhieuNhap = 'PN999997'; p.trangThai = 'PHIEU_TAM'; p.chiTiet = p.chiTiet.map((l) => ({ ...l, maLoHang: null })); return p; })(), null],
+  ['DMC-01: phiếu kiểm kho tạm chưa đếm (tonThucTe null) được chấp nhận', 'Phieu_kiem_kho', { _id: ObjectId(), maPhieuKiemKho: 'KK999999', maCuaHang: 'CH001', trangThai: 'PHIEU_TAM', chiTiet: [{ maSKU: lot.maSKU, maLoHang: lot.maLoHang, tonHeThong: lot.soLuongTon, tonThucTe: null, chenhLech: null, giaVonDonVi: NumberInt(1000), giaTriChenhLech: null, maLoHangThua: null }], tongChenhLechTang: NumberDecimal('0'), tongChenhLechGiam: NumberDecimal('0'), tongGiaTriChenhLech: NumberInt(0), maPhieuNhapThua: null, ngayNghiepVu: '2026-11-15', thoiDiemCanBang: null, ghiChu: null, nguoiTao: 'ND001', thoiDiemTao: new Date() }, null],
+  ['DMC-16: sổ kho không còn loại HUY_PHIEU_NHAP', 'The_kho', { ...d.The_kho.findOne(), _id: ObjectId(), loaiGiaoDich: 'HUY_PHIEU_NHAP', idempotencyKey: 'verify-db-huy-pn', thuTu: NumberInt(999999) }, 121],
+  ['DMC-12: phiếu thu chênh lệch kết ca được chấp nhận', 'So_quy', { _id: ObjectId(), maPhieu: 'PT999999', maCuaHang: 'CH001', loaiPhieu: 'THU', nhomThuChi: 'CHENH_LECH_KET_CA', phuongThuc: 'TIEN_MAT', soTien: NumberInt(2000), maChungTuLienQuan: 'CA000001', doiTac: null, maCa: 'CA000001', thoiDiem: new Date(), ngayNghiepVu: '2026-11-15', hachToanKetQuaKinhDoanh: true, trangThai: 'HOAN_THANH', ghiChu: null, nguoiTao: 'ND001' }, null],
 ];
 for (const [label, coll, doc, expectCode] of cases) {
   const session = d.getMongo().startSession();
@@ -102,7 +114,9 @@ for (const [label, coll, doc, expectCode] of cases) {
   ok(`Test: ${label}`, code === expectCode, `mã lỗi ${code === null ? 'không có (chấp nhận)' : code}, mong đợi ${expectCode === null ? 'chấp nhận' : expectCode}`);
 }
 ok('Test không để lại dữ liệu', d.San_pham.countDocuments({ maSKU: /^SP9999/ }) === 0 && d.Hoa_don.countDocuments() === 0
-  && d.Lo_hang.countDocuments({ maLoHang: /^LH2099/ }) === 0);
+  && d.Lo_hang.countDocuments({ maLoHang: /^LH2099/ }) === 0 && d.Phieu_nhap.countDocuments({ maPhieuNhap: /^PN9999/ }) === 0
+  && d.Phieu_kiem_kho.countDocuments() === 0 && d.So_quy.countDocuments() === 0 && d.Cua_hang.countDocuments() === 1
+  && d.Cau_hinh.countDocuments() === 1);
 
 print(failed === 0 ? '\nverify_db: TẤT CẢ ĐẠT' : `\nverify_db: ${failed} kiểm tra KHÔNG đạt`);
 if (failed) quit(1);

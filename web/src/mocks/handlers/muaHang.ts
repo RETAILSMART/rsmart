@@ -120,6 +120,7 @@ function pnSummary(p: PhieuNhapRecord, ctx: CatalogContext, s: MockSession): Phi
     loaiPhieu: p.loaiPhieu,
     maNhaCungCap: p.maNhaCungCap,
     tenNhaCungCap: p.maNhaCungCap ? (ctx.nccBy.get(p.maNhaCungCap) ?? p.maNhaCungCap) : null,
+    maPhieuKiemKho: p.maPhieuKiemKho,
     maDatHangNhap: p.maDatHangNhap,
     trangThai: p.trangThai,
     thoiDiemNhap: p.thoiDiemNhap,

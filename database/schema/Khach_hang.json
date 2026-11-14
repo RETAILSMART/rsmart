@@ -16,6 +16,7 @@
   "congNo",
   "tongChiTieu",
   "dangHoatDong",
+  "loaiDuLieu",
   "ghiChu",
   "ngayTao",
   "ngayCapNhat"
@@ -113,6 +114,15 @@
   "dangHoatDong": {
    "bsonType": "bool",
    "description": "Đang hoạt động."
+  },
+  "loaiDuLieu": {
+   "bsonType": "string",
+   "description": "Nguồn gốc dữ liệu (DMC-09): MO_PHONG = khách demo (xóa sạch trước khi bán thật), THAT = khách thật, NHAP_KIOTVIET = chuyển đổi.",
+   "enum": [
+    "MO_PHONG",
+    "THAT",
+    "NHAP_KIOTVIET"
+   ]
   },
   "ghiChu": {
    "bsonType": [

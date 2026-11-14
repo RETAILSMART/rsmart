@@ -15,6 +15,7 @@
   "gioMoCua": null,
   "gioDongCua": null,
   "trangThai": "HOAT_DONG",
+  "taiKhoanNhanTien": null,
   "ngayTao": {
    "$date": "2026-11-11T17:00:00.000Z"
   }

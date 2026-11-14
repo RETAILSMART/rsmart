@@ -2,9 +2,9 @@
 
 > Sinh bằng `cd web && npm run e2e && npm run screens` — ảnh chụp trên Chromium thật, 1366 × 768 (trừ ảnh ghi 1920), dữ liệu demo (mô phỏng). Các ảnh `demo-…` là từng bước của kịch bản "Một ngày ở cửa hàng" (plan.md Phụ lục C, `web/e2e/demo-mot-ngay.spec.ts`).
 >
-> **Trạng thái: chờ chủ dự án duyệt** (Gate Phase 3). Sau khi duyệt, thay đổi giao diện lớn phải ghi vào [ui-feedback.md](../ui-feedback.md).
+> **Trạng thái: chủ dự án đã duyệt 15/11/2026** (Gate Phase 3). Từ đó mọi thay đổi giao diện lớn phải có dòng trong [ui-feedback.md](../ui-feedback.md); bộ ảnh sinh lại sau mỗi lượt `npm run e2e`.
 
-29 màn hình · 60 ảnh.
+29 màn hình · 62 ảnh.
 
 | Menu | Route | Ảnh |
 |---|---|---|
@@ -13,7 +13,7 @@
 | Hàng hóa → Chi tiết | `/hang-hoa/:maSKU` | [09-chi-tiet-ton-kho-1366](09-chi-tiet-ton-kho-1366.png)<br>[12-chi-tiet-bia-1366](12-chi-tiet-bia-1366.png) |
 | Hàng hóa → Thêm / sửa | `/hang-hoa (ngăn kéo)` | [14-them-hang-hoa-1366](14-them-hang-hoa-1366.png) |
 | Hàng hóa → Thiết lập giá | `/hang-hoa/thiet-lap-gia` | [15-thiet-lap-gia-loi-1366](15-thiet-lap-gia-loi-1366.png) |
-| Hàng hóa → Kiểm kho | `/hang-hoa/kiem-kho/:ma` | [16-kiem-kho-1366](16-kiem-kho-1366.png)<br>[demo-08-kiem-kho-do-uong](demo-08-kiem-kho-do-uong.png) |
+| Hàng hóa → Kiểm kho | `/hang-hoa/kiem-kho/:ma` | [16-kiem-kho-1366](16-kiem-kho-1366.png)<br>[demo-08-kiem-kho-do-uong](demo-08-kiem-kho-do-uong.png)<br>[47-kiem-ke-thua-1366](47-kiem-ke-thua-1366.png)<br>[48-kiem-ke-thua-da-can-bang-1366](48-kiem-ke-thua-da-can-bang-1366.png) |
 | Hàng hóa → Xuất hủy | `/hang-hoa/xuat-huy/:ma` | [17-xuat-huy-1366](17-xuat-huy-1366.png) |
 | Giao dịch → Trả hàng | `/giao-dich/tra-hang/:ma` | [21-tra-hang-1366](21-tra-hang-1366.png)<br>[demo-06-tra-hang-gia-da-giam](demo-06-tra-hang-gia-da-giam.png) |
 | Giao dịch → Đặt hàng nhập | `/giao-dich/dat-hang-nhap/:ma` | [31-dat-hang-nhap-1366](31-dat-hang-nhap-1366.png)<br>[36-dat-hang-nhap-tu-ai-1366](36-dat-hang-nhap-tu-ai-1366.png) |
