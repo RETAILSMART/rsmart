@@ -176,15 +176,17 @@ npm run lint && npm run build
 - [x] **2.10 Kết ca:** ✅ tổng hợp ca (số hóa đơn, doanh thu theo phương thức, tiền mặt thu/chi), tiền mặt dự kiến = đầu ca + thu − chi, nhập tiền đếm thực tế; lệch ≠ 0 bắt buộc ghi lý do, thu ngân cần quản lý duyệt (bản demo chọn người duyệt; Phase 5 yêu cầu mật khẩu/PIN).
 - **DoD sprint:** ✅ bán hóa đơn nhiều món hoàn toàn bằng bàn phím (quét/Enter, F9, Enter); ✅ tồn, thẻ kho, sổ quỹ, tiền mặt trong ca cập nhật đúng (test hợp đồng kiểm lại toàn bộ bất biến sau mỗi thao tác); ✅ không bán được lô hết hạn. "Báo cáo cuối ngày" thuộc UI-4 — số liệu đã có trong ca & danh sách hóa đơn. Đo "5 món < 30 giây" để ở Phase 3 (thử với người dùng thật).
 
-#### Sprint UI-3 — Mua hàng, đối tác, khuyến mại, sổ quỹ
-- [ ] **2.11 Nhà cung cấp:** danh sách, công nợ, **tab "Sản phẩm cung cấp"**: giá nhập, MOQ, quy cách thùng, lead time, lịch giao (field mới, thiếu trong DB, AI-04 cần).
-- [ ] **2.12 Đặt hàng nhập:** tạo thủ công **hoặc từ đề xuất AI-04**, gom theo NCC.
-- [ ] **2.13 Nhập hàng:** mỗi dòng nhập lô + NSX + HSD + giá nhập; chi phí nhập phân bổ; xem trước **giá vốn bình quân mới**.
-- [ ] **2.14 Trả hàng nhập.**
-- [ ] **2.15 Khách hàng & nhóm khách hàng:** lịch sử mua, công nợ, điểm.
-- [ ] **2.16 Khuyến mại:** danh sách 34 KM thật + form tạo cho **4 hình thức trước**: giảm % theo dòng, giảm tiền theo dòng (DB đã có), **giảm giá hóa đơn**, **mua X tặng Y** (DB chưa có). Lịch theo ngày/thứ/**khung giờ**, phạm vi (nhóm hàng/SKU/nhóm KH), cộng dồn, ưu tiên. Có ô **xem trước "KM áp dụng cho những SKU nào"**. POS tự áp dụng KM.
-- [ ] **2.17 Sổ quỹ:** phiếu thu/chi tự sinh từ chứng từ + thu/chi khác, tồn quỹ tiền mặt/ngân hàng.
-- **DoD sprint:** nhập 1 lô sữa có HSD làm tồn và giá vốn đổi đúng; KM "giảm 10% bánh kẹo" tự áp dụng ở POS và ghi `maKhuyenMai` trên dòng hóa đơn.
+#### Sprint UI-3 — Mua hàng, đối tác, khuyến mại, sổ quỹ — ✅ 14/11/2026
+> Quyết định của chủ dự án (13/11): ~300 khách hàng mô phỏng (chỉ trong dữ liệu demo web, gắn nhãn); KM "mua X tặng Y" **nhân bội**, đếm theo từng SKU; **chưa cho ghi nợ khách**; tiền trả/nhận của NCC **luôn qua quỹ chung** (không đụng két ca). Không tích điểm, không "giá theo số lượng" (cửa hàng đã chốt).
+- [x] **2.11 Nhà cung cấp:** ✅ danh sách (lọc hợp tác / còn nợ, tổng công nợ), thêm/sửa; chi tiết dạng tab: **Sản phẩm cung cấp** (`NCC_San_pham`: giá nhập gần nhất, đơn vị nhập, MOQ, bội số đóng gói, lead time có **nguồn**, lịch giao, NCC chính — tối đa 1/SKU), **Công nợ** (sổ công nợ lũy kế + trả nợ từ quỹ chung), lịch sử nhập. Khác plan: bảng NCC–SP **đã có trong DB** (909 dòng seed, MOQ/lịch giao "chưa biết").
+- [x] **2.12 Đặt hàng nhập:** ✅ tạo thủ công, gợi ý "thêm hàng đang hết của NCC này", giá dự kiến = giá nhập gần nhất, ngày giao gợi ý theo lead time; nháp → **gửi NCC** (tăng "hàng chờ nhập") → nhận một phần / hoàn thành / kết thúc đơn / hủy. Khác plan: **tạo từ đề xuất AI-04 làm ở UI-4** cùng AI Center.
+- [x] **2.13 Nhập hàng:** ✅ phiếu tạm → hoàn thành; mỗi dòng **một lô mới** (NSX, HSD bắt buộc với hàng theo dõi HSD, số lô NSX), đơn vị quy đổi (thùng → lon), giảm giá dòng/phiếu, chi phí nhập **phân bổ theo tỷ lệ thành tiền**; xem trước **giá nhập thực & giá vốn BQ mới** từng dòng, cảnh báo giá bán dưới sàn biên với giá vốn mới; trả NCC ngay (quỹ chung) + ghi nợ; nhập theo đơn đặt hàng (điền sẵn phần chưa nhận). Phiếu đã hoàn thành không hủy — điều chỉnh bằng trả hàng nhập (DMC-16).
+- [x] **2.14 Trả hàng nhập:** ✅ chọn NCC (+ phiếu nhập gốc tùy chọn), chỉ lô nhập từ NCC đó, đơn giá trả mặc định = giá nhập lô; NCC hoàn tiền ngay (quỹ chung) và/hoặc trừ công nợ; giá vốn BQ giữ nguyên.
+- [x] **2.15 Khách hàng & nhóm khách hàng:** ✅ danh sách (tìm tên không dấu / SĐT, lọc nhóm, sắp theo chi tiêu), thêm/sửa (SĐT duy nhất), nhóm khách, lịch sử mua; **POS chọn khách bằng F4** + thêm nhanh khách mới. Không ghi nợ, không tích điểm (đã chốt). Khách mô phỏng có nhãn (DMC-09).
+- [x] **2.16 Khuyến mại:** ✅ danh sách (34 KM mô phỏng đã kết thúc, lọc tình trạng/hình thức) + form **4 hình thức**: giảm % dòng, giảm tiền dòng, giảm giá hóa đơn, mua X tặng Y — DB **đã có cấu trúc** cho cả 4 (sửa ghi chú cũ "DB chưa có"). Lịch theo ngày/thứ/**khung giờ** (vắt qua nửa đêm được), phạm vi nhóm hàng (gồm nhóm con, loại trừ nhóm)/SKU, nhóm khách, cộng dồn, ưu tiên, giới hạn lượt/khách & tổng lượt. **Xem trước phạm vi & biên lãi** (rào chắn B-11 ở tình huống xấu nhất, mọi đơn vị bán; nút "loại trừ các nhóm vi phạm"); vi phạm sàn thì **không kích hoạt được**, vẫn lưu nháp. **POS tự áp dụng** bằng cùng engine với máy chủ (`domain/promotion.ts`), dòng quà tặng tự thêm, hóa đơn ghi `khuyenMai[]` từng dòng + `khuyenMaiHoaDon`, đếm lượt dùng (hủy hóa đơn trả lượt). KM theo lô (AI-03) để UI-4 (DMC-14).
+- [x] **2.17 Sổ quỹ:** ✅ phiếu thu/chi tự sinh từ hóa đơn, trả hàng, nhập hàng, trả hàng nhập, trả nợ NCC + **thu/chi khác lập tay** (hủy được, phiếu theo chứng từ thì không); lọc kỳ/quỹ (tiền mặt — két ca + quỹ chung / ngân hàng, thẻ, ví)/loại; **quỹ đầu kỳ – thu – chi – tồn cuối kỳ**. Chênh lệch kết ca được ghi thành phiếu thu/chi của ca (DMC-12).
+- **DoD sprint:** ✅ nhập 1 lô sữa có HSD làm tồn và giá vốn BQ đổi đúng (79 hộp × 35.000 + 816.000 → 103 hộp, BQ 34.767); ✅ KM "giảm 10% bánh kẹo" tự áp dụng ở POS và ghi `maKhuyenMai` trên dòng hóa đơn. Kiểm bằng test hợp đồng (bất biến sổ kho + công nợ NCC + hàng chờ nhập + chi tiêu khách + lượt KM kiểm lại trên toàn bộ dữ liệu) và Playwright (Chromium).
+- **Để sau:** tạo đơn/KM từ đề xuất AI (UI-4); KM theo lô cận hạn (UI-4, DMC-14); đo lead time thật từ phiếu nhập (`MEASURED`, cần ≥ 3 lần nhập — Phase 5/6).
 
 #### Sprint UI-4 — Tổng quan, báo cáo, AI Center, thiết lập
 - [ ] **2.18 Tổng quan:** KPI hôm nay (doanh thu, số đơn, trả hàng, lãi gộp, so với hôm qua), biểu đồ doanh thu 7/30 ngày, top 10 hàng bán chạy, khối cảnh báo (hết hàng, lô sắp hết hạn), khối **"Việc AI cần bạn duyệt"**.
@@ -291,7 +293,7 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 - [x] Phase 1 — Khung ứng dụng (13/11/2026)
 - [x] Phase 2 / UI-1 — Hàng hóa & kho (13/11/2026)
 - [x] Phase 2 / UI-2 — POS & hóa đơn (13/11/2026)
-- [ ] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ
+- [x] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ (14/11/2026)
 - [ ] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập
 - [ ] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt
 - [ ] Phase 4 — Database chuẩn hóa

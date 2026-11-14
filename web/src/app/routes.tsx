@@ -7,7 +7,14 @@ import { PosLayout } from '../layouts/PosLayout.tsx'
 import { HangHoaListPage } from '../pages/hang-hoa/HangHoaListPage.tsx'
 import { SanPhamDetailPage } from '../pages/hang-hoa/SanPhamDetailPage.tsx'
 import { ThietLapGiaPage } from '../pages/hang-hoa/ThietLapGiaPage.tsx'
+import { DatHangNhapEditorPage, DatHangNhapListPage } from '../pages/giao-dich/DatHangNhapPages.tsx'
 import { HoaDonListPage } from '../pages/giao-dich/HoaDonListPage.tsx'
+import { NhapHangEditorPage, NhapHangListPage } from '../pages/giao-dich/NhapHangPages.tsx'
+import { TraHangNhapEditorPage, TraHangNhapListPage } from '../pages/giao-dich/TraHangNhapPages.tsx'
+import { KhachHangListPage } from '../pages/doi-tac/KhachHangPage.tsx'
+import { NhaCungCapListPage } from '../pages/doi-tac/NhaCungCapPage.tsx'
+import { KhuyenMaiEditorPage, KhuyenMaiListPage } from '../pages/khuyen-mai/KhuyenMaiPages.tsx'
+import { SoQuyPage } from '../pages/so-quy/SoQuyPage.tsx'
 import { TraHangEditorPage, TraHangListPage } from '../pages/giao-dich/TraHangPages.tsx'
 import { KetCaPage } from '../pages/pos/KetCaPage.tsx'
 import { PosPage } from '../pages/pos/PosPage.tsx'
@@ -28,6 +35,13 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/hang-hoa/xuat-huy': <XuatHuyListPage />,
   '/giao-dich/hoa-don': <HoaDonListPage />,
   '/giao-dich/tra-hang': <TraHangListPage />,
+  '/giao-dich/dat-hang-nhap': <DatHangNhapListPage />,
+  '/giao-dich/nhap-hang': <NhapHangListPage />,
+  '/giao-dich/tra-hang-nhap': <TraHangNhapListPage />,
+  '/doi-tac/khach-hang': <KhachHangListPage />,
+  '/doi-tac/nha-cung-cap': <NhaCungCapListPage />,
+  '/khuyen-mai': <KhuyenMaiListPage />,
+  '/so-quy': <SoQuyPage />,
   '/ban-hang': <PosPage />,
   '/ban-hang/ket-ca': <KetCaPage />,
   '/thiet-lap/giao-dien': <GiaoDienPage />,
@@ -84,6 +98,17 @@ export const appRoutes: RouteObject[] = [
           </RequirePermission>
         ),
       },
+      ...(
+        [
+          ['giao-dich/dat-hang-nhap/:ma', 'DAT_HANG_NHAP', <DatHangNhapEditorPage key="dhn" />],
+          ['giao-dich/nhap-hang/:ma', 'NHAP_HANG', <NhapHangEditorPage key="pn" />],
+          ['giao-dich/tra-hang-nhap/:ma', 'TRA_HANG_NHAP', <TraHangNhapEditorPage key="thn" />],
+          ['khuyen-mai/:ma', 'KHUYEN_MAI_QUAN_LY', <KhuyenMaiEditorPage key="km" />],
+        ] as const
+      ).map(([path, quyen, element]) => ({
+        path,
+        element: <RequirePermission quyen={quyen}>{element}</RequirePermission>,
+      })),
       {
         path: 'hang-hoa/:maSKU',
         element: (

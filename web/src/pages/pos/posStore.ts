@@ -3,9 +3,12 @@
  * Lưu vào localStorage theo người dùng để tải lại trang / mất điện không mất giỏ hàng đang bán.
  * Mọi số tiền chỉ để HIỂN THỊ — máy chủ tự tính lại khi thanh toán (không tin số client).
  */
-import type { DonViHienThi, HoaDonBody, SanPhamListItem } from '../../api/types.ts'
+import type { DonViHienThi, HoaDonBody, KhuyenMai, SanPhamListItem } from '../../api/types.ts'
+import type { IsoInstant } from '../../domain/date.ts'
 import { addDecimal } from '../../domain/decimal.ts'
 import { InvoiceError, type InvoiceTotals, computeInvoice } from '../../domain/invoice.ts'
+import { lineAmount } from '../../domain/money.ts'
+import { type AppliedPromotion, type PromotionResult, evaluatePromotions } from '../../domain/promotion.ts'
 import { readJson, writeJson } from '../../lib/storage.ts'
 
 export interface PosUnit {
@@ -18,6 +21,8 @@ export interface PosUnit {
 export interface PosLine {
   key: string
   maSKU: string
+  /** Nhóm hàng — để xét phạm vi khuyến mại. */
+  maDanhMuc: string
   tenSanPham: string
   donViCoBan: DonViHienThi
   donViList: PosUnit[]
@@ -34,10 +39,21 @@ export interface PosLine {
   maLoThuCong: string | null
 }
 
+/** Khách trên hóa đơn (null = khách lẻ). */
+export interface PosCustomer {
+  maKhachHang: string
+  tenKhachHang: string
+  soDienThoai: string | null
+  maNhom: string | null
+  /** Số hóa đơn khách đã dùng từng KM (giới hạn lượt / khách). */
+  luotDaDungKhuyenMai: Record<string, number>
+}
+
 export interface PosTab {
   id: string
   so: number
   idempotencyKey: string
+  khachHang: PosCustomer | null
   lines: PosLine[]
   giamGiaHoaDon: number
   ghiChu: string
@@ -57,6 +73,7 @@ export function newTab(so: number): PosTab {
     id: uuid(),
     so,
     idempotencyKey: uuid(),
+    khachHang: null,
     lines: [],
     giamGiaHoaDon: 0,
     ghiChu: '',
@@ -109,6 +126,7 @@ export function addProduct(s: PosState, sp: SanPhamListItem, maDonVi = sp.maDonV
     const line: PosLine = {
       key: uuid(),
       maSKU: sp.maSKU,
+      maDanhMuc: sp.maDanhMuc,
       tenSanPham: sp.tenSanPham,
       donViCoBan: sp.donVi,
       donViList: units,
@@ -157,6 +175,10 @@ export function setInvoice(
   return updateTab(s, (t) => ({ ...t, ...patch }))
 }
 
+export function setCustomer(s: PosState, khachHang: PosCustomer | null): PosState {
+  return updateTab(s, (t) => ({ ...t, khachHang }))
+}
+
 export function addTab(s: PosState): PosState {
   if (s.tabs.length >= MAX_TABS) return s
   const tab = newTab(Math.max(0, ...s.tabs.map((t) => t.so)) + 1)
@@ -187,20 +209,126 @@ export function applyNewPrices(s: PosState, giaMoi: Array<{ dong: number; donGia
   })
 }
 
-export function tabTotals(t: PosTab): { totals: InvoiceTotals | null; error: string | null } {
-  if (!t.lines.length) return { totals: null, error: null }
+/** Dòng quà tặng hiển thị trên POS (máy chủ tự thêm khi thanh toán — client không gửi). */
+export interface PosGiftLine {
+  maKhuyenMai: string
+  tenKhuyenMai: string
+  maSKU: string
+  tenSanPham: string
+  tenDonVi: string
+  soLuong: string
+  donGia: number
+}
+
+export interface TabPricing {
+  totals: InvoiceTotals | null
+  error: string | null
+  /** KM trên từng dòng (cùng thứ tự `lines`) và KM hóa đơn — kèm tên để hiển thị. */
+  khuyenMaiDong: Array<Array<AppliedPromotion & { tenKhuyenMai: string }>>
+  khuyenMaiHoaDon: Array<AppliedPromotion & { tenKhuyenMai: string }>
+  quaTang: PosGiftLine[]
+}
+
+const EMPTY: TabPricing = { totals: null, error: null, khuyenMaiDong: [], khuyenMaiHoaDon: [], quaTang: [] }
+
+/**
+ * Tính tiền tab hóa đơn kèm khuyến mại tự áp dụng — CÙNG engine & cùng cách phân bổ với máy chủ
+ * (mocks/services/banHang.ts), nên số khách cần trả trên POS = số máy chủ ghi. Máy chủ vẫn tính lại khi thanh toán.
+ */
+export function priceTab(
+  t: PosTab,
+  promotions: readonly KhuyenMai[] = [],
+  opts: { now: IsoInstant; danhMucCha: (ma: string) => string | null } = {
+    now: new Date().toISOString(),
+    danhMucCha: () => null,
+  },
+): TabPricing {
+  if (!t.lines.length) return EMPTY
   try {
-    return {
-      totals: computeInvoice(
+    const heSo = (l: PosLine) => l.donViList.find((u) => u.maDonVi === l.maDonVi)?.heSoQuyDoi ?? '1'
+    const gift = new Map(promotions.flatMap((k) => k.hangTangChiTiet.map((g) => [g.maSKU, g] as const)))
+    const ten = new Map(promotions.map((k) => [k.maKhuyenMai, k.tenKhuyenMai]))
+    let promo: PromotionResult = { dong: t.lines.map(() => []), hoaDon: [], hangTang: [] }
+    if (promotions.length) {
+      // Tính trước tiền dòng để lỗi số lượng/giảm giá báo như cũ
+      computeInvoice(
         t.lines.map((l) => ({ soLuong: l.soLuong, donGia: l.donGia, giamGiaDong: l.giamGiaDong })),
-        t.giamGiaHoaDon,
-      ),
+        0,
+      )
+      promo = evaluatePromotions(
+        promotions,
+        t.lines.map((l) => ({
+          maSKU: l.maSKU,
+          maDanhMuc: l.maDanhMuc ?? '',
+          soLuong: l.soLuong,
+          heSoQuyDoi: heSo(l),
+          donGia: l.donGia,
+          giamGiaDong: l.giamGiaDong,
+        })),
+        {
+          now: opts.now,
+          danhMucCha: opts.danhMucCha,
+          khachHang: t.khachHang ? { maNhom: t.khachHang.maNhom } : null,
+          luotDaDungCuaKhach: t.khachHang?.luotDaDungKhuyenMai ?? {},
+          giaHangTang: (maSKU) => gift.get(maSKU)?.giaBan,
+        },
+      )
+    }
+    const quaTang: PosGiftLine[] = promo.hangTang.flatMap((g) => {
+      const info = gift.get(g.maSKU)
+      return info
+        ? [
+            {
+              maKhuyenMai: g.maKhuyenMai,
+              tenKhuyenMai: ten.get(g.maKhuyenMai) ?? g.maKhuyenMai,
+              maSKU: g.maSKU,
+              tenSanPham: info.tenSanPham,
+              tenDonVi: info.tenDonVi,
+              soLuong: g.soLuong,
+              donGia: info.giaBan,
+            },
+          ]
+        : []
+    })
+    const totals = computeInvoice(
+      [
+        ...t.lines.map((l, i) => ({
+          soLuong: l.soLuong,
+          donGia: l.donGia,
+          giamGiaDong: l.giamGiaDong,
+          khuyenMaiDong: (promo.dong[i] ?? []).reduce((s, k) => s + k.soTienGiam, 0),
+        })),
+        ...quaTang.map((g) => ({
+          soLuong: g.soLuong,
+          donGia: g.donGia,
+          giamGiaDong: 0,
+          khuyenMaiDong: lineAmount(g.soLuong, g.donGia),
+        })),
+      ],
+      t.giamGiaHoaDon,
+      promo.hoaDon.map((k) => ({
+        soTienGiam: k.soTienGiam,
+        apDung: [...k.apDung, ...quaTang.map(() => false)],
+      })),
+    )
+    const named = (k: AppliedPromotion) => ({ ...k, tenKhuyenMai: ten.get(k.maKhuyenMai) ?? k.maKhuyenMai })
+    return {
+      totals,
       error: null,
+      khuyenMaiDong: promo.dong.map((d) => d.map(named)),
+      khuyenMaiHoaDon: promo.hoaDon.map((k) => named(k)),
+      quaTang,
     }
   } catch (e) {
-    if (e instanceof InvoiceError) return { totals: null, error: e.message }
-    return { totals: null, error: 'Số lượng hoặc giảm giá chưa hợp lệ' }
+    if (e instanceof InvoiceError) return { ...EMPTY, error: e.message }
+    return { ...EMPTY, error: 'Số lượng hoặc giảm giá chưa hợp lệ' }
   }
+}
+
+/** Tổng tiền không kèm khuyến mại (giữ cho chỗ gọi cũ / test). */
+export function tabTotals(t: PosTab): { totals: InvoiceTotals | null; error: string | null } {
+  const { totals, error } = priceTab(t)
+  return { totals, error }
 }
 
 /** Body gửi máy chủ (POST /hoa-don). */
@@ -228,6 +356,7 @@ export function toHoaDonBody(
     tienKhachDua,
     xacNhanDoTuoi: t.xacNhanDoTuoi,
     ghiChu: t.ghiChu.trim() || null,
+    maKhachHang: t.khachHang?.maKhachHang ?? null,
   }
 }
 
@@ -236,8 +365,10 @@ const isState = (v: unknown): v is PosState =>
   v !== null &&
   Array.isArray((v as PosState).tabs) &&
   (v as PosState).tabs.length > 0 &&
-  typeof (v as PosState).activeId === 'string'
+  typeof (v as PosState).activeId === 'string' &&
+  (v as PosState).tabs.every((t) => 'khachHang' in t && t.lines.every((l) => typeof l.maDanhMuc === 'string'))
 
+/** v2: thêm khách hàng & nhóm hàng trên dòng (khuyến mại) — giỏ hàng định dạng v1 bị bỏ. */
 export const loadPosState = (userKey: string): PosState =>
-  readJson(`rsmart.pos.v1.${userKey}`, initialState(), isState)
-export const savePosState = (userKey: string, s: PosState) => writeJson(`rsmart.pos.v1.${userKey}`, s)
+  readJson(`rsmart.pos.v2.${userKey}`, initialState(), isState)
+export const savePosState = (userKey: string, s: PosState) => writeJson(`rsmart.pos.v2.${userKey}`, s)

@@ -8,9 +8,13 @@ import type { DecimalString } from '../domain/decimal.ts'
 import type { IsoInstant, LocalDate } from '../domain/date.ts'
 import type { Vnd } from '../domain/money.ts'
 import type { SanPhamInput } from '../domain/sanPhamRules.ts'
+import type { KhuyenMaiQuyTac } from '../domain/promotion.ts'
+import type { KhuyenMaiInput, MarginRow } from '../domain/promotionRules.ts'
 
 export type { DecimalString, IsoInstant, LocalDate, Vnd }
 export type { DonViQuyDoiInput, FieldErrors, SanPhamInput } from '../domain/sanPhamRules.ts'
+export type { KhuyenMaiQuyTac, HinhThucKhuyenMai, TrangThaiKhuyenMai } from '../domain/promotion.ts'
+export type { KhuyenMaiInput, MarginRow } from '../domain/promotionRules.ts'
 
 // ---------- Khung phản hồi ----------
 export interface ListMeta {
@@ -233,6 +237,8 @@ export interface SanPhamListParams extends ListParams {
   /** CO_LO_HET_HAN: còn lô hết hạn chờ hủy · SAP_HET_HAN: lô bán tiếp theo sắp hết hạn · KHONG_THEO_DOI. */
   hanDung?: LocHanDung
   dangKinhDoanh?: boolean
+  /** Hàng có trong danh sách cung cấp của NCC này (NCC_San_pham). */
+  maNhaCungCap?: string
   orderBy?: SanPhamOrderBy
   orderDirection?: OrderDirection
 }
@@ -389,10 +395,15 @@ export interface LoHangListItem {
   hetHan: boolean
   /** Chỉ có khi có quyền GIA_VON_XEM. */
   giaVonBinhQuan?: Vnd | null
+  /** Giá nhập thực / đơn vị cơ bản của lô — chỉ có khi có quyền GIA_VON_XEM. */
+  giaNhap?: Vnd
+  maChungTuNhap: string
   loaiDuLieu: LoaiDuLieu
 }
 
 export interface LoHangListParams extends ListParams {
+  maNhaCungCap?: string
+  maChungTuNhap?: string
   /** Nhiều mã cách nhau bằng dấu phẩy (tối đa 100). */
   maSKU?: string
   maDanhMuc?: string
@@ -559,6 +570,14 @@ export interface HoaDonBody {
   tienKhachDua: Vnd | null
   xacNhanDoTuoi: boolean
   ghiChu: string | null
+  /** Khách hàng (null = khách lẻ). Chưa hỗ trợ ghi nợ. */
+  maKhachHang: string | null
+}
+
+export interface KhuyenMaiApDung {
+  maKhuyenMai: string
+  tenKhuyenMai: string
+  soTienGiam: Vnd
 }
 
 export interface HoaDonDong {
@@ -572,7 +591,9 @@ export interface HoaDonDong {
   soLuongQuyDoi: DecimalString
   donGia: Vnd
   giamGiaDong: Vnd
-  khuyenMai: Array<{ maKhuyenMai: string; soTienGiam: Vnd }>
+  khuyenMai: KhuyenMaiApDung[]
+  /** Dòng hàng tặng (KM mua X tặng Y) — thành tiền 0. */
+  laHangTang: boolean
   giamGiaHoaDonPhanBo: Vnd
   thanhTien: Vnd
   lo: Array<DongLoBody & { hanSuDung: LocalDate | null }>
@@ -590,6 +611,7 @@ export interface HoaDonTomTat {
   maCa: string | null
   maNguoiBan: string
   tenNguoiBan: string
+  maKhachHang: string | null
   tenKhachHang: string
   soDong: number
   tongTienHang: Vnd
@@ -602,6 +624,9 @@ export interface HoaDonTomTat {
 
 export interface HoaDon extends HoaDonTomTat {
   chiTiet: HoaDonDong[]
+  khuyenMaiHoaDon: KhuyenMaiApDung[]
+  /** Chỉ có trong phản hồi tạo hóa đơn: cảnh báo cho thu ngân (VD quà tặng không đủ hàng). */
+  canhBao?: string[]
   thanhToan: Array<{ phuongThuc: PhuongThucThanhToan; soTien: Vnd; maGiaoDich: string | null }>
   tienKhachDua: Vnd | null
   tienThua: Vnd | null
@@ -616,6 +641,7 @@ export interface HoaDonListParams extends ListParams {
   trangThai?: 'HOAN_THANH' | 'DA_HUY'
   phuongThuc?: PhuongThucThanhToan
   maNguoiBan?: string
+  maKhachHang?: string
   q?: string
 }
 
@@ -655,4 +681,437 @@ export interface TraHang {
     nhapLaiKho: boolean
     lo: DongLoBody[]
   }>
+}
+
+// ---------- Đối tác (Phase 2 · Sprint UI-3) ----------
+export interface NhomKhachHang {
+  maNhom: string
+  tenNhom: string
+  moTa: string | null
+  soKhachHang: number
+}
+
+export interface KhachHang {
+  maKhachHang: string
+  tenKhachHang: string
+  soDienThoai: string | null
+  maNhom: string | null
+  tenNhom: string | null
+  gioiTinh: 'NAM' | 'NU' | 'KHAC' | null
+  ngaySinh: LocalDate | null
+  diaChi: string | null
+  email: string | null
+  tongChiTieu: Vnd
+  soHoaDon: number
+  lanMuaCuoi: IsoInstant | null
+  dangHoatDong: boolean
+  ghiChu: string | null
+  /** MO_PHONG = khách mô phỏng (tên/SĐT ngẫu nhiên) — giao diện phải gắn nhãn (INV-11). */
+  loaiDuLieu: LoaiDuLieu
+  ngayTao: IsoInstant
+  ngayCapNhat: IsoInstant
+}
+
+export interface KhachHangChiTiet extends KhachHang {
+  /** Số hóa đơn đã dùng từng KM (giới hạn lượt / khách). */
+  luotDaDungKhuyenMai: Record<string, number>
+}
+
+export const KHACH_HANG_ORDER_BY = ['maKhachHang', 'tenKhachHang', 'tongChiTieu', 'lanMuaCuoi'] as const
+export type KhachHangOrderBy = (typeof KHACH_HANG_ORDER_BY)[number]
+
+export interface KhachHangListParams extends ListParams {
+  /** Tên (không dấu), SĐT, mã. */
+  q?: string
+  maNhom?: string
+  dangHoatDong?: boolean
+  orderBy?: KhachHangOrderBy
+  orderDirection?: OrderDirection
+}
+
+export interface KhachHangListMeta extends ListMeta {
+  tongHop: { tongChiTieu: Vnd; coDuLieuMoPhong: boolean }
+}
+
+export interface KhachHangBody {
+  tenKhachHang: string
+  soDienThoai: string | null
+  maNhom: string | null
+  gioiTinh: 'NAM' | 'NU' | 'KHAC' | null
+  ngaySinh: LocalDate | null
+  diaChi: string | null
+  email: string | null
+  ghiChu: string | null
+  dangHoatDong: boolean
+}
+
+export interface NhomKhachHangBody {
+  tenNhom: string
+  moTa: string | null
+}
+
+export interface NhaCungCap {
+  maNhaCungCap: string
+  tenNhaCungCap: string
+  soDienThoai: string | null
+  email: string | null
+  diaChi: string | null
+  maSoThue: string | null
+  /** Cửa hàng đang nợ NCC (âm = NCC đang nợ lại cửa hàng). */
+  congNo: Vnd
+  dangHopTac: boolean
+  ghiChu: string | null
+  loaiDuLieu: LoaiDuLieu
+  soSanPham: number
+  /** Σ tổng cộng phiếu nhập đã hoàn thành (trừ tồn đầu kỳ) — chỉ có khi có quyền GIA_VON_XEM. */
+  tongNhap?: Vnd
+  lanNhapCuoi: IsoInstant | null
+}
+
+export interface NhaCungCapListParams extends ListParams {
+  q?: string
+  dangHopTac?: boolean
+  conNo?: boolean
+}
+
+export interface NhaCungCapListMeta extends ListMeta {
+  tongHop: { tongCongNo: Vnd; soConNo: number; coDuLieuMoPhong: boolean }
+}
+
+export interface NhaCungCapBody {
+  tenNhaCungCap: string
+  soDienThoai: string | null
+  email: string | null
+  diaChi: string | null
+  maSoThue: string | null
+  dangHopTac: boolean
+  ghiChu: string | null
+}
+
+export type NguonLeadTime = 'CONTRACTED' | 'MEASURED' | 'ESTIMATED' | 'UNKNOWN'
+
+/** GET /nha-cung-cap/:ma/san-pham — điều kiện mua theo SKU (đầu vào AI-04). */
+export interface NccSanPham {
+  maSKU: string
+  tenSanPham: string
+  donViCoBan: DonViHienThi
+  maDonViNhap: string
+  tenDonViNhap: string
+  heSoQuyDoi: DecimalString
+  /** Giá nhập gần nhất / đơn vị cơ bản — chỉ có khi có quyền GIA_VON_XEM. */
+  giaNhapGanNhat?: Vnd | null
+  moq: DecimalString | null
+  quyCachDongGoi: DecimalString | null
+  leadTimeNgay: number | null
+  nguonLeadTime: NguonLeadTime
+  lichGiao: number[] | null
+  laNhaCungCapChinh: boolean
+  soLuongCoTheBan: DecimalString
+  ngayCapNhat: IsoInstant
+}
+
+export interface NccSanPhamBody {
+  maSKU: string
+  maDonViNhap: string
+  giaNhapGanNhat: Vnd | null
+  moq: DecimalString | null
+  quyCachDongGoi: DecimalString | null
+  leadTimeNgay: number | null
+  nguonLeadTime: 'CONTRACTED' | 'ESTIMATED' | 'UNKNOWN'
+  lichGiao: number[] | null
+  laNhaCungCapChinh: boolean
+}
+
+/** GET /nha-cung-cap/:ma/cong-no — sổ công nợ (cũ → mới), dư nợ lũy kế. */
+export interface CongNoNccDong {
+  thoiDiem: IsoInstant
+  loai: 'NHAP_HANG' | 'TRA_NO' | 'TRA_HANG_NHAP'
+  maChungTu: string
+  /** Tăng nợ (nhập chưa trả). */
+  tang: Vnd
+  /** Giảm nợ (trả nợ, trả hàng chưa hoàn tiền). */
+  giam: Vnd
+  duNo: Vnd
+  ghiChu: string | null
+}
+
+export interface ThanhToanNccBody {
+  soTien: Vnd
+  phuongThuc: 'TIEN_MAT' | 'CHUYEN_KHOAN'
+  ghiChu: string | null
+}
+
+// ---------- Mua hàng ----------
+export type TrangThaiDatHangNhap = 'NHAP' | 'DA_GUI' | 'NHAN_MOT_PHAN' | 'HOAN_THANH' | 'DA_HUY'
+
+export interface DatHangNhapTomTat {
+  maDatHangNhap: string
+  maNhaCungCap: string
+  tenNhaCungCap: string
+  trangThai: TrangThaiDatHangNhap
+  nguonDeXuat: 'THU_CONG' | 'AI-04'
+  ngayDatHang: IsoInstant
+  ngayDuKienGiao: LocalDate | null
+  soDong: number
+  /** Chỉ có khi có quyền GIA_VON_XEM. */
+  tongTienDuKien?: Vnd
+  ghiChu: string | null
+  nguoiTao: string
+  thoiDiemTao: IsoInstant
+}
+
+export interface DatHangNhap extends DatHangNhapTomTat {
+  chiTiet: Array<{
+    dong: number
+    maSKU: string
+    tenSanPham: string
+    donViCoBan: DonViHienThi
+    maDonVi: string
+    tenDonVi: string
+    heSoQuyDoi: DecimalString
+    soLuong: DecimalString
+    soLuongQuyDoi: DecimalString
+    soLuongQuyDoiDaNhan: DecimalString
+    /** Chỉ có khi có quyền GIA_VON_XEM. */
+    donGiaDuKien?: Vnd
+  }>
+  phieuNhap: Array<{ maPhieuNhap: string; trangThai: TrangThaiPhieuNhap; thoiDiemNhap: IsoInstant }>
+}
+
+export interface DatHangNhapBody {
+  maNhaCungCap: string
+  ngayDuKienGiao: LocalDate | null
+  chiTiet: Array<{ maSKU: string; maDonVi: string; soLuong: DecimalString; donGiaDuKien: Vnd }>
+  ghiChu: string | null
+  trangThai: 'NHAP' | 'DA_GUI'
+}
+
+export type TrangThaiPhieuNhap = 'PHIEU_TAM' | 'HOAN_THANH' | 'DA_HUY'
+
+export interface PhieuNhapTomTat {
+  maPhieuNhap: string
+  loaiPhieu: 'NHAP_MUA' | 'TON_DAU_KY'
+  maNhaCungCap: string | null
+  tenNhaCungCap: string | null
+  maDatHangNhap: string | null
+  trangThai: TrangThaiPhieuNhap
+  thoiDiemNhap: IsoInstant
+  ngayNghiepVu: LocalDate
+  soDong: number
+  /** Tiền — chỉ có khi có quyền GIA_VON_XEM. */
+  tongCong?: Vnd
+  daTra?: Vnd
+  conNo?: Vnd
+  ghiChu: string | null
+  nguoiTao: string
+  thoiDiemTao: IsoInstant
+}
+
+export interface PhieuNhap extends PhieuNhapTomTat {
+  chiTiet: Array<{
+    dong: number
+    maSKU: string
+    tenSanPham: string
+    donViCoBan: DonViHienThi
+    theoDoiHanSuDung: boolean
+    maDonVi: string
+    tenDonVi: string
+    heSoQuyDoi: DecimalString
+    soLuong: DecimalString
+    soLuongQuyDoi: DecimalString
+    donGia?: Vnd
+    giamGia?: Vnd
+    thanhTien?: Vnd
+    /** null khi phiếu tạm (lô tạo lúc hoàn thành). */
+    maLoHang: string | null
+    ngaySanXuat: LocalDate | null
+    hanSuDung: LocalDate | null
+    soLoNhaSanXuat: string | null
+  }>
+  tongTienHang?: Vnd
+  giamGiaPhieu?: Vnd
+  chiPhiNhap?: Vnd
+  lyDoHuy: string | null
+  phieuChi: Array<{ maPhieu: string; soTien: Vnd; phuongThuc: PhuongThucThanhToan }>
+}
+
+export interface PhieuNhapBody {
+  maNhaCungCap: string
+  maDatHangNhap: string | null
+  chiTiet: Array<{
+    maSKU: string
+    maDonVi: string
+    soLuong: DecimalString
+    donGia: Vnd
+    giamGia: Vnd
+    ngaySanXuat: LocalDate | null
+    hanSuDung: LocalDate | null
+    soLoNhaSanXuat: string | null
+  }>
+  giamGiaPhieu: Vnd
+  chiPhiNhap: Vnd
+  daTra: Vnd
+  phuongThucTra: 'TIEN_MAT' | 'CHUYEN_KHOAN'
+  ghiChu: string | null
+  hoanThanh: boolean
+}
+
+export interface MuaHangListParams extends ListParams {
+  trangThai?: string
+  maNhaCungCap?: string
+  q?: string
+}
+
+export interface TraHangNhap {
+  maTraHangNhap: string
+  maNhaCungCap: string
+  tenNhaCungCap: string
+  maPhieuNhapGoc: string | null
+  trangThai: 'HOAN_THANH' | 'DA_HUY'
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  /** Chỉ có khi có quyền GIA_VON_XEM. */
+  tongTien?: Vnd
+  nccDaHoanTien?: Vnd
+  ghiChu: string | null
+  nguoiTao: string
+  chiTiet: Array<{
+    dong: number
+    maSKU: string
+    tenSanPham: string
+    tenDonVi: string
+    soLuong: DecimalString
+    maLoHang: string
+    hanSuDung: LocalDate | null
+    donGiaTra?: Vnd
+    thanhTien?: Vnd
+  }>
+}
+
+export interface TraHangNhapBody {
+  maNhaCungCap: string
+  maPhieuNhapGoc: string | null
+  chiTiet: Array<{ maLoHang: string; soLuongQuyDoi: DecimalString; donGiaTra: Vnd }>
+  nccDaHoanTien: Vnd
+  phuongThucHoan: 'TIEN_MAT' | 'CHUYEN_KHOAN'
+  ghiChu: string | null
+}
+
+// ---------- Khuyến mại ----------
+/** Tình trạng hiển thị = trạng thái + thời gian hiệu lực + lượt dùng. */
+export type TinhTrangKhuyenMai =
+  'NHAP' | 'CHUA_BAT_DAU' | 'DANG_CHAY' | 'TAM_DUNG' | 'HET_LUOT' | 'DA_HET_HAN' | 'KET_THUC'
+
+export interface KhuyenMai extends KhuyenMaiQuyTac {
+  tenKhuyenMai: string
+  moTa: string | null
+  tinhTrang: TinhTrangKhuyenMai
+  /** Hàng tặng kèm tên, đơn vị, giá (để POS hiển thị dòng quà tặng). */
+  hangTangChiTiet: Array<{
+    maSKU: string
+    tenSanPham: string
+    soLuong: DecimalString
+    maDonVi: string
+    tenDonVi: string
+    giaBan: Vnd
+    hanCheDoTuoi: 18 | null
+  }>
+  nguonDeXuat: 'THU_CONG' | 'AI-03'
+  maDeXuatAI: string | null
+  loaiDuLieu: LoaiDuLieu
+  nguoiTao: string
+  ngayTao: IsoInstant
+  ngayCapNhat: IsoInstant
+}
+
+export interface KhuyenMaiListParams extends ListParams {
+  q?: string
+  tinhTrang?: TinhTrangKhuyenMai
+  hinhThuc?: KhuyenMaiQuyTac['hinhThuc']
+}
+
+export interface KhuyenMaiListMeta extends ListMeta {
+  tongHop: { dangChay: number; coDuLieuMoPhong: boolean }
+}
+
+export interface KhuyenMaiBody extends KhuyenMaiInput {
+  kichHoat: boolean
+}
+
+/** POST /khuyen-mai/xem-truoc — phạm vi & biên sau KM (rào chắn B-11). */
+export interface KhuyenMaiXemTruoc {
+  soSKU: number
+  soDongDonVi: number
+  soViPham: number
+  nhomViPham: Array<{ maDanhMuc: string; tenDanhMuc: string; maDanhMucCha: string | null; soSKU: number }>
+  mau: MarginRow[]
+  bienToiThieuPhanTram: number
+}
+
+// ---------- Sổ quỹ ----------
+export type NhomThuChi =
+  | 'BAN_HANG'
+  | 'THU_NO_KHACH'
+  | 'THU_KHAC'
+  | 'TRA_HANG_KHACH'
+  | 'NHAP_HANG'
+  | 'TRA_NO_NCC'
+  | 'NCC_HOAN_TIEN'
+  | 'CHI_PHI_VAN_HANH'
+  | 'CHI_KHAC'
+
+export interface PhieuThuChi {
+  maPhieu: string
+  loaiPhieu: 'THU' | 'CHI'
+  nhomThuChi: NhomThuChi
+  phuongThuc: PhuongThucThanhToan
+  soTien: Vnd
+  maChungTuLienQuan: string | null
+  doiTac: {
+    loai: 'KHACH_HANG' | 'NHA_CUNG_CAP' | 'NHAN_VIEN' | 'KHAC'
+    ma: string | null
+    ten: string | null
+  } | null
+  maCa: string | null
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  hachToanKetQuaKinhDoanh: boolean
+  trangThai: 'HOAN_THANH' | 'DA_HUY'
+  ghiChu: string | null
+  nguoiTao: string
+  tenNguoiTao: string
+  /** Lập tay (thu/chi khác) — hủy được; phiếu theo chứng từ chỉ đổi theo chứng từ gốc. */
+  nhapTay: boolean
+}
+
+/** TIEN_MAT = quỹ tiền mặt (két quầy + quỹ chung); NGAN_HANG = chuyển khoản, thẻ, ví. */
+export type LoaiQuy = 'TIEN_MAT' | 'NGAN_HANG'
+
+export interface SoQuyListParams extends ListParams {
+  tuNgay?: LocalDate
+  denNgay?: LocalDate
+  loaiQuy?: LoaiQuy
+  loaiPhieu?: 'THU' | 'CHI'
+  nhomThuChi?: NhomThuChi
+  trangThai?: 'HOAN_THANH' | 'DA_HUY'
+  q?: string
+}
+
+export interface SoQuyListMeta extends ListMeta {
+  /** Theo quỹ đang lọc (vắng loaiQuy = mọi quỹ), chỉ phiếu hoàn thành; đầu kỳ = trước tuNgay. */
+  tongHop: { quyDauKy: Vnd; tongThu: Vnd; tongChi: Vnd; tonCuoiKy: Vnd }
+}
+
+export interface PhieuThuChiBody {
+  loaiPhieu: 'THU' | 'CHI'
+  nhomThuChi: NhomThuChi
+  phuongThuc: PhuongThucThanhToan
+  soTien: Vnd
+  doiTac: {
+    loai: 'KHACH_HANG' | 'NHA_CUNG_CAP' | 'NHAN_VIEN' | 'KHAC'
+    ma: string | null
+    ten: string | null
+  } | null
+  hachToanKetQuaKinhDoanh: boolean
+  ghiChu: string | null
 }

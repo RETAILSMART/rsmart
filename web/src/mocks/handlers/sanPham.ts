@@ -109,6 +109,14 @@ export const sanPhamHandlers = [
         return badRequest(`Không có thương hiệu ${maThuongHieu}`)
       }
       const inCategory = maDanhMuc ? ctx.danhMucDescendants(maDanhMuc) : null
+      const maNhaCungCap = search.get('maNhaCungCap') || undefined
+      const supplied = maNhaCungCap
+        ? new Set(
+            (await collection('NCC_San_pham'))
+              .filter((r) => r.maNhaCungCap === maNhaCungCap)
+              .map((r) => r.maSKU),
+          )
+        : null
       const q = (search.get('q') ?? '').trim()
       const withCost = session.can('GIA_VON_XEM')
       const expiryRules = {
@@ -120,6 +128,7 @@ export const sanPhamHandlers = [
         .filter(
           (sp) =>
             (!inCategory || inCategory.has(sp.maDanhMuc)) &&
+            (!supplied || supplied.has(sp.maSKU)) &&
             (!maThuongHieu || sp.maThuongHieu === maThuongHieu) &&
             (dangKinhDoanh === undefined || String(sp.dangKinhDoanh) === dangKinhDoanh) &&
             (!q || matchesQuery(searchText(sp), q)),

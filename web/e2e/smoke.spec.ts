@@ -30,7 +30,7 @@ test('khung ứng dụng: header, cửa hàng từ API, menu, điều hướng',
   await nav.getByText('Giao dịch', { exact: true }).hover()
   await page.getByRole('menuitem', { name: 'Nhập hàng' }).click()
   await expect(page).toHaveURL(/\/giao-dich\/nhap-hang$/)
-  await expect(page.getByText(/Sprint UI-3/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nhập hàng' })).toBeVisible()
   // Đúng 1 mục cấp trên được chọn: nhóm "Giao dịch"; "Tổng quan" không còn được chọn
   await page.mouse.move(683, 600)
   await expect(nav.locator('.ant-menu-submenu-selected')).toHaveCount(1)

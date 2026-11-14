@@ -18,6 +18,8 @@ export interface StockMovement {
   soLuongThayDoi: string
   loaiGiaoDich: LoaiGiaoDichKho
   maChungTu: string
+  /** Giá vốn / đơn vị cơ bản ghi vào thẻ kho; vắng = giá vốn BQ hiện tại (nhập hàng truyền giá nhập thực của lô). */
+  giaVonDonVi?: number
 }
 
 export const INVENTORY_COLLECTIONS = [
@@ -81,7 +83,7 @@ export function postMovements(tx: Tx, ctx: ServiceContext, movements: readonly S
     const row = stockOf(m.maSKU)
     row.soLuongTon = addDecimal(row.soLuongTon, m.soLuongThayDoi)
     row.ngayCapNhat = ctx.now
-    const giaVon = row.giaVonBinhQuan ?? lot.giaNhap
+    const giaVon = m.giaVonDonVi ?? row.giaVonBinhQuan ?? lot.giaNhap
     const { so } = nextCounter(tx, 'THE_KHO')
     tx.put('The_kho', {
       _id: newObjectId(new Date(ctx.now)),

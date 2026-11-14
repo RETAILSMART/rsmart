@@ -59,14 +59,33 @@ export function allocateLargestRemainder(total: Vnd, weights: readonly Vnd[]): V
   return base.map(Number)
 }
 
+/** Một khuyến mại cấp hóa đơn: số tiền giảm + các dòng thuộc phạm vi (vắng = mọi dòng) để phân bổ. */
+export interface InvoicePromotionInput {
+  soTienGiam: Vnd
+  apDung?: readonly boolean[]
+}
+
+/**
+ * `khuyenMaiHoaDon`: tổng tiền (phân bổ trên mọi dòng) hoặc danh sách KM hóa đơn kèm phạm vi dòng.
+ * Thứ tự phân bổ: từng KM hóa đơn (chỉ trên dòng thuộc phạm vi) → giảm giá thủ công (mọi dòng), mỗi bước theo
+ * phần thành tiền CÒN LẠI của dòng ⇒ phần phân bổ không bao giờ vượt thành tiền dòng (giá thực trả ≥ 0).
+ */
 export function computeInvoice(
   lines: readonly InvoiceLineInput[],
   giamGiaHoaDon: Vnd,
-  khuyenMaiHoaDon: Vnd = 0,
+  khuyenMaiHoaDon: Vnd | readonly InvoicePromotionInput[] = 0,
 ): InvoiceTotals {
+  const promos: readonly InvoicePromotionInput[] =
+    typeof khuyenMaiHoaDon === 'number'
+      ? khuyenMaiHoaDon
+        ? [{ soTienGiam: khuyenMaiHoaDon }]
+        : []
+      : khuyenMaiHoaDon
   assertVnd(giamGiaHoaDon, 'Giảm giá hóa đơn')
-  assertVnd(khuyenMaiHoaDon, 'Khuyến mại hóa đơn')
-  if (giamGiaHoaDon < 0 || khuyenMaiHoaDon < 0) throw new InvoiceError('Giảm giá không được âm')
+  for (const p of promos) assertVnd(p.soTienGiam, 'Khuyến mại hóa đơn')
+  if (giamGiaHoaDon < 0 || promos.some((p) => p.soTienGiam < 0))
+    throw new InvoiceError('Giảm giá không được âm')
+  const tongKmHd = promos.reduce((s, p) => s + p.soTienGiam, 0)
   const partial = lines.map((l) => {
     assertVnd(l.giamGiaDong, 'Giảm giá dòng')
     const km = l.khuyenMaiDong ?? 0
@@ -78,16 +97,19 @@ export function computeInvoice(
     return { thanhTienTruocGiam: truoc, thanhTien }
   })
   const tongTienHang = partial.reduce((s, l) => s + l.thanhTien, 0)
-  const giamHd = giamGiaHoaDon + khuyenMaiHoaDon
+  const giamHd = giamGiaHoaDon + tongKmHd
   if (giamHd > tongTienHang) throw new InvoiceError('Giảm giá hóa đơn lớn hơn tổng tiền hàng')
-  // Phân bổ cả giảm giá thủ công lẫn KM hóa đơn xuống dòng (để tính giá thực trả khi khách trả hàng)
-  const phanBo =
-    giamHd === 0
-      ? partial.map(() => 0)
-      : allocateLargestRemainder(
-          giamHd,
-          partial.map((l) => l.thanhTien),
-        )
+  // Phân bổ cả KM hóa đơn lẫn giảm giá thủ công xuống dòng (để tính giá thực trả khi khách trả hàng)
+  const phanBo = partial.map(() => 0)
+  const allocate = (amount: Vnd, mask?: readonly boolean[]) => {
+    if (amount === 0) return
+    const room = partial.map((l, i) => (mask && !mask[i] ? 0 : l.thanhTien - (phanBo[i] ?? 0)))
+    if (amount > room.reduce((s, r) => s + r, 0))
+      throw new InvoiceError('Giảm giá hóa đơn lớn hơn tiền hàng thuộc phạm vi áp dụng')
+    allocateLargestRemainder(amount, room).forEach((v, i) => (phanBo[i] = (phanBo[i] ?? 0) + v))
+  }
+  for (const p of promos) allocate(p.soTienGiam, p.apDung)
+  allocate(giamGiaHoaDon)
   return {
     dong: partial.map((l, i) => ({
       ...l,
@@ -96,7 +118,7 @@ export function computeInvoice(
     })),
     tongTienHang,
     giamGiaHoaDon,
-    khuyenMaiHoaDon,
+    khuyenMaiHoaDon: tongKmHd,
     tongThanhToan: tongTienHang - giamHd,
   }
 }

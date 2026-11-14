@@ -25,12 +25,16 @@ export function HoaDonIn({ hd }: { hd: HoaDon }) {
           {hd.maHoaDon} · {formatInstant(hd.thoiDiemBan)}
         </div>
         <div>Thu ngân: {hd.tenNguoiBan}</div>
+        {hd.maKhachHang ? <div>Khách hàng: {hd.tenKhachHang}</div> : null}
         {hd.trangThai === 'DA_HUY' ? <div className="rs-receipt-title">— ĐÃ HỦY —</div> : null}
       </div>
       <hr />
       {hd.chiTiet.map((l) => (
         <div key={l.dong} className="rs-receipt-line">
-          <div>{l.tenSanPham}</div>
+          <div>
+            {l.laHangTang ? '[Quà tặng] ' : ''}
+            {l.tenSanPham}
+          </div>
           <div className="rs-receipt-row">
             <span>
               {formatQuantity(l.soLuong)} {l.tenDonVi.toLowerCase()} × {v(l.donGia)}
@@ -38,6 +42,14 @@ export function HoaDonIn({ hd }: { hd: HoaDon }) {
             </span>
             <span>{v(l.thanhTien)}</span>
           </div>
+          {l.laHangTang
+            ? null
+            : l.khuyenMai.map((k) => (
+                <div key={k.maKhuyenMai} className="rs-receipt-row" style={{ fontSize: 11 }}>
+                  <span>KM: {k.tenKhuyenMai}</span>
+                  <span>−{v(k.soTienGiam)}</span>
+                </div>
+              ))}
         </div>
       ))}
       <hr />
@@ -51,6 +63,12 @@ export function HoaDonIn({ hd }: { hd: HoaDon }) {
           <span>−{v(giamDong)}</span>
         </div>
       ) : null}
+      {hd.khuyenMaiHoaDon.map((k) => (
+        <div key={k.maKhuyenMai} className="rs-receipt-row">
+          <span>KM hóa đơn: {k.tenKhuyenMai}</span>
+          <span>−{v(k.soTienGiam)}</span>
+        </div>
+      ))}
       {hd.giamGiaHoaDon ? (
         <div className="rs-receipt-row">
           <span>Giảm giá hóa đơn</span>

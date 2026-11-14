@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fromEjson } from '../src/mocks/ejson.ts'
+import { DEMO_CUSTOMER_COUNT, DEMO_CUSTOMER_VERSION, buildDemoCustomers } from './demo-customers.ts'
 
 export const SEED_DIR = path.resolve(import.meta.dirname, '../../database/seed')
 export const OUT_DIR = path.resolve(import.meta.dirname, '../src/mocks/fixtures')
@@ -33,7 +34,10 @@ export const REQUIRED_COLLECTIONS = [
 export interface FixtureManifest {
   nguon: string
   sha256Nguon: string
+  /** Số bản ghi từng file seed (database/seed). */
   soBanGhi: Record<string, number>
+  /** Dữ liệu mô phỏng sinh thêm chỉ cho giao diện (không có trong database/seed). */
+  moPhongThem: Record<string, number>
 }
 
 export function buildFixtureFiles(seedDir: string = SEED_DIR): Map<string, string> {
@@ -57,10 +61,23 @@ export function buildFixtureFiles(seedDir: string = SEED_DIR): Map<string, strin
   }
   const missing = REQUIRED_COLLECTIONS.filter((c) => !(c in counts))
   if (missing.length) throw new Error(`Thiếu seed: ${missing.join(', ')} trong ${seedDir}`)
+
+  // Khách hàng mô phỏng (database/seed có 0 khách — DATA_MODEL D12); bộ đếm KH tiếp nối sau khách cuối cùng
+  if (!counts.Khach_hang) {
+    const customers = buildDemoCustomers()
+    out.set('Khach_hang.json', `${JSON.stringify(customers)}\n`)
+    const boDem = JSON.parse(out.get('Bo_dem.json') ?? '[]') as Array<{ _id: string; giaTri: number }>
+    const kh = boDem.find((b) => b._id === 'KH')
+    if (!kh) throw new Error('Bo_dem thiếu bộ đếm KH')
+    kh.giaTri = Math.max(kh.giaTri, customers.length)
+    out.set('Bo_dem.json', `${JSON.stringify(boDem)}\n`)
+    hash.update(DEMO_CUSTOMER_VERSION)
+  }
   const manifest: FixtureManifest = {
     nguon: 'database/seed',
     sha256Nguon: hash.digest('hex'),
     soBanGhi: counts,
+    moPhongThem: counts.Khach_hang ? {} : { Khach_hang: DEMO_CUSTOMER_COUNT },
   }
   out.set('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
   return out

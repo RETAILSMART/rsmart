@@ -5,8 +5,14 @@ import { OUT_DIR, SEED_DIR, buildFixtureFiles } from './fixtures-lib.ts'
 
 const files = buildFixtureFiles(SEED_DIR)
 mkdirSync(OUT_DIR, { recursive: true })
-for (const old of readdirSync(OUT_DIR)) {
-  if (old.endsWith('.json') && !files.has(old)) rmSync(path.join(OUT_DIR, old))
+const before = new Set(readdirSync(OUT_DIR).filter((f) => f.endsWith('.json')))
+for (const old of before) {
+  if (!files.has(old)) rmSync(path.join(OUT_DIR, old))
+}
+// import.meta.glob được Vitest cache theo module: thêm/bớt file dữ liệu thì phải bỏ cache, nếu không
+// API giả lập trong test không thấy collection mới ("Chưa có dữ liệu demo …")
+if ([...files.keys()].some((f) => !before.has(f)) || [...before].some((f) => !files.has(f))) {
+  rmSync(path.resolve(import.meta.dirname, '../node_modules/.vitest-cache'), { recursive: true, force: true })
 }
 let bytes = 0
 for (const [name, content] of files) {

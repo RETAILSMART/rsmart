@@ -8,6 +8,9 @@ export const TRANG_THAI_PHIEU: Record<string, { label: string; tone: 'orange' | 
   DA_CAN_BANG: { label: 'Đã cân bằng kho', tone: 'green' },
   HOAN_THANH: { label: 'Hoàn thành', tone: 'green' },
   DA_HUY: { label: 'Đã hủy', tone: 'neutral' },
+  NHAP: { label: 'Nháp', tone: 'neutral' },
+  DA_GUI: { label: 'Đã gửi NCC', tone: 'orange' },
+  NHAN_MOT_PHAN: { label: 'Nhận một phần', tone: 'orange' },
 }
 
 export const LY_DO_LABEL: Record<LyDoXuatHuy, string> = {

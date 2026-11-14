@@ -82,6 +82,33 @@ export function startOfBusinessDay(value: LocalDate): IsoInstant {
   return new Date(Date.parse(`${value}T00:00:00Z`) - VN_OFFSET_MS).toISOString()
 }
 
+/** Thời điểm UTC của 23:59:59.999 giờ VN của một ngày: "2026-11-12" → "2026-11-12T16:59:59.999Z". */
+export function endOfBusinessDay(value: LocalDate): IsoInstant {
+  assertLocalDate(value)
+  return new Date(Date.parse(`${value}T00:00:00Z`) - VN_OFFSET_MS + DAY_MS - 1).toISOString()
+}
+
+/** Thứ trong tuần theo giờ VN: 1 = Thứ Hai … 7 = Chủ nhật (quy ước Khuyen_mai.lichApDung.thuTrongTuan). */
+export function vnWeekday(instant: Date | IsoInstant): number {
+  const d = new Date(toDate(instant).getTime() + VN_OFFSET_MS).getUTCDay()
+  return d === 0 ? 7 : d
+}
+
+/** Giờ:phút theo giờ VN, "HH:mm". */
+export function vnTimeOfDay(instant: Date | IsoInstant): string {
+  const v = new Date(toDate(instant).getTime() + VN_OFFSET_MS)
+  return `${pad2(v.getUTCHours())}:${pad2(v.getUTCMinutes())}`
+}
+
+/**
+ * "Bây giờ" theo nghiệp vụ: giờ thật; nếu cố định ngày demo (VITE_DEMO_TODAY) thì dời sang ngày đó, giữ nguyên giờ
+ * trong ngày → thời điểm và ngày nghiệp vụ luôn khớp nhau (dùng chung cho API giả lập và POS).
+ */
+export function businessNow(real: Date = new Date(), demoToday?: string | null): IsoInstant {
+  const shift = demoToday ? diffDays(demoToday, todayVN(real)) : 0
+  return new Date(real.getTime() + shift * DAY_MS).toISOString()
+}
+
 /** Thời điểm `instant` đã cũ hơn `hours` giờ so với `now` chưa (dùng cho cảnh báo dữ liệu cũ, INV-02). */
 export function isOlderThanHours(instant: IsoInstant, now: Date, hours: number): boolean {
   const t = Date.parse(instant)

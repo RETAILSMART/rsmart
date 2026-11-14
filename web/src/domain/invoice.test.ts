@@ -89,3 +89,29 @@ describe('gợi ý tiền khách đưa', () => {
     expect(cashSuggestions(0)).toEqual([])
   })
 })
+
+describe('computeInvoice — KM hóa đơn có phạm vi', () => {
+  const lines = [
+    { soLuong: '1', donGia: 300_000, giamGiaDong: 0 },
+    { soLuong: '1', donGia: 100_000, giamGiaDong: 0 }, // bia — loại trừ khỏi KM hóa đơn
+    { soLuong: '1', donGia: 100_000, giamGiaDong: 0, khuyenMaiDong: 100_000 }, // hàng tặng: thành tiền 0
+  ]
+  it('KM chỉ phân bổ trên dòng thuộc phạm vi; giảm tay phân bổ trên phần còn lại của mọi dòng', () => {
+    const r = computeInvoice(lines, 40_000, [{ soTienGiam: 30_000, apDung: [true, false, true] }])
+    expect(r.khuyenMaiHoaDon).toBe(30_000)
+    expect(r.tongTienHang).toBe(400_000)
+    expect(r.tongThanhToan).toBe(330_000)
+    // KM 30.000 toàn bộ vào dòng 1 (dòng tặng thành tiền 0); giảm tay 40.000 theo phần còn lại 270.000 : 100.000
+    expect(r.dong.map((d) => d.giamGiaHoaDonPhanBo)).toEqual([30_000 + 29_189, 10_811, 0])
+    expect(r.dong.every((d) => d.thucTra >= 0)).toBe(true)
+  })
+  it('KM vượt tiền hàng thuộc phạm vi → lỗi; số tiền tổng (kiểu cũ) vẫn dùng được', () => {
+    expect(() => computeInvoice(lines, 0, [{ soTienGiam: 300_001, apDung: [true, false, false] }])).toThrow(
+      InvoiceError,
+    )
+    expect(() => computeInvoice(lines, 0, [{ soTienGiam: -1 }])).toThrow(InvoiceError)
+    expect(computeInvoice(lines, 0, 50_000).dong.map((d) => d.giamGiaHoaDonPhanBo)).toEqual([
+      37_500, 12_500, 0,
+    ])
+  })
+})

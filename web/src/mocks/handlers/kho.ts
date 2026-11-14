@@ -167,6 +167,8 @@ export const khoHandlers = [
       if (maDanhMuc && !ctx.danhMucBy.has(maDanhMuc)) return badRequest(`Không có nhóm hàng ${maDanhMuc}`)
       const inCategory = maDanhMuc ? ctx.danhMucDescendants(maDanhMuc) : null
       const q = (search.get('q') ?? '').trim()
+      const maNhaCungCap = search.get('maNhaCungCap') || undefined
+      const maChungTuNhap = search.get('maChungTuNhap') || undefined
       const withCost = session.can('GIA_VON_XEM')
       const baseRules = {
         soNgayCanhBaoHetHan: ctx.cauHinh.tonKho.soNgayCanhBaoHetHan,
@@ -183,6 +185,8 @@ export const khoHandlers = [
         const rules = expiryRulesForSku(baseRules, sp.soNgayCanhBaoHSD)
         const ton = ctx.tonBy.get(sp.maSKU)
         for (const l of ctx.lotsBy.get(sp.maSKU) ?? []) {
+          if (maNhaCungCap && l.maNhaCungCap !== maNhaCungCap) continue
+          if (maChungTuNhap && l.maChungTuNhap !== maChungTuNhap) continue
           if (conTon === 'true' && !isPositiveDecimal(l.soLuongTon)) continue
           if (conTon === 'false' && isPositiveDecimal(l.soLuongTon)) continue
           const status = expiryStatus(l.hanSuDung, ctx.today, rules)
@@ -206,9 +210,13 @@ export const khoHandlers = [
             trangThai: l.trangThai,
             banDuoc: isLotSellable(l, ctx.today, rules),
             hetHan: isLotExpired(l, ctx.today, rules),
+            maChungTuNhap: l.maChungTuNhap,
             loaiDuLieu: l.loaiDuLieu,
           }
-          if (withCost) row.giaVonBinhQuan = ton?.giaVonBinhQuan ?? null
+          if (withCost) {
+            row.giaVonBinhQuan = ton?.giaVonBinhQuan ?? null
+            row.giaNhap = l.giaNhap
+          }
           rows.push(row)
         }
       }

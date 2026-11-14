@@ -74,10 +74,15 @@ async function shiftView(ca: CaLamViecRecord): Promise<CaLamViec> {
   }
 }
 
+async function customerNames() {
+  return new Map((await collection('Khach_hang')).map((k) => [k.maKhachHang, k.tenKhachHang]))
+}
+
 function hoaDonSummary(
   h: HoaDonRecord,
   ten: Map<string, string>,
   traHang: readonly TraHangRecord[],
+  khach: Map<string, string>,
 ): HoaDonTomTat {
   return {
     maHoaDon: h.maHoaDon,
@@ -86,7 +91,8 @@ function hoaDonSummary(
     maCa: h.maCa,
     maNguoiBan: h.maNguoiBan,
     tenNguoiBan: ten.get(h.maNguoiBan) ?? h.maNguoiBan,
-    tenKhachHang: 'Khách lẻ',
+    maKhachHang: h.maKhachHang,
+    tenKhachHang: h.maKhachHang ? (khach.get(h.maKhachHang) ?? h.maKhachHang) : 'Khách lẻ',
     soDong: h.chiTiet.length,
     tongTienHang: h.tongTienHang,
     giamGiaHoaDon: h.giamGiaHoaDon,
@@ -98,18 +104,24 @@ function hoaDonSummary(
 }
 
 async function hoaDonDetail(h: HoaDonRecord, session: MockSession): Promise<HoaDon> {
-  const [ten, traHang, donVi, lots] = await Promise.all([
+  const [ten, traHang, donVi, lots, khach, kmList] = await Promise.all([
     names(),
     collection('Tra_hang'),
     collection('Don_vi_tinh'),
     collection('Lo_hang'),
+    customerNames(),
+    collection('Khuyen_mai'),
   ])
+  const km = new Map(kmList.map((k) => [k.maKhuyenMai, k]))
+  const withName = (xs: Array<{ maKhuyenMai: string; soTienGiam: number }>) =>
+    xs.map((x) => ({ ...x, tenKhuyenMai: km.get(x.maKhuyenMai)?.tenKhuyenMai ?? x.maKhuyenMai }))
   const tenDonVi = new Map(donVi.map((d) => [d.maDonVi, d.tenDonVi]))
   const hsd = new Map(lots.map((l) => [l.maLoHang, l.hanSuDung]))
   const mine = traHang.filter((t) => t.maHoaDonGoc === h.maHoaDon && t.trangThai === 'HOAN_THANH')
   const withCost = session.can('GIA_VON_XEM')
   return {
-    ...hoaDonSummary(h, ten, traHang),
+    ...hoaDonSummary(h, ten, traHang, khach),
+    khuyenMaiHoaDon: withName(h.khuyenMaiHoaDon),
     chiTiet: h.chiTiet.map((l) => {
       const returned = mine.flatMap((t) => t.chiTiet.filter((x) => x.dongHoaDonGoc === l.dong))
       const row: HoaDon['chiTiet'][number] = {
@@ -123,7 +135,8 @@ async function hoaDonDetail(h: HoaDonRecord, session: MockSession): Promise<HoaD
         soLuongQuyDoi: l.soLuongQuyDoi,
         donGia: l.donGia,
         giamGiaDong: l.giamGiaDong,
-        khuyenMai: l.khuyenMai,
+        khuyenMai: withName(l.khuyenMai),
+        laHangTang: l.khuyenMai.some((x) => km.get(x.maKhuyenMai)?.hinhThuc === 'MUA_HANG_TANG_HANG'),
         giamGiaHoaDonPhanBo: l.giamGiaHoaDonPhanBo,
         thanhTien: l.thanhTien,
         lo: l.lo.map((x) => ({ ...x, hanSuDung: hsd.get(x.maLoHang) ?? null })),
@@ -270,8 +283,10 @@ export const banHangHandlers = [
       )
       if (out instanceof Response) return out
       // Gửi lại cùng idempotencyKey → 200 kèm hóa đơn cũ; lần đầu → 201
+      const detail = await hoaDonDetail(out.result.doc, out.session)
+      if (out.result.canhBao.length) detail.canhBao = out.result.canhBao
       return HttpResponse.json<ItemResponse<HoaDon>>(
-        { data: await hoaDonDetail(out.result.doc, out.session) },
+        { data: detail },
         { status: out.result.trung ? 200 : 201 },
       )
     },
@@ -294,11 +309,13 @@ export const banHangHandlers = [
       for (const d of [tuNgay, denNgay])
         if (d && !isValidLocalDate(d)) return badRequest(`Ngày không hợp lệ: ${d}`)
       const maNguoiBan = search.get('maNguoiBan') || undefined
+      const maKhachHang = search.get('maKhachHang') || undefined
       const q = (search.get('q') ?? '').trim().toUpperCase()
-      const [hoaDon, traHang, ten] = await Promise.all([
+      const [hoaDon, traHang, ten, khach] = await Promise.all([
         collection('Hoa_don'),
         collection('Tra_hang'),
         names(),
+        customerNames(),
       ])
       const rows = hoaDon
         .filter(
@@ -308,6 +325,7 @@ export const banHangHandlers = [
             (!tuNgay || h.ngayNghiepVu >= tuNgay) &&
             (!denNgay || h.ngayNghiepVu <= denNgay) &&
             (!maNguoiBan || h.maNguoiBan === maNguoiBan) &&
+            (!maKhachHang || h.maKhachHang === maKhachHang) &&
             (!q || h.maHoaDon.includes(q)),
         )
         .sort((a, b) => b.thoiDiemBan.localeCompare(a.thoiDiemBan) || b.maHoaDon.localeCompare(a.maHoaDon))
@@ -315,7 +333,7 @@ export const banHangHandlers = [
       return HttpResponse.json<ListResponse<HoaDonTomTat, HoaDonListMeta>>({
         data: rows
           .slice(page.currentItem, page.currentItem + page.pageSize)
-          .map((h) => hoaDonSummary(h, ten, traHang)),
+          .map((h) => hoaDonSummary(h, ten, traHang, khach)),
         meta: {
           total: rows.length,
           pageSize: page.pageSize,

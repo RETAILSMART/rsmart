@@ -119,10 +119,17 @@ function HoaDonDetail({ ma, onPrint }: { ma: string; onPrint: (hd: HoaDon) => vo
                   title: 'Hàng hóa',
                   render: (_: unknown, l) => (
                     <span>
-                      {l.tenSanPham}{' '}
+                      {l.laHangTang ? <BrandTag tone="orange">Quà tặng</BrandTag> : null} {l.tenSanPham}{' '}
                       <Typography.Text type="secondary" className="rs-mono">
                         {l.maSKU}
                       </Typography.Text>
+                      {!l.laHangTang && l.khuyenMai.length ? (
+                        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+                          {l.khuyenMai
+                            .map((k) => `KM ${k.tenKhuyenMai} −${formatVnd(k.soTienGiam)}`)
+                            .join(' · ')}
+                        </Typography.Text>
+                      ) : null}
                     </span>
                   ),
                 },
@@ -181,6 +188,21 @@ function HoaDonDetail({ ma, onPrint }: { ma: string; onPrint: (hd: HoaDon) => vo
           label: 'Thanh toán',
           children: (
             <Space orientation="vertical">
+              {hd.maKhachHang ? (
+                <span>
+                  Khách hàng: <span className="rs-mono">{hd.maKhachHang}</span> — {hd.tenKhachHang}
+                </span>
+              ) : null}
+              {hd.khuyenMaiHoaDon.map((k) => (
+                <span key={k.maKhuyenMai}>
+                  KM hóa đơn {k.tenKhuyenMai} ({k.maKhuyenMai}): −<MoneyText value={k.soTienGiam} />
+                </span>
+              ))}
+              {hd.giamGiaHoaDon ? (
+                <span>
+                  Giảm giá hóa đơn (thủ công): −<MoneyText value={hd.giamGiaHoaDon} />
+                </span>
+              ) : null}
               {hd.thanhToan.map((t, i) => (
                 <span key={i}>
                   {PHUONG_THUC_LABEL[t.phuongThuc]}: <MoneyText value={t.soTien} />

@@ -2,10 +2,12 @@
  * Bất biến dữ liệu kiểm trên TOÀN BỘ dữ liệu demo hiện tại (dùng trong test sau mỗi thao tác ghi):
  * B-03 Ton_kho = Σ Lo_hang = Σ The_kho · B-04 0 ≤ tồn lô ≤ nhập · B-13 tonSauGiaoDich lũy kế, thuTu & idempotencyKey duy nhất ·
  * B-08 đúng 1 giá hiệu lực/đơn vị = giá hiện tại · B-09 ≤ 1 sự kiện hết hàng đang mở/SKU ·
- * B-12 số học hóa đơn, phân bổ giảm giá, Σ lô = SL quy đổi · sổ quỹ khớp thanh toán · tiền mặt trong ca khớp chứng từ.
+ * B-12 số học hóa đơn, phân bổ giảm giá, Σ lô = SL quy đổi · sổ quỹ khớp thanh toán · tiền mặt trong ca khớp chứng từ ·
+ * (UI-3) số học phiếu nhập, lô ↔ phiếu nhập, công nợ NCC = sổ công nợ, hàng chờ nhập = phần còn lại của đơn đã gửi,
+ * tổng chi tiêu khách = hóa đơn − trả hàng, lượt dùng KM = số hóa đơn dùng KM.
  */
 import { expect } from 'vitest'
-import { addDecimal, compareDecimal, mulDecimal, sumDecimal } from '../domain/decimal.ts'
+import { addDecimal, compareDecimal, mulDecimal, subDecimal, sumDecimal } from '../domain/decimal.ts'
 import { lineAmount } from '../domain/money.ts'
 import { collection } from '../mocks/db.ts'
 
@@ -99,5 +101,101 @@ export async function assertInvariants() {
       .reduce((s, t) => s + t.tongTienHoan, 0)
     expect(ca.tienMatThuTrongCa, `${ca.maCa} tiền mặt thu`).toBe(cashIn)
     expect(ca.tienMatChiTrongCa, `${ca.maCa} tiền mặt chi`).toBe(cashOut)
+  }
+}
+
+/** Bất biến chứng từ mua hàng, công nợ, khách hàng, khuyến mại (Sprint UI-3). */
+export async function assertPurchaseInvariants() {
+  const [phieuNhap, lots, soQuy, ncc, thn, dhn, ton, khach, hoaDon, traHang, km] = await Promise.all([
+    collection('Phieu_nhap'),
+    collection('Lo_hang'),
+    collection('So_quy'),
+    collection('Nha_cung_cap'),
+    collection('Tra_hang_nhap'),
+    collection('Dat_hang_nhap'),
+    collection('Ton_kho'),
+    collection('Khach_hang'),
+    collection('Hoa_don'),
+    collection('Tra_hang'),
+    collection('Khuyen_mai'),
+  ])
+  for (const p of phieuNhap) {
+    expect(p.tongTienHang, p.maPhieuNhap).toBe(p.chiTiet.reduce((s, l) => s + l.thanhTien, 0))
+    expect(p.tongCong, p.maPhieuNhap).toBe(p.tongTienHang - p.giamGiaPhieu + p.chiPhiNhap)
+    for (const l of p.chiTiet) {
+      expect(l.thanhTien).toBe(lineAmount(l.soLuong, l.donGia) - l.giamGia)
+      expect(l.soLuongQuyDoi).toBe(mulDecimal(l.soLuong, l.heSoQuyDoi))
+    }
+    if (p.loaiPhieu !== 'NHAP_MUA') continue
+    expect(p.daTra + p.conNo, p.maPhieuNhap).toBe(p.tongCong)
+    const chi = soQuy.filter((q) => q.maChungTuLienQuan === p.maPhieuNhap && q.trangThai === 'HOAN_THANH')
+    expect(
+      chi.reduce((s, q) => s + q.soTien, 0),
+      `${p.maPhieuNhap} phiếu chi`,
+    ).toBe(p.trangThai === 'HOAN_THANH' ? p.daTra : 0)
+    expect(
+      chi.every((q) => q.maCa === null),
+      'trả NCC từ quỹ chung',
+    ).toBe(true)
+    for (const l of p.chiTiet) {
+      if (p.trangThai !== 'HOAN_THANH') {
+        expect(l.maLoHang).toBeNull()
+        continue
+      }
+      const lot = lots.find((x) => x.maLoHang === l.maLoHang)
+      expect(lot?.maChungTuNhap, `lô của ${p.maPhieuNhap}`).toBe(p.maPhieuNhap)
+      expect(lot?.soLuongNhap).toBe(l.soLuongQuyDoi)
+      expect(lot?.hanSuDung).toBe(l.hanSuDung)
+    }
+  }
+  // Công nợ NCC = Σ còn nợ phiếu nhập − Σ trả nợ − Σ (trả hàng nhập − NCC hoàn tiền)
+  for (const n of ncc) {
+    const tang = phieuNhap
+      .filter((p) => p.maNhaCungCap === n.maNhaCungCap && p.trangThai === 'HOAN_THANH' && p.ghiNhanCongNo)
+      .reduce((s, p) => s + p.conNo, 0)
+    const traNo = soQuy
+      .filter(
+        (q) =>
+          q.nhomThuChi === 'TRA_NO_NCC' && q.trangThai === 'HOAN_THANH' && q.doiTac?.ma === n.maNhaCungCap,
+      )
+      .reduce((s, q) => s + q.soTien, 0)
+    const traHangNhap = thn
+      .filter((t) => t.maNhaCungCap === n.maNhaCungCap && t.trangThai === 'HOAN_THANH')
+      .reduce((s, t) => s + t.tongTien - t.nccDaHoanTien, 0)
+    expect(n.congNo, `công nợ ${n.maNhaCungCap}`).toBe(tang - traNo - traHangNhap)
+  }
+  for (const t of thn) {
+    expect(t.tongTien).toBe(t.chiTiet.reduce((s, l) => s + l.thanhTien, 0))
+    const thu = soQuy.filter((q) => q.maChungTuLienQuan === t.maTraHangNhap && q.trangThai === 'HOAN_THANH')
+    expect(thu.reduce((s, q) => s + q.soTien, 0)).toBe(t.nccDaHoanTien)
+  }
+  // Hàng chờ nhập = phần chưa nhận của đơn đã gửi / đang nhận
+  const onOrder = new Map<string, string>()
+  for (const d of dhn.filter((x) => x.trangThai === 'DA_GUI' || x.trangThai === 'NHAN_MOT_PHAN')) {
+    for (const l of d.chiTiet) {
+      const r = subDecimal(l.soLuongQuyDoi, l.soLuongQuyDoiDaNhan)
+      if (compareDecimal(r, '0') > 0) onOrder.set(l.maSKU, addDecimal(onOrder.get(l.maSKU) ?? '0', r))
+    }
+  }
+  for (const t of ton)
+    expect(t.soLuongDatHangChoNhap, `chờ nhập ${t.maSKU}`).toBe(onOrder.get(t.maSKU) ?? '0')
+  // Khách hàng & khuyến mại
+  for (const k of khach) {
+    const mua = hoaDon
+      .filter((h) => h.maKhachHang === k.maKhachHang && h.trangThai === 'HOAN_THANH')
+      .reduce((s, h) => s + h.tongThanhToan, 0)
+    const tra = traHang
+      .filter((t) => t.maKhachHang === k.maKhachHang && t.trangThai === 'HOAN_THANH')
+      .reduce((s, t) => s + t.tongTienHoan, 0)
+    expect(k.tongChiTieu, `tổng chi tiêu ${k.maKhachHang}`).toBe(Math.max(0, mua - tra))
+  }
+  for (const k of km) {
+    const used = hoaDon.filter(
+      (h) =>
+        h.trangThai === 'HOAN_THANH' &&
+        (h.khuyenMaiHoaDon.some((x) => x.maKhuyenMai === k.maKhuyenMai) ||
+          h.chiTiet.some((l) => l.khuyenMai.some((x) => x.maKhuyenMai === k.maKhuyenMai))),
+    ).length
+    expect(k.soLuotDaDung, `lượt dùng ${k.maKhuyenMai}`).toBe(used)
   }
 }

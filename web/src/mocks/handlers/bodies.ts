@@ -4,7 +4,17 @@
  */
 import type {
   CapNhatGiaBody,
+  DatHangNhapBody,
   HoaDonBody,
+  KhachHangBody,
+  KhuyenMaiBody,
+  NccSanPhamBody,
+  NhaCungCapBody,
+  NhomKhachHangBody,
+  PhieuNhapBody,
+  PhieuThuChiBody,
+  ThanhToanNccBody,
+  TraHangNhapBody,
   KetCaBody,
   MoCaBody,
   PhieuKiemKhoBody,
@@ -212,8 +222,10 @@ export function parseHoaDonBody(b: Obj): Parsed<HoaDonBody> {
     need(b.tienKhachDua === undefined || b.tienKhachDua === null || int(b.tienKhachDua), 'tienKhachDua')
     need(bool(b.xacNhanDoTuoi), 'xacNhanDoTuoi')
     need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    need(b.maKhachHang === undefined || strOrNull(b.maKhachHang), 'maKhachHang')
     const d = b as unknown as HoaDonBody
     return {
+      maKhachHang: d.maKhachHang ?? null,
       idempotencyKey: d.idempotencyKey,
       chiTiet: d.chiTiet.map((c) => ({
         maSKU: c.maSKU,
@@ -252,6 +264,331 @@ export function parseTraHangBody(b: Obj): Parsed<TraHangBody> {
       maHoaDonGoc: d.maHoaDonGoc,
       chiTiet: d.chiTiet.map((c) => ({ dong: c.dong, soLuong: c.soLuong, nhapLaiKho: c.nhapLaiKho })),
       phuongThucHoan: d.phuongThucHoan,
+      ghiChu: d.ghiChu ?? null,
+    }
+  })
+}
+
+// ===================================================================== Sprint UI-3
+const intOrNull = (v: unknown) => v === null || int(v)
+const strArr = (v: unknown) => Array.isArray(v) && v.every(str)
+const intArrOrNull = (v: unknown) => v === null || (Array.isArray(v) && v.every(int))
+const dateOrNull = strOrNull
+
+export function parseNhaCungCapBody(b: Obj): Parsed<NhaCungCapBody> {
+  return guard(() => {
+    need(str(b.tenNhaCungCap), 'tenNhaCungCap')
+    for (const k of ['soDienThoai', 'email', 'diaChi', 'maSoThue', 'ghiChu'])
+      need(b[k] === undefined || strOrNull(b[k]), k)
+    need(bool(b.dangHopTac), 'dangHopTac')
+    const v = (k: string) => (b[k] as string | null | undefined) ?? null
+    return {
+      tenNhaCungCap: b.tenNhaCungCap as string,
+      soDienThoai: v('soDienThoai'),
+      email: v('email'),
+      diaChi: v('diaChi'),
+      maSoThue: v('maSoThue'),
+      dangHopTac: b.dangHopTac as boolean,
+      ghiChu: v('ghiChu'),
+    }
+  })
+}
+
+export function parseNccSanPhamBody(b: Obj): Parsed<NccSanPhamBody> {
+  return guard(() => {
+    need(str(b.maSKU), 'maSKU')
+    need(str(b.maDonViNhap), 'maDonViNhap')
+    need(intOrNull(b.giaNhapGanNhat), 'giaNhapGanNhat')
+    need(strOrNull(b.moq), 'moq')
+    need(strOrNull(b.quyCachDongGoi), 'quyCachDongGoi')
+    need(intOrNull(b.leadTimeNgay), 'leadTimeNgay')
+    need(['CONTRACTED', 'ESTIMATED', 'UNKNOWN'].includes(b.nguonLeadTime as string), 'nguonLeadTime')
+    need(intArrOrNull(b.lichGiao), 'lichGiao')
+    need(bool(b.laNhaCungCapChinh), 'laNhaCungCapChinh')
+    const d = b as unknown as NccSanPhamBody
+    return {
+      maSKU: d.maSKU,
+      maDonViNhap: d.maDonViNhap,
+      giaNhapGanNhat: d.giaNhapGanNhat,
+      moq: d.moq,
+      quyCachDongGoi: d.quyCachDongGoi,
+      leadTimeNgay: d.leadTimeNgay,
+      nguonLeadTime: d.nguonLeadTime,
+      lichGiao: d.lichGiao,
+      laNhaCungCapChinh: d.laNhaCungCapChinh,
+    }
+  })
+}
+
+export function parseThanhToanNcc(b: Obj): Parsed<ThanhToanNccBody> {
+  return guard(() => {
+    need(int(b.soTien), 'soTien')
+    need(['TIEN_MAT', 'CHUYEN_KHOAN'].includes(b.phuongThuc as string), 'phuongThuc')
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    return {
+      soTien: b.soTien as number,
+      phuongThuc: b.phuongThuc as ThanhToanNccBody['phuongThuc'],
+      ghiChu: (b.ghiChu as string | null | undefined) ?? null,
+    }
+  })
+}
+
+export function parseKhachHangBody(b: Obj): Parsed<KhachHangBody> {
+  return guard(() => {
+    need(str(b.tenKhachHang), 'tenKhachHang')
+    for (const k of ['soDienThoai', 'maNhom', 'ngaySinh', 'diaChi', 'email', 'ghiChu'])
+      need(b[k] === undefined || strOrNull(b[k]), k)
+    need(
+      b.gioiTinh === undefined || b.gioiTinh === null || ['NAM', 'NU', 'KHAC'].includes(b.gioiTinh as string),
+      'gioiTinh',
+    )
+    need(b.dangHoatDong === undefined || bool(b.dangHoatDong), 'dangHoatDong')
+    const v = (k: string) => (b[k] as string | null | undefined) ?? null
+    return {
+      tenKhachHang: b.tenKhachHang as string,
+      soDienThoai: v('soDienThoai'),
+      maNhom: v('maNhom'),
+      gioiTinh: (b.gioiTinh as KhachHangBody['gioiTinh'] | undefined) ?? null,
+      ngaySinh: v('ngaySinh'),
+      diaChi: v('diaChi'),
+      email: v('email'),
+      ghiChu: v('ghiChu'),
+      dangHoatDong: (b.dangHoatDong as boolean | undefined) ?? true,
+    }
+  })
+}
+
+export function parseNhomKhachHangBody(b: Obj): Parsed<NhomKhachHangBody> {
+  return guard(() => {
+    need(str(b.tenNhom), 'tenNhom')
+    need(b.moTa === undefined || strOrNull(b.moTa), 'moTa')
+    return { tenNhom: b.tenNhom as string, moTa: (b.moTa as string | null | undefined) ?? null }
+  })
+}
+
+export function parseDatHangNhapBody(b: Obj): Parsed<DatHangNhapBody> {
+  return guard(() => {
+    need(str(b.maNhaCungCap), 'maNhaCungCap')
+    need(dateOrNull(b.ngayDuKienGiao), 'ngayDuKienGiao')
+    need(Array.isArray(b.chiTiet), 'chiTiet')
+    for (const [i, c] of (b.chiTiet as unknown[]).entries())
+      need(
+        isObj(c) && str(c.maSKU) && str(c.maDonVi) && str(c.soLuong) && int(c.donGiaDuKien),
+        `chiTiet.${i}`,
+      )
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    need(['NHAP', 'DA_GUI'].includes(b.trangThai as string), 'trangThai')
+    const d = b as unknown as DatHangNhapBody
+    return {
+      maNhaCungCap: d.maNhaCungCap,
+      ngayDuKienGiao: d.ngayDuKienGiao,
+      chiTiet: d.chiTiet.map((c) => ({
+        maSKU: c.maSKU,
+        maDonVi: c.maDonVi,
+        soLuong: c.soLuong,
+        donGiaDuKien: c.donGiaDuKien,
+      })),
+      ghiChu: d.ghiChu ?? null,
+      trangThai: d.trangThai,
+    }
+  })
+}
+
+export function parsePhieuNhapBody(b: Obj): Parsed<PhieuNhapBody> {
+  return guard(() => {
+    need(str(b.maNhaCungCap), 'maNhaCungCap')
+    need(b.maDatHangNhap === undefined || strOrNull(b.maDatHangNhap), 'maDatHangNhap')
+    need(Array.isArray(b.chiTiet), 'chiTiet')
+    for (const [i, c] of (b.chiTiet as unknown[]).entries()) {
+      need(
+        isObj(c) &&
+          str(c.maSKU) &&
+          str(c.maDonVi) &&
+          str(c.soLuong) &&
+          int(c.donGia) &&
+          int(c.giamGia) &&
+          dateOrNull(c.ngaySanXuat) &&
+          dateOrNull(c.hanSuDung) &&
+          (c.soLoNhaSanXuat === undefined || strOrNull(c.soLoNhaSanXuat)),
+        `chiTiet.${i}`,
+      )
+    }
+    need(int(b.giamGiaPhieu), 'giamGiaPhieu')
+    need(int(b.chiPhiNhap), 'chiPhiNhap')
+    need(int(b.daTra), 'daTra')
+    need(['TIEN_MAT', 'CHUYEN_KHOAN'].includes(b.phuongThucTra as string), 'phuongThucTra')
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    need(bool(b.hoanThanh), 'hoanThanh')
+    const d = b as unknown as PhieuNhapBody
+    return {
+      maNhaCungCap: d.maNhaCungCap,
+      maDatHangNhap: d.maDatHangNhap ?? null,
+      chiTiet: d.chiTiet.map((c) => ({
+        maSKU: c.maSKU,
+        maDonVi: c.maDonVi,
+        soLuong: c.soLuong,
+        donGia: c.donGia,
+        giamGia: c.giamGia,
+        ngaySanXuat: c.ngaySanXuat,
+        hanSuDung: c.hanSuDung,
+        soLoNhaSanXuat: c.soLoNhaSanXuat ?? null,
+      })),
+      giamGiaPhieu: d.giamGiaPhieu,
+      chiPhiNhap: d.chiPhiNhap,
+      daTra: d.daTra,
+      phuongThucTra: d.phuongThucTra,
+      ghiChu: d.ghiChu ?? null,
+      hoanThanh: d.hoanThanh,
+    }
+  })
+}
+
+export function parseTraHangNhapBody(b: Obj): Parsed<TraHangNhapBody> {
+  return guard(() => {
+    need(str(b.maNhaCungCap), 'maNhaCungCap')
+    need(b.maPhieuNhapGoc === undefined || strOrNull(b.maPhieuNhapGoc), 'maPhieuNhapGoc')
+    need(Array.isArray(b.chiTiet), 'chiTiet')
+    for (const [i, c] of (b.chiTiet as unknown[]).entries())
+      need(isObj(c) && str(c.maLoHang) && str(c.soLuongQuyDoi) && int(c.donGiaTra), `chiTiet.${i}`)
+    need(int(b.nccDaHoanTien), 'nccDaHoanTien')
+    need(['TIEN_MAT', 'CHUYEN_KHOAN'].includes(b.phuongThucHoan as string), 'phuongThucHoan')
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    const d = b as unknown as TraHangNhapBody
+    return {
+      maNhaCungCap: d.maNhaCungCap,
+      maPhieuNhapGoc: d.maPhieuNhapGoc ?? null,
+      chiTiet: d.chiTiet.map((c) => ({
+        maLoHang: c.maLoHang,
+        soLuongQuyDoi: c.soLuongQuyDoi,
+        donGiaTra: c.donGiaTra,
+      })),
+      nccDaHoanTien: d.nccDaHoanTien,
+      phuongThucHoan: d.phuongThucHoan,
+      ghiChu: d.ghiChu ?? null,
+    }
+  })
+}
+
+const HINH_THUC = [
+  'GIAM_GIA_HANG',
+  'GIAM_GIA_HOA_DON',
+  'MUA_HANG_TANG_HANG',
+  'GIA_THEO_SO_LUONG',
+  'TANG_DIEM',
+]
+
+/** Body khuyến mại (dùng cho cả xem trước — `kichHoat` không bắt buộc ở đó). */
+export function parseKhuyenMaiBody(b: Obj, requireKichHoat = true): Parsed<KhuyenMaiBody> {
+  return guard(() => {
+    need(str(b.tenKhuyenMai), 'tenKhuyenMai')
+    need(b.moTa === undefined || strOrNull(b.moTa), 'moTa')
+    need(HINH_THUC.includes(b.hinhThuc as string), 'hinhThuc')
+    const a = b.apDungCho
+    need(
+      isObj(a) &&
+        ['TAT_CA', 'DANH_MUC', 'SAN_PHAM'].includes(a.loai as string) &&
+        strArr(a.maDanhMuc) &&
+        bool(a.baoGomDanhMucCon) &&
+        strArr(a.maDanhMucLoaiTru) &&
+        strArr(a.maSKU),
+      'apDungCho',
+    )
+    const dk = b.dieuKien
+    need(isObj(dk) && strOrNull(dk.soLuongToiThieuMoiDong) && intOrNull(dk.giaTriDonToiThieu), 'dieuKien')
+    const u = b.uuDai
+    need(
+      isObj(u) &&
+        strOrNull(u.phanTramGiam) &&
+        intOrNull(u.soTienGiam) &&
+        intOrNull(u.giamToiDaMoiDong) &&
+        intOrNull(u.giamToiDaHoaDon) &&
+        (u.hangTang === null ||
+          (Array.isArray(u.hangTang) && u.hangTang.every((g) => isObj(g) && str(g.maSKU) && str(g.soLuong)))),
+      'uuDai',
+    )
+    need(str(b.tuNgay), 'tuNgay')
+    need(str(b.denNgay), 'denNgay')
+    const l = b.lichApDung
+    need(
+      isObj(l) &&
+        intArrOrNull(l.thuTrongTuan) &&
+        (l.khungGio === null ||
+          (Array.isArray(l.khungGio) && l.khungGio.every((k) => isObj(k) && str(k.tu) && str(k.den)))),
+      'lichApDung',
+    )
+    need(b.nhomKhachHangApDung === null || strArr(b.nhomKhachHangApDung), 'nhomKhachHangApDung')
+    need(bool(b.choPhepCongDon), 'choPhepCongDon')
+    need(int(b.uuTien), 'uuTien')
+    need(intOrNull(b.gioiHanLuotMoiKhach), 'gioiHanLuotMoiKhach')
+    need(intOrNull(b.tongLuotToiDa), 'tongLuotToiDa')
+    need(requireKichHoat ? bool(b.kichHoat) : b.kichHoat === undefined || bool(b.kichHoat), 'kichHoat')
+    const d = b as unknown as KhuyenMaiBody
+    return {
+      tenKhuyenMai: d.tenKhuyenMai,
+      moTa: d.moTa ?? null,
+      hinhThuc: d.hinhThuc,
+      apDungCho: {
+        loai: d.apDungCho.loai,
+        maDanhMuc: d.apDungCho.maDanhMuc,
+        baoGomDanhMucCon: d.apDungCho.baoGomDanhMucCon,
+        maDanhMucLoaiTru: d.apDungCho.maDanhMucLoaiTru,
+        maSKU: d.apDungCho.maSKU,
+      },
+      dieuKien: {
+        soLuongToiThieuMoiDong: d.dieuKien.soLuongToiThieuMoiDong,
+        giaTriDonToiThieu: d.dieuKien.giaTriDonToiThieu,
+      },
+      uuDai: {
+        phanTramGiam: d.uuDai.phanTramGiam,
+        soTienGiam: d.uuDai.soTienGiam,
+        giamToiDaMoiDong: d.uuDai.giamToiDaMoiDong,
+        giamToiDaHoaDon: d.uuDai.giamToiDaHoaDon,
+        hangTang: d.uuDai.hangTang
+          ? d.uuDai.hangTang.map((g) => ({ maSKU: g.maSKU, soLuong: g.soLuong }))
+          : null,
+      },
+      tuNgay: d.tuNgay,
+      denNgay: d.denNgay,
+      lichApDung: {
+        thuTrongTuan: d.lichApDung.thuTrongTuan,
+        khungGio: d.lichApDung.khungGio ? d.lichApDung.khungGio.map((k) => ({ tu: k.tu, den: k.den })) : null,
+      },
+      nhomKhachHangApDung: d.nhomKhachHangApDung,
+      choPhepCongDon: d.choPhepCongDon,
+      uuTien: d.uuTien,
+      gioiHanLuotMoiKhach: d.gioiHanLuotMoiKhach,
+      tongLuotToiDa: d.tongLuotToiDa,
+      kichHoat: d.kichHoat ?? false,
+    }
+  })
+}
+
+export function parsePhieuThuChiBody(b: Obj): Parsed<PhieuThuChiBody> {
+  return guard(() => {
+    need(['THU', 'CHI'].includes(b.loaiPhieu as string), 'loaiPhieu')
+    need(str(b.nhomThuChi), 'nhomThuChi')
+    need(PT.includes(b.phuongThuc as string), 'phuongThuc')
+    need(int(b.soTien), 'soTien')
+    const dt = b.doiTac
+    need(
+      dt === null ||
+        dt === undefined ||
+        (isObj(dt) &&
+          ['KHACH_HANG', 'NHA_CUNG_CAP', 'NHAN_VIEN', 'KHAC'].includes(dt.loai as string) &&
+          strOrNull(dt.ma ?? null) &&
+          strOrNull(dt.ten ?? null)),
+      'doiTac',
+    )
+    need(bool(b.hachToanKetQuaKinhDoanh), 'hachToanKetQuaKinhDoanh')
+    need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
+    const d = b as unknown as PhieuThuChiBody
+    return {
+      loaiPhieu: d.loaiPhieu,
+      nhomThuChi: d.nhomThuChi,
+      phuongThuc: d.phuongThuc,
+      soTien: d.soTien,
+      doiTac: d.doiTac ? { loai: d.doiTac.loai, ma: d.doiTac.ma ?? null, ten: d.doiTac.ten ?? null } : null,
+      hachToanKetQuaKinhDoanh: d.hachToanKetQuaKinhDoanh,
       ghiChu: d.ghiChu ?? null,
     }
   })

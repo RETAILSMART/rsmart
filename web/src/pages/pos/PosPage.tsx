@@ -17,7 +17,16 @@ import {
 } from 'antd'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { ApiError } from '../../api/client.ts'
-import { useCaHienTai, useCreateHoaDon, useMoCa } from '../../api/hooks.ts'
+import {
+  useCaHienTai,
+  useCreateHoaDon,
+  useDanhMucList,
+  useKhuyenMaiDangApDung,
+  useMoCa,
+} from '../../api/hooks.ts'
+import { ENV } from '../../config/env.ts'
+import { businessNow } from '../../domain/date.ts'
+import { PosCustomerModal } from './PosCustomer.tsx'
 import type { HoaDon, SanPhamListItem } from '../../api/types.ts'
 import { BRAND } from '../../app/brand.ts'
 import { useHotkey } from '../../app/useHotkey.ts'
@@ -42,10 +51,11 @@ import {
   completeTab,
   loadPosState,
   removeLine,
+  priceTab,
   savePosState,
+  setCustomer,
   setInvoice,
   setUnit,
-  tabTotals,
   toHoaDonBody,
   unitForBarcode,
   updateLine,
@@ -108,9 +118,24 @@ function PosScreen({ userKey }: { userKey: string }) {
   const searchRef = useRef<PosSearchHandle>(null)
   const discountRef = useRef<GetRef<typeof InputNumber>>(null)
   const noteRef = useRef<InputRef>(null)
+  const [customerOpen, setCustomerOpen] = useState(false)
+  const promos = useKhuyenMaiDangApDung()
+  const danhMuc = useDanhMucList()
+  // Nhịp 30 giây: khung giờ vàng bắt đầu/kết thúc thì tiền trên POS tự đổi theo
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setTick((x) => x + 1), 30_000)
+    return () => clearInterval(t)
+  }, [])
   const tab = activeTab(state)
-  const { totals, error: totalError } = tabTotals(tab)
-  const modalOpen = paying || Boolean(receipt)
+  const parent = new Map((danhMuc.data ?? []).map((d) => [d.maDanhMuc, d.maDanhMucCha]))
+  const pricing = priceTab(tab, promos.data ?? [], {
+    now: businessNow(new Date(), ENV.demoToday),
+    danhMucCha: (m) => parent.get(m) ?? null,
+  })
+  const { totals, error: totalError } = pricing
+  const kmDong = pricing.khuyenMaiDong.flat().reduce((sum, k) => sum + k.soTienGiam, 0)
+  const modalOpen = paying || Boolean(receipt) || customerOpen
 
   useEffect(() => savePosState(userKey, state), [userKey, state])
 
@@ -153,7 +178,17 @@ function PosScreen({ userKey }: { userKey: string }) {
       set(completeTab)
       setSelected(null)
       setReceipt(hd)
+      if (hd.canhBao?.length) modal.warning({ title: 'Lưu ý cho thu ngân', content: hd.canhBao.join('\n') })
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'TONG_TIEN_DA_THAY_DOI') {
+        setPaying(false)
+        await promos.refetch()
+        modal.warning({
+          title: 'Khuyến mại vừa thay đổi',
+          content: 'POS đã cập nhật khuyến mại mới nhất. Báo lại số tiền khách cần trả rồi thanh toán lại.',
+        })
+        return
+      }
       if (e instanceof ApiError && e.code === 'GIA_DA_THAY_DOI') {
         const giaMoi =
           (e.details as { giaMoi?: Array<{ dong: number; donGiaMoi: number }> } | undefined)?.giaMoi ?? []
@@ -171,11 +206,7 @@ function PosScreen({ userKey }: { userKey: string }) {
 
   // ---- Phím tắt (CLAUDE.md §10)
   useHotkey('F2', () => searchRef.current?.focus(), !modalOpen)
-  useHotkey(
-    'F4',
-    () => message.info('Chọn khách hàng & tích điểm có ở Sprint UI-3 — hiện bán cho khách lẻ'),
-    !modalOpen,
-  )
+  useHotkey('F4', () => setCustomerOpen(true), !modalOpen)
   useHotkey(
     'F6',
     () =>
@@ -240,6 +271,7 @@ function PosScreen({ userKey }: { userKey: string }) {
           />
           <PosCart
             lines={tab.lines}
+            pricing={pricing}
             selectedKey={selected}
             canDiscount={canDiscount}
             onSelect={setSelected}
@@ -257,10 +289,15 @@ function PosScreen({ userKey }: { userKey: string }) {
           <Flex justify="space-between" align="center">
             <Button
               icon={<UserOutlined />}
-              onClick={() => message.info('Chọn khách hàng có ở Sprint UI-3')}
+              onClick={() => setCustomerOpen(true)}
               title="Khách hàng (F4)"
+              aria-label={`Khách hàng: ${tab.khachHang?.tenKhachHang ?? 'khách lẻ'} (F4)`}
+              type={tab.khachHang ? 'primary' : 'default'}
+              ghost={Boolean(tab.khachHang)}
             >
-              Khách lẻ
+              {tab.khachHang
+                ? `${tab.khachHang.tenKhachHang}${tab.khachHang.soDienThoai ? ` · ${tab.khachHang.soDienThoai.slice(-4)}` : ''}`
+                : 'Khách lẻ (F4)'}
             </Button>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Ca {ca?.maCa} · mở <DateText instant={ca?.thoiDiemMo} />
@@ -275,6 +312,26 @@ function PosScreen({ userKey }: { userKey: string }) {
                 label: `Tổng tiền hàng (${tab.lines.length} dòng)`,
                 children: totals ? <MoneyText value={totals.tongTienHang} /> : '—',
               },
+              ...(kmDong
+                ? [
+                    {
+                      label: 'Khuyến mại trên hàng',
+                      children: (
+                        <span>
+                          −<MoneyText value={kmDong} />
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+              ...pricing.khuyenMaiHoaDon.map((k) => ({
+                label: `KM hóa đơn: ${k.tenKhuyenMai}`,
+                children: (
+                  <span>
+                    −<MoneyText value={k.soTienGiam} />
+                  </span>
+                ),
+              })),
               {
                 label: 'Giảm giá hóa đơn (F6)',
                 children: (
@@ -328,7 +385,8 @@ function PosScreen({ userKey }: { userKey: string }) {
             Thanh toán (F9)
           </CtaButton>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            F2 tìm hàng · F8 hóa đơn mới · F6 giảm giá · F9 thanh toán · Esc xóa dòng đang chọn
+            F2 tìm hàng · F4 khách hàng · F8 hóa đơn mới · F6 giảm giá · F9 thanh toán · Esc xóa dòng đang
+            chọn
           </Typography.Text>
         </Flex>
       </Card>
@@ -340,6 +398,15 @@ function PosScreen({ userKey }: { userKey: string }) {
         loading={create.isPending}
         onCancel={() => setPaying(false)}
         onConfirm={(tt, khachDua) => void pay(tt, khachDua)}
+      />
+      <PosCustomerModal
+        open={customerOpen}
+        current={tab.khachHang}
+        onClose={() => {
+          setCustomerOpen(false)
+          setTimeout(() => searchRef.current?.focus(), 0)
+        }}
+        onPick={(k) => set((s) => setCustomer(s, k))}
       />
       <ReceiptModal
         hd={receipt}

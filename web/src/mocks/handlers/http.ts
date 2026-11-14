@@ -3,7 +3,7 @@ import { DEMO_ERROR_HEADER, DEMO_ROLE_HEADER } from '../../api/client.ts'
 import type { ApiErrorBody, ListParams, Quyen } from '../../api/types.ts'
 import { MAX_PAGE_SIZE } from '../../api/types.ts'
 import { ENV } from '../../config/env.ts'
-import { type IsoInstant, type LocalDate, businessDate, diffDays, todayVN } from '../../domain/date.ts'
+import { type IsoInstant, type LocalDate, businessDate, businessNow, todayVN } from '../../domain/date.ts'
 import { type Tx, collection, transaction } from '../db.ts'
 import type { CollectionName, NguoiDungRecord, VaiTroRecord } from '../records.ts'
 import { BusinessError, type ServiceContext } from '../services/core.ts'
@@ -20,9 +20,7 @@ export const serverToday = (): LocalDate => todayVN(new Date(), ENV.demoToday)
  * → thời điểm chứng từ và ngày nghiệp vụ luôn khớp nhau.
  */
 export function serverNow(): IsoInstant {
-  const real = new Date()
-  const shift = ENV.demoToday ? diffDays(ENV.demoToday, todayVN(real)) : 0
-  return new Date(real.getTime() + shift * 86_400_000).toISOString()
+  return businessNow(new Date(), ENV.demoToday)
 }
 
 export function errorResponse(status: number, code: string, message: string) {

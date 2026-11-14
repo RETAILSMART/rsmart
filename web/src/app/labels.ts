@@ -1,5 +1,9 @@
 /** Nhãn tiếng Việt cho các mã liệt kê của API (hiển thị). */
 import type {
+  HinhThucKhuyenMai,
+  NguonLeadTime,
+  NhomThuChi,
+  TinhTrangKhuyenMai,
   DieuKienBaoQuan,
   LichSuGiaDong,
   LoaiGiaoDichKho,
@@ -46,3 +50,45 @@ export const PHUONG_THUC_LABEL: Record<PhuongThucThanhToan, string> = {
   THE: 'Thẻ',
   VI_DIEN_TU: 'Ví điện tử',
 }
+
+export const NHOM_THU_CHI_LABEL: Record<NhomThuChi, string> = {
+  BAN_HANG: 'Bán hàng',
+  THU_NO_KHACH: 'Thu nợ khách',
+  THU_KHAC: 'Thu khác',
+  TRA_HANG_KHACH: 'Hoàn tiền khách trả hàng',
+  NHAP_HANG: 'Trả tiền nhập hàng',
+  TRA_NO_NCC: 'Trả nợ nhà cung cấp',
+  NCC_HOAN_TIEN: 'NCC hoàn tiền',
+  CHI_PHI_VAN_HANH: 'Chi phí vận hành',
+  CHI_KHAC: 'Chi khác',
+}
+
+export const HINH_THUC_KM_LABEL: Record<HinhThucKhuyenMai, string> = {
+  GIAM_GIA_HANG: 'Giảm giá hàng',
+  GIAM_GIA_HOA_DON: 'Giảm giá hóa đơn',
+  MUA_HANG_TANG_HANG: 'Mua hàng tặng hàng',
+  GIA_THEO_SO_LUONG: 'Giá theo số lượng',
+  TANG_DIEM: 'Tặng điểm',
+}
+
+export const TINH_TRANG_KM: Record<
+  TinhTrangKhuyenMai,
+  { label: string; tone: 'green' | 'orange' | 'red' | 'neutral' }
+> = {
+  NHAP: { label: 'Nháp', tone: 'neutral' },
+  CHUA_BAT_DAU: { label: 'Sắp diễn ra', tone: 'orange' },
+  DANG_CHAY: { label: 'Đang chạy', tone: 'green' },
+  TAM_DUNG: { label: 'Tạm dừng', tone: 'orange' },
+  HET_LUOT: { label: 'Hết lượt', tone: 'neutral' },
+  DA_HET_HAN: { label: 'Hết hạn', tone: 'neutral' },
+  KET_THUC: { label: 'Kết thúc', tone: 'neutral' },
+}
+
+export const NGUON_LEAD_TIME_LABEL: Record<NguonLeadTime, string> = {
+  CONTRACTED: 'Theo hợp đồng',
+  MEASURED: 'Đo từ phiếu nhập',
+  ESTIMATED: 'Ước lượng',
+  UNKNOWN: 'Chưa biết',
+}
+
+export const THU_LABEL = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const

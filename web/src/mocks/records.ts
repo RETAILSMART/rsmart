@@ -11,6 +11,7 @@ import type {
   SanPham,
   TheKhoDong,
 } from '../api/types.ts'
+import type { KhuyenMaiQuyTac } from '../domain/promotion.ts'
 
 export type SanPhamRecord = SanPham
 export type CuaHangRecord = CuaHang
@@ -109,7 +110,157 @@ export interface NhaCungCapRecord {
   _id: string
   maNhaCungCap: string
   tenNhaCungCap: string
+  soDienThoai: string | null
+  email: string | null
+  diaChi: string | null
+  maSoThue: string | null
+  /** Số tiền cửa hàng đang nợ NCC (projection; âm = NCC đang nợ lại cửa hàng). */
+  congNo: number
+  dangHopTac: boolean
+  ghiChu: string | null
   loaiDuLieu: LoaiDuLieu
+  ngayTao: IsoInstant
+}
+
+export interface NccSanPhamRecord {
+  _id: string
+  maNhaCungCap: string
+  maSKU: string
+  giaNhapGanNhat: number | null
+  maDonViNhap: string
+  heSoQuyDoi: DecimalString
+  moq: DecimalString | null
+  quyCachDongGoi: DecimalString | null
+  leadTimeNgay: number | null
+  nguonLeadTime: 'CONTRACTED' | 'MEASURED' | 'ESTIMATED' | 'UNKNOWN'
+  lichGiao: number[] | null
+  laNhaCungCapChinh: boolean
+  ngayCapNhat: IsoInstant
+}
+
+export interface NhomKhachHangRecord {
+  _id: string
+  maNhom: string
+  tenNhom: string
+  phanTramGiamMacDinh: DecimalString
+  moTa: string | null
+  ngayTao: IsoInstant
+}
+
+export interface KhachHangRecord {
+  _id: string
+  maKhachHang: string
+  tenKhachHang: string
+  soDienThoai: string | null
+  maNhom: string | null
+  gioiTinh: 'NAM' | 'NU' | 'KHAC' | null
+  ngaySinh: LocalDate | null
+  diaChi: string | null
+  email: string | null
+  diemTichLuy: number
+  congNo: number
+  tongChiTieu: number
+  dangHoatDong: boolean
+  ghiChu: string | null
+  /** ĐỀ XUẤT (docs/data-model-changes.md DMC-09) — schema hiện chưa có; dùng để gắn nhãn khách mô phỏng. */
+  loaiDuLieu: LoaiDuLieu
+  ngayTao: IsoInstant
+  ngayCapNhat: IsoInstant
+}
+
+/** Dòng chứng từ mua hàng có đơn vị giao dịch (cơ bản hoặc quy đổi). */
+interface DongDonVi {
+  dong: number
+  maSKU: string
+  maDonVi: string
+  heSoQuyDoi: DecimalString
+  soLuong: DecimalString
+  soLuongQuyDoi: DecimalString
+}
+
+export interface DatHangNhapRecord {
+  _id: string
+  maDatHangNhap: string
+  maCuaHang: string
+  maNhaCungCap: string
+  trangThai: 'NHAP' | 'DA_GUI' | 'NHAN_MOT_PHAN' | 'HOAN_THANH' | 'DA_HUY'
+  nguonDeXuat: 'THU_CONG' | 'AI-04'
+  maDeXuatAI: string | null
+  ngayDatHang: IsoInstant
+  ngayDuKienGiao: LocalDate | null
+  chiTiet: Array<DongDonVi & { donGiaDuKien: number; soLuongQuyDoiDaNhan: DecimalString }>
+  tongTienDuKien: number
+  ghiChu: string | null
+  nguoiTao: string
+  thoiDiemTao: IsoInstant
+}
+
+export interface PhieuNhapRecord {
+  _id: string
+  maPhieuNhap: string
+  maCuaHang: string
+  loaiPhieu: 'NHAP_MUA' | 'TON_DAU_KY'
+  maNhaCungCap: string | null
+  maDatHangNhap: string | null
+  trangThai: 'PHIEU_TAM' | 'HOAN_THANH' | 'DA_HUY'
+  thoiDiemNhap: IsoInstant
+  ngayNghiepVu: LocalDate
+  chiTiet: Array<
+    DongDonVi & {
+      donGia: number
+      giamGia: number
+      thanhTien: number
+      /** null khi PHIEU_TAM — lô chỉ được tạo lúc hoàn thành (đề xuất DMC-10). */
+      maLoHang: string | null
+      ngaySanXuat: LocalDate | null
+      hanSuDung: LocalDate | null
+      soLoNhaSanXuat: string | null
+    }
+  >
+  tongTienHang: number
+  giamGiaPhieu: number
+  chiPhiNhap: number
+  tongCong: number
+  daTra: number
+  conNo: number
+  ghiNhanCongNo: boolean
+  ghiChu: string | null
+  nguoiTao: string
+  thoiDiemTao: IsoInstant
+  thoiDiemHuy: IsoInstant | null
+  lyDoHuy: string | null
+}
+
+export interface TraHangNhapRecord {
+  _id: string
+  maTraHangNhap: string
+  maCuaHang: string
+  maNhaCungCap: string
+  maPhieuNhapGoc: string | null
+  trangThai: 'HOAN_THANH' | 'DA_HUY'
+  chiTiet: Array<DongDonVi & { maLoHang: string; donGiaTra: number; thanhTien: number }>
+  tongTien: number
+  nccDaHoanTien: number
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  ghiChu: string | null
+  nguoiTao: string
+}
+
+export interface KhuyenMaiRecord extends KhuyenMaiQuyTac {
+  _id: string
+  tenKhuyenMai: string
+  moTa: string | null
+  uuDai: KhuyenMaiQuyTac['uuDai'] & {
+    giaTheoSoLuong: Array<{ tuSoLuong: DecimalString; donGia: number }> | null
+    soDiemTang: number | null
+  }
+  nguonDeXuat: 'THU_CONG' | 'AI-03'
+  maDeXuatAI: string | null
+  loaiDuLieu: LoaiDuLieu
+  nguoiTao: string
+  ngayTao: IsoInstant
+  ngayCapNhat: IsoInstant
 }
 
 export interface CollectionMap {
@@ -126,6 +277,13 @@ export interface CollectionMap {
   Vai_tro: VaiTroRecord
   Nguoi_dung: NguoiDungRecord
   Nha_cung_cap: NhaCungCapRecord
+  NCC_San_pham: NccSanPhamRecord
+  Nhom_khach_hang: NhomKhachHangRecord
+  Khach_hang: KhachHangRecord
+  Dat_hang_nhap: DatHangNhapRecord
+  Phieu_nhap: PhieuNhapRecord
+  Tra_hang_nhap: TraHangNhapRecord
+  Khuyen_mai: KhuyenMaiRecord
   Bo_dem: BoDemRecord
   Audit_log: AuditLogRecord
   Su_kien_het_hang: SuKienHetHangRecord
@@ -145,6 +303,8 @@ export const COLLECTIONS_KHONG_CO_SEED: ReadonlySet<CollectionName> = new Set([
   'Hoa_don',
   'Tra_hang',
   'So_quy',
+  'Dat_hang_nhap',
+  'Tra_hang_nhap',
 ])
 export type CollectionName = keyof CollectionMap
 

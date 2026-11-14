@@ -27,6 +27,17 @@ describe('dữ liệu demo sinh từ database/seed', () => {
     expect(manifest.soBanGhi.San_pham).toBe(696)
   })
 
+  it('khách hàng mô phỏng: 300 bản ghi gắn MO_PHONG, SĐT không trùng, bộ đếm KH tiếp nối', () => {
+    expect(parse<FixtureManifest>('manifest.json').moPhongThem).toEqual({ Khach_hang: 300 })
+    const kh = parse<Array<Record<string, unknown>>>('Khach_hang.json')
+    expect(kh).toHaveLength(300)
+    expect(kh.every((k) => k.loaiDuLieu === 'MO_PHONG' && /^0\d{9}$/.test(String(k.soDienThoai)))).toBe(true)
+    expect(new Set(kh.map((k) => k.soDienThoai)).size).toBe(300)
+    expect(kh.at(-1)?.maKhachHang).toBe('KH000300')
+    const boDem = parse<Array<{ _id: string; giaTri: number }>>('Bo_dem.json')
+    expect(boDem.find((b) => b._id === 'KH')?.giaTri).toBe(300)
+  })
+
   it('kiểu dữ liệu theo hợp đồng API: id/ngày/số lượng là chuỗi, tiền là số nguyên', () => {
     for (const [name, content] of files) {
       expect(content, name).not.toMatch(/"\$(oid|date|numberDecimal|numberLong)"/)

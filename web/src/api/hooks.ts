@@ -2,6 +2,39 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiGet, apiSend } from './client.ts'
 import type {
   CaLamViec,
+  CongNoNccDong,
+  DatHangNhap,
+  DatHangNhapBody,
+  DatHangNhapTomTat,
+  KhachHang,
+  KhachHangBody,
+  KhachHangChiTiet,
+  KhachHangListMeta,
+  KhachHangListParams,
+  KhuyenMai,
+  KhuyenMaiBody,
+  KhuyenMaiListMeta,
+  KhuyenMaiListParams,
+  KhuyenMaiXemTruoc,
+  MuaHangListParams,
+  NccSanPham,
+  NccSanPhamBody,
+  NhaCungCap,
+  NhaCungCapBody,
+  NhaCungCapListMeta,
+  NhaCungCapListParams,
+  NhomKhachHang,
+  NhomKhachHangBody,
+  PhieuNhap,
+  PhieuNhapBody,
+  PhieuNhapTomTat,
+  PhieuThuChi,
+  PhieuThuChiBody,
+  SoQuyListMeta,
+  SoQuyListParams,
+  ThanhToanNccBody,
+  TraHangNhap,
+  TraHangNhapBody,
   HoaDon,
   HoaDonBody,
   HoaDonListMeta,
@@ -66,6 +99,23 @@ export const queryKeys = {
   hoaDon: (ma: string) => ['hoa-don', 'chi-tiet', ma] as const,
   traHangList: (p: PhieuListParams) => ['tra-hang', 'list', p] as const,
   traHang: (ma: string) => ['tra-hang', 'chi-tiet', ma] as const,
+  nccList: (p: NhaCungCapListParams) => ['nha-cung-cap', 'list', p] as const,
+  ncc: (ma: string) => ['nha-cung-cap', 'chi-tiet', ma] as const,
+  nccSanPham: (ma: string) => ['nha-cung-cap', 'san-pham', ma] as const,
+  nccCongNo: (ma: string) => ['nha-cung-cap', 'cong-no', ma] as const,
+  khachList: (p: KhachHangListParams) => ['khach-hang', 'list', p] as const,
+  khach: (ma: string) => ['khach-hang', 'chi-tiet', ma] as const,
+  nhomKhach: ['nhom-khach-hang'] as const,
+  datHangNhapList: (p: MuaHangListParams) => ['dat-hang-nhap', 'list', p] as const,
+  datHangNhap: (ma: string) => ['dat-hang-nhap', 'chi-tiet', ma] as const,
+  phieuNhapList: (p: MuaHangListParams) => ['phieu-nhap', 'list', p] as const,
+  phieuNhap: (ma: string) => ['phieu-nhap', 'chi-tiet', ma] as const,
+  traHangNhapList: (p: MuaHangListParams) => ['tra-hang-nhap', 'list', p] as const,
+  traHangNhap: (ma: string) => ['tra-hang-nhap', 'chi-tiet', ma] as const,
+  khuyenMaiList: (p: KhuyenMaiListParams) => ['khuyen-mai', 'list', p] as const,
+  khuyenMai: (ma: string) => ['khuyen-mai', 'chi-tiet', ma] as const,
+  khuyenMaiDangApDung: ['khuyen-mai', 'dang-ap-dung'] as const,
+  soQuyList: (p: SoQuyListParams) => ['so-quy', 'list', p] as const,
 }
 
 /** Tham số danh sách hàng hóa → query string (bỏ giá trị rỗng). */
@@ -79,6 +129,7 @@ export function sanPhamListQuery(p: SanPhamListParams) {
     tonKho: p.tonKho,
     hanDung: p.hanDung,
     dangKinhDoanh: p.dangKinhDoanh,
+    maNhaCungCap: p.maNhaCungCap,
     orderBy: p.orderBy,
     orderDirection: p.orderDirection,
   }
@@ -204,6 +255,8 @@ const loHangQuery = (p: LoHangListParams) => ({
   maDanhMuc: p.maDanhMuc,
   hanDung: p.hanDung,
   conTon: p.conTon,
+  maNhaCungCap: p.maNhaCungCap,
+  maChungTuNhap: p.maChungTuNhap,
   q: p.q,
 })
 
@@ -373,7 +426,16 @@ export function useHuyPhieuXuatHuy() {
 }
 
 // ---------- Bán hàng ----------
-const SALE_KEYS = ['san-pham', 'lo-hang', 'hoa-don', 'tra-hang', 'ca-lam-viec'] as const
+const SALE_KEYS = [
+  'san-pham',
+  'lo-hang',
+  'hoa-don',
+  'tra-hang',
+  'ca-lam-viec',
+  'khach-hang',
+  'khuyen-mai',
+  'so-quy',
+] as const
 
 export function useCaHienTai(enabled = true) {
   return useQuery({
@@ -436,6 +498,7 @@ const hoaDonQuery = (p: HoaDonListParams) => ({
   trangThai: p.trangThai,
   phuongThuc: p.phuongThuc,
   maNguoiBan: p.maNguoiBan,
+  maKhachHang: p.maKhachHang,
   q: p.q,
 })
 
@@ -499,5 +562,401 @@ export function useTraHang(ma: string | undefined) {
       apiGet<ItemResponse<TraHang>>(`/tra-hang/${encodeURIComponent(ma ?? '')}`, undefined, signal),
     select: (r) => r.data,
     enabled: Boolean(ma),
+  })
+}
+
+// ---------- Sprint UI-3: đối tác, mua hàng, khuyến mại, sổ quỹ ----------
+const enc = encodeURIComponent
+const PURCHASE_KEYS = [
+  'san-pham',
+  'lo-hang',
+  'phieu-nhap',
+  'dat-hang-nhap',
+  'tra-hang-nhap',
+  'nha-cung-cap',
+  'so-quy',
+] as const
+
+export function useNhaCungCapList(params: NhaCungCapListParams, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.nccList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<NhaCungCap, NhaCungCapListMeta>>(
+        '/nha-cung-cap',
+        {
+          pageSize: params.pageSize,
+          currentItem: params.currentItem,
+          q: params.q,
+          dangHopTac: params.dangHopTac,
+          conNo: params.conNo,
+        },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
+  })
+}
+
+export function useNhaCungCap(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.ncc(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<NhaCungCap>>(`/nha-cung-cap/${enc(ma ?? '')}`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+export function useNccSanPham(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.nccSanPham(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<NccSanPham[]>>(`/nha-cung-cap/${enc(ma ?? '')}/san-pham`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+export function useNccCongNo(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.nccCongNo(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<CongNoNccDong[]>>(`/nha-cung-cap/${enc(ma ?? '')}/cong-no`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+export function useSaveNhaCungCap() {
+  const invalidate = useInvalidate(['nha-cung-cap'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: NhaCungCapBody }) =>
+      (ma
+        ? apiSend<ItemResponse<NhaCungCap>>('PUT', `/nha-cung-cap/${enc(ma)}`, body)
+        : apiSend<ItemResponse<NhaCungCap>>('POST', '/nha-cung-cap', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useSaveNccSanPham() {
+  const invalidate = useInvalidate(['nha-cung-cap', 'san-pham'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma: string; body: NccSanPhamBody }) =>
+      apiSend<ItemResponse<NccSanPham>>('PUT', `/nha-cung-cap/${enc(ma)}/san-pham`, body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useThanhToanNcc() {
+  const invalidate = useInvalidate(['nha-cung-cap', 'so-quy'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma: string; body: ThanhToanNccBody }) =>
+      apiSend<ItemResponse<{ nhaCungCap: NhaCungCap; maPhieu: string }>>(
+        'POST',
+        `/nha-cung-cap/${enc(ma)}/thanh-toan`,
+        body,
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function fetchKhachHangList(p: KhachHangListParams, signal?: AbortSignal) {
+  return apiGet<ListResponse<KhachHang, KhachHangListMeta>>(
+    '/khach-hang',
+    {
+      pageSize: p.pageSize,
+      currentItem: p.currentItem,
+      q: p.q,
+      maNhom: p.maNhom,
+      dangHoatDong: p.dangHoatDong,
+      orderBy: p.orderBy,
+      orderDirection: p.orderDirection,
+    },
+    signal,
+  )
+}
+
+export function useKhachHangList(params: KhachHangListParams, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.khachList(params),
+    queryFn: ({ signal }) => fetchKhachHangList(params, signal),
+    placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
+  })
+}
+
+export function fetchKhachHang(ma: string, signal?: AbortSignal) {
+  return apiGet<ItemResponse<KhachHangChiTiet>>(`/khach-hang/${enc(ma)}`, undefined, signal).then(
+    (r) => r.data,
+  )
+}
+
+export function useKhachHang(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.khach(ma ?? ''),
+    queryFn: ({ signal }) => fetchKhachHang(ma ?? '', signal),
+    enabled: Boolean(ma),
+  })
+}
+
+export function useSaveKhachHang() {
+  const invalidate = useInvalidate(['khach-hang', 'nhom-khach-hang'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: KhachHangBody }) =>
+      (ma
+        ? apiSend<ItemResponse<KhachHangChiTiet>>('PUT', `/khach-hang/${enc(ma)}`, body)
+        : apiSend<ItemResponse<KhachHangChiTiet>>('POST', '/khach-hang', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useNhomKhachHang() {
+  return useQuery({
+    queryKey: queryKeys.nhomKhach,
+    queryFn: ({ signal }) => apiGet<ItemResponse<NhomKhachHang[]>>('/nhom-khach-hang', undefined, signal),
+    select: (r) => r.data,
+    staleTime: 60_000,
+  })
+}
+
+export function useSaveNhomKhachHang() {
+  const invalidate = useInvalidate(['nhom-khach-hang', 'khach-hang'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: NhomKhachHangBody }) =>
+      (ma
+        ? apiSend<ItemResponse<NhomKhachHang>>('PUT', `/nhom-khach-hang/${enc(ma)}`, body)
+        : apiSend<ItemResponse<NhomKhachHang>>('POST', '/nhom-khach-hang', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+const muaHangQuery = (p: MuaHangListParams) => ({
+  pageSize: p.pageSize,
+  currentItem: p.currentItem,
+  trangThai: p.trangThai,
+  maNhaCungCap: p.maNhaCungCap,
+  q: p.q,
+})
+
+export function useDatHangNhapList(params: MuaHangListParams) {
+  return useQuery({
+    queryKey: queryKeys.datHangNhapList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<DatHangNhapTomTat>>('/dat-hang-nhap', muaHangQuery(params), signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useDatHangNhap(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.datHangNhap(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<DatHangNhap>>(`/dat-hang-nhap/${enc(ma ?? '')}`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+export function useSaveDatHangNhap() {
+  const invalidate = useInvalidate(PURCHASE_KEYS)
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: DatHangNhapBody }) =>
+      (ma
+        ? apiSend<ItemResponse<DatHangNhap>>('PUT', `/dat-hang-nhap/${enc(ma)}`, body)
+        : apiSend<ItemResponse<DatHangNhap>>('POST', '/dat-hang-nhap', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDatHangNhapAction() {
+  const invalidate = useInvalidate(PURCHASE_KEYS)
+  return useMutation({
+    mutationFn: ({ ma, action, lyDo }: { ma: string; action: 'huy' | 'ket-thuc'; lyDo?: string }) =>
+      apiSend<ItemResponse<DatHangNhap>>(
+        'POST',
+        `/dat-hang-nhap/${enc(ma)}/${action}`,
+        action === 'huy' ? { lyDo } : undefined,
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function usePhieuNhapList(params: MuaHangListParams) {
+  return useQuery({
+    queryKey: queryKeys.phieuNhapList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<PhieuNhapTomTat>>('/phieu-nhap', muaHangQuery(params), signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePhieuNhap(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.phieuNhap(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<PhieuNhap>>(`/phieu-nhap/${enc(ma ?? '')}`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+export function useSavePhieuNhap() {
+  const invalidate = useInvalidate(PURCHASE_KEYS)
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: PhieuNhapBody }) =>
+      (ma
+        ? apiSend<ItemResponse<PhieuNhap>>('PUT', `/phieu-nhap/${enc(ma)}`, body)
+        : apiSend<ItemResponse<PhieuNhap>>('POST', '/phieu-nhap', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useHuyPhieuNhap() {
+  const invalidate = useInvalidate(PURCHASE_KEYS)
+  return useMutation({
+    mutationFn: ({ ma, lyDo }: { ma: string; lyDo: string }) =>
+      apiSend<ItemResponse<PhieuNhap>>('POST', `/phieu-nhap/${enc(ma)}/huy`, { lyDo }).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useTraHangNhapList(params: MuaHangListParams) {
+  return useQuery({
+    queryKey: queryKeys.traHangNhapList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<TraHangNhap>>('/tra-hang-nhap', muaHangQuery(params), signal),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTraHangNhap(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.traHangNhap(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<TraHangNhap>>(`/tra-hang-nhap/${enc(ma ?? '')}`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+export function useCreateTraHangNhap() {
+  const invalidate = useInvalidate(PURCHASE_KEYS)
+  return useMutation({
+    mutationFn: (body: TraHangNhapBody) =>
+      apiSend<ItemResponse<TraHangNhap>>('POST', '/tra-hang-nhap', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useKhuyenMaiList(params: KhuyenMaiListParams) {
+  return useQuery({
+    queryKey: queryKeys.khuyenMaiList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<KhuyenMai, KhuyenMaiListMeta>>(
+        '/khuyen-mai',
+        {
+          pageSize: params.pageSize,
+          currentItem: params.currentItem,
+          q: params.q,
+          tinhTrang: params.tinhTrang,
+          hinhThuc: params.hinhThuc,
+        },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useKhuyenMai(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.khuyenMai(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<KhuyenMai>>(`/khuyen-mai/${enc(ma ?? '')}`, undefined, signal),
+    select: (r) => r.data,
+    enabled: Boolean(ma),
+  })
+}
+
+/** KM đang kích hoạt cho POS — làm mới mỗi phút (khung giờ vàng, KM mới bật). */
+export function useKhuyenMaiDangApDung(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.khuyenMaiDangApDung,
+    queryFn: ({ signal }) => apiGet<ItemResponse<KhuyenMai[]>>('/khuyen-mai/dang-ap-dung', undefined, signal),
+    select: (r) => r.data,
+    refetchInterval: 60_000,
+    enabled,
+  })
+}
+
+export function useSaveKhuyenMai() {
+  const invalidate = useInvalidate(['khuyen-mai'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma?: string; body: KhuyenMaiBody }) =>
+      (ma
+        ? apiSend<ItemResponse<KhuyenMai>>('PUT', `/khuyen-mai/${enc(ma)}`, body)
+        : apiSend<ItemResponse<KhuyenMai>>('POST', '/khuyen-mai', body)
+      ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDoiTrangThaiKhuyenMai() {
+  const invalidate = useInvalidate(['khuyen-mai'])
+  return useMutation({
+    mutationFn: ({ ma, hanhDong }: { ma: string; hanhDong: 'KICH_HOAT' | 'TAM_DUNG' | 'KET_THUC' }) =>
+      apiSend<ItemResponse<KhuyenMai>>('POST', `/khuyen-mai/${enc(ma)}/trang-thai`, { hanhDong }).then(
+        (r) => r.data,
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+export function previewKhuyenMai(body: Omit<KhuyenMaiBody, 'kichHoat'>) {
+  return apiSend<ItemResponse<KhuyenMaiXemTruoc>>('POST', '/khuyen-mai/xem-truoc', body).then((r) => r.data)
+}
+
+export function useSoQuyList(params: SoQuyListParams) {
+  return useQuery({
+    queryKey: queryKeys.soQuyList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<PhieuThuChi, SoQuyListMeta>>(
+        '/so-quy',
+        {
+          pageSize: params.pageSize,
+          currentItem: params.currentItem,
+          tuNgay: params.tuNgay,
+          denNgay: params.denNgay,
+          loaiQuy: params.loaiQuy,
+          loaiPhieu: params.loaiPhieu,
+          nhomThuChi: params.nhomThuChi,
+          trangThai: params.trangThai,
+          q: params.q,
+        },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useCreatePhieuThuChi() {
+  const invalidate = useInvalidate(['so-quy'])
+  return useMutation({
+    mutationFn: (body: PhieuThuChiBody) =>
+      apiSend<ItemResponse<PhieuThuChi>>('POST', '/so-quy', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useHuyPhieuThuChi() {
+  const invalidate = useInvalidate(['so-quy'])
+  return useMutation({
+    mutationFn: ({ ma, lyDo }: { ma: string; lyDo: string }) =>
+      apiSend<ItemResponse<PhieuThuChi>>('POST', `/so-quy/${enc(ma)}/huy`, { lyDo }).then((r) => r.data),
+    onSuccess: invalidate,
   })
 }

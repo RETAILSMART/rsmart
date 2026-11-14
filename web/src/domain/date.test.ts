@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
+  businessNow,
+  endOfBusinessDay,
   isOlderThanHours,
+  vnTimeOfDay,
+  vnWeekday,
   businessDate,
   diffDays,
   formatInstant,
@@ -57,5 +61,23 @@ describe('isOlderThanHours', () => {
     expect(isOlderThanHours('2026-11-12T00:00:00.000Z', now, 36)).toBe(false) // đúng 36 giờ: chưa cũ
     expect(isOlderThanHours('2026-11-11T23:59:59.000Z', now, 36)).toBe(true)
     expect(() => isOlderThanHours('khong-phai-ngay', now, 36)).toThrow()
+  })
+})
+
+describe('ranh giới ngày, thứ, giờ theo giờ VN (khuyến mại)', () => {
+  it('KM "từ 15/01 đến 15/01" = 2025-01-14T17:00Z → 2025-01-15T16:59:59.999Z', () => {
+    expect(startOfBusinessDay('2025-01-15')).toBe('2025-01-14T17:00:00.000Z')
+    expect(endOfBusinessDay('2025-01-15')).toBe('2025-01-15T16:59:59.999Z')
+  })
+  it('thứ & giờ theo giờ VN, không theo UTC', () => {
+    // 2026-11-15T17:30Z = 00:30 Thứ Hai 16/11 giờ VN (UTC vẫn là Chủ nhật)
+    expect(vnWeekday('2026-11-15T17:30:00.000Z')).toBe(1)
+    expect(vnWeekday('2026-11-15T16:30:00.000Z')).toBe(7)
+    expect(vnTimeOfDay('2026-11-15T17:30:00.000Z')).toBe('00:30')
+  })
+  it('businessNow: dời sang ngày demo, giữ giờ trong ngày', () => {
+    const real = new Date('2026-11-20T03:15:00.000Z') // 10:15 ngày 20/11 giờ VN
+    expect(businessNow(real)).toBe(real.toISOString())
+    expect(businessNow(real, '2026-11-12')).toBe('2026-11-12T03:15:00.000Z')
   })
 })
