@@ -83,6 +83,33 @@ describe('Kiểm kho', () => {
   })
 })
 
+describe('Kiểm kho · bàn phím (FB-17)', () => {
+  it('Enter / ↓ sang ô đếm của dòng kế tiếp, ↑ về dòng trước; phím mũi tên không đổi số đã nhập', async () => {
+    renderApp('/hang-hoa/kiem-kho/tao-moi')
+    const picker = await screen.findByRole('combobox', { name: 'Chọn hàng hóa' })
+    await userEvent.type(picker, 'SP000001')
+    const option = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLElement>('.ant-select-item-option')
+        if (!el) throw new Error('chưa có gợi ý')
+        return el
+      },
+      { timeout: 3000 },
+    )
+    await userEvent.click(option)
+    const [first, second] = await screen.findAllByLabelText(/Số đếm thực tế lô/)
+    await userEvent.click(first as HTMLElement)
+    await userEvent.keyboard('5{Enter}')
+    expect(second).toHaveFocus()
+    expect(first).toHaveValue('5')
+    await userEvent.keyboard('{ArrowUp}')
+    expect(first).toHaveFocus()
+    expect(first).toHaveValue('5')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(second).toHaveFocus()
+  })
+})
+
 describe('Công cụ demo', () => {
   it('"Khôi phục dữ liệu demo gốc" xóa mọi thay đổi đã làm', async () => {
     const created = await apiSend<ItemResponse<SanPhamChiTiet>>('POST', '/san-pham', {

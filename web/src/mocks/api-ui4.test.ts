@@ -319,7 +319,9 @@ describe('AI Center', () => {
       maLoHangApDung: ['LH202610_0609'],
       apDungCho: { maSKU: ['SP000644'] },
       uuDai: { phanTramGiam: '10' },
+      tenKhuyenMai: 'Giảm 10% lô cận hạn LH202610_0609', // FB-10: không lặp tên hàng
     })
+    expect(km.moTa).toMatch(/^Sữa chua uống .*\(SP000644\)\. Đề xuất AI-03/)
     expect(km.hieuLucDen).toBe('2026-11-16T16:59:59.999Z') // bán tới hết 16/11 (HSD 17/11)
     await expectError(
       apiSend('POST', '/ai/de-xuat/AI-03/duyet', { generatedAt, maBanGhi: rec.maBanGhi, phanTramGiam: '10' }),

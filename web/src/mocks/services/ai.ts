@@ -524,10 +524,10 @@ export function duyetDeXuatGiamGia(
   // Lô còn bán được tới hết ngày HSD − N − 1
   const lastDay = addDays(row.hanSuDung, -(d.soNgayNgungBanTruocHSD + 1))
   const sp = d.sanPham.find((s) => s.maSKU === row.maSKU) as SanPhamRecord
-  const ten = `Giảm ${normalizeDecimal(p)}% lô cận hạn ${row.maLoHang} — ${sp.tenSanPham}`
+  // FB-10: tên ngắn (giỏ hàng & hóa đơn in đã có tên hàng); tên hàng nằm ở mô tả
   const km = saveKhuyenMai(tx, ctx, null, {
-    tenKhuyenMai: ten.length > 150 ? `${ten.slice(0, 147)}…` : ten,
-    moTa: `Đề xuất AI-03 (${env.generatedAt}): ${row.reason}`.slice(0, 500),
+    tenKhuyenMai: `Giảm ${normalizeDecimal(p)}% lô cận hạn ${row.maLoHang}`,
+    moTa: `${sp.tenSanPham} (${sp.maSKU}). Đề xuất AI-03 (${env.generatedAt}): ${row.reason}`.slice(0, 500),
     hinhThuc: 'GIAM_GIA_HANG',
     apDungCho: {
       loai: 'SAN_PHAM',

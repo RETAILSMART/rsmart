@@ -25,7 +25,7 @@ import {
   TreeSelect,
   Typography,
 } from 'antd'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client.ts'
@@ -481,6 +481,8 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
               status={err && (l.tonThucTe || serverErrors[l.maLoHang]) ? 'error' : undefined}
               placeholder="Số đếm"
               aria-label={`Số đếm thực tế lô ${l.maLoHang}`}
+              keyboard={false}
+              onKeyDown={moveBetweenCounts}
             />
             {err && (l.tonThucTe || serverErrors[l.maLoHang]) ? (
               <Typography.Text type="danger" style={{ fontSize: 12 }}>
@@ -664,6 +666,25 @@ function KiemKhoEditor({ doc }: { doc?: PhieuKiemKho }) {
 }
 
 /** /hang-hoa/kiem-kho/tao-moi và /hang-hoa/kiem-kho/:ma */
+
+/**
+ * FB-17: đếm nhanh bằng bàn phím — Enter / ↓ sang ô "Thực tế" của dòng kế tiếp, ↑ về dòng trước.
+ * (Tắt tăng/giảm số bằng phím mũi tên của ô số để phím mũi tên dùng cho di chuyển.)
+ */
+function moveBetweenCounts(e: KeyboardEvent<HTMLInputElement>) {
+  const step = e.key === 'Enter' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
+  if (!step || e.nativeEvent.isComposing) return
+  const table = e.currentTarget.closest('table')
+  if (!table) return
+  const inputs = [...table.querySelectorAll<HTMLInputElement>('input[aria-label^="Số đếm thực tế lô "]')]
+  const next = inputs[inputs.indexOf(e.currentTarget) + step]
+  e.preventDefault()
+  if (next) {
+    next.focus()
+    next.select()
+  }
+}
+
 export function KiemKhoEditorPage() {
   const { ma } = useParams()
   const isNew = !ma || ma === 'tao-moi'

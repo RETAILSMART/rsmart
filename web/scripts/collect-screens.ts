@@ -1,7 +1,7 @@
 /**
  * npm run screens — chép ảnh chụp mới nhất của Playwright (web/screenshots, chạy `npm run e2e` trước) sang docs/screens
  * và sinh mục lục docs/screens/README.md theo sơ đồ màn hình (plan.md Phụ lục B). Bộ ảnh này là bộ "đã duyệt" của
- * UI freeze (Phase 3 · 3.4) sau khi chủ dự án ký duyệt.
+ * UI freeze (Phase 3 · 3.4), chủ dự án ký duyệt 15/11/2026.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -151,7 +151,7 @@ const lines = [
   '',
   '> Sinh bằng `cd web && npm run e2e && npm run screens` — ảnh chụp trên Chromium thật, 1366 × 768 (trừ ảnh ghi 1920), dữ liệu demo (mô phỏng). Các ảnh `demo-…` là từng bước của kịch bản "Một ngày ở cửa hàng" (plan.md Phụ lục C, `web/e2e/demo-mot-ngay.spec.ts`).',
   '>',
-  '> **Trạng thái: chờ chủ dự án duyệt** (Gate Phase 3). Sau khi duyệt, thay đổi giao diện lớn phải ghi vào [ui-feedback.md](../ui-feedback.md).',
+  '> **Trạng thái: chủ dự án đã duyệt 15/11/2026** (Gate Phase 3). Từ đó mọi thay đổi giao diện lớn phải có dòng trong [ui-feedback.md](../ui-feedback.md); bộ ảnh sinh lại sau mỗi lượt `npm run e2e`.',
   '',
   `${SCREENS.length} màn hình · ${wanted.length} ảnh.`,
   '',

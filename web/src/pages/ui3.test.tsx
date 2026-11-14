@@ -77,6 +77,34 @@ describe('Nhập hàng', () => {
     ).toBe('HOAN_THANH')
   })
 
+  it('FB-14: đơn nhiều dòng có HSD → chọn HSD một lần cho mọi dòng chưa có HSD', async () => {
+    await apiSend('POST', '/dat-hang-nhap', {
+      maNhaCungCap: 'NCC021',
+      ngayDuKienGiao: null,
+      chiTiet: [
+        { maSKU: 'SP000013', maDonVi: 'HOP', soLuong: '24', donGiaDuKien: 35_000 },
+        { maSKU: 'SP000644', maDonVi: 'CHAI', soLuong: '12', donGiaDuKien: 7_000 },
+      ],
+      ghiChu: null,
+      trangThai: 'DA_GUI',
+    })
+    renderApp('/giao-dich/nhap-hang/tao-moi?tuDon=DHN000001')
+    const bulk = await screen.findByLabelText('Áp cùng HSD cho các dòng chưa có HSD')
+    expect(screen.getByText('Áp cùng HSD cho 2 dòng chưa có HSD:')).toBeInTheDocument()
+    await userEvent.click(bulk)
+    await userEvent.type(bulk, '31/01/2027{Enter}')
+    await waitFor(() =>
+      expect(screen.getByLabelText('Hạn sử dụng Sữa tươi nguyên kem tiệt trùng Úc')).toHaveValue(
+        '31/01/2027',
+      ),
+    )
+    expect(screen.getByLabelText('Hạn sử dụng Sữa chua uống Betagen hương cam chai 300ml')).toHaveValue(
+      '31/01/2027',
+    )
+    expect(screen.queryByText('HSD: Bắt buộc')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Áp cùng HSD cho các dòng chưa có HSD')).not.toBeInTheDocument()
+  })
+
   it('thu ngân không vào được nhập hàng', async () => {
     setDemoVaiTro('THU_NGAN')
     renderApp('/giao-dich/nhap-hang')

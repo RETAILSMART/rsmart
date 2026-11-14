@@ -69,6 +69,17 @@ describe('AI Center', () => {
     expect(po.data).toMatchObject({ trangThai: 'NHAP', nguonDeXuat: 'AI-04' })
   }, 30_000)
 
+  it('FB-08: lọc theo mức ưu tiên (giữ trên URL) + chọn nhanh mọi dòng "Nhập gấp" của một NCC', async () => {
+    renderApp('/ai/de-xuat-nhap-hang?uuTien=URGENT_REORDER')
+    const btns = await screen.findAllByRole('button', { name: /^Chọn \d+ dòng nhập gấp$/ })
+    expect(screen.queryByText('Sắp cần nhập')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Nhập gấp').length).toBeGreaterThan(0)
+    const n = Number(/\d+/.exec(btns[0]?.textContent ?? '')?.[0])
+    await userEvent.click(btns[0] as HTMLElement)
+    expect(await screen.findByRole('button', { name: `Đã chọn ${n} dòng nhập gấp` })).toBeDisabled()
+    expect(screen.getByText(new RegExp(`^Đã chọn ${n} · 1 NCC`))).toBeInTheDocument()
+  }, 30_000)
+
   it('duyệt đề xuất giảm giá AI-03 với mức sửa → KM nháp theo lô; vượt trần an toàn thì không duyệt được (DoD)', async () => {
     renderApp('/ai/de-xuat-giam-gia')
     const input = await screen.findByLabelText('Mức giảm lô LH202610_0609')

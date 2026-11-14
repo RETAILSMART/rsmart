@@ -8,12 +8,13 @@ import {
   Input,
   Modal,
   Segmented,
+  Select,
   Skeleton,
   Table,
   Tooltip,
   Typography,
 } from 'antd'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import { useAiDeXuatNhap, useDuyetDeXuatNhap, useTuChoiDeXuat } from '../../api/hooks.ts'
@@ -36,6 +37,9 @@ import { LEAD_TIME_STATUS, TRANG_THAI_NHAP, UU_TIEN_NHAP } from './aiLabels.ts'
 import { canAct, qtyError } from './aiRules.ts'
 
 const CHE_DO = ['can-nhap', 'da-xu-ly', 'tat-ca'] as const
+const UU_TIEN = Object.keys(UU_TIEN_NHAP) as AiDeXuatNhap['priority'][]
+const parsePriorities = (raw: string) =>
+  raw.split(',').filter((p): p is AiDeXuatNhap['priority'] => (UU_TIEN as string[]).includes(p))
 const n1 = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
 
 export function DeXuatNhapPage() {
@@ -45,6 +49,8 @@ export function DeXuatNhapPage() {
   const [params, patch] = useSearchParamState()
   const cheDo = enumParam(params, 'cheDo', CHE_DO) ?? 'can-nhap'
   const qText = params.get('q') ?? ''
+  // FB-08: lọc theo mức ưu tiên (nhiều mức, lưu trên URL: ?uuTien=URGENT_REORDER,REORDER_NOW)
+  const uuTien = parsePriorities(params.get('uuTien') ?? '')
   const q = useAiDeXuatNhap(cheDo)
   const approve = useDuyetDeXuatNhap()
   const reject = useTuChoiDeXuat()
@@ -56,22 +62,22 @@ export function DeXuatNhapPage() {
   const [serverErrors, setServerErrors] = useState<string[]>([])
 
   const envelope = q.data?.meta.envelope
-  const groups = useMemo(
-    () =>
-      (q.data?.data ?? [])
-        .map((g) => ({
-          ...g,
-          records: g.records.filter(
-            (r) => !qText || matchesQuery(`${r.maSKU ?? ''} ${r.maBanGhi} ${r.tenSanPham}`, qText),
-          ),
-        }))
-        .filter((g) => g.records.length),
-    [q.data, qText],
-  )
-  const byKey = useMemo(
-    () => new Map(groups.flatMap((g) => g.records.map((r) => [r.maBanGhi, r] as const))),
-    [groups],
-  )
+  // Không bọc useMemo: lọc vài trăm dòng mỗi lần vẽ là rẻ, và React Compiler tự ghi nhớ
+  const levels = new Set<string>(uuTien)
+  const groups = (q.data?.data ?? [])
+    .map((g) => ({
+      ...g,
+      records: g.records.filter(
+        (r) =>
+          (!levels.size || levels.has(r.priority)) &&
+          (!qText || matchesQuery(`${r.maSKU ?? ''} ${r.maBanGhi} ${r.tenSanPham}`, qText)),
+      ),
+    }))
+    .filter((g) => g.records.length)
+  const priorityCounts = new Map<string, number>()
+  for (const g of q.data?.data ?? [])
+    for (const r of g.records) priorityCounts.set(r.priority, (priorityCounts.get(r.priority) ?? 0) + 1)
+  const byKey = new Map(groups.flatMap((g) => g.records.map((r) => [r.maBanGhi, r] as const)))
   const sel = selected.filter((k) => byKey.has(k) && canAct(byKey.get(k) as AiDeXuatNhap))
   const qtyOf = (r: AiDeXuatNhap) => edits[r.maBanGhi] ?? r.recommendedOrderQty
   const costOf = (r: AiDeXuatNhap) =>
@@ -201,6 +207,23 @@ export function DeXuatNhapPage() {
             onSearch={(v) => patch({ q: v.trim() || undefined })}
             aria-label="Tìm hàng hóa"
           />
+          <Select<AiDeXuatNhap['priority'][]>
+            mode="multiple"
+            allowClear
+            maxTagCount="responsive"
+            value={uuTien}
+            placeholder="Mọi mức ưu tiên"
+            style={{ width: 260 }}
+            onChange={(v) => {
+              setSelected([])
+              patch({ uuTien: v.join(',') || undefined })
+            }}
+            options={UU_TIEN.filter((p) => priorityCounts.has(p) || uuTien.includes(p)).map((p) => ({
+              value: p,
+              label: `${UU_TIEN_NHAP[p].label} (${priorityCounts.get(p) ?? 0})`,
+            }))}
+            aria-label="Lọc theo mức ưu tiên"
+          />
         </Flex>
         {canApprove ? (
           <Flex gap={8} wrap align="center">
@@ -250,206 +273,230 @@ export function DeXuatNhapPage() {
           title={qText ? 'Không có đề xuất khớp tìm kiếm' : 'Không có đề xuất nào trong chế độ này'}
         />
       ) : null}
-      {groups.map((g) => (
-        <Card
-          key={g.maNhaCungCap ?? '_'}
-          size="small"
-          title={
-            <Flex gap={8} align="center" wrap>
-              {g.maNhaCungCap ? (
-                <Link to={`/doi-tac/nha-cung-cap?q=${g.maNhaCungCap}`}>{g.tenNhaCungCap}</Link>
-              ) : (
-                <span>{g.tenNhaCungCap}</span>
-              )}
-              {g.maNhaCungCap && !g.dangHopTac ? <BrandTag tone="red">Ngừng hợp tác</BrandTag> : null}
-              {!g.maNhaCungCap ? <BrandTag tone="orange">Cần gán NCC trước khi duyệt</BrandTag> : null}
-              <Typography.Text type="secondary" style={{ fontWeight: 400 }}>
-                {g.records.length} mặt hàng
-              </Typography.Text>
-            </Flex>
-          }
-          extra={
-            g.tongTien !== undefined ? (
-              <span>
-                Chờ duyệt: <MoneyText value={g.tongTien} />
-              </span>
-            ) : null
-          }
-        >
-          <Table<AiDeXuatNhap>
+      {groups.map((g) => {
+        // FB-08: chọn nhanh mọi dòng "Nhập gấp" còn duyệt được của NCC này
+        const urgent = g.dangHopTac
+          ? g.records.filter((r) => r.priority === 'URGENT_REORDER' && canAct(r)).map((r) => r.maBanGhi)
+          : []
+        const urgentDone = urgent.length > 0 && urgent.every((k) => sel.includes(k))
+        return (
+          <Card
+            key={g.maNhaCungCap ?? '_'}
             size="small"
-            rowKey="maBanGhi"
-            dataSource={g.records}
-            pagination={g.records.length > 10 ? { pageSize: 10, size: 'small' } : false}
-            scroll={{ x: 1650 }}
-            rowSelection={
-              canApprove
-                ? {
-                    selectedRowKeys: sel.filter((k) => g.records.some((r) => r.maBanGhi === k)),
-                    getCheckboxProps: (r) => ({
-                      disabled: !canAct(r) || !g.dangHopTac,
-                      'aria-label': `Chọn ${r.tenSanPham}`,
-                    }),
-                    onChange: (keys) => {
-                      const mine = new Set(g.records.map((r) => r.maBanGhi))
-                      setSelected((prev) => [...prev.filter((k) => !mine.has(k)), ...(keys as string[])])
-                    },
-                  }
-                : undefined
+            title={
+              <Flex gap={8} align="center" wrap>
+                {g.maNhaCungCap ? (
+                  <Link to={`/doi-tac/nha-cung-cap?q=${g.maNhaCungCap}`}>{g.tenNhaCungCap}</Link>
+                ) : (
+                  <span>{g.tenNhaCungCap}</span>
+                )}
+                {g.maNhaCungCap && !g.dangHopTac ? <BrandTag tone="red">Ngừng hợp tác</BrandTag> : null}
+                {!g.maNhaCungCap ? <BrandTag tone="orange">Cần gán NCC trước khi duyệt</BrandTag> : null}
+                <Typography.Text type="secondary" style={{ fontWeight: 400 }}>
+                  {g.records.length} mặt hàng
+                </Typography.Text>
+              </Flex>
             }
-            columns={[
-              {
-                title: 'Ưu tiên',
-                dataIndex: 'priority',
-                width: 130,
-                render: (p: AiDeXuatNhap['priority'], r) => (
-                  <Tooltip title={`${p} · ${TRANG_THAI_NHAP[r.status]}`}>
-                    <span>
-                      <BrandTag tone={UU_TIEN_NHAP[p]?.tone ?? 'neutral'}>
-                        {UU_TIEN_NHAP[p]?.label ?? p}
-                      </BrandTag>
-                    </span>
-                  </Tooltip>
-                ),
-              },
-              {
-                title: 'Hàng hóa',
-                dataIndex: 'tenSanPham',
-                width: 230,
-                render: (t: string, r) => (
-                  <Flex vertical>
-                    {r.maSKU ? <Link to={`/hang-hoa/${r.maSKU}`}>{t}</Link> : <span>{t}</span>}
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      <span className="rs-mono">{r.maSKU ?? r.maBanGhi}</span>
-                      {r.gopTuMaCu.length ? ` · gộp ${r.gopTuMaCu.join(', ')}` : ''}
-                    </Typography.Text>
-                  </Flex>
-                ),
-              },
-              {
-                title: 'Tồn hiện tại',
-                dataIndex: 'currentAvailableStock',
-                width: 90,
-                align: 'right',
-                render: (v: number) => <span className="rs-num">{n1(v)}</span>,
-              },
-              {
-                title: <Tooltip title="Tồn dự kiến khi hàng về (sau lead time)">Tồn khi về</Tooltip>,
-                dataIndex: 'expectedStockAtArrival',
-                width: 90,
-                align: 'right',
-                render: (v: number) => (
-                  <span className="rs-num" style={{ color: v <= 0 ? BRAND.red : undefined }}>
-                    {n1(v)}
-                  </span>
-                ),
-              },
-              {
-                title: (
-                  <Tooltip title="Điểm đặt hàng lại (ROP) = cầu trong lead time + tồn an toàn">ROP</Tooltip>
-                ),
-                dataIndex: 'reorderPoint',
-                width: 70,
-                align: 'right',
-                render: (v: number) => <span className="rs-num">{n1(v)}</span>,
-              },
-              {
-                title: 'Lead time',
-                dataIndex: 'leadTimeDays',
-                width: 100,
-                render: (v: number | null, r) => (
+            extra={
+              <Flex gap={12} align="center">
+                {canApprove && urgent.length ? (
+                  <Button
+                    size="small"
+                    disabled={urgentDone}
+                    onClick={() => setSelected((prev) => [...new Set([...prev, ...urgent])])}
+                  >
+                    {urgentDone
+                      ? `Đã chọn ${urgent.length} dòng nhập gấp`
+                      : `Chọn ${urgent.length} dòng nhập gấp`}
+                  </Button>
+                ) : null}
+                {g.tongTien !== undefined ? (
                   <span>
-                    {v === null ? '—' : `${v} ngày`}{' '}
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      ({LEAD_TIME_STATUS[r.leadTimeStatus] ?? r.leadTimeStatus})
-                    </Typography.Text>
+                    Chờ duyệt: <MoneyText value={g.tongTien} />
                   </span>
-                ),
-              },
-              {
-                title: 'SL đặt',
-                dataIndex: 'recommendedOrderQty',
-                width: 130,
-                render: (v: string, r) => {
-                  if (!canApprove || !canAct(r))
-                    return (
-                      <span className="rs-num">
-                        {Number(r.phanHoi?.giaTriCuoi?.soLuong ?? v).toLocaleString('vi-VN')}{' '}
-                        {r.donVi?.tenDonVi ?? ''}
-                      </span>
-                    )
-                  const err = qtyError(r, qtyOf(r))
-                  return (
-                    <Tooltip
-                      title={
-                        err ??
-                        (edits[r.maBanGhi] !== undefined && edits[r.maBanGhi] !== v
-                          ? `AI đề xuất ${v}`
-                          : undefined)
-                      }
-                    >
+                ) : null}
+              </Flex>
+            }
+          >
+            <Table<AiDeXuatNhap>
+              size="small"
+              rowKey="maBanGhi"
+              dataSource={g.records}
+              pagination={g.records.length > 10 ? { pageSize: 10, size: 'small' } : false}
+              scroll={{ x: 1650 }}
+              rowSelection={
+                canApprove
+                  ? {
+                      selectedRowKeys: sel.filter((k) => g.records.some((r) => r.maBanGhi === k)),
+                      getCheckboxProps: (r) => ({
+                        disabled: !canAct(r) || !g.dangHopTac,
+                        'aria-label': `Chọn ${r.tenSanPham}`,
+                      }),
+                      onChange: (keys) => {
+                        const mine = new Set(g.records.map((r) => r.maBanGhi))
+                        setSelected((prev) => [...prev.filter((k) => !mine.has(k)), ...(keys as string[])])
+                      },
+                    }
+                  : undefined
+              }
+              columns={[
+                {
+                  title: 'Ưu tiên',
+                  dataIndex: 'priority',
+                  width: 130,
+                  render: (p: AiDeXuatNhap['priority'], r) => (
+                    <Tooltip title={`${p} · ${TRANG_THAI_NHAP[r.status]}`}>
                       <span>
-                        <QtyInput
-                          size="small"
-                          value={qtyOf(r)}
-                          status={err ? 'error' : undefined}
-                          suffix={r.donVi?.tenDonVi}
-                          onChange={(x) => setEdits((e) => ({ ...e, [r.maBanGhi]: x ?? '' }))}
-                          aria-label={`Số lượng đặt ${r.tenSanPham}`}
-                        />
+                        <BrandTag tone={UU_TIEN_NHAP[p]?.tone ?? 'neutral'}>
+                          {UU_TIEN_NHAP[p]?.label ?? p}
+                        </BrandTag>
                       </span>
                     </Tooltip>
-                  )
-                },
-              },
-              ...(withCost
-                ? [
-                    {
-                      title: 'Tiền dự kiến',
-                      width: 120,
-                      align: 'right' as const,
-                      render: (_v: unknown, r: AiDeXuatNhap) => {
-                        const c = costOf(r)
-                        return c === null ? '—' : <MoneyText value={c} />
-                      },
-                    },
-                  ]
-                : []),
-              {
-                title: 'Giao dự kiến',
-                dataIndex: 'expectedDeliveryDate',
-                width: 100,
-                render: (d: string | null) => <DateText date={d} />,
-              },
-              {
-                title: 'Lý do',
-                dataIndex: 'reason',
-                width: 300,
-                render: (t: string, r) => (
-                  <Flex vertical>
-                    <span>{t}</span>
-                    {r.supplierSelectionReason ? (
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        NCC: {r.supplierSelectionReason}
-                      </Typography.Text>
-                    ) : null}
-                  </Flex>
-                ),
-              },
-              {
-                title: 'Trạng thái',
-                width: 130,
-                render: (_v, r) =>
-                  r.status === 'NO_ORDER_NEEDED' && !r.phanHoi ? (
-                    <BrandTag tone="neutral">Không cần đặt</BrandTag>
-                  ) : (
-                    <PhanHoiTag phanHoi={r.phanHoi} />
                   ),
-              },
-            ]}
-          />
-        </Card>
-      ))}
+                },
+                {
+                  title: 'Hàng hóa',
+                  dataIndex: 'tenSanPham',
+                  width: 230,
+                  render: (t: string, r) => (
+                    <Flex vertical>
+                      {r.maSKU ? <Link to={`/hang-hoa/${r.maSKU}`}>{t}</Link> : <span>{t}</span>}
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        <span className="rs-mono">{r.maSKU ?? r.maBanGhi}</span>
+                        {r.gopTuMaCu.length ? ` · gộp ${r.gopTuMaCu.join(', ')}` : ''}
+                      </Typography.Text>
+                    </Flex>
+                  ),
+                },
+                {
+                  title: 'Tồn hiện tại',
+                  dataIndex: 'currentAvailableStock',
+                  width: 90,
+                  align: 'right',
+                  render: (v: number) => <span className="rs-num">{n1(v)}</span>,
+                },
+                {
+                  title: <Tooltip title="Tồn dự kiến khi hàng về (sau lead time)">Tồn khi về</Tooltip>,
+                  dataIndex: 'expectedStockAtArrival',
+                  width: 90,
+                  align: 'right',
+                  render: (v: number) => (
+                    <span className="rs-num" style={{ color: v <= 0 ? BRAND.red : undefined }}>
+                      {n1(v)}
+                    </span>
+                  ),
+                },
+                {
+                  title: (
+                    <Tooltip title="Điểm đặt hàng lại (ROP) = cầu trong lead time + tồn an toàn">ROP</Tooltip>
+                  ),
+                  dataIndex: 'reorderPoint',
+                  width: 70,
+                  align: 'right',
+                  render: (v: number) => <span className="rs-num">{n1(v)}</span>,
+                },
+                {
+                  title: 'Lead time',
+                  dataIndex: 'leadTimeDays',
+                  width: 100,
+                  render: (v: number | null, r) => (
+                    <span>
+                      {v === null ? '—' : `${v} ngày`}{' '}
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        ({LEAD_TIME_STATUS[r.leadTimeStatus] ?? r.leadTimeStatus})
+                      </Typography.Text>
+                    </span>
+                  ),
+                },
+                {
+                  title: 'SL đặt',
+                  dataIndex: 'recommendedOrderQty',
+                  width: 130,
+                  render: (v: string, r) => {
+                    if (!canApprove || !canAct(r))
+                      return (
+                        <span className="rs-num">
+                          {Number(r.phanHoi?.giaTriCuoi?.soLuong ?? v).toLocaleString('vi-VN')}{' '}
+                          {r.donVi?.tenDonVi ?? ''}
+                        </span>
+                      )
+                    const err = qtyError(r, qtyOf(r))
+                    return (
+                      <Tooltip
+                        title={
+                          err ??
+                          (edits[r.maBanGhi] !== undefined && edits[r.maBanGhi] !== v
+                            ? `AI đề xuất ${v}`
+                            : undefined)
+                        }
+                      >
+                        <span>
+                          <QtyInput
+                            size="small"
+                            value={qtyOf(r)}
+                            status={err ? 'error' : undefined}
+                            suffix={r.donVi?.tenDonVi}
+                            onChange={(x) => setEdits((e) => ({ ...e, [r.maBanGhi]: x ?? '' }))}
+                            aria-label={`Số lượng đặt ${r.tenSanPham}`}
+                          />
+                        </span>
+                      </Tooltip>
+                    )
+                  },
+                },
+                ...(withCost
+                  ? [
+                      {
+                        title: 'Tiền dự kiến',
+                        width: 120,
+                        align: 'right' as const,
+                        render: (_v: unknown, r: AiDeXuatNhap) => {
+                          const c = costOf(r)
+                          return c === null ? '—' : <MoneyText value={c} />
+                        },
+                      },
+                    ]
+                  : []),
+                {
+                  title: 'Giao dự kiến',
+                  dataIndex: 'expectedDeliveryDate',
+                  width: 100,
+                  render: (d: string | null) => <DateText date={d} />,
+                },
+                {
+                  title: 'Lý do',
+                  dataIndex: 'reason',
+                  width: 300,
+                  // FB-12: 2 dòng đầu, "Xem thêm" để đọc đủ (gồm lý do chọn NCC)
+                  render: (t: string, r) => (
+                    <Typography.Paragraph
+                      style={{ marginBottom: 0 }}
+                      ellipsis={{
+                        rows: 2,
+                        expandable: 'collapsible',
+                        symbol: (open: boolean) => (open ? 'Thu gọn' : 'Xem thêm'),
+                      }}
+                    >
+                      {t}
+                      {r.supplierSelectionReason ? ` NCC: ${r.supplierSelectionReason}` : ''}
+                    </Typography.Paragraph>
+                  ),
+                },
+                {
+                  title: 'Trạng thái',
+                  width: 130,
+                  render: (_v, r) =>
+                    r.status === 'NO_ORDER_NEEDED' && !r.phanHoi ? (
+                      <BrandTag tone="neutral">Không cần đặt</BrandTag>
+                    ) : (
+                      <PhanHoiTag phanHoi={r.phanHoi} />
+                    ),
+                },
+              ]}
+            />
+          </Card>
+        )
+      })}
       <Modal
         open={rejectOpen}
         title={`Từ chối ${sel.length} đề xuất nhập hàng`}

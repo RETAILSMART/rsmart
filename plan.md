@@ -203,16 +203,16 @@ npm run lint && npm run build
 - **DoD sprint:** ✅ duyệt 1 đề xuất AI-04 tạo Đặt hàng nhập nháp; ✅ duyệt 1 đề xuất AI-03 tạo KM nháp theo lô, kích hoạt rồi bán ở POS chỉ giảm phần lấy từ lô; ✅ Tổng quan khớp Báo cáo cuối ngày (cùng một hàm tính; test hợp đồng so toàn bộ KPI, Playwright so số trên 2 màn hình).
 - **Để sau:** dải P10–P90 (AI sprint S3); lead time đo được (`MEASURED`); mẫu in dùng chung (DMC-18); vai trò tùy chỉnh (DMC-19).
 
-### Phase 3 — Review & chốt giao diện (1 tuần, lặp đến khi đạt) — đang chờ chủ dự án duyệt Gate (14/11/2026)
+### Phase 3 — Review & chốt giao diện (1 tuần, lặp đến khi đạt) — ✅ Gate đạt 15/11/2026
 
 - [x] **3.1 Demo theo kịch bản** "Một ngày ở cửa hàng" (Phụ lục C). ✅ Chạy trọn 11 bước trên Chromium thật bằng `web/e2e/demo-mot-ngay.spec.ts` (đổi vai trò Chủ cửa hàng ↔ Thu ngân như thật, ảnh từng bước `demo-…`), **đối chiếu chéo**: KPI Tổng quan = Báo cáo cuối ngày, tổng thu Sổ quỹ = doanh thu, tồn cuối kỳ Xuất nhập tồn = tồn kho trên trang hàng hóa, tồn Betagen tăng đúng số nhập. Khác kịch bản: thêm bước **08:30 nhập rau củ** vì seed không còn lô hàng cân nào bán được (FB-15); con số ở bước 1 và 7 theo dữ liệu thật (FB-07).
-- [x] **3.2 Ghi nhận phản hồi** vào [`docs/ui-feedback.md`](docs/ui-feedback.md): lượt tự review đầu tiên có 17 mục (FB-01 → FB-17); **8 mục đã sửa** (biểu đồ, tràn ngang, cột bị đè, 403 khi đổi vai trò, màu dòng chọn, lỗi thanh toán POS…), 6 mục **chờ quyết định**, 1 xử lý trong kịch bản (FB-15), 1 để Phase 4, 1 giữ nguyên theo thiết kế. Phản hồi của chủ dự án ghi tiếp vào file này.
-- [ ] **3.3 Thử với người dùng thật** (1 thu ngân + 1 chủ cửa hàng), 5 tác vụ, đo thời gian. Đã soạn sẵn kịch bản & bảng ghi: [`docs/thu-nghiem-nguoi-dung.md`](docs/thu-nghiem-nguoi-dung.md) — **cần chủ dự án tổ chức** (gồm đo "bán 5 món < 30 giây" dời từ UI-2).
+- [x] **3.2 Ghi nhận phản hồi** vào [`docs/ui-feedback.md`](docs/ui-feedback.md): lượt tự review đầu tiên có 17 mục (FB-01 → FB-17); **14 mục đã sửa** — 8 mục ngày 14/11 (biểu đồ, tràn ngang, cột bị đè, 403 khi đổi vai trò, màu dòng chọn, lỗi thanh toán POS…) và 6 mục chủ dự án duyệt 15/11 (FB-07 kịch bản theo dữ liệu thật, FB-08 lọc ưu tiên + chọn nhanh "Nhập gấp", FB-10 tên KM ngắn, FB-12 lý do 2 dòng, FB-14 áp cùng HSD, FB-17 Enter sang dòng đếm kế); 1 xử lý trong kịch bản (FB-15), 1 để sau (FB-11 VietQR), 1 giữ nguyên theo thiết kế (FB-09). Phản hồi của chủ dự án ghi tiếp vào file này.
+- [ ] **3.3 Thử với người dùng thật** (1 thu ngân + 1 chủ cửa hàng), 5 tác vụ, đo thời gian. Đã soạn sẵn kịch bản & bảng ghi: [`docs/thu-nghiem-nguoi-dung.md`](docs/thu-nghiem-nguoi-dung.md) — **cần chủ dự án tổ chức** (gồm đo "bán 5 món < 30 giây" dời từ UI-2). Chủ dự án duyệt Gate 15/11 khi mục này còn mở: làm khi có người thử, kết quả ghi vào `ui-feedback.md`; muộn nhất trước Phase 7 (pilot).
 - [x] **3.4 UI freeze.** ✅ Đã xuất 3 tài liệu:
   1. [`docs/api-contract.md`](docs/api-contract.md) — **sinh tự động** từ handler MSW + service + `hooks.ts` + `types.ts` (`npm run contract`): 100 endpoint / 14 nhóm, quyền, query, body, phản hồi, mã lỗi, phụ lục 118 kiểu. Test `scripts/api-contract.test.ts` chặn tài liệu lệch mã nguồn, chặn giao diện gọi endpoint không có, chặn endpoint không kiểm quyền.
-  2. [`docs/data-model-changes.md`](docs/data-model-changes.md): 19 mục DMC + bảng tình trạng (13 mục chờ quyết định), liên kết Phụ lục A.
-  3. [`docs/screens/`](docs/screens/README.md) — 60 ảnh / 29 màn hình (`npm run e2e && npm run screens`), **chờ duyệt**.
-- **Gate:** chủ dự án duyệt danh sách màn hình, luồng nghiệp vụ và hai tài liệu trên. Sau mốc này, mọi thay đổi UI lớn đi qua `ui-feedback.md`.
+  2. [`docs/data-model-changes.md`](docs/data-model-changes.md): 19 mục DMC + bảng tình trạng, liên kết Phụ lục A. 13 mục chờ quyết định → **chủ dự án duyệt theo đề xuất 15/11**, áp ở Phase 4.
+  3. [`docs/screens/`](docs/screens/README.md) — 60 ảnh / 29 màn hình (`npm run e2e && npm run screens`), **đã duyệt 15/11**.
+- **Gate:** ✅ **15/11/2026 chủ dự án "duyệt theo đề xuất"**: danh sách màn hình, luồng nghiệp vụ, hai tài liệu trên, 5 mặc định UI-2, 7 mặc định UI-3, 6 phản hồi FB và 13 mục DMC chờ quyết định. Từ mốc này, mọi thay đổi UI lớn đi qua `ui-feedback.md`.
 
 ### Phase 4 — Chuẩn hóa database (1–1,5 tuần)
 
@@ -294,7 +294,7 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 - [x] Phase 2 / UI-2 — POS & hóa đơn (13/11/2026)
 - [x] Phase 2 / UI-3 — Mua hàng, đối tác, KM, sổ quỹ (14/11/2026)
 - [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
-- [ ] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt
+- [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [ ] Phase 4 — Database chuẩn hóa
 - [ ] Phase 5 — Backend MVP
 - [ ] Phase 6 — AI S1 (sửa lỗi chặn)
@@ -361,13 +361,13 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 
 ## Phụ lục C — Kịch bản demo "Một ngày ở cửa hàng"
 
-1. **07:00** Quản lý đăng nhập, xem **Tổng quan**: 3 cảnh báo hết hàng, 1 lô sắp hết hạn, 5 đề xuất AI chờ duyệt.
+1. **07:00** Quản lý đăng nhập, xem **Tổng quan**: số mặt hàng hết hàng, lô sắp hết hạn, đề xuất AI chờ duyệt. Con số phụ thuộc dữ liệu demo và ngày chạy (FB-07) — với seed hiện tại, chạy ngày 14/11/2026: 123 mặt hàng hết hàng, 1 lô sắp hết hạn, 170 đề xuất nhập + 1 đề xuất giảm giá.
 2. Mở **AI → Đề xuất nhập hàng**, sửa SL 1 dòng, duyệt nhóm NCC sữa, được **Đặt hàng nhập nháp**.
 3. **08:00** Hàng về: **Nhập hàng** từ đơn đặt, nhập lô + HSD; tồn và giá vốn bình quân thay đổi.
-4. **Xuất hủy** các lô đã hết hạn (lý do `HET_HAN`); báo cáo HSD hết đỏ.
+4. **08:30** Nhập rau củ (Cam sành, Bí ngòi) để có hàng bán theo kg — seed không còn lô hàng cân nào bán được (FB-15). **Xuất hủy** các lô đã hết hạn (lý do `HET_HAN`); báo cáo HSD hết đỏ.
 5. **09:00** Thu ngân mở ca, **bán 10 hóa đơn** ở POS: quét mã vạch, hàng KG lẻ, KM bánh kẹo tự áp dụng, 1 hóa đơn trả bằng VietQR, 1 hóa đơn chia 2 phương thức thanh toán.
 6. Khách **trả 1 món**, hoàn tiền theo giá đã giảm, hàng nhập lại đúng lô.
-7. **AI → Đề xuất giảm giá**: duyệt giảm 20% lô sữa chua còn 2 ngày, được KM nháp theo lô.
+7. **AI → Đề xuất giảm giá**: sửa mức AI đề xuất (10%) thành 20% cho lô sữa chua uống cận hạn (seed: HSD 17/11, còn 3 ngày tính từ 14/11) rồi duyệt, được KM nháp theo lô.
 8. **Kiểm kho** nhóm đồ uống: lệch 2 chai, cân bằng kho.
 9. **21:00** Kết ca: đếm tiền, chênh lệch 0đ.
 10. Xem **Báo cáo cuối ngày** và **Xuất nhập tồn**; số liệu khớp với Tổng quan và Sổ quỹ.

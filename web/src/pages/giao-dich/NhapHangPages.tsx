@@ -413,6 +413,7 @@ function PhieuNhapEditor({ doc, tuDon }: { doc?: PhieuNhap; tuDon?: string }) {
     return e
   }
   const issues = lines.filter((l) => Object.keys(lineErrors(l)).length)
+  const missingHsd = lines.filter((l) => l.theoDoiHanSuDung && !l.hanSuDung)
 
   const calc = useMemo(() => {
     if (
@@ -751,6 +752,26 @@ function PhieuNhapEditor({ doc, tuDon }: { doc?: PhieuNhap; tuDon?: string }) {
             ) : null}
           </Flex>
           <SanPhamPicker onPick={addProduct} />
+          {missingHsd.length >= 2 ? (
+            // FB-14: đơn nhiều dòng cùng một lần giao thường cùng HSD → chọn một lần cho mọi dòng còn trống
+            <Flex align="center" gap={8} wrap>
+              <Typography.Text type="secondary">
+                Áp cùng HSD cho {missingHsd.length} dòng chưa có HSD:
+              </Typography.Text>
+              <DatePicker
+                size="small"
+                format="DD/MM/YYYY"
+                placeholder="Chọn HSD"
+                disabledDate={(d) => d.format('YYYY-MM-DD') <= today}
+                onChange={(d) => {
+                  if (!d) return
+                  const v = d.format('YYYY-MM-DD')
+                  for (const l of missingHsd) update(l.key, { hanSuDung: v })
+                }}
+                aria-label="Áp cùng HSD cho các dòng chưa có HSD"
+              />
+            </Flex>
+          ) : null}
           <Table<Line>
             rowKey="key"
             size="small"
