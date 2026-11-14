@@ -9,6 +9,8 @@
   },
   "scripts": {
     "fixtures": "node scripts/build-fixtures.ts",
+    "contract": "node scripts/gen-api-contract.ts",
+    "screens": "node scripts/collect-screens.ts",
     "predev": "npm run fixtures",
     "dev": "vite --host 127.0.0.1",
     "prebuild": "npm run fixtures",

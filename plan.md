@@ -203,16 +203,15 @@ npm run lint && npm run build
 - **DoD sprint:** ✅ duyệt 1 đề xuất AI-04 tạo Đặt hàng nhập nháp; ✅ duyệt 1 đề xuất AI-03 tạo KM nháp theo lô, kích hoạt rồi bán ở POS chỉ giảm phần lấy từ lô; ✅ Tổng quan khớp Báo cáo cuối ngày (cùng một hàm tính; test hợp đồng so toàn bộ KPI, Playwright so số trên 2 màn hình).
 - **Để sau:** dải P10–P90 (AI sprint S3); lead time đo được (`MEASURED`); mẫu in dùng chung (DMC-18); vai trò tùy chỉnh (DMC-19).
 
-### Phase 3 — Review & chốt giao diện (1 tuần, lặp đến khi đạt)
+### Phase 3 — Review & chốt giao diện (1 tuần, lặp đến khi đạt) — đang chờ chủ dự án duyệt Gate (14/11/2026)
 
-- [ ] **3.1 Demo theo kịch bản** "Một ngày ở cửa hàng" (Phụ lục C). Chạy trọn từ đầu đến cuối, không cần giải thích bằng lời.
-- [ ] **3.2 Ghi nhận phản hồi** vào `docs/ui-feedback.md`:
-  `| ID | Màn hình | Vấn đề / mong muốn | Mức (Chặn/Cao/Thấp) | Quyết định | Trạng thái |`
-- [ ] **3.3 Thử với người dùng thật** (nếu có thể: 1 thu ngân + 1 chủ cửa hàng), 5 tác vụ, đo thời gian, ghi chỗ bị vấp.
-- [ ] **3.4 UI freeze.** Xuất 3 tài liệu:
-  1. `docs/api-contract.md` (hoặc OpenAPI) sinh từ `web/src/api/types.ts` + MSW handlers: endpoint, request/response, mã lỗi.
-  2. `docs/data-model-changes.md`: mọi field/collection mà UI cần nhưng DB chưa có, kèm Phụ lục A.
-  3. Bộ ảnh chụp màn hình đã duyệt (`docs/screens/`).
+- [x] **3.1 Demo theo kịch bản** "Một ngày ở cửa hàng" (Phụ lục C). ✅ Chạy trọn 11 bước trên Chromium thật bằng `web/e2e/demo-mot-ngay.spec.ts` (đổi vai trò Chủ cửa hàng ↔ Thu ngân như thật, ảnh từng bước `demo-…`), **đối chiếu chéo**: KPI Tổng quan = Báo cáo cuối ngày, tổng thu Sổ quỹ = doanh thu, tồn cuối kỳ Xuất nhập tồn = tồn kho trên trang hàng hóa, tồn Betagen tăng đúng số nhập. Khác kịch bản: thêm bước **08:30 nhập rau củ** vì seed không còn lô hàng cân nào bán được (FB-15); con số ở bước 1 và 7 theo dữ liệu thật (FB-07).
+- [x] **3.2 Ghi nhận phản hồi** vào [`docs/ui-feedback.md`](docs/ui-feedback.md): lượt tự review đầu tiên có 17 mục (FB-01 → FB-17); **8 mục đã sửa** (biểu đồ, tràn ngang, cột bị đè, 403 khi đổi vai trò, màu dòng chọn, lỗi thanh toán POS…), 6 mục **chờ quyết định**, 1 xử lý trong kịch bản (FB-15), 1 để Phase 4, 1 giữ nguyên theo thiết kế. Phản hồi của chủ dự án ghi tiếp vào file này.
+- [ ] **3.3 Thử với người dùng thật** (1 thu ngân + 1 chủ cửa hàng), 5 tác vụ, đo thời gian. Đã soạn sẵn kịch bản & bảng ghi: [`docs/thu-nghiem-nguoi-dung.md`](docs/thu-nghiem-nguoi-dung.md) — **cần chủ dự án tổ chức** (gồm đo "bán 5 món < 30 giây" dời từ UI-2).
+- [x] **3.4 UI freeze.** ✅ Đã xuất 3 tài liệu:
+  1. [`docs/api-contract.md`](docs/api-contract.md) — **sinh tự động** từ handler MSW + service + `hooks.ts` + `types.ts` (`npm run contract`): 100 endpoint / 14 nhóm, quyền, query, body, phản hồi, mã lỗi, phụ lục 118 kiểu. Test `scripts/api-contract.test.ts` chặn tài liệu lệch mã nguồn, chặn giao diện gọi endpoint không có, chặn endpoint không kiểm quyền.
+  2. [`docs/data-model-changes.md`](docs/data-model-changes.md): 19 mục DMC + bảng tình trạng (13 mục chờ quyết định), liên kết Phụ lục A.
+  3. [`docs/screens/`](docs/screens/README.md) — 60 ảnh / 29 màn hình (`npm run e2e && npm run screens`), **chờ duyệt**.
 - **Gate:** chủ dự án duyệt danh sách màn hình, luồng nghiệp vụ và hai tài liệu trên. Sau mốc này, mọi thay đổi UI lớn đi qua `ui-feedback.md`.
 
 ### Phase 4 — Chuẩn hóa database (1–1,5 tuần)

@@ -48,6 +48,8 @@ export const TEXT_PAIRS: ReadonlyArray<{ name: string; fg: string; bg: string }>
   { name: 'Chữ phụ trên nền trang', fg: BRAND.textSecondary, bg: BRAND.bgLayout },
   { name: 'Chữ phụ trên đầu bảng', fg: BRAND.textSecondary, bg: BRAND.tableHeaderBg },
   { name: 'Chữ phụ trên dòng đang chọn', fg: BRAND.textSecondary, bg: BRAND.greenBg },
+  { name: 'Link trên dòng đang chọn + rê chuột', fg: BRAND.green, bg: BRAND.greenBgStrong },
+  { name: 'Chữ phụ trên dòng đang chọn + rê chuột', fg: BRAND.textSecondary, bg: BRAND.greenBgStrong },
   { name: 'Chữ phụ trên nền xám nhạt', fg: BRAND.textSecondary, bg: BRAND.neutralBg },
   { name: 'Chữ trắng trên nút xanh', fg: BRAND.surface, bg: BRAND.green },
   { name: 'Chữ trắng trên nút xanh (hover)', fg: BRAND.surface, bg: BRAND.greenHover },

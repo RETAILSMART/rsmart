@@ -39,7 +39,13 @@ export const appTheme: ThemeConfig = {
       itemActiveBg: BRAND.greenBgStrong,
       horizontalLineHeight: '44px',
     },
-    Table: { headerBg: BRAND.tableHeaderBg, rowSelectedBg: BRAND.greenBg, rowHoverBg: BRAND.tableHeaderBg },
+    Table: {
+      headerBg: BRAND.tableHeaderBg,
+      rowSelectedBg: BRAND.greenBg,
+      // Dòng đang chọn + rê chuột: mặc định antd tô xanh đậm làm chữ/link khó đọc (FB-13)
+      rowSelectedHoverBg: BRAND.greenBgStrong,
+      rowHoverBg: BRAND.tableHeaderBg,
+    },
     Button: { primaryShadow: 'none' },
     Tree: {
       nodeSelectedBg: BRAND.greenBgStrong,

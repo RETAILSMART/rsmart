@@ -223,7 +223,13 @@ function PosScreen({ userKey }: { userKey: string }) {
         })
         return
       }
-      message.error(e instanceof Error ? e.message : String(e))
+      // Lỗi nghiệp vụ (thiếu tồn, lô hết hạn…): đóng cửa sổ thanh toán, báo lỗi đến khi thu ngân xác nhận (FB-16)
+      setPaying(false)
+      modal.error({
+        title: 'Chưa thanh toán được',
+        content: e instanceof Error ? e.message : String(e),
+        okText: 'Đã hiểu',
+      })
     }
   }
 

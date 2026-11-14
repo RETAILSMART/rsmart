@@ -28,16 +28,19 @@ Phím tắt: `/` để tìm nhanh hàng hóa từ bất kỳ trang nào.
 
 ## Lệnh
 
-| Lệnh                                    | Việc                                                                                         |
-| --------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `npm run dev`                           | Chạy dev server (127.0.0.1:5173)                                                             |
-| `npm run fixtures`                      | Sinh dữ liệu demo `src/mocks/fixtures/` từ `../database/seed` (tự chạy trước dev/test/build) |
-| `npm test`                              | Unit + component test (Vitest, jsdom, MSW). Tối đa 3 tiến trình (máy dev 8 GB RAM)           |
-| `npm run coverage`                      | Độ phủ test lớp nghiệp vụ `src/domain` (ngưỡng ≥ 90%)                                        |
-| `npm run e2e`                           | Test trên Chromium thật (Playwright) + chụp màn hình vào `screenshots/`                      |
-| `npm run typecheck` / `lint` / `format` | TypeScript strict / ESLint / Prettier                                                        |
-| `npm run build` / `preview`             | Build production / xem bản build                                                             |
-| `npm run check`                         | Chạy tất cả: typecheck + lint + format:check + test + build. **Chạy trước mỗi commit.**      |
+| Lệnh                                            | Việc                                                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                   | Chạy dev server (127.0.0.1:5173)                                                                              |
+| `npm run fixtures`                              | Sinh dữ liệu demo `src/mocks/fixtures/` từ `../database/seed` (tự chạy trước dev/test/build)                  |
+| `npm test`                                      | Unit + component test (Vitest, jsdom, MSW). Tối đa 3 tiến trình (máy dev 8 GB RAM)                            |
+| `npm run coverage`                              | Độ phủ test lớp nghiệp vụ `src/domain` (ngưỡng ≥ 90%)                                                         |
+| `npm run e2e`                                   | Test trên Chromium thật (Playwright) + chụp màn hình vào `screenshots/`                                       |
+| `npx playwright test e2e/demo-mot-ngay.spec.ts` | Kịch bản "Một ngày ở cửa hàng" (plan.md Phụ lục C): 11 bước + đối chiếu số liệu giữa các màn hình             |
+| `npm run contract`                              | Sinh `../docs/api-contract.md` từ handler + service + hooks + types (test báo lỗi nếu tài liệu lệch mã nguồn) |
+| `npm run screens`                               | Chép ảnh e2e mới nhất sang `../docs/screens/` + mục lục theo màn hình                                         |
+| `npm run typecheck` / `lint` / `format`         | TypeScript strict / ESLint / Prettier                                                                         |
+| `npm run build` / `preview`                     | Build production / xem bản build                                                                              |
+| `npm run check`                                 | Chạy tất cả: typecheck + lint + format:check + test + build. **Chạy trước mỗi commit.**                       |
 
 Cấu hình tùy chọn: sao chép `.env.example` thành `.env.local` (không commit).
 
@@ -129,6 +132,7 @@ Vai trò demo gửi qua header `X-Demo-Vai-Tro` (chỉ khi `VITE_USE_MOCK` khác
 2. Viết handler trong `src/mocks/handlers/`: gọi `authorize(request, { quyen })` trước tiên; tham số sai → lỗi 400 `{ error: { code, message } }`, không tự sửa.
 3. Viết hook trong `src/api/hooks.ts`.
 4. Viết test hợp đồng trong `src/mocks/api-contract.test.ts` (đối chiếu số liệu bằng phép tính độc lập) và test phân quyền trong `src/mocks/api-auth.test.ts`.
+5. Chạy `npm run contract` để cập nhật `docs/api-contract.md`. Sau UI freeze (Phase 3), thay đổi API phải có dòng trong `docs/ui-feedback.md`.
 
 Backend thật (Phase 5) phải pass cùng bộ test hợp đồng này.
 
