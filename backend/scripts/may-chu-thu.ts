@@ -6,12 +6,16 @@
  *   npm run thu                                   # cổng 3001
  *   RSMART_BACKEND_PORT=3011 npm run thu          # cổng khác
  *   RSMART_THU_BAT_BUOC_DOI=thu_ngan_1 npm run thu   # tài khoản phải đổi mật khẩu khi đăng nhập (cách nhau bởi dấu phẩy)
+ *   RSMART_THU_CHO_KHOI_PHUC=true npm run thu        # bật POST /api/thu/khoi-phuc: dựng lại DB tạm từ seed (cho e2e)
+ *
+ * Lệnh khôi phục CHỈ có ở máy chủ thử (database tạm trong RAM) — backend thật (src/server.ts) không có.
  */
 import '../src/envDefaults.ts'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
 import { buildApp } from '../src/app.ts'
+import { resetLoginThrottleForTest } from '../src/auth/phien.ts'
 import { type BackendConfig, ROOT_DIR } from '../src/config.ts'
 import { TEST_PASSWORDS, createSchemaAndSeed, setTestPasswords } from '../src/devDatabase.ts'
 import { connectMongo, installBackend } from '../src/install.ts'
@@ -43,6 +47,17 @@ const mustChange = (process.env.RSMART_THU_BAT_BUOC_DOI ?? '').split(',').filter
 await setTestPasswords(db, mustChange)
 installBackend(client, db, cfg)
 const app = await buildApp(cfg, { logger: process.env.RSMART_THU_LOG === 'true' })
+
+if (process.env.RSMART_THU_CHO_KHOI_PHUC === 'true') {
+  // Mỗi test e2e bắt đầu từ dữ liệu gốc như bản demo xóa localStorage
+  app.post('/api/thu/khoi-phuc', async () => {
+    await db.dropDatabase()
+    await createSchemaAndSeed(db)
+    await setTestPasswords(db, mustChange)
+    resetLoginThrottleForTest()
+    return { data: { ok: true } }
+  })
+}
 
 const stop = async () => {
   await app.close()

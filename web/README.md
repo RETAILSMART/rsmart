@@ -40,7 +40,7 @@ Phím tắt: `/` để tìm nhanh hàng hóa từ bất kỳ trang nào.
 | `npm test`                                      | Unit + component test (Vitest, jsdom, MSW). Tối đa 3 tiến trình (máy dev 8 GB RAM)                                                           |
 | `npm run coverage`                              | Độ phủ test lớp nghiệp vụ `src/domain` (ngưỡng ≥ 90%)                                                                                        |
 | `npm run e2e`                                   | Test trên Chromium thật (Playwright) + chụp màn hình vào `screenshots/`                                                                      |
-| `npm run e2e:backend`                           | E2E với backend thật: máy chủ thử (MongoDB tạm, nạp seed) + proxy Vite + Chromium (`e2e-backend/`)                                           |
+| `npm run e2e:backend`                           | E2E với backend thật (máy chủ thử + proxy Vite + Chromium): `e2e-backend/` + spec của bản demo chạy lại trên backend (`e2e/batDau.ts`)       |
 | `npx playwright test e2e/demo-mot-ngay.spec.ts` | Kịch bản "Một ngày ở cửa hàng" (plan.md Phụ lục C): 11 bước + đối chiếu số liệu giữa các màn hình                                            |
 | `npm run contract`                              | Sinh `../docs/api-contract.md` từ handler + service + hooks + types (test báo lỗi nếu tài liệu lệch mã nguồn)                                |
 | `npm run screens`                               | Chép ảnh e2e mới nhất sang `../docs/screens/` + mục lục theo màn hình                                                                        |

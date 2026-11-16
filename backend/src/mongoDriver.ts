@@ -2,6 +2,7 @@
  * Bộ điều khiển dữ liệu MongoDB cho tầng nghiệp vụ dùng chung (web/src/mocks/db.ts › DataDriver).
  *
  * - `collection(name)`: đọc toàn bộ collection (thứ tự tự nhiên = thứ tự nạp, giống dữ liệu demo), đổi BSON → thuần.
+ * - `find(name, filter)`: đọc có điều kiện bằng (theo index) — cho collection lớn dần như sổ kho.
  * - `transaction(names, fn)`: MỘT giao dịch MongoDB (session.withTransaction, readConcern snapshot, writeConcern majority —
  *   CLAUDE.md INV-07). Nạp bản chụp các collection khai báo, chạy hàm nghiệp vụ ĐỒNG BỘ, ghi lại mọi document đã đổi
  *   (replaceOne theo _id). Xung đột ghi đồng thời → MongoDB báo TransientTransactionError → withTransaction chạy lại hàm
@@ -12,7 +13,14 @@
  * Giới hạn đã biết (tối ưu ở sprint B4): giao dịch bán hàng còn nạp toàn bộ Hoa_don/Tra_hang/So_quy để chống ghi trùng và
  * tra hóa đơn gốc — chấp nhận ở quy mô demo, phải thay bằng truy vấn có điều kiện trước pilot.
  */
-import { type ClientSession, type Db, type MongoClient, MongoServerError, ObjectId } from 'mongodb'
+import {
+  type AnyBulkWriteOperation,
+  type ClientSession,
+  type Db,
+  type MongoClient,
+  MongoServerError,
+  type ObjectId,
+} from 'mongodb'
 import { type DataDriver, type Doc, type Tx, stageTx } from '../../web/src/mocks/db.ts'
 import type { CollectionName } from '../../web/src/mocks/records.ts'
 import { BusinessError } from '../../web/src/mocks/services/core.ts'
@@ -37,13 +45,11 @@ export function createMongoDriver(client: MongoClient, db: Db): DataDriver {
     for (const [name, docs] of staged) {
       const schema = schemas.get(name)
       if (!schema) throw new Error(`Không có schema cho collection ${name}`)
-      const ops = [...docs.values()].map((d) => ({
-        replaceOne: {
-          filter: { _id: new ObjectId(d._id) },
-          replacement: toBson(d, schema) as Record<string, unknown>,
-          upsert: true,
-        },
-      }))
+      const ops = [...docs.values()].map((d): AnyBulkWriteOperation => {
+        // _id chuyển theo schema: ObjectId cho hầu hết collection, chuỗi cho Bo_dem ("THE_KHO", "XH", "LH202611"…)
+        const replacement = toBson(d, schema) as Record<string, unknown> & { _id: ObjectId | string }
+        return { replaceOne: { filter: { _id: replacement._id as ObjectId }, replacement, upsert: true } }
+      })
       if (ops.length) await db.collection(name).bulkWrite(ops, { session, ordered: true })
     }
   }
@@ -51,6 +57,15 @@ export function createMongoDriver(client: MongoClient, db: Db): DataDriver {
   return {
     async collection(name) {
       return (await load(name)) as never
+    },
+
+    async find(name, filter) {
+      // Điều kiện bằng trên field chuỗi cấp 1 → giữ nguyên giá trị (khớp BSON string, dùng được index)
+      const docs = await db
+        .collection(name)
+        .find({ ...filter })
+        .toArray()
+      return docs.map((d) => fromBson(d) as Doc) as never
     },
 
     async transaction(names, fn) {

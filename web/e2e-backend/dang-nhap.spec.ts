@@ -3,6 +3,7 @@
  * từ MongoDB, ghi qua proxy (kiểm Origin), mật khẩu tạm → bắt buộc đổi mật khẩu, đăng xuất.
  */
 import { type Page, expect, test } from '@playwright/test'
+import { batDauTuDuLieuGoc } from '../e2e/batDau.ts'
 
 const SHOTS = 'screenshots'
 
@@ -15,6 +16,10 @@ function watchErrors(page: Page) {
   })
   return errors
 }
+
+test.beforeEach(async ({ page }, testInfo) => {
+  await batDauTuDuLieuGoc(page, testInfo, { tenDangNhap: null }) // dữ liệu gốc, CHƯA đăng nhập
+})
 
 async function login(page: Page, tenDangNhap: string, matKhau: string) {
   await page.getByLabel('Tên đăng nhập').fill(tenDangNhap)

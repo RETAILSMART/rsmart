@@ -8,6 +8,9 @@ import path from 'node:path'
 import { hash } from '@node-rs/argon2'
 import { BSON, type Db } from 'mongodb'
 import { ROOT_DIR } from './config.ts'
+import { TEST_PASSWORDS } from './testAccounts.ts'
+
+export { TEST_PASSWORDS }
 
 export const SCHEMA_DIR = path.join(ROOT_DIR, 'database', 'schema')
 export const SEED_DIR = path.join(ROOT_DIR, 'database', 'seed')
@@ -33,14 +36,6 @@ export async function createSchemaAndSeed(db: Db): Promise<void> {
     >
     if (docs.length) await db.collection(f.replace(/\.json$/, '')).insertMany(docs, { ordered: true })
   }
-}
-
-/** Mật khẩu thử của 4 tài khoản seed — chỉ cho database test/máy chủ thử (dữ liệu tạm, xóa khi tắt). */
-export const TEST_PASSWORDS: Record<string, string> = {
-  chu_cua_hang: 'Chu-cua-hang-2026',
-  quan_ly: 'Quan-ly-cua-hang-2026',
-  thu_ngan_1: 'Thu-ngan-quay-2026',
-  thu_kho: 'Thu-kho-hang-2026',
 }
 
 export async function setTestPasswords(db: Db, mustChange: readonly string[] = []): Promise<void> {

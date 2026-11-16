@@ -1,0 +1,30 @@
+/**
+ * Điểm bắt đầu chung của e2e — chạy được ở CẢ HAI chế độ:
+ * - Bản demo (playwright.config.ts): xóa localStorage → dữ liệu demo gốc, vai trò mặc định Chủ cửa hàng.
+ * - Backend thật (playwright.backend.config.ts, project metadata `backend: true`): máy chủ thử dựng lại MongoDB tạm từ
+ *   database/seed (POST /api/thu/khoi-phuc — chỉ có ở máy chủ thử) rồi đăng nhập qua API (cookie dùng chung với trang).
+ */
+import { type Page, type TestInfo, expect } from '@playwright/test'
+import { TEST_PASSWORDS } from '../../backend/src/testAccounts.ts'
+
+export const isBackend = (testInfo: TestInfo) => testInfo.project.metadata.backend === true
+
+export async function batDauTuDuLieuGoc(
+  page: Page,
+  testInfo: TestInfo,
+  options: { tenDangNhap?: string | null } = {},
+): Promise<void> {
+  if (!isBackend(testInfo)) {
+    await page.goto('/')
+    await page.evaluate(() => window.localStorage.clear())
+    return
+  }
+  const reset = await page.request.post('/api/thu/khoi-phuc')
+  expect(reset.ok(), 'máy chủ thử phải bật RSMART_THU_CHO_KHOI_PHUC').toBe(true)
+  const tenDangNhap = options.tenDangNhap === undefined ? 'chu_cua_hang' : options.tenDangNhap
+  if (tenDangNhap === null) return
+  const login = await page.request.post('/api/v1/phien', {
+    data: { tenDangNhap, matKhau: TEST_PASSWORDS[tenDangNhap] },
+  })
+  expect(login.status(), await login.text()).toBe(200)
+}

@@ -248,7 +248,7 @@ Chủ dự án duyệt 16/11/2026: **6 sprint B1–B6**; mật khẩu: chủ c�
 | Sprint | Nội dung | Trạng thái |
 |---|---|---|
 | **B1** | Nền tảng backend, đăng nhập/phân quyền, mật khẩu tạm, đọc danh mục hàng hóa | ✅ 16/11/2026 |
-| B2 | Kho: lô, FEFO, kiểm kho, xuất hủy, sổ kho trên MongoDB | |
+| **B2** | Kho: lô, FEFO, kiểm kho, xuất hủy, sổ kho trên MongoDB, đối soát kho | ✅ 16/11/2026 |
 | B3 | Mua hàng & đối tác: đặt hàng nhập, nhập hàng (giá vốn BQ), trả hàng nhập, NCC/KH, công nợ | |
 | B4 | POS: bán/trả hàng, `Idempotency-Key`, sổ quỹ, kết ca; **thay đọc cả collection Hoa_don/Tra_hang/So_quy trong giao dịch bằng truy vấn có điều kiện** | |
 | B5 | Khuyến mại, báo cáo, AI (đọc envelope + duyệt), thiết lập | |
@@ -263,7 +263,18 @@ Chủ dự án duyệt 16/11/2026: **6 sprint B1–B6**; mật khẩu: chủ c�
 - [x] **Giao diện:** trang Đăng nhập, Đổi mật khẩu (bắt buộc khi dùng mật khẩu tạm), menu tài khoản (Đổi mật khẩu, Đăng xuất), nút "Đặt mật khẩu tạm" trong Thiết lập › Người dùng; hết phiên giữa chừng → về trang đăng nhập và quay lại đúng trang. Bản demo giữ nguyên (đổi vai trò, không đăng nhập).
 - [x] **Kiểm chứng:** backend 58 test trên MongoDB thật (replica set tạm, validator + index thật): 33 ca đối chiếu demo ↔ backend giống hệt (hàng hóa, lô, thẻ kho, lịch sử giá, cấu hình, người dùng, lỗi), 14 ca đăng nhập/phiên, 7 ca ghi (kiểu BSON, hủy giao dịch khi lỗi, ghi đồng thời không trùng), 4 ca công cụ dòng lệnh. Web 334 test; e2e bản demo 20/20; **e2e với backend thật** (`npm run e2e:backend`, Chromium + proxy Vite + máy chủ thử) 1/1.
 - **Giới hạn đã biết (để các sprint sau):** phiên không lưu ở máy chủ → đăng xuất xóa cookie ở trình duyệt nhưng cookie bị đánh cắp vẫn dùng được tới khi hết 12 giờ hoặc khi đổi mật khẩu/khóa tài khoản; bộ đếm tạm khóa đăng nhập nằm trong bộ nhớ (khởi động lại backend là mất — đủ cho 1 máy chủ); dữ liệu đọc theo cả collection (ổn ở quy mô 1 cửa hàng, tối ưu ở B4).
+- **Chủ dự án duyệt báo cáo B1 (16/11, "tiếp tục công việc"):** bỏ cờ `VITE_MOCK_MODULES`; phiên 12 giờ, mật khẩu ≥ 8 ký tự; phiên không lưu ở máy chủ; bộ đếm tạm khóa trong bộ nhớ.
 - **Chủ dự án cần làm:** bật MongoDB (`./database/local/rsmart-mongo.sh start`) → `cd backend && npm run tai-khoan:dat-mat-khau` (đặt mật khẩu cho `chu_cua_hang`) → `npm run dev` → `cd web && npm run dev:backend` → đăng nhập, đặt mật khẩu tạm cho nhân viên.
+
+#### B2 — Kho trên MongoDB — ✅ 16/11/2026
+- [x] **Lỗi chặn tìm thấy & sửa:** mọi thao tác cấp mã chứng từ (kho, nhập hàng, bán hàng…) trả 500 trên MongoDB vì bộ đếm `Bo_dem` dùng `_id` dạng chuỗi mà bộ ghi luôn ép thành ObjectId → bộ ghi lấy `_id` theo schema. B1 không bắt được vì các thao tác ghi thử ở B1 không cấp mã.
+- [x] **Đối chiếu chuỗi ghi demo ↔ backend** (`backend/test/b2-kho.test.ts`): xuất hủy (hoàn thành ngay, phiếu tạm → sửa → hoàn thành, hủy), kiểm kho (còn dòng chưa đếm, cân bằng thiếu + thừa vượt số nhập → phiếu nhập kiểm kê thừa + lô mới), các lỗi (vượt tồn, sửa phiếu đã chốt, không có quyền, lô không thuộc hàng) → 26 phản hồi giống hệt; bất biến dữ liệu của web đúng trên MongoDB.
+- [x] **Đồng thời** (`b2-dong-thoi.test.ts`, chạy lặp không chập chờn): hai người xuất cùng một lô vượt tồn → đúng một phiếu được ghi, không âm kho; cùng chốt một phiếu tạm → ghi sổ kho đúng một lần; 6 phiếu cùng lúc → mã phiếu và `thuTu` sổ kho liền mạch; kiểm kho chen giữa xuất hủy → kết quả đúng với một thứ tự tuần tự.
+- [x] **Sổ kho đọc theo index:** thẻ kho của một mặt hàng chỉ đọc bút toán của mặt hàng đó (`find` theo `maCuaHang + maSKU`), không đọc cả `The_kho` đang lớn dần.
+- [x] **Đối soát kho** `npm run doi-soat` (chỉ đọc, `--json` cho cron): lô = Σ sổ kho, Ton_kho = Σ lô = Σ sổ kho, tồn sau giao dịch lũy kế, bút toán đúng lô, bộ đếm không lùi; mã thoát 1 khi lệch. Seed: 1.000 lô · 696 mặt hàng · 1.000 bút toán, 0 chênh lệch.
+- [x] **E2E bản demo chạy lại trên backend:** `e2e/ui1.spec.ts` (thêm hàng hóa, thiết lập giá, kiểm kho, kiểm kê thừa, xuất hủy hơn 100 lô hết hạn) 5/5 trên backend thật; máy chủ thử có lệnh khôi phục DB tạm cho e2e (chỉ máy chủ thử).
+- [x] **Kiểm chứng:** backend 93 test; web 334 test; e2e bản demo (UI-1 + smoke) 10/10; e2e với backend 6/6. Thời gian một thao tác ghi kho trên máy dev ~75 ms; đọc danh sách hàng/lô ~40 ms.
+- **Để sau:** báo cáo còn đọc cả `The_kho` (B5); nạp cả `Hoa_don`/`Tra_hang`/`So_quy` trong giao dịch bán (B4).
 
 - Bắt buộc từ đầu (CLAUDE.md §3, §8): transaction Mongo cho bán/nhập/hủy, `Idempotency-Key` cho POS, ledger `The_kho`, ngày theo giờ VN, tiền VND nguyên.
 - **Gate Phase 5:** các module P0 chạy trên backend thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
@@ -326,7 +337,7 @@ Chủ dự án chốt 15/11: nối AI vào DB mới (mục 4.3 cũ) làm trong S
 - [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
-- [ ] Phase 5 — Backend MVP (B1 ✅ 16/11/2026: nền tảng, đăng nhập, mật khẩu tạm, đọc hàng hóa)
+- [ ] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho — 16/11/2026)
 - [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026)
 - [ ] Phase 7 — Pilot
 

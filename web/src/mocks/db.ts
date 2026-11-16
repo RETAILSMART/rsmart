@@ -2,8 +2,8 @@
  * Lớp dữ liệu của tầng nghiệp vụ dùng chung (src/mocks: handlers + services) — CHẠY Ở HAI NƠI (Phase 5):
  * - Trình duyệt / Vitest: bộ điều khiển trong bộ nhớ (memoryDriver.ts — dữ liệu demo từ database/seed + localStorage).
  * - Backend Node: bộ điều khiển MongoDB (backend/src/mongoDriver.ts) đăng ký bằng `setDataDriver` lúc khởi động.
- * Hàm nghiệp vụ không biết mình chạy ở đâu: chỉ gọi `collection()` (đọc) và `transaction()` (ghi, hàm ĐỒNG BỘ trên
- * một bản chụp — lỗi thì không ghi gì, như session.withTransaction của MongoDB).
+ * Hàm nghiệp vụ không biết mình chạy ở đâu: chỉ gọi `collection()` / `find()` (đọc) và `transaction()` (ghi, hàm ĐỒNG BỘ
+ * trên một bản chụp — lỗi thì không ghi gì, như session.withTransaction của MongoDB).
  */
 import type { CollectionMap, CollectionName } from './records.ts'
 
@@ -16,9 +16,14 @@ export interface Tx {
   put<N extends CollectionName>(name: N, doc: CollectionMap[N]): void
 }
 
+/** Điều kiện bằng trên field cấp 1 (VD `{ maCuaHang, maSKU }`) — MongoDB dùng được index. */
+export type EqualityFilter = Readonly<Record<string, string>>
+
 export interface DataDriver {
   /** Dữ liệu hiện tại của một collection (CHỈ ĐỌC — mọi thay đổi phải qua transaction). */
   collection<N extends CollectionName>(name: N): Promise<Array<CollectionMap[N]>>
+  /** Document thỏa điều kiện (CHỈ ĐỌC). Vắng → lọc trên `collection()`. Dùng cho collection lớn dần (The_kho). */
+  find?<N extends CollectionName>(name: N, filter: EqualityFilter): Promise<Array<CollectionMap[N]>>
   /** `names`: các collection giao dịch sẽ đọc/ghi (được nạp trước). `fn` phải ĐỒNG BỘ. */
   transaction<T>(names: readonly CollectionName[], fn: (tx: Tx) => T): Promise<T>
   /** Bản demo: bỏ mọi thay đổi, quay về dữ liệu gốc. */
@@ -43,6 +48,19 @@ async function current(): Promise<DataDriver> {
 
 export async function collection<N extends CollectionName>(name: N): Promise<Array<CollectionMap[N]>> {
   return (await current()).collection(name)
+}
+
+/** Đọc có điều kiện bằng — dùng cho collection lớn dần (sổ kho): backend truy vấn theo index thay vì đọc cả collection. */
+export async function find<N extends CollectionName>(
+  name: N,
+  filter: EqualityFilter,
+): Promise<Array<CollectionMap[N]>> {
+  const d = await current()
+  if (d.find) return d.find(name, filter)
+  const entries = Object.entries(filter)
+  return (await d.collection(name)).filter((doc) =>
+    entries.every(([k, v]) => (doc as unknown as Record<string, unknown>)[k] === v),
+  )
 }
 
 export async function transaction<T>(names: readonly CollectionName[], fn: (tx: Tx) => T): Promise<T> {

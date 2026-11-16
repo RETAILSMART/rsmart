@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
+import { batDauTuDuLieuGoc } from './batDau.ts'
 
 const SHOTS = 'screenshots'
 
@@ -11,10 +12,9 @@ function watchConsole(page: Page) {
   return errors
 }
 
-/** Mỗi test bắt đầu từ dữ liệu demo gốc (thay đổi demo được lưu trong localStorage). */
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => window.localStorage.clear())
+/** Mỗi test bắt đầu từ dữ liệu gốc: bản demo xóa localStorage; backend thật dựng lại DB tạm + đăng nhập chủ cửa hàng. */
+test.beforeEach(async ({ page }, testInfo) => {
+  await batDauTuDuLieuGoc(page, testInfo)
 })
 
 test('thêm hàng hóa có 2 đơn vị quy đổi, mã vạch tự sinh', async ({ page }) => {
@@ -118,6 +118,7 @@ test('kiểm kê thừa (DMC-02): đếm vượt số đã nhập của lô → 
   await expect(dialog.getByText(/1 dòng đếm vượt số đã nhập của lô/)).toBeVisible()
   await dialog.getByRole('button', { name: 'Cân bằng kho', exact: true }).click()
   await expect(page).toHaveURL(/kiem-kho\/KK000001$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0) // hộp xác nhận đóng hẳn (backend thật phản hồi chậm hơn demo)
   await expect(page.getByText(/phiếu nhập\s+kiểm kê thừa/)).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/48-kiem-ke-thua-da-can-bang-1366.png` })
   await page.getByRole('link', { name: 'PN000027' }).click()

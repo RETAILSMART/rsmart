@@ -9,7 +9,9 @@ const WEB_PORT = 5175
 const BACKEND_PORT = 3011
 
 export default defineConfig({
-  testDir: './e2e-backend',
+  // Spec riêng của backend + các spec của bản demo chạy lại nguyên vẹn trên backend (e2e/batDau.ts lo phần bắt đầu)
+  testDir: '.',
+  testMatch: ['e2e-backend/**/*.spec.ts', 'e2e/ui1.spec.ts'],
   fullyParallel: false,
   retries: 0,
   workers: 1,
@@ -23,13 +25,17 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'desktop-1366', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
+    {
+      name: 'backend-1366',
+      metadata: { backend: true },
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } },
+    },
   ],
   webServer: [
     {
       command: 'node ../backend/scripts/may-chu-thu.ts',
       url: `http://127.0.0.1:${BACKEND_PORT}/healthz`,
-      env: { RSMART_BACKEND_PORT: String(BACKEND_PORT), RSMART_THU_BAT_BUOC_DOI: 'thu_kho' },
+      env: { RSMART_BACKEND_PORT: String(BACKEND_PORT), RSMART_THU_CHO_KHOI_PHUC: 'true' },
       reuseExistingServer: false,
       timeout: 120_000,
     },

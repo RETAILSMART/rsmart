@@ -6,12 +6,12 @@ Node.js 26 + TypeScript (chạy thẳng file `.ts`, không bước build), Fasti
 
 Backend **không viết lại** nghiệp vụ. Nó chạy CHÍNH các handler + service của bản demo (`web/src/mocks/handlers`, `web/src/mocks/services`) — cùng đường dẫn, quyền, dạng phản hồi, mã lỗi của [docs/api-contract.md](../docs/api-contract.md) — và thay 4 phần cắm:
 
-| Phần cắm                                                  | Bản demo (trình duyệt)                 | Backend                                                                                                                                                                                                  |
-| --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dữ liệu (`DataDriver`, `web/src/mocks/db.ts`)             | bộ nhớ + localStorage                  | `src/mongoDriver.ts`: mỗi thao tác ghi = **1 transaction** MongoDB (snapshot, majority); xung đột ghi đồng thời → MongoDB tự chạy lại; lỗi nghiệp vụ → không ghi gì; `The_kho`, `Audit_log` chỉ ghi thêm |
-| Xác thực (`AuthConfig`, `web/src/mocks/handlers/http.ts`) | header `X-Demo-Vai-Tro`                | cookie phiên `rsmart_phien` (`src/auth/`) — header demo bị xóa                                                                                                                                           |
-| Đầu ra AI (`ExtraDataSource`)                             | fixture đóng gói                       | file envelope `ai/outputs/*.json` (chỉ đọc, CLAUDE.md INV-02)                                                                                                                                            |
-| Băm mật khẩu (`PasswordHasher`)                           | SHA-256 giả (không bảo mật — chỉ demo) | argon2id                                                                                                                                                                                                 |
+| Phần cắm                                                  | Bản demo (trình duyệt)                 | Backend                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dữ liệu (`DataDriver`, `web/src/mocks/db.ts`)             | bộ nhớ + localStorage                  | `src/mongoDriver.ts`: mỗi thao tác ghi = **1 transaction** MongoDB (snapshot, majority); xung đột ghi đồng thời → MongoDB tự chạy lại; lỗi nghiệp vụ → không ghi gì; `The_kho`, `Audit_log` chỉ ghi thêm; `find()` đọc sổ kho theo index thay vì cả collection |
+| Xác thực (`AuthConfig`, `web/src/mocks/handlers/http.ts`) | header `X-Demo-Vai-Tro`                | cookie phiên `rsmart_phien` (`src/auth/`) — header demo bị xóa                                                                                                                                                                                                 |
+| Đầu ra AI (`ExtraDataSource`)                             | fixture đóng gói                       | file envelope `ai/outputs/*.json` (chỉ đọc, CLAUDE.md INV-02)                                                                                                                                                                                                  |
+| Băm mật khẩu (`PasswordHasher`)                           | SHA-256 giả (không bảo mật — chỉ demo) | argon2id                                                                                                                                                                                                                                                       |
 
 `src/app.ts` nhận mọi `/api/v1/*`, chuyển thành `Request` chuẩn Fetch rồi gọi `getResponse` của MSW trên danh sách handler (handler đăng nhập `src/auth/phien.ts` đứng trước). Fastify lo phần vận hành: giới hạn body 1 MB, log (che cookie), `cache-control: no-store`, kiểm `Origin` của yêu cầu ghi, IP người thao tác (`Audit_log.diaChiIP`).
 
@@ -35,6 +35,7 @@ Sau khi đăng nhập, chủ cửa hàng vào **Thiết lập › Người dùng
 ```bash
 npm run thu                                       # cổng 3001; RSMART_BACKEND_PORT=... để đổi
 RSMART_THU_BAT_BUOC_DOI=thu_ngan_1 npm run thu    # tài khoản phải đổi mật khẩu khi đăng nhập
+RSMART_THU_CHO_KHOI_PHUC=true npm run thu         # bật POST /api/thu/khoi-phuc (dựng lại DB tạm từ seed — dùng cho e2e)
 ```
 
 Công cụ đặt mật khẩu:
@@ -68,10 +69,19 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 - Yêu cầu ghi có `Origin` khác trang → 403 `NGUON_YEU_CAU_KHONG_HOP_LE` (lớp thứ hai sau SameSite). Chạy giao diện qua proxy của Vite phải giữ `changeOrigin: false`.
 - Thông báo lỗi kết nối không chứa chuỗi kết nối (CLAUDE.md INV-14).
 
+## Đối soát kho
+
+```bash
+npm run doi-soat              # CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; mã thoát 1 nếu lệch
+npm run doi-soat -- --json    # cho giám sát / cron
+```
+
+Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = Σ bút toán sổ kho của lô và nằm trong [0; số đã nhập]; mỗi mặt hàng `Ton_kho` = Σ lô = Σ sổ kho; `tonSauGiaoDich` lũy kế đúng theo `thuTu`; bút toán trỏ đúng lô/mặt hàng; bộ đếm `THE_KHO` không lùi. Phase 5 · B6 mở rộng sang hóa đơn, sổ quỹ, công nợ.
+
 ## Kiểm thử
 
 ```bash
-npm run check     # typecheck + prettier + vitest (58 test, ~25 s)
+npm run check     # typecheck + prettier + vitest (93 test, ~40 s)
 ```
 
 Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài trên máy — `MONGOMS_SYSTEM_BINARY`, mặc định Homebrew), mỗi file một database dựng từ `database/schema` (validator + index) và `database/seed`:
@@ -80,11 +90,14 @@ Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài
 - `auth.test.ts` — cookie, thông báo chung, tạm khóa, tài khoản khóa, header demo bị bỏ qua, mật khẩu tạm → bắt buộc đổi, Origin, 404/413.
 - `write.test.ts` — kiểu BSON sau khi ghi, hủy giao dịch khi lỗi, ghi đồng thời không trùng, validator chặn document sai kiểu.
 - `cli.test.ts` — chạy đúng công cụ đặt mật khẩu như chủ cửa hàng sẽ chạy.
+- `b2-kho.test.ts` — chuỗi GHI xuất hủy + kiểm kho (kể cả kiểm kê thừa tự lập phiếu nhập) chạy song song trên bản demo và backend (`test/twin.ts`) → mọi phản hồi giống hệt; rồi toàn bộ bất biến dữ liệu của web (`web/src/test/invariants.ts`) đúng trên MongoDB.
+- `b2-dong-thoi.test.ts` — thao tác kho đồng thời: hai người xuất cùng một lô (không âm kho), cùng chốt một phiếu (ghi sổ một lần), kiểm kho chen giữa xuất hủy; mã phiếu và `thuTu` liền mạch.
+- `doi-soat.test.ts` — đối soát khớp trên seed và sau thao tác; dữ liệu sửa tay bị phát hiện đúng loại.
 
-E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend`.
+E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `web/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho; mỗi test dựng lại DB tạm từ seed qua `web/e2e/batDau.ts`).
 
 ## Giới hạn đã biết
 
 - Phiên không lưu ở máy chủ: đăng xuất xóa cookie ở trình duyệt; cookie bị đánh cắp vẫn dùng được tới khi hết hạn, đổi mật khẩu hoặc khóa tài khoản.
 - Bộ đếm tạm khóa đăng nhập nằm trong bộ nhớ của tiến trình (đủ cho 1 máy chủ; khởi động lại là mất).
-- Đọc theo cả collection (ổn ở quy mô 1 cửa hàng). **Sprint B4** phải thay việc nạp toàn bộ `Hoa_don`/`Tra_hang`/`So_quy` trong giao dịch bán hàng bằng truy vấn có điều kiện trước pilot.
+- Đọc theo cả collection, trừ thẻ kho theo mặt hàng (`find`). Báo cáo còn đọc cả `The_kho` (sửa ở B5). Mỗi giao dịch kho cấp số thứ tự sổ kho từ một bộ đếm chung nên các thao tác kho được xếp hàng tuần tự (đúng ý đồ: `thuTu` liền mạch; ~75 ms/thao tác trên máy dev). **Sprint B4** phải thay việc nạp toàn bộ `Hoa_don`/`Tra_hang`/`So_quy` trong giao dịch bán hàng bằng truy vấn có điều kiện trước pilot.

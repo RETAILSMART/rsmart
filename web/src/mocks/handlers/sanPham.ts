@@ -20,7 +20,7 @@ import { expiryRulesForSku, expiryStatus } from '../../domain/expiry.ts'
 import { lineAmount } from '../../domain/money.ts'
 import { matchesQuery } from '../../domain/text.ts'
 import { type CatalogContext, loadCatalog, toDetail, toListItem } from '../catalog.ts'
-import { collection } from '../db.ts'
+import { collection, find } from '../db.ts'
 import {
   apiPath,
   authorize,
@@ -203,12 +203,14 @@ export const sanPhamHandlers = [
       if (session instanceof Response) return session
       const page = parseListParams(new URL(request.url).searchParams)
       if ('error' in page) return badRequest(page.error)
-      const [sanPham, theKho] = await Promise.all([collection('San_pham'), collection('The_kho')])
+      const [sanPham, [store]] = await Promise.all([collection('San_pham'), collection('Cua_hang')])
       if (!sanPham.some((s) => s.maSKU === params.maSKU)) {
         return errorResponse(404, 'KHONG_TIM_THAY_SAN_PHAM', `Không tìm thấy hàng hóa ${params.maSKU}`)
       }
       const withCost = session.can('GIA_VON_XEM')
-      const rows = theKho.filter((t) => t.maSKU === params.maSKU).sort((a, b) => b.thuTu - a.thuTu)
+      // Sổ kho lớn dần theo thời gian: chỉ đọc bút toán của SKU này (backend dùng index maCuaHang + maSKU + thuTu)
+      const theKho = await find('The_kho', { maCuaHang: store?.maCuaHang ?? 'CH001', maSKU: params.maSKU })
+      const rows = theKho.sort((a, b) => b.thuTu - a.thuTu)
       const data = rows.slice(page.currentItem, page.currentItem + page.pageSize).map((t): TheKhoDong => {
         const row: TheKhoDong = {
           thuTu: t.thuTu,
