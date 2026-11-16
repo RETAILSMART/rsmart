@@ -84,6 +84,10 @@ class AI01PricingAdapter(NearExpiryDemandProvider):
     def get_provenance(self) -> str:
         return self.reader.provenance
 
+    def unavailable_reason(self, sku: str, current_date: date) -> Optional[str]:
+        """Lý do không có nhu cầu (dự báo cũ > 2 ngày — F-04, hàng mới…), None nếu có dự báo."""
+        return self.reader.unavailable_reason(sku, current_date)
+
     def get_7d_forecast(
         self, sku: str, current_date: date, category: Optional[str] = None
     ) -> Dict[date, float]:

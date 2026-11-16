@@ -1,10 +1,14 @@
-"""Shared reader that turns the AI-01 envelope into daily demand maps for AI-02/03/04.
+"""Đọc envelope AI-01 thành nhu cầu theo ngày cho AI-02/03/04 — LUẬT NGHIÊM về độ mới dữ liệu (sửa F-04).
 
-Date alignment rules:
-1. If the requested date exists in the AI-01 forecast -> use it exactly.
-2. Otherwise (forecast older than the evaluation date, or horizon > 7 days)
-   -> use the AI-01 value for the same weekday (weekly profile). Such values
-   are counted as "aligned by weekday" so callers can surface a warning.
+Chủ dự án chốt 15/11/2026: không có chế độ demo dời ngày. Quy tắc:
+1. Dự báo cũ: ngày bắt đầu đánh giá − dataAsOf (ngày bán cuối cùng AI-01 đã thấy) > MAX_FORECAST_GAP_DAYS (2)
+   → KHÔNG trả nhu cầu; module gọi phải trả INSUFFICIENT_DATA kèm lý do (`unavailable_reason`).
+   Trước đây dự báo tuần 01–07/09 được "ánh xạ theo thứ" để dùng cho tháng 11 mà không báo.
+2. Dữ liệu đủ mới:
+   - Ngày có trong dự báo → dùng đúng giá trị.
+   - Ngày ngoài 7 ngày dự báo (AI-04 cần tới 21 ngày cho LT + R) → mẫu hình tuần của chính lần dự báo đó, đếm vào
+     `profile_extended_days` để module gắn cảnh báo. Bỏ hẳn khi AI-01 dự báo 14–21 ngày (sprint S3, CLAUDE.md §12 AI-01.6).
+3. SKU không có trong dự báo (hàng mới, cold-start — F-03) → không có nhu cầu, lý do riêng.
 """
 
 from __future__ import annotations
@@ -12,15 +16,17 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, Set
 
 from ai_output_contract import read_envelope
 
 AI01_PROVENANCE_PREFIX = "AI01_LGBM"
+MAX_FORECAST_GAP_DAYS = 2
 
 
 class AI01ForecastReader:
-    def __init__(self, envelope: Optional[dict] = None, output_dir: Optional[Path] = None):
+    def __init__(self, envelope: Optional[dict] = None, output_dir: Optional[Path] = None,
+                 max_gap_days: int = MAX_FORECAST_GAP_DAYS):
         envelope = envelope if envelope is not None else read_envelope("AI-01", output_dir)
         if envelope is None:
             raise FileNotFoundError(
@@ -29,6 +35,11 @@ class AI01ForecastReader:
             )
         self.envelope = envelope
         self.model_version = envelope.get("modelVersion", "unknown")
+        self.max_gap_days = max_gap_days
+        self.data_as_of: Optional[date] = (
+            date.fromisoformat(envelope["dataAsOf"][:10]) if envelope.get("dataAsOf") else None
+        )
+        self.cold_start_skus: Set[str] = set((envelope.get("summary") or {}).get("coldStartSkus") or [])
         self._by_sku_date: Dict[str, Dict[date, float]] = defaultdict(dict)
         self._by_sku_weekday: Dict[str, Dict[int, float]] = defaultdict(dict)
         for rec in envelope["records"]:
@@ -36,17 +47,52 @@ class AI01ForecastReader:
             val = float(rec["expectedUnits"])
             self._by_sku_date[rec["sku"]][d] = val
             self._by_sku_weekday[rec["sku"]][d.weekday()] = val
-        self.weekday_aligned_days = 0
+        self.profile_extended_days = 0
+        self.stale_requests = 0
+
+    # Tương thích tên cũ (export_ai_outputs đọc để ghi cảnh báo)
+    @property
+    def weekday_aligned_days(self) -> int:
+        return self.profile_extended_days
+
+    @weekday_aligned_days.setter
+    def weekday_aligned_days(self, value: int) -> None:
+        self.profile_extended_days = value
+        self.stale_requests = 0
 
     @property
     def provenance(self) -> str:
         return f"{AI01_PROVENANCE_PREFIX}:{self.model_version}:{self.envelope.get('provenance', 'UNKNOWN')}"
 
+    def gap_days(self, start_date: date) -> Optional[int]:
+        return None if self.data_as_of is None else (start_date - self.data_as_of).days
+
+    def is_stale(self, start_date: date) -> bool:
+        gap = self.gap_days(start_date)
+        return gap is None or gap > self.max_gap_days
+
     def has_sku(self, sku: str) -> bool:
         return sku in self._by_sku_date
 
+    def unavailable_reason(self, sku: str, start_date: date) -> Optional[str]:
+        """Lý do không có nhu cầu cho SKU tại ngày đánh giá (None = có dự báo dùng được)."""
+        if self.is_stale(start_date):
+            asof = self.data_as_of.isoformat() if self.data_as_of else "không rõ"
+            return (
+                f"Dự báo AI-01 dựa trên dữ liệu bán tới {asof}, cũ {self.gap_days(start_date)} ngày so với ngày đánh giá "
+                f"(tối đa {self.max_gap_days} ngày) — chưa đủ dữ liệu bán gần đây để tính (F-04)."
+            )
+        if sku in self.cold_start_skus:
+            return "Hàng mới chưa có lịch sử bán (cold-start) — AI-01 chưa dự báo được."
+        if not self.has_sku(sku):
+            return "SKU không có trong dự báo AI-01."
+        return None
+
     def daily_demands(self, sku: str, start_date: date, horizon_days: int = 7) -> Dict[date, float]:
-        """Return {date: expected units} for start_date .. start_date + horizon_days - 1 (empty if SKU unknown)."""
+        """{ngày: nhu cầu kỳ vọng} cho start_date .. start_date + horizon_days − 1; rỗng nếu dự báo cũ / không có SKU."""
+        if self.is_stale(start_date):
+            self.stale_requests += 1
+            return {}
         exact = self._by_sku_date.get(sku)
         weekly = self._by_sku_weekday.get(sku)
         if not exact or not weekly or len(weekly) < 7:
@@ -58,5 +104,5 @@ class AI01ForecastReader:
                 out[d] = exact[d]
             else:
                 out[d] = weekly[d.weekday()]
-                self.weekday_aligned_days += 1
+                self.profile_extended_days += 1
         return out

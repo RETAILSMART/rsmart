@@ -1222,8 +1222,15 @@ export interface AiDeXuatNhap {
   maSKU: string | null
   tenSanPham: string
   donVi: DonViHienThi | null
-  priority: 'URGENT_REORDER' | 'REORDER_NOW' | 'REORDER_SOON' | 'NO_REORDER' | 'OVERSTOCK_RISK'
-  status: 'RECOMMENDED' | 'REQUIRES_MANAGER_REVIEW' | 'NO_ORDER_NEEDED'
+  priority:
+    | 'URGENT_REORDER'
+    | 'REORDER_NOW'
+    | 'REORDER_SOON'
+    | 'NO_REORDER'
+    | 'OVERSTOCK_RISK'
+    /** Dự báo cũ > 2 ngày (F-04), hàng mới chưa có lịch sử, lệch kho — không duyệt được. */
+    | 'INSUFFICIENT_DATA'
+  status: 'RECOMMENDED' | 'REQUIRES_MANAGER_REVIEW' | 'NO_ORDER_NEEDED' | 'INSUFFICIENT_DATA'
   priorityRank: number
   currentAvailableStock: number
   expectedStockAtArrival: number

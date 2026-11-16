@@ -81,6 +81,8 @@ class SKUReplenishmentContext:
     pack_size: int = 1
     moq: float = 0.0
     near_expiry_warning: Optional[str] = None
+    category_level1: Optional[str] = None       # Nhóm cấp 1 của Danh_muc (tồn an toàn theo nhóm — category_config)
+    shelf_life_status: str = "DEFAULT"          # catalog_facts: MEASURED_FROM_LOTS / CATEGORY_MEDIAN_FROM_LOTS / …
 
 
 @dataclass
@@ -115,6 +117,8 @@ class ReplenishmentRecommendation:
     supplier_selection_reason: str
     reason: str
     data_provenance: str = "MO_PHONG_KIEM_THU_AI04"
+    shelf_life_days: Optional[int] = None       # HSD còn lại khi nhận dùng cho chốt chặn (F-02) — envelope 1.1
+    shelf_life_status: Optional[str] = None     # nguồn của shelf_life_days
     date_provenance: str = "DANH_GIA_HIEN_TAI"
     cost_provenance: str = "GIA_VON_THAM_KHAO_TU_SAN_PHAM"
     approval_status: str = "CHO_PHE_DUYET"

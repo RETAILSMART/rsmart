@@ -165,10 +165,14 @@ def calculate_replenishment_recommendation(
             supplier_selection_reason="Không đủ dữ liệu nhà cung cấp hợp lệ",
             reason=reason,
             date_provenance=date_tag,
+            shelf_life_days=context.shelf_life_days,
+            shelf_life_status=context.shelf_life_status,
         )
 
     if has_data_error:
-        return make_error_recommendation(f"Lỗi đối chiếu dữ liệu kho: {data_error_reason}")
+        # Lỗi kho (lệch Ton_kho/lô, tồn âm) có dạng "SKU …: …"; thiếu dự báo (F-04, cold-start) là lý do riêng
+        prefix = "Lỗi đối chiếu dữ liệu kho: " if data_error_reason.startswith("SKU ") else "Chưa đủ dữ liệu: "
+        return make_error_recommendation(f"{prefix}{data_error_reason}")
 
     if not context.supplier or not context.supplier.is_active:
         return make_error_recommendation(
@@ -215,7 +219,7 @@ def calculate_replenishment_recommendation(
         runway_days = 999.0
 
     # 3. Replenishment Target Formulas
-    buffer_days = cfg.CATEGORY_BUFFER_DAYS.get(context.category, cfg.DEFAULT_BUFFER_DAYS)
+    buffer_days = cfg.CATEGORY_BUFFER_DAYS.get(context.category_level1 or context.category, cfg.DEFAULT_BUFFER_DAYS)
     ltd = daily_avg_demand * lt_days
     safety_stock = daily_avg_demand * buffer_days
     rop = ltd + safety_stock
@@ -406,4 +410,6 @@ def calculate_replenishment_recommendation(
         date_provenance=date_tag,
         cost_provenance=cfg.COST_PROVENANCE_TAG,
         approval_status="CHO_PHE_DUYET",
+        shelf_life_days=context.shelf_life_days,
+        shelf_life_status=context.shelf_life_status,
     )

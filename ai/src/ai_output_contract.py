@@ -34,7 +34,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-CONTRACT_VERSION = "1.0"
+CONTRACT_VERSION = "1.1"  # 1.1 (16/11/2026): thêm field (AI-04 shelfLifeDays/Status, summary coldStart*, dataSource) — không đổi/xóa field
 DECISION_POLICY = "ADVISORY_ONLY"
 
 AI_DIR = Path(__file__).resolve().parent.parent

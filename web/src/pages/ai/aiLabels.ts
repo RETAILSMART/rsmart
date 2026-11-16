@@ -16,12 +16,14 @@ export const UU_TIEN_NHAP: Record<AiDeXuatNhap['priority'], { label: string; ton
   REORDER_SOON: { label: 'Sắp cần nhập', tone: 'orange' },
   NO_REORDER: { label: 'Chưa cần nhập', tone: 'neutral' },
   OVERSTOCK_RISK: { label: 'Nguy cơ tồn đọng', tone: 'neutral' },
+  INSUFFICIENT_DATA: { label: 'Thiếu dữ liệu', tone: 'neutral' },
 }
 
 export const TRANG_THAI_NHAP: Record<AiDeXuatNhap['status'], string> = {
   RECOMMENDED: 'Đề xuất',
   REQUIRES_MANAGER_REVIEW: 'Cần quản lý xem',
   NO_ORDER_NEEDED: 'Không cần đặt',
+  INSUFFICIENT_DATA: 'Thiếu dữ liệu',
 }
 
 export const LEAD_TIME_STATUS: Record<string, string> = {

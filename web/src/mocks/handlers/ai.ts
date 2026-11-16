@@ -1,4 +1,5 @@
 import { type DefaultBodyType, HttpResponse, type PathParams, http } from 'msw'
+import { isAi04ActionableStatus } from '../../domain/aiProposals.ts'
 import type {
   AiCanhBaoTonKho,
   AiDeXuatGiamGia,
@@ -242,7 +243,11 @@ export const aiHandlers = [
     const withCost = session.can('GIA_VON_XEM')
     const ref = await loadRef()
     const rows = deXuatNhapRows(env, ref, withCost).filter((r) =>
-      cheDo === 'tat-ca' ? true : cheDo === 'da-xu-ly' ? Boolean(r.phanHoi) : r.status !== 'NO_ORDER_NEEDED',
+      cheDo === 'tat-ca'
+        ? true
+        : cheDo === 'da-xu-ly'
+          ? Boolean(r.phanHoi)
+          : isAi04ActionableStatus(r.status),
     )
     const groups = new Map<string, AiDeXuatNhapNhom>()
     for (const r of rows) {
@@ -256,7 +261,7 @@ export const aiHandlers = [
         ...(withCost ? { tongTien: 0 } : {}),
       }
       g.records.push(r)
-      if (withCost && r.status !== 'NO_ORDER_NEEDED' && !r.phanHoi)
+      if (withCost && isAi04ActionableStatus(r.status) && !r.phanHoi)
         g.tongTien = (g.tongTien ?? 0) + (r.estimatedOrderCost ?? 0)
       groups.set(key, g)
     }

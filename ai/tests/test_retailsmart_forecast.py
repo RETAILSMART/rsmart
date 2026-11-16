@@ -20,6 +20,9 @@ Verifies all 17 required aspects:
 17. Baseline comparison (LightGBM outperforms Seasonal Naive by > 15%).
 """
 
+
+import os
+os.environ.setdefault("RSMART_AI_SOURCE", "seed")  # test chạy trên database/seed, không cần MongoDB
 import json
 from pathlib import Path
 import sys
@@ -37,6 +40,7 @@ from retailsmart_forecast_config import (
     MODEL_OUTPUT_PATH,
     FORECAST_SNAPSHOT_PATH,
     EXPECTED_CSV_SHA256,
+    EXPECTED_MAPPED_SKU_COUNT,
     EXPECTED_SKU_COUNT,
     EXPECTED_TOTAL_RECORDS,
     PROVENANCE_TAG,
@@ -57,6 +61,9 @@ from retailsmart_models import (
     MovingAverageBaseline,
     RetailsmartLGBMForecaster,
 )
+from rsmart_data import load_snapshot
+from rsmart_training_data import load_training_frame
+from retailsmart_forecast_inference import forecast_next_7_days
 from retailsmart_metrics import (
     calculate_safe_wape,
     calculate_metrics_dict,
@@ -69,14 +76,20 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.raw_df = pd.read_csv(DATA_CSV_PATH)
+        cls.csv_df = pd.read_csv(DATA_CSV_PATH)  # bộ mô phỏng gốc, mã cũ SP_xxx
+        # Dữ liệu huấn luyện theo mã hàng rsmart (F-03) — cùng hàm với retailsmart_train / inference
+        cls.mapped_df = load_training_frame(raw_df=cls.csv_df, snapshot=load_snapshot("seed"))
+        cls.raw_df = cls.mapped_df.copy()
         cls.raw_df["date"] = pd.to_datetime(cls.raw_df["date"])
         cls.pipeline = RetailsmartFeaturePipeline(cls.raw_df)
 
     def test_01_dataset_validation(self):
         """Verify dataset dimensions, SKU count, date bounds, and zero NaNs."""
-        self.assertEqual(len(self.raw_df), EXPECTED_TOTAL_RECORDS)
-        self.assertEqual(self.raw_df["sku"].nunique(), EXPECTED_SKU_COUNT)
+        self.assertEqual(len(self.csv_df), EXPECTED_TOTAL_RECORDS)
+        self.assertEqual(self.csv_df["sku"].nunique(), EXPECTED_SKU_COUNT)
+        self.assertEqual(self.raw_df["sku"].nunique(), EXPECTED_MAPPED_SKU_COUNT)  # 18 cặp trùng đã gộp
+        self.assertTrue(self.raw_df["sku"].str.match(r"^SP\d{6}$").all())
+        self.assertAlmostEqual(self.raw_df["sales_units"].sum(), self.csv_df["sales_units"].sum(), places=3)
         self.assertEqual(self.raw_df["date"].min().strftime("%Y-%m-%d"), "2025-01-01")
         self.assertEqual(self.raw_df["date"].max().strftime("%Y-%m-%d"), "2026-08-31")
         self.assertEqual(self.raw_df.isna().sum().sum(), 0)
@@ -86,7 +99,7 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
         """Verify feature extraction creates all required columns and valid shapes."""
         origin = pd.Timestamp("2026-06-30")
         feats = self.pipeline.extract_features_for_origin(origin, horizon_days=7)
-        self.assertEqual(len(feats), EXPECTED_SKU_COUNT * 7)
+        self.assertEqual(len(feats), EXPECTED_MAPPED_SKU_COUNT * 7)
         for col in FEATURE_COLUMNS:
             self.assertIn(col, feats.columns)
         self.assertIn("target_sales", feats.columns)
@@ -148,7 +161,7 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
         """Verify all 691 SKUs have predictions in the extracted feature table."""
         origin = pd.Timestamp("2026-07-31")
         feats = self.pipeline.extract_features_for_origin(origin, horizon_days=7)
-        self.assertEqual(feats["sku"].nunique(), EXPECTED_SKU_COUNT)
+        self.assertEqual(feats["sku"].nunique(), EXPECTED_MAPPED_SKU_COUNT)
 
     def test_09_prediction_shape(self):
         """Verify prediction output shape is exactly 691 SKUs * 7 days = 4,837 rows."""
@@ -156,7 +169,7 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
         feats = self.pipeline.extract_features_for_origin(origin, horizon_days=7)
         naive = SeasonalNaiveBaseline()
         preds = naive.predict(feats)
-        self.assertEqual(len(preds), EXPECTED_SKU_COUNT * 7)
+        self.assertEqual(len(preds), EXPECTED_MAPPED_SKU_COUNT * 7)
 
     def test_10_non_negative_predictions(self):
         """Verify predictions are strictly non-negative."""
@@ -190,9 +203,12 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
         origin = pd.Timestamp("2026-07-31")
         feats = self.pipeline.extract_features_for_origin(origin, horizon_days=7)
         preds = loaded.predict(feats)
-        self.assertEqual(len(preds), EXPECTED_SKU_COUNT * 7)
+        self.assertEqual(len(preds), EXPECTED_MAPPED_SKU_COUNT * 7)
         self.assertTrue((preds >= 0).all())
         self.assertEqual(loaded.metadata_["model_version"], MODEL_VERSION)
+        # F-03: bảng mã lưu trong artifact và trùng bảng mã dựng lại từ cùng dữ liệu
+        self.assertEqual(loaded.metadata_["sku_encoder"]["sku_to_idx"], self.pipeline.encoder["sku_to_idx"])
+        self.assertEqual(loaded.metadata_["sku_code_system"], "rsmart")
 
     def test_13_prediction_reproducibility(self):
         """Verify fixed random seed produces deterministic feature indexing."""
@@ -231,7 +247,7 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
         """Verify forecast snapshot strictly uses TRAINED_ON_SYNTHETIC_RETAILSMART_DATA."""
         self.assertTrue(FORECAST_SNAPSHOT_PATH.exists(), f"Snapshot not found at {FORECAST_SNAPSHOT_PATH}")
         snapshot = pd.read_csv(FORECAST_SNAPSHOT_PATH)
-        self.assertEqual(len(snapshot), EXPECTED_SKU_COUNT * 7)
+        self.assertEqual(len(snapshot), EXPECTED_MAPPED_SKU_COUNT * 7)
         self.assertEqual(snapshot["data_provenance"].unique().tolist(), [PROVENANCE_TAG])
         self.assertNotIn("REAL_VERIFIED_FORECAST", snapshot["data_provenance"].values)
         self.assertNotIn("PRODUCTION_READY", snapshot["data_provenance"].values)
@@ -260,8 +276,7 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
     def test_18_holdout_bias_within_tolerance(self):
         """Regression guard: v1 (log1p + L2) under-forecast by ~-28%; |bias| must stay <= 10%."""
         from retailsmart_forecast_config import HOLDOUT_WINDOWS
-        raw_df = pd.read_csv(DATA_CSV_PATH)
-        pipeline = RetailsmartFeaturePipeline(raw_df)
+        pipeline = self.pipeline
         loaded = RetailsmartLGBMForecaster.load(str(MODEL_OUTPUT_PATH))
         feats = pd.concat(
             [pipeline.extract_features_for_origin(pd.Timestamp(w["origin"]), 7, True) for w in HOLDOUT_WINDOWS],
@@ -284,6 +299,30 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
             _joblib.dump({"model": None, "feature_names": FEATURE_COLUMNS,
                           "metadata": {"hyperparameters": {"objective": "regression"}}}, path)
             self.assertEqual(RetailsmartLGBMForecaster.load(path).target_transform, "log1p")
+
+
+    def test_20_adding_or_removing_a_sku_does_not_change_other_forecasts(self):
+        """F-03 (CLAUDE.md §16.2): chỉ số SKU lấy từ bảng mã của model — thêm/bớt 1 SKU không đổi dự báo SKU khác."""
+        loaded = RetailsmartLGBMForecaster.load(str(MODEL_OUTPUT_PATH))
+        base, _ = forecast_next_7_days(raw_df=self.mapped_df, forecaster=loaded)
+
+        donor = self.mapped_df[self.mapped_df["sku"] == "SP000001"].copy()
+        donor["sku"] = "SP000000"  # đứng TRƯỚC mọi mã khác khi sắp xếp — kiểu thay đổi từng làm lệch toàn bộ chỉ số
+        added, info = forecast_next_7_days(raw_df=pd.concat([self.mapped_df, donor]), forecaster=loaded)
+        self.assertIn("SP000000", info["coldStartSkus"])
+        self.assertNotIn("SP000000", set(added["sku"]))
+        pd.testing.assert_frame_equal(base.reset_index(drop=True), added.reset_index(drop=True))
+
+        removed, _ = forecast_next_7_days(raw_df=self.mapped_df[self.mapped_df["sku"] != "SP000002"], forecaster=loaded)
+        expected = base[base["sku"] != "SP000002"].reset_index(drop=True)
+        pd.testing.assert_frame_equal(expected, removed.reset_index(drop=True))
+
+    def test_21_model_without_encoder_is_rejected(self):
+        """Model cũ (v2) không lưu bảng mã → dừng có thông báo, không tự dựng lại chỉ số."""
+        legacy = RetailsmartLGBMForecaster.load(str(MODEL_OUTPUT_PATH.parent / "archive" / "lgb_retailsmart_sku_7d_v2.joblib"))
+        with self.assertRaises(RuntimeError) as ctx:
+            forecast_next_7_days(raw_df=self.mapped_df, forecaster=legacy)
+        self.assertIn("F-03", str(ctx.exception))
 
 
 if __name__ == "__main__":

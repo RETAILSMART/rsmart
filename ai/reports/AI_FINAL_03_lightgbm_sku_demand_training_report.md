@@ -2,20 +2,21 @@
 *(LightGBM SKU-Level 7-Day Demand Forecast Training & Evaluation Report)*
 
 **Mã phân hệ:** AI-Final Phase 2  
-**Phiên bản Mô hình:** `lgb_retailsmart_sku_7d_v2`  
+**Phiên bản Mô hình:** `lgb_retailsmart_sku_7d_v3`  
 **Phiên bản Dataset:** `synthetic_mini_store_v2`  
 **Dataset SHA-256:** `ed2eae10b2bfe2ad2e7e548e9cb47f870d56ffa5f84b89162dff6802f6788069`  
 **Nhãn Provenance:** `TRAINED_ON_SYNTHETIC_RETAILSMART_DATA`  
-**Thời điểm thực thi:** 2026-11-10 21:12:07  
-**Thời gian chạy toàn bộ:** 4.44 giây (Huấn luyện: 2.06 giây)  
+**Thời điểm thực thi:** 2026-11-16 17:03:51  
+**Thời gian chạy toàn bộ:** 4.91 giây (Huấn luyện: 2.08 giây)  
 **Trạng thái Cơ sở Dữ liệu:** READ-ONLY 100% (MongoDB nguyên vẹn, 0 writes)
 
 ---
 
 ## 1. TRAINING CONFIGURATION (CẤU HÌNH HUẤN LUYỆN)
 
-- **Mục tiêu:** Dự báo nhu cầu bán hàng đa bước 7 ngày (T+1 đến T+7) độc lập cho từng SKU trong danh mục 691 SKU của RETAILSMART.
-- **Phương pháp Dự báo:** Multi-Horizon Global GBDT Regressor (mô hình toàn cục học chung cho 691 SKU, sử dụng horizon h in [1..7] làm đặc trưng động kết hợp các đặc trưng ngữ cảnh lịch và khuyến mãi).
+- **Mục tiêu:** Dự báo nhu cầu bán hàng đa bước 7 ngày (T+1 đến T+7) độc lập cho từng SKU — 673 mã hàng rsmart có lịch sử (691 mã cũ của bộ mô phỏng, đã gộp hàng trùng theo `San_pham.maSKUCu`, nguồn `RSMART_SEED:seed`); 23 mã chưa có lịch sử là cold-start (không dự báo).
+- **Bảng mã SKU (F-03):** lưu trong artifact (`sku_encoder`) — inference dùng lại, thêm/bớt SKU không làm lệch chỉ số SKU khác.
+- **Phương pháp Dự báo:** Multi-Horizon Global GBDT Regressor (mô hình toàn cục học chung cho 673 SKU, sử dụng horizon h in [1..7] làm đặc trưng động kết hợp các đặc trưng ngữ cảnh lịch và khuyến mãi).
 - **Mục tiêu tối ưu hóa (Objective):** `tweedie` (variance power = 1.2) trên sản lượng gốc, biến đổi mục tiêu = `none`. Đầu ra là kỳ vọng sản lượng, không cần tái biến đổi nên không bị lệch Jensen.
 - **Lấy mẫu thời điểm gốc huấn luyện:** từ 2025-01-29 đến 2026-06-23, mỗi `3D` (bao phủ mọi cặp thứ-trong-tuần × horizon).
 - **Lịch sử thay đổi:** v1 hồi quy L2 trên log(1+y) rồi exp(z)-1 → dự báo thấp có hệ thống khoảng -28% (bias). v2 thay bằng Tweedie trên sản lượng gốc.
@@ -34,7 +35,7 @@
 Trước khi thực thi huấn luyện, toàn bộ 7 tiêu chí kiểm toán dữ liệu đã được xác nhận:
 1. **Metadata:** Khớp phiên bản `synthetic_mini_store_v2` tại `ai/data/processed/vietnam_retail/dataset_metadata.json`.
 2. **Tính toàn vẹn SHA-256:** Khớp chính xác mã băm `ed2eae10b2bfe2ad2e7e548e9cb47f870d56ffa5f84b89162dff6802f6788069` (0 bit sai lệch).
-3. **Kích thước & Quy mô:** Đạt đúng 420,128 bản ghi (691 SKU x 608 ngày từ 2025-01-01 đến 2026-08-31).
+3. **Kích thước & Quy mô:** Đạt đúng 420,128 bản ghi (691 mã cũ × 608 ngày từ 2025-01-01 đến 2026-08-31), đổi sang 673 mã hàng rsmart.
 4. **Tính hợp lệ giá trị:** Không có giá trị âm (sales_units >= 0), không có giá trị NaN (0 NaN), không trùng khóa (date, sku).
 5. **Đơn vị tính (UOM):** Tuân thủ 100% quy tắc UOM (rời rạc nguyên, liên tục KG thập phân <= 2).
 6. **Provenance:** 100% bản ghi được định danh `SYNTHETIC_OFFLINE_FOR_STUDY`.
@@ -85,37 +86,37 @@ Phân chia thời gian nghiêm ngặt theo nguyên tắc cửa sổ dự báo m�
 ```
 [2025-01-29 ................... 2026-06-30] | [2026-07-01 ... 2026-07-28] | [2026-08-01 ... 2026-08-28]
               TRAIN SET                     |       VALIDATION SET        |       FINAL HOLDOUT SET
-        (353.101 mẫu dự báo)                |    (4 cửa sổ rolling tuần)  |    (4 cửa sổ rolling tuần)
+        (805,581 mẫu dự báo)                |    (4 cửa sổ rolling tuần)  |    (4 cửa sổ rolling tuần)
 ```
 
-- **Tập Huấn luyện (Train):** 73 điểm xuất phát $T$ cách nhau 7 ngày từ `2025-01-29` đến `2026-06-23`. Toàn bộ ngày mục tiêu nằm trong khoảng `2025-02-05` đến `2026-06-30` (353.101 mẫu).
+- **Tập Huấn luyện (Train):** 171 điểm xuất phát $T$ cách nhau 3 ngày từ `2025-01-29` đến `2026-06-23`. Toàn bộ ngày mục tiêu nằm trong khoảng `2025-01-30` đến `2026-06-30` (805,581 mẫu).
 - **Tập Thẩm định (Validation - Tháng 07/2026):** 4 cửa sổ rolling tuần độc lập:
-| Validation_Window_1 | `2026-06-30` | 2026-07-01 to 2026-07-07 | 100.00% | 91.80% | 74.58% | **71.50%** |
-| Validation_Window_2 | `2026-07-07` | 2026-07-08 to 2026-07-14 | 100.00% | 95.03% | 72.84% | **70.21%** |
-| Validation_Window_3 | `2026-07-14` | 2026-07-15 to 2026-07-21 | 100.00% | 91.70% | 73.86% | **71.68%** |
-| Validation_Window_4 | `2026-07-21` | 2026-07-22 to 2026-07-28 | 100.00% | 95.11% | 74.17% | **70.73%** |
+| Validation_Window_1 | `2026-06-30` | 2026-07-01 to 2026-07-07 | 100.00% | 90.31% | 73.41% | **70.53%** |
+| Validation_Window_2 | `2026-07-07` | 2026-07-08 to 2026-07-14 | 100.00% | 93.52% | 71.36% | **68.78%** |
+| Validation_Window_3 | `2026-07-14` | 2026-07-15 to 2026-07-21 | 100.00% | 90.64% | 73.05% | **70.73%** |
+| Validation_Window_4 | `2026-07-21` | 2026-07-22 to 2026-07-28 | 100.00% | 94.27% | 73.23% | **69.81%** |
 - **Tập Kiểm thử Độc lập (Final Holdout - Tháng 08/2026):** 4 cửa sổ rolling tuần độc lập:
-| Holdout_Window_1 | `2026-07-31` | 2026-08-01 to 2026-08-07 | 100.00% | 92.44% | 72.59% | **70.14%** |
-| Holdout_Window_2 | `2026-08-07` | 2026-08-08 to 2026-08-14 | 100.00% | 90.30% | 71.35% | **68.57%** |
-| Holdout_Window_3 | `2026-08-14` | 2026-08-15 to 2026-08-21 | 100.00% | 90.98% | 73.24% | **69.98%** |
-| Holdout_Window_4 | `2026-08-21` | 2026-08-22 to 2026-08-28 | 100.00% | 90.97% | 71.47% | **69.06%** |
+| Holdout_Window_1 | `2026-07-31` | 2026-08-01 to 2026-08-07 | 100.00% | 91.28% | 71.43% | **69.09%** |
+| Holdout_Window_2 | `2026-08-07` | 2026-08-08 to 2026-08-14 | 100.00% | 88.65% | 70.10% | **67.55%** |
+| Holdout_Window_3 | `2026-08-14` | 2026-08-15 to 2026-08-21 | 100.00% | 90.02% | 72.39% | **69.07%** |
+| Holdout_Window_4 | `2026-08-21` | 2026-08-22 to 2026-08-28 | 100.00% | 89.77% | 70.44% | **67.92%** |
 
 ---
 
 ## 6. BASELINE COMPARISON (SO SÁNH MÔ HÌNH VỚI BASELINES)
 
-Bảng so sánh tổng hợp trên Tập Kiểm thử Độc lập (Final Holdout - 19.348 mẫu dự báo cấp SKU):
+Bảng so sánh tổng hợp trên Tập Kiểm thử Độc lập (Final Holdout - 18,844 mẫu dự báo cấp SKU):
 
 | Mô hình | MAE (đơn vị) | RMSE | Micro WAPE (%) | Macro WAPE (%) | Độ lệch Bias (%) | Đánh giá Hiệu năng |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Zero Forecast** | 1.667 | 3.034 | 100.00% | — | -100.00% | Điểm tham chiếu tệ nhất |
-| **Seasonal Naive 7-day** | 1.566 | 2.617 | **91.16%** | 133.57% | -2.26% | Baseline chuẩn chu kỳ tuần |
-| **Moving Average (14-day)**| 1.210 | 1.911 | 72.59% | — | -1.54% | Baseline trung bình trượt |
-| **LightGBM (Proposed)** | **1.192** | **1.881** | **69.43%** | **119.41%** | **-2.43%** | **Tốt nhất; hơn Moving Average 14 ngày ở mức vừa phải** |
+| **Zero Forecast** | 1.712 | 3.108 | 100.00% | — | -100.00% | Điểm tham chiếu tệ nhất |
+| **Seasonal Naive 7-day** | 1.586 | 2.652 | **89.92%** | 133.49% | -2.26% | Baseline chuẩn chu kỳ tuần |
+| **Moving Average (14-day)**| 1.254 | 2.003 | 71.09% | 117.47% | -2.88% | Baseline mạnh nhất (gộp 4 cửa sổ) |
+| **LightGBM (Proposed)** | **1.206** | **1.912** | **68.40%** | **118.64%** | **-2.48%** | Hơn MA14 +3.78% tương đối |
 
 > **Mức độ Cải thiện:**
-> - Trên Tập Validation (Tháng 7/2026): LightGBM cải thiện WAPE từ **93.39%** xuống **71.04%** (cải thiện tương đối **+23.94%**, vượt chỉ tiêu tham khảo 15%).
-> - Trên Tập Final Holdout (Tháng 8/2026): LightGBM cải thiện WAPE từ **91.16%** xuống **69.43%** (cải thiện tương đối **+23.84%**, vượt chỉ tiêu tham khảo 15%).
+> - **So với baseline mạnh nhất (MA14, Holdout tháng 8/2026):** WAPE 71.09% → **68.40%** (+3.78% tương đối). Ngưỡng CLAUDE.md §16.3 (≤ 0,95 × baseline mạnh nhất): **CHƯA ĐẠT** — đánh giá trên dữ liệu MÔ PHỎNG, không phải độ chính xác tại cửa hàng.
+> - So với Seasonal Naive (baseline yếu, chỉ để tham khảo): Validation 92.16% → 69.97% (+24.08%); Holdout 89.92% → 68.40% (+23.93%).
 
 ---
 
@@ -125,20 +126,20 @@ Top 12 đặc trưng đóng góp quan trọng nhất vào quyết định dự b
 
 | Thứ hạng | Đặc trưng | Mức tăng Gain | Số lần tách (Split) | Ý nghĩa Nghiệp vụ |
 | :---: | :--- | :---: | :---: | :--- |
-| 1 | `sales_mean_28d_origin` | 7,054,648.5 | 361 |
-| 2 | `sales_mean_14d_origin` | 1,134,891.6 | 89 |
-| 3 | `sku_idx` | 507,500.6 | 1398 |
-| 4 | `sales_mean_7d_origin` | 186,492.7 | 31 |
-| 5 | `sales_zero_ratio_14d_origin` | 88,164.9 | 26 |
-| 6 | `on_promotion` | 61,435.3 | 118 |
-| 7 | `is_weekend` | 51,935.6 | 87 |
-| 8 | `month` | 42,989.6 | 276 |
-| 9 | `day_of_month` | 36,539.7 | 234 |
-| 10 | `day_of_week` | 35,289.1 | 221 |
-| 11 | `is_holiday` | 30,430.9 | 92 |
-| 12 | `temp_mean_7d_origin` | 26,350.2 | 130 |
+| 1 | `sales_mean_28d_origin` | 7,104,171.4 | 348 |
+| 2 | `sales_mean_14d_origin` | 1,146,046.1 | 85 |
+| 3 | `sku_idx` | 541,485.0 | 1410 |
+| 4 | `sales_mean_7d_origin` | 191,496.7 | 25 |
+| 5 | `sales_zero_ratio_14d_origin` | 88,200.1 | 21 |
+| 6 | `on_promotion` | 58,657.3 | 112 |
+| 7 | `is_weekend` | 50,259.7 | 72 |
+| 8 | `month` | 42,285.6 | 280 |
+| 9 | `day_of_month` | 38,057.8 | 209 |
+| 10 | `day_of_week` | 35,233.0 | 198 |
+| 11 | `cat_idx` | 32,479.5 | 272 |
+| 12 | `temp_mean_7d_origin` | 30,303.2 | 142 |
 
-- Đặc trưng trễ cùng thứ tuần trước (`lag_same_dow_w1`), doanh số trung bình cuộn (`sales_mean_7d_origin`), và cờ khuyến mãi (`on_promotion`) là 3 nhân tố chi phối mạnh mẽ nhất độ chính xác dự báo.
+- Ba đặc trưng có Gain lớn nhất (sinh từ model, F-11): `sales_mean_28d_origin`, `sales_mean_14d_origin`, `sku_idx`.
 
 ---
 
@@ -149,38 +150,47 @@ Sai số phân bố đồng đều và ổn định qua toàn bộ chu kỳ 7 ng
 
 | Horizon | Số mẫu | Sản lượng thực tế | MAE | RMSE | WAPE (%) | Bias (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Horizon 1 (T+1) | 2764 | 5,533.3 | 1.323 | 2.081 | **66.08%** | -3.53% |
-| Horizon 2 (T+2) | 2764 | 5,681.1 | 1.356 | 2.122 | **65.95%** | -6.12% |
-| Horizon 3 (T+3) | 2764 | 4,243.5 | 1.064 | 1.698 | **69.31%** | -2.94% |
-| Horizon 4 (T+4) | 2764 | 4,305.9 | 1.116 | 1.767 | **71.64%** | +0.39% |
-| Horizon 5 (T+5) | 2764 | 4,136.8 | 1.115 | 1.729 | **74.49%** | +4.32% |
-| Horizon 6 (T+6) | 2764 | 4,587.8 | 1.168 | 1.831 | **70.39%** | -5.37% |
-| Horizon 7 (T+7) | 2764 | 4,739.8 | 1.205 | 1.893 | **70.28%** | -1.85% |
+| Horizon 1 (T+1) | 2692 | 5,533.3 | 1.341 | 2.118 | **65.24%** | -4.20% |
+| Horizon 2 (T+2) | 2692 | 5,681.1 | 1.373 | 2.163 | **65.05%** | -6.07% |
+| Horizon 3 (T+3) | 2692 | 4,243.5 | 1.076 | 1.726 | **68.29%** | -2.73% |
+| Horizon 4 (T+4) | 2692 | 4,305.9 | 1.134 | 1.808 | **70.89%** | +0.44% |
+| Horizon 5 (T+5) | 2692 | 4,136.8 | 1.124 | 1.752 | **73.14%** | +4.53% |
+| Horizon 6 (T+6) | 2692 | 4,587.8 | 1.176 | 1.851 | **69.00%** | -5.17% |
+| Horizon 7 (T+7) | 2692 | 4,739.8 | 1.219 | 1.922 | **69.25%** | -2.13% |
 
 ### 8.2. Phân rã sai số theo Nhóm Vận tốc Bán hàng (Velocity Tiers)
 | Nhóm Hàng | Số mẫu | Sản lượng thực tế | MAE | RMSE | WAPE (%) | Bias (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Nhóm Fast Mover | 5880 | 24,541.8 | 2.315 | 2.960 | **55.46%** | -2.71% |
-| Nhóm Medium Mover | 6636 | 7,527.9 | 1.152 | 1.511 | **101.58%** | -2.28% |
-| Nhóm Slow Mover | 6832 | 1,158.4 | 0.265 | 0.511 | **156.44%** | +2.63% |
+| Nhóm Fast Mover | 5796 | 24,758.8 | 2.339 | 3.006 | **54.75%** | -2.70% |
+| Nhóm Medium Mover | 6356 | 7,322.9 | 1.163 | 1.526 | **100.91%** | -2.35% |
+| Nhóm Slow Mover | 6692 | 1,146.4 | 0.267 | 0.512 | **155.62%** | +1.41% |
 
 ### 8.3. Phân rã sai số theo 10 Danh mục Bán chạy nhất
 | Nhóm Danh mục | Số mẫu | Sản lượng thực tế | MAE | RMSE | WAPE (%) | Bias (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-
+| `DM_BANH_KEO` | 3836 | 8,661.0 | 1.514 | 2.247 | **67.05%** | +0.37% |
+| `DM_GIA_VI` | 2268 | 4,894.0 | 1.394 | 2.058 | **64.62%** | -2.25% |
+| `DM_DO_UONG` | 1624 | 3,899.0 | 1.599 | 2.464 | **66.59%** | -12.75% |
+| `DM_THUC_PHAM_KHO` | 1764 | 3,243.0 | 1.311 | 1.894 | **71.32%** | +0.77% |
+| `DM_RAU_CU_TRAI_CAY` | 1316 | 2,960.1 | 1.402 | 2.001 | **62.34%** | +5.13% |
+| `DM_THUC_PHAM_CHE_BIEN` | 896 | 2,287.0 | 1.570 | 2.188 | **61.52%** | -2.17% |
+| `DM_SUA` | 756 | 2,180.0 | 1.698 | 2.483 | **58.87%** | -9.35% |
+| `DM_GIA_DUNG` | 3108 | 1,826.0 | 0.593 | 1.057 | **100.85%** | -3.64% |
+| `DM_THIT_HAI_SAN` | 476 | 1,212.0 | 1.472 | 2.196 | **57.81%** | -5.48% |
+| `DM_CHAM_SOC_CA_NHAN` | 1372 | 1,099.0 | 0.640 | 1.185 | **79.92%** | -5.39% |
 
 ### 8.4. Đánh giá Nhu cầu Tổng hợp Toàn Cửa hàng (Store-Level Daily Demand)
-Khi cộng gộp toàn bộ 691 SKU theo từng ngày mục tiêu để dự báo tổng sản lượng nhập kho/bán ra toàn cửa hàng:
-- **Chỉ số toàn cửa hàng:** MAE = 49.2 đơn vị/ngày | RMSE = 67.5 | **WAPE = 4.15%** | Bias = -2.43%  
+Khi cộng gộp toàn bộ 673 SKU theo từng ngày mục tiêu để dự báo tổng sản lượng nhập kho/bán ra toàn cửa hàng:
+- **Chỉ số toàn cửa hàng:** MAE = 50.4 đơn vị/ngày | RMSE = 69.7 | **WAPE = 4.24%** | Bias = -2.48%  
 - **Seasonal Naive cấp cửa hàng:** WAPE = 4.33% | Bias = -2.26%
-- Ở cấp tổng cửa hàng, LightGBM chênh +0.18 điểm WAPE so với Seasonal Naive. Mức cải thiện nhỏ: giá trị chính của mô hình nằm ở cấp SKU, không phải tổng cầu.
+- Ở cấp tổng cửa hàng, LightGBM chênh +0.08 điểm WAPE so với Seasonal Naive. Mức cải thiện nhỏ: giá trị chính của mô hình nằm ở cấp SKU, không phải tổng cầu.
 
 ---
 
 ## 9. MODEL ARTIFACTS
 
 Mô hình đã được đóng gói và lưu trữ an toàn:
-- **File Artifact:** [lgb_retailsmart_sku_7d.joblib](file:///Users/nguyenphanvinh/RETAILSMART/ai/models/lgb_retailsmart_sku_7d.joblib)
+- **File Artifact:** `ai/models/lgb_retailsmart_sku_7d_v3.joblib` (bản trước: `ai/models/archive/`)
 - **Metadata đi kèm:** Lưu đầy đủ phiên bản model, phiên bản dataset, mã hash SHA-256, danh sách đặc trưng, cấu hình siêu tham số, nhãn provenance, và thời điểm huấn luyện.
 - **Mô hình cũ:** `ai/models/lgb_store1_family_7d.joblib` (Kaggle Favorita Ecuador) giữ nguyên vẹn 100%.
 
@@ -189,7 +199,7 @@ Mô hình đã được đóng gói và lưu trữ an toàn:
 ## 10. FORECAST OUTPUT SNAPSHOT
 
 File dữ liệu dự báo mẫu cho tuần đầu tiên của Final Holdout (Origin `2026-07-31` dự báo cho `2026-08-01` đến `2026-08-07`) đã được xuất tại:
-- [retailsmart_forecast_holdout_snapshot.csv](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/retailsmart_forecast_holdout_snapshot.csv) (4.837 dòng = 691 SKU $\times$ 7 ngày).
+- `ai/reports/retailsmart_forecast_holdout_snapshot.csv` (4,711 dòng = 673 SKU $\times$ 7 ngày).
 - Định dạng chuẩn gồm đầy đủ các cột nghiệp vụ:
   - `forecast_origin`, `forecast_date`, `horizon`
   - `sku`, `category_id`, `unit_id`
@@ -209,14 +219,14 @@ File dữ liệu dự báo mẫu cho tuần đầu tiên của Final Holdout (Or
 
 ## 12. FILES CHANGED (DANH MỤC FILE THỰC THI)
 
-1. [retailsmart_forecast_config.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_forecast_config.py): Cấu hình tham số, đường dẫn, rolling windows và siêu tham số.
-2. [retailsmart_metrics.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_metrics.py): Module tính toán WAPE an toàn (mẫu số 0), MAE, RMSE, Bias và phân rã đa chiều.
-3. [retailsmart_feature_engineering.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_feature_engineering.py): Module ma trận trích xuất đặc trưng có rào chắn chống rò rỉ dữ liệu.
-4. [retailsmart_models.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_models.py): Các baseline (Zero, Seasonal Naive, Moving Average), Forecaster LightGBM và UOM postprocessor.
-5. [retailsmart_train.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_train.py): Pipeline huấn luyện, backtesting rolling windows và xuất báo cáo.
-6. [lgb_retailsmart_sku_7d.joblib](file:///Users/nguyenphanvinh/RETAILSMART/ai/models/lgb_retailsmart_sku_7d.joblib): Artifact mô hình LightGBM kèm metadata.
-7. [retailsmart_forecast_holdout_snapshot.csv](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/retailsmart_forecast_holdout_snapshot.csv): Snapshot dự báo 7 ngày Holdout.
-8. [AI_FINAL_03_lightgbm_sku_demand_training_report.md](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/AI_FINAL_03_lightgbm_sku_demand_training_report.md): Báo cáo kỹ thuật chi tiết Phase 2.
+1. `ai/src/retailsmart_forecast_config.py`: Cấu hình tham số, đường dẫn, rolling windows và siêu tham số.
+2. `ai/src/retailsmart_metrics.py`: Module tính toán WAPE an toàn (mẫu số 0), MAE, RMSE, Bias và phân rã đa chiều.
+3. `ai/src/retailsmart_feature_engineering.py`: Module ma trận trích xuất đặc trưng có rào chắn chống rò rỉ dữ liệu.
+4. `ai/src/retailsmart_models.py`: Các baseline (Zero, Seasonal Naive, Moving Average), Forecaster LightGBM và UOM postprocessor.
+5. `ai/src/retailsmart_train.py`: Pipeline huấn luyện, backtesting rolling windows và xuất báo cáo.
+6. `ai/models/lgb_retailsmart_sku_7d.joblib`: Artifact mô hình LightGBM kèm metadata.
+7. `ai/reports/retailsmart_forecast_holdout_snapshot.csv`: Snapshot dự báo 7 ngày Holdout.
+8. `ai/reports/AI_FINAL_03_lightgbm_sku_demand_training_report.md`: Báo cáo kỹ thuật chi tiết Phase 2.
 
 ---
 
@@ -244,10 +254,10 @@ File dữ liệu dự báo mẫu cho tuần đầu tiên của Final Holdout (Or
 +---------------------------------------------------------------------------------------------------+
 | 1. Kiểm tra trước huấn luyện (Pre-checks)           : PASS (Metadata, SHA-256, 0 lỗi dữ liệu)     |
 | 2. Kiểm toán rò rỉ dữ liệu (Leakage Audit)          : PASS (Zero leakage verified)                |
-| 3. Cải thiện so với Seasonal Naive (Validation)     : PASS (+23.94% vượt mục tiêu 15%)     |
-| 4. Cải thiện so với Seasonal Naive (Holdout)        : PASS (+23.84% vượt mục tiêu 15%)     |
-| 5. Độ lệch dự báo |Bias| <= 10% (Holdout)         : PASS (Bias = -2.43%)                |
-| 6. Đóng gói mô hình và Metadata (Artifacts)         : PASS (lgb_retailsmart_sku_7d.joblib hoàn tất)|
+| 3. So với Seasonal Naive (Validation, tham khảo)    : PASS (+24.08%, mốc 15%)          |
+| 4. So với MA14 — baseline mạnh nhất (Holdout)       : CHƯA ĐẠT (giảm WAPE 3.78%, cần ≥ 5%) |
+| 5. Độ lệch dự báo |Bias| <= 10% (Holdout)         : PASS (Bias = -2.48%)                |
+| 6. Đóng gói mô hình + bảng mã SKU (F-03)            : PASS (lgb_retailsmart_sku_7d_v3.joblib)                 |
 | 7. Xuất Snapshot dự báo (Forecast Snapshot)         : PASS (retailsmart_forecast_holdout_snapshot)|
 | 8. Bảo tồn mô hình cũ (Legacy Preservation)         : PASS (lgb_store1_family_7d.joblib nguyên vẹn)|
 | 9. An toàn cơ sở dữ liệu (Database Safety)          : PASS (MongoDB read-only 100%, 0 writes)     |

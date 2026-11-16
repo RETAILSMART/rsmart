@@ -32,6 +32,9 @@ Covers 29 comprehensive test cases:
 29. SKU with unresolvable supplier -> INSUFFICIENT_DATA.
 """
 
+
+import os
+os.environ.setdefault("RSMART_AI_SOURCE", "seed")  # test chạy trên database/seed, không cần MongoDB
 from datetime import date, timedelta
 import math
 import sys

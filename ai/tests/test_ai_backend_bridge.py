@@ -1,5 +1,8 @@
 """Tests for the AI <-> backend bridge: output contract, AI-01 reader, shared business rules (R10-10/R10-11)."""
 
+
+import os
+os.environ.setdefault("RSMART_AI_SOURCE", "seed")  # test chạy trên database/seed, không cần MongoDB
 import json
 import sys
 import tempfile
@@ -27,7 +30,9 @@ def _ai01_envelope(start="2026-09-01"):
         records.append({"sku": "SP_01", "forecastDate": d.isoformat(), "horizon": h,
                         "expectedUnits": float(h), "operationalUnits": float(h)})
     return build_envelope("AI-01", records, evaluation_date=base, model_version="test_v2",
-                          provenance="TEST", is_synthetic=True)
+                          data_as_of=date.fromordinal(base.toordinal() - 1),  # ngày bán cuối cùng = hôm trước
+                          provenance="TEST", is_synthetic=True,
+                          summary={"coldStartSkus": ["SP000999"]})
 
 
 class TestOutputContract(unittest.TestCase):
@@ -62,12 +67,30 @@ class TestAI01Reader(unittest.TestCase):
         self.assertEqual(list(out.values()), [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0])
         self.assertEqual(r.weekday_aligned_days, 0)
 
-    def test_weekday_alignment_for_stale_or_long_horizons(self):
+    def test_stale_forecast_returns_nothing_with_reason(self):
+        """F-04: dữ liệu bán cũ hơn 2 ngày so với ngày đánh giá → không trả nhu cầu (không ánh xạ theo thứ)."""
         r = AI01ForecastReader(envelope=_ai01_envelope())
-        out = r.daily_demands("SP_01", date(2026, 9, 8), 14)  # same weekday as 2026-09-01
-        self.assertEqual(out[date(2026, 9, 8)], 1.0)
-        self.assertEqual(out[date(2026, 9, 21)], 7.0)
-        self.assertEqual(r.weekday_aligned_days, 14)
+        self.assertEqual(r.daily_demands("SP_01", date(2026, 9, 2), 7).get(date(2026, 9, 2)), 2.0)  # cách 2 ngày: còn dùng
+        self.assertEqual(r.daily_demands("SP_01", date(2026, 9, 3), 7), {})  # cách 3 ngày: quá cũ
+        self.assertEqual(r.daily_demands("SP_01", date(2026, 11, 16), 7), {})
+        self.assertEqual(r.stale_requests, 2)
+        reason = r.unavailable_reason("SP_01", date(2026, 11, 16))
+        self.assertIn("2026-08-31", reason)
+        self.assertIn("cũ 77 ngày", reason)
+        self.assertIsNone(r.unavailable_reason("SP_01", date(2026, 9, 1)))
+
+    def test_long_horizon_extends_weekly_profile_only_when_fresh(self):
+        """AI-04 cần 14–21 ngày: ngày ngoài 7 ngày dự báo dùng mẫu hình tuần, có đếm để cảnh báo (bỏ ở S3)."""
+        r = AI01ForecastReader(envelope=_ai01_envelope())
+        out = r.daily_demands("SP_01", date(2026, 9, 1), 14)
+        self.assertEqual(out[date(2026, 9, 8)], 1.0)  # cùng thứ với 01/09
+        self.assertEqual(out[date(2026, 9, 14)], 7.0)
+        self.assertEqual(r.profile_extended_days, 7)
+
+    def test_cold_start_sku_reason(self):
+        r = AI01ForecastReader(envelope=_ai01_envelope())
+        self.assertEqual(r.daily_demands("SP000999", date(2026, 9, 1)), {})
+        self.assertIn("cold-start", r.unavailable_reason("SP000999", date(2026, 9, 1)))
 
     def test_unknown_sku_returns_empty(self):
         r = AI01ForecastReader(envelope=_ai01_envelope())
@@ -81,7 +104,9 @@ class TestAI01Reader(unittest.TestCase):
 
 class TestBusinessRulesR10(unittest.TestCase):
     def test_repo_rules_file_is_valid(self):
-        rules = load_business_rules()
+        rules = load_business_rules()  # nguồn duy nhất: Cau_hinh (seed khi chạy test)
+        self.assertTrue(rules["source"].startswith("Cau_hinh@RSMART_SEED"), rules["source"])
+        self.assertEqual(rules["markdown"]["maxDiscountRate"], 0.30)
         self.assertGreaterEqual(rules["markdown"]["minGrossMarginRate"], 0.05)
         self.assertEqual(rules["markdown"]["priceRoundingUnitVnd"] % 100, 0)
 

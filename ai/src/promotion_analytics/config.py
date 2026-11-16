@@ -11,8 +11,6 @@ DATA_DIR = AI_DIR / "data"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 REPORTS_DIR = AI_DIR / "reports"
 
-PROMOTIONS_SNAPSHOT_FILE = PROCESSED_DATA_DIR / "promotions_snapshot.json"
-INVENTORY_SNAPSHOT_FILE = PROCESSED_DATA_DIR / "inventory_snapshot.json"
 AI03_SNAPSHOT_FILE = REPORTS_DIR / "near_expiry_discounts_snapshot.csv"
 
 # Controlled Simulation Parameters
@@ -20,10 +18,15 @@ SIMULATION_RANDOM_SEED = 42
 DEFAULT_BEFORE_DAYS = 14
 DEFAULT_AFTER_DAYS = 14
 
-# Financial Guardrails & Business Thresholds (POC Configuration)
-MIN_GROSS_MARGIN = 0.05             # 5.00% minimum acceptable gross margin on actual selling price
-MAX_DISCOUNT_RATE = 0.30            # 30.0% maximum allowable discount on original price
-PRICE_ROUNDING_UNIT = 500           # Currency rounding step (500 VND)
+# Rào chắn tài chính — đọc từ Cau_hinh qua business_rules, CÙNG nguồn với AI-03 (sửa F-07; trước đây hard-code 0.30 /
+# 0.05 / 500đ nên quản lý nâng trần lên 40% thì AI-03 đề xuất 40% nhưng AI-05 lại gắn nhãn vi phạm).
+# Mã cờ "…EXCEEDS_30PCT" / "…BELOW_5PCT" giữ tên cũ để không vỡ hợp đồng; ý nghĩa: vượt trần / dưới sàn ĐANG CẤU HÌNH.
+from business_rules import load_business_rules as _load_business_rules  # noqa: E402
+
+_RULES = _load_business_rules()
+MIN_GROSS_MARGIN = _RULES["markdown"]["minGrossMarginRate"]
+MAX_DISCOUNT_RATE = _RULES["markdown"]["maxDiscountRate"]
+PRICE_ROUNDING_UNIT = _RULES["markdown"]["priceRoundingUnitVnd"]
 
 # Volume Growth Tiers (POC Configuration, not industry standards)
 SALES_UPLIFT_STRONG_THRESHOLD = 0.20     # >= 20.0%: Strong volume growth

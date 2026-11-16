@@ -7,3 +7,4 @@ lightgbm==4.7.0
 scipy==1.18.1
 joblib==1.6.0
 matplotlib==3.11.2
+pymongo==4.19.0

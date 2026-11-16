@@ -2,6 +2,13 @@
 
 Kho lưu trữ mã nguồn, mô hình và báo cáo cho các mô-đun AI của hệ thống RETAILSMART (chuỗi bán lẻ một cửa hàng).
 
+> **Cập nhật 16/11/2026 — Phase 6 · S1 (đọc trước, phần bên dưới viết cho hệ thống cũ và một số chỗ đã lỗi thời):**
+> - **Nguồn dữ liệu:** DB `rsmart` (không còn `Chuoi_Ban_le`) qua `src/rsmart_data.py` — pymongo, tài khoản chỉ đọc `rsmart_ai`, tự kiểm quyền khi kết nối. `RSMART_AI_SOURCE=auto|mongo|cache|seed`; test luôn chạy trên `database/seed`.
+> - **Mã hàng mới** `SP000201` ở mọi output (envelope v1.1). AI-01 **v3** (`models/lgb_retailsmart_sku_7d_v3.joblib`) lưu bảng mã SKU; v1/v2 ở `models/archive/`.
+> - **Luật nghiêm F-04:** dữ liệu bán cũ hơn 2 ngày → AI-02/03/04 trả `INSUFFICIENT_DATA` (không ánh xạ dự báo theo thứ).
+> - HSD còn lại khi nhận & lead time đo được: `src/catalog_facts.py`; cấu hình theo nhóm cấp 1 thật: `src/category_config.py`; quy tắc giảm giá từ `Cau_hinh`: `src/business_rules.py`.
+> - Pipeline Favorita (Ecuador) cũ: `legacy/`. Lệnh và trạng thái hiện hành: CLAUDE.md §5, §13.
+
 ---
 
 ## 1. TỔNG QUAN CÁC MÔ-ĐUN AI

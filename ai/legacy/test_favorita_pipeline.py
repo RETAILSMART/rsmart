@@ -4,8 +4,8 @@ import pandas as pd
 from pathlib import Path
 import sys
 
-# Add src to path
-src_dir = Path(__file__).resolve().parent.parent / "src"
+# Pipeline Favorita (legacy) nằm cùng thư mục ai/legacy/ (F-15)
+src_dir = Path(__file__).resolve().parent
 sys.path.insert(0, str(src_dir))
 
 import config

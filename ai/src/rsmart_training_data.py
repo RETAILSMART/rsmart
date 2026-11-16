@@ -1,0 +1,73 @@
+"""Dữ liệu huấn luyện AI-01 theo MÃ HÀNG MỚI của DB rsmart (sửa F-03 cùng với bảng mã lưu trong model).
+
+Nguồn lịch sử bán vẫn là bộ mô phỏng `sku_daily_sales.csv` (synthetic_mini_store_v2, mã cũ SP_201 — F-01 chưa có hóa đơn
+thật). Hàm này đổi sang mã của rsmart qua `San_pham.maSKUCu`:
+- 691 mã cũ → 673 mã mới: 18 cặp hàng trùng đã được seed gộp → cộng sản lượng theo ngày (giá: trung bình; KM: có nếu
+  một trong hai có).
+- Nhóm hàng = nhóm lá thật của Danh_muc, đơn vị = maDonVi của rsmart (không còn mã nhóm của hệ thống cũ — F-02).
+- 23 mặt hàng rsmart chưa từng có lịch sử bán → không có trong dữ liệu → cold-start (AI-01 báo, không đoán).
+Khi có hóa đơn thật (sprint S2), hàm dựng dữ liệu từ `Hoa_don` thay cho file mô phỏng nhưng giữ nguyên định dạng cột.
+"""
+
+from __future__ import annotations
+
+from typing import Dict, Optional, Tuple
+
+import pandas as pd
+
+from retailsmart_forecast_config import DATA_CSV_PATH
+from rsmart_data import RsmartSnapshot, load_snapshot
+
+COLUMNS = [
+    "date", "sku", "category_id", "unit_id", "sales_units", "price_vnd", "is_weekend", "is_holiday",
+    "temperature", "rainfall", "on_promotion", "data_provenance",
+]
+
+
+def sku_maps(snap: RsmartSnapshot) -> Tuple[Dict[str, str], Dict[str, Dict[str, str]]]:
+    """(mã cũ → mã mới, mã mới → {category_id, unit_id})."""
+    old_to_new: Dict[str, str] = {}
+    meta: Dict[str, Dict[str, str]] = {}
+    for p in snap.coll("San_pham"):
+        meta[p["maSKU"]] = {"category_id": p["maDanhMuc"], "unit_id": p["maDonVi"]}
+        for old in p.get("maSKUCu") or []:
+            old_to_new[old] = p["maSKU"]
+    return old_to_new, meta
+
+
+def load_training_frame(
+    data_path=DATA_CSV_PATH,
+    snapshot: Optional[RsmartSnapshot] = None,
+    raw_df: Optional[pd.DataFrame] = None,
+) -> pd.DataFrame:
+    """Lịch sử bán theo ngày × mã hàng rsmart (một dòng / ngày / SKU), cột giống file gốc."""
+    snap = snapshot or load_snapshot()
+    raw = raw_df if raw_df is not None else pd.read_csv(data_path)
+    old_to_new, meta = sku_maps(snap)
+    df = raw.copy()
+    df["sku"] = df["sku"].map(old_to_new)
+    df = df[df["sku"].notna()]
+    grouped = df.groupby(["date", "sku"], sort=True).agg(
+        sales_units=("sales_units", "sum"),
+        price_vnd=("price_vnd", "mean"),
+        is_weekend=("is_weekend", "first"),
+        is_holiday=("is_holiday", "first"),
+        temperature=("temperature", "first"),
+        rainfall=("rainfall", "first"),
+        on_promotion=("on_promotion", "max"),
+        data_provenance=("data_provenance", "first"),
+    ).reset_index()
+    grouped["price_vnd"] = grouped["price_vnd"].round().astype(int)
+    grouped["category_id"] = grouped["sku"].map(lambda s: meta[s]["category_id"])
+    grouped["unit_id"] = grouped["sku"].map(lambda s: meta[s]["unit_id"])
+    return grouped[COLUMNS]
+
+
+def products_without_history(snap: RsmartSnapshot, frame: pd.DataFrame) -> list:
+    """Mã hàng đang kinh doanh, quản lý tồn kho nhưng chưa có dòng lịch sử nào (cold-start)."""
+    seen = set(frame["sku"].unique())
+    return sorted(
+        p["maSKU"]
+        for p in snap.coll("San_pham")
+        if p.get("dangKinhDoanh", True) and p.get("loaiHang", "HANG_HOA") == "HANG_HOA" and p["maSKU"] not in seen
+    )

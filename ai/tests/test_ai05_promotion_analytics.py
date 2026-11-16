@@ -9,6 +9,9 @@ Covers:
 - FIX-06: Per-line financial guardrails (30% discount cap, 5% margin, line flags).
 """
 
+
+import os
+os.environ.setdefault("RSMART_AI_SOURCE", "seed")  # test chạy trên database/seed, không cần MongoDB
 from datetime import date, timedelta
 from pathlib import Path
 import sys
@@ -634,11 +637,13 @@ class TestAI05PromotionAnalytics(unittest.TestCase):
                     f"Forbidden write operation '{op}' detected in {py_file.name}!"
                 )
 
-        # Additionally verify db_reader.py strictly queries Chuoi_Ban_le collections via .find()
-        db_reader_file = ai05_src_dir / "db_reader.py"
+        # AI-05 đọc qua rsmart_data (pymongo, tài khoản chỉ đọc) — tầng đó chỉ được dùng find() (INV-01, F-13)
+        db_reader_file = ai05_src_dir.parent / "rsmart_data.py"
         with open(db_reader_file, "r", encoding="utf-8") as f:
             db_reader_content = f.read()
         self.assertIn(".find(", db_reader_content)
+        for op in forbidden_write_ops:
+            self.assertNotIn(op, db_reader_content)
         self.assertNotIn(".updateOne(", db_reader_content)
         self.assertNotIn(".updateMany(", db_reader_content)
         self.assertNotIn(".deleteOne(", db_reader_content)

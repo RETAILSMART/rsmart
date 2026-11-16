@@ -17,7 +17,9 @@ DATA_CSV_PATH = DATA_DIR / "sku_daily_sales.csv"
 DATA_METADATA_PATH = DATA_DIR / "dataset_metadata.json"
 
 # Output Artifacts
-MODEL_OUTPUT_PATH = MODELS_DIR / "lgb_retailsmart_sku_7d.joblib"
+# v3 (16/11/2026, F-03): huấn luyện theo mã hàng rsmart, LƯU bảng mã SKU/nhóm/đơn vị trong artifact.
+# v2 (mã cũ SP_xxx, không lưu bảng mã) ở models/archive/lgb_retailsmart_sku_7d_v2.joblib (INV-12).
+MODEL_OUTPUT_PATH = MODELS_DIR / "lgb_retailsmart_sku_7d_v3.joblib"
 FORECAST_SNAPSHOT_PATH = REPORTS_DIR / "retailsmart_forecast_holdout_snapshot.csv"
 REPORT_OUTPUT_PATH = REPORTS_DIR / "AI_FINAL_03_lightgbm_sku_demand_training_report.md"
 
@@ -28,12 +30,14 @@ LEGACY_KAGGLE_MODEL_PATH = MODELS_DIR / "lgb_store1_family_7d.joblib"
 RANDOM_SEED = 42
 CPU_THREADS = 4
 HORIZON_DAYS = 7
-EXPECTED_SKU_COUNT = 691
+EXPECTED_SKU_COUNT = 691            # mã cũ trong file mô phỏng gốc (kiểm SHA trước khi đổi mã)
 EXPECTED_TOTAL_RECORDS = 420128
+EXPECTED_MAPPED_SKU_COUNT = 673     # sau khi đổi sang mã rsmart (18 cặp trùng đã gộp)
 EXPECTED_CSV_SHA256 = "ed2eae10b2bfe2ad2e7e548e9cb47f870d56ffa5f84b89162dff6802f6788069"
 PROVENANCE_TAG = "TRAINED_ON_SYNTHETIC_RETAILSMART_DATA"
 DATASET_VERSION = "synthetic_mini_store_v2"
-MODEL_VERSION = "lgb_retailsmart_sku_7d_v2"
+MODEL_VERSION = "lgb_retailsmart_sku_7d_v3"
+SKU_CODE_SYSTEM = "rsmart"          # khóa SKU của model = San_pham.maSKU (DMC-17)
 
 # Target transform & training-origin sampling (v2 fix, 2026-11-10)
 # v1 trained L2 regression on log1p(y) and inverted with expm1 -> systematic

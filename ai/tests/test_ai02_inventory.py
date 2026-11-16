@@ -21,6 +21,9 @@ Covers all 18 test cases specified in the requirements:
 18. Negative inventory or abnormal data
 """
 
+
+import os
+os.environ.setdefault("RSMART_AI_SOURCE", "seed")  # test chạy trên database/seed, không cần MongoDB
 import unittest
 from datetime import datetime, date, timedelta
 from pathlib import Path

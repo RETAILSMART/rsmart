@@ -125,6 +125,7 @@ Vai trò demo gửi qua header `X-Demo-Vai-Tro` (chỉ khi `VITE_USE_MOCK` khác
 - Mọi biến động tồn kho đi qua **một** hàm `postMovements()` (`mocks/services/inventory.ts`): cập nhật lô + tồn kho + thẻ kho + sự kiện hết hàng, tự kiểm B-03/B-04.
 - Test `src/mocks/api-write.test.ts`, `api-sales.test.ts`, `api-ui3.test.ts` kiểm lại bất biến (sổ kho, hóa đơn, sổ quỹ, công nợ NCC, hàng chờ nhập, chi tiêu khách, lượt KM) trên **toàn bộ** dữ liệu sau mỗi thao tác (`src/test/invariants.ts`).
 - Thêm/bớt file dữ liệu demo: `npm run fixtures` tự xóa cache module của Vitest (`node_modules/.vitest-cache`) — nếu không, test không thấy collection mới.
+- **Đầu ra AI trong dữ liệu demo:** `npm run dev`/`build` chép `../ai/outputs` (đầu ra AI hiện hành — từ 16/11 theo luật nghiêm F-04 nên chưa có đề xuất nhập/giảm giá khi chưa có hóa đơn thật). `npm test`/`npm run e2e` dùng **bộ đầu ra cố định 12/11** (`scripts/ai-frozen/*.json.gz`, `RSMART_AI_FIXTURES=frozen`) để kiểm luồng duyệt đề xuất ổn định. Xem bộ cố định trên giao diện: `RSMART_AI_FIXTURES=frozen npm run dev`.
 
 ## Thêm một API mới
 

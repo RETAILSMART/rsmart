@@ -44,7 +44,10 @@ def run_inventory_audit(
             current_date=current_date,
             category=sku_inv.category,
         )
-        res = analyze_sku_stockout(sku_inv, forecast, current_date=current_date)
+        reason = None
+        if forecast is None and hasattr(demand_provider, "unavailable_reason"):
+            reason = demand_provider.unavailable_reason(sku_inv.sku, current_date)
+        res = analyze_sku_stockout(sku_inv, forecast, current_date=current_date, forecast_unavailable_reason=reason)
         results.append(res)
 
     # Sort results by priority_rank (1 to 5), then stockout_day, then runway_days

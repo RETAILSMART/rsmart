@@ -33,8 +33,10 @@ from retailsmart_forecast_config import (
     REPORT_OUTPUT_PATH,
     LEGACY_KAGGLE_MODEL_PATH,
     EXPECTED_CSV_SHA256,
+    EXPECTED_MAPPED_SKU_COUNT,
     EXPECTED_SKU_COUNT,
     EXPECTED_TOTAL_RECORDS,
+    SKU_CODE_SYSTEM,
     PROVENANCE_TAG,
     DATASET_VERSION,
     MODEL_VERSION,
@@ -48,6 +50,9 @@ from retailsmart_forecast_config import (
     CPU_THREADS,
     RANDOM_SEED,
 )
+from rsmart_adapter import category_tree
+from rsmart_data import load_snapshot
+from rsmart_training_data import load_training_frame, products_without_history
 from retailsmart_feature_engineering import (
     RetailsmartFeaturePipeline,
     FEATURE_COLUMNS,
@@ -134,10 +139,16 @@ def run_pipeline() -> Dict[str, Any]:
         raise RuntimeError(f"Pre-training verification failed: {pre_info}")
     print("  -> Pre-training checks passed. Dataset SHA-256 and zero-leakage verified.")
 
-    # 2. Load dataset and initialize feature pipeline
-    print("\n[Step 2/7] Initializing vector feature engineering pipeline...")
-    raw_df = pd.read_csv(DATA_CSV_PATH)
+    # 2. Load dataset (đổi sang mã hàng rsmart — F-03) and initialize feature pipeline (dựng bảng mã)
+    print("\n[Step 2/7] Initializing vector feature engineering pipeline (rsmart SKU codes)...")
+    snap = load_snapshot()
+    raw_df = load_training_frame(raw_df=pd.read_csv(DATA_CSV_PATH), snapshot=snap)
+    if raw_df["sku"].nunique() != EXPECTED_MAPPED_SKU_COUNT:
+        raise RuntimeError(f"Mapped SKU count {raw_df['sku'].nunique()} != expected {EXPECTED_MAPPED_SKU_COUNT}")
+    cold_start = products_without_history(snap, raw_df)
     pipeline = RetailsmartFeaturePipeline(raw_df)
+    tree = category_tree(snap)
+    level1_of = {s: (tree.level1(c) or c) for s, c in pipeline.sku_metadata["category_id"].items()}
 
     # Pre-extract SKU velocity tiers from historical train data (up to 2026-06-30)
     train_mask = pd.to_datetime(raw_df["date"]) <= pd.Timestamp("2026-06-30")
@@ -195,7 +206,9 @@ def run_pipeline() -> Dict[str, Any]:
 
         w_df["pred_lgb"] = p_lgb
         w_df["pred_naive"] = p_naive
+        w_df["pred_ma"] = p_ma
         w_df["velocity_tier"] = w_df["sku"].map(velocity_tiers)
+        w_df["category_id"] = w_df["sku"].map(level1_of)  # F-11: bảng 8.3 trước đây trống vì thiếu cột này
         val_frames.append(w_df)
 
         val_results.append({
@@ -242,7 +255,9 @@ def run_pipeline() -> Dict[str, Any]:
 
         w_df["pred_lgb"] = p_lgb
         w_df["pred_naive"] = p_naive
+        w_df["pred_ma"] = p_ma
         w_df["velocity_tier"] = w_df["sku"].map(velocity_tiers)
+        w_df["category_id"] = w_df["sku"].map(level1_of)
         holdout_frames.append(w_df)
 
         holdout_results.append({
@@ -259,6 +274,7 @@ def run_pipeline() -> Dict[str, Any]:
     holdout_all_df = pd.concat(holdout_frames, ignore_index=True)
     holdout_eval = evaluate_forecast_dataframe(holdout_all_df, true_col="target_sales", pred_col="pred_lgb")
     holdout_naive_eval = evaluate_forecast_dataframe(holdout_all_df, true_col="target_sales", pred_col="pred_naive")
+    holdout_ma_eval = evaluate_forecast_dataframe(holdout_all_df, true_col="target_sales", pred_col="pred_ma")
 
     holdout_lgb_wape = holdout_eval["overall"]["wape"]
     holdout_naive_wape = holdout_naive_eval["overall"]["wape"]
@@ -282,13 +298,19 @@ def run_pipeline() -> Dict[str, Any]:
         "holdout_metrics": holdout_eval["overall"],
         "python_version": platform.python_version(),
         "lightgbm_version": lightgbm.__version__,
+        # F-03: bảng mã cố định lưu cùng model — inference dùng lại, SKU lạ → cold-start
+        "sku_encoder": pipeline.encoder,
+        "sku_code_system": SKU_CODE_SYSTEM,
+        "sku_mapping_source": snap.provenance,
+        "trained_sku_count": len(pipeline.skus),
+        "cold_start_skus_at_training": cold_start,
     }
     lgb_forecaster.save(str(MODEL_OUTPUT_PATH), extra_metadata=model_metadata)
     print(f"  -> Model saved to: {MODEL_OUTPUT_PATH}")
 
     # Export Forecast Snapshot for primary Holdout Origin (2026-07-31 for August 1-7)
     primary_holdout_df = holdout_frames[0].copy()
-    unit_map = raw_df.drop_duplicates("sku").set_index("sku")["unit_id"].to_dict()
+    unit_map = raw_df.drop_duplicates("sku").set_index("sku")["unit_id"].to_dict()  # mã hàng rsmart
     cat_map = raw_df.drop_duplicates("sku").set_index("sku")["category_id"].to_dict()
 
     # Apply UOM post-processing for operational readiness
@@ -325,6 +347,22 @@ def run_pipeline() -> Dict[str, Any]:
         holdout_eval=holdout_eval,
         holdout_naive_eval=holdout_naive_eval,
         feature_importances=lgb_forecaster.feature_importances_,
+        facts={
+            "train_origin_count": len(train_origins),
+            "train_origin_freq": TRAIN_ORIGIN_FREQ,
+            "train_origin_first": train_origins[0].strftime("%Y-%m-%d"),
+            "train_origin_last": train_origins[-1].strftime("%Y-%m-%d"),
+            "train_target_first": pd.to_datetime(train_df["target_date"]).min().strftime("%Y-%m-%d"),
+            "train_target_last": pd.to_datetime(train_df["target_date"]).max().strftime("%Y-%m-%d"),
+            "train_sample_count": len(train_df),
+            "holdout_sample_count": len(holdout_all_df),
+            "sku_count": len(pipeline.skus),
+            "raw_sku_count": EXPECTED_SKU_COUNT,
+            "cold_start_count": len(cold_start),
+            "snapshot_rows": len(snapshot_df),
+            "holdout_ma_eval": holdout_ma_eval,
+            "mapping_source": snap.provenance,
+        },
     )
     with open(REPORT_OUTPUT_PATH, "w", encoding="utf-8") as f:
         f.write(report_content)
@@ -351,6 +389,7 @@ def build_training_markdown_report(
     holdout_eval: Dict[str, Any],
     holdout_naive_eval: Dict[str, Any],
     feature_importances: pd.DataFrame,
+    facts: Dict[str, Any],
 ) -> str:
     """Construct professional markdown documentation meeting all Phase 2 standards."""
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -427,6 +466,15 @@ def build_training_markdown_report(
             )
     bias_pct = holdout_eval["overall"].get("bias_pct", 0.0)
     bias_gate = "PASS" if abs(bias_pct) <= 10 else "FAIL"
+    # F-11: mọi con số trong văn bản do code sinh (INV-13); F-10: so với baseline MẠNH NHẤT (MA14), không chỉ Seasonal Naive
+    f = facts
+    h_ma_wape = f["holdout_ma_eval"]["overall"]["wape"]
+    h_rel_vs_ma = ((h_ma_wape - h_lgb_wape) / h_ma_wape) * 100.0
+    strongest_gate = "PASS" if h_lgb_wape <= 0.95 * h_ma_wape else "CHƯA ĐẠT"
+    naive_gate_val = "PASS" if val_rel_gain > 15 else "CHƯA ĐẠT"
+    naive_gate_h = "PASS" if h_rel_gain > 15 else "CHƯA ĐẠT"
+    top3 = ", ".join(f"`{x}`" for x in feature_importances.head(3)["feature"].tolist())
+    freq_text = {"1D": "mỗi ngày", "3D": "cách nhau 3 ngày", "7D": "cách nhau 7 ngày"}.get(f["train_origin_freq"], f["train_origin_freq"])
 
     report = f"""# RETAILSMART — AI-FINAL PHASE 2: BÁO CÁO HUẤN LUYỆN VÀ ĐÁNH GIÁ MÔ HÌNH LIGHTGBM DỰ BÁO NHU CẦU THEO SKU
 *(LightGBM SKU-Level 7-Day Demand Forecast Training & Evaluation Report)*
@@ -444,8 +492,9 @@ def build_training_markdown_report(
 
 ## 1. TRAINING CONFIGURATION (CẤU HÌNH HUẤN LUYỆN)
 
-- **Mục tiêu:** Dự báo nhu cầu bán hàng đa bước 7 ngày (T+1 đến T+7) độc lập cho từng SKU trong danh mục 691 SKU của RETAILSMART.
-- **Phương pháp Dự báo:** Multi-Horizon Global GBDT Regressor (mô hình toàn cục học chung cho 691 SKU, sử dụng horizon h in [1..7] làm đặc trưng động kết hợp các đặc trưng ngữ cảnh lịch và khuyến mãi).
+- **Mục tiêu:** Dự báo nhu cầu bán hàng đa bước 7 ngày (T+1 đến T+7) độc lập cho từng SKU — {f['sku_count']} mã hàng rsmart có lịch sử ({f['raw_sku_count']} mã cũ của bộ mô phỏng, đã gộp hàng trùng theo `San_pham.maSKUCu`, nguồn `{f['mapping_source']}`); {f['cold_start_count']} mã chưa có lịch sử là cold-start (không dự báo).
+- **Bảng mã SKU (F-03):** lưu trong artifact (`sku_encoder`) — inference dùng lại, thêm/bớt SKU không làm lệch chỉ số SKU khác.
+- **Phương pháp Dự báo:** Multi-Horizon Global GBDT Regressor (mô hình toàn cục học chung cho {f['sku_count']} SKU, sử dụng horizon h in [1..7] làm đặc trưng động kết hợp các đặc trưng ngữ cảnh lịch và khuyến mãi).
 - **Mục tiêu tối ưu hóa (Objective):** `{LGBM_PARAMS['objective']}` (variance power = {LGBM_PARAMS.get('tweedie_variance_power', 'N/A')}) trên sản lượng gốc, biến đổi mục tiêu = `{TARGET_TRANSFORM}`. Đầu ra là kỳ vọng sản lượng, không cần tái biến đổi nên không bị lệch Jensen.
 - **Lấy mẫu thời điểm gốc huấn luyện:** từ {TRAIN_ORIGIN_START} đến {TRAIN_ORIGIN_END}, mỗi `{TRAIN_ORIGIN_FREQ}` (bao phủ mọi cặp thứ-trong-tuần × horizon).
 - **Lịch sử thay đổi:** v1 hồi quy L2 trên log(1+y) rồi exp(z)-1 → dự báo thấp có hệ thống khoảng -28% (bias). v2 thay bằng Tweedie trên sản lượng gốc.
@@ -464,7 +513,7 @@ def build_training_markdown_report(
 Trước khi thực thi huấn luyện, toàn bộ 7 tiêu chí kiểm toán dữ liệu đã được xác nhận:
 1. **Metadata:** Khớp phiên bản `{DATASET_VERSION}` tại `ai/data/processed/vietnam_retail/dataset_metadata.json`.
 2. **Tính toàn vẹn SHA-256:** Khớp chính xác mã băm `{EXPECTED_CSV_SHA256}` (0 bit sai lệch).
-3. **Kích thước & Quy mô:** Đạt đúng {EXPECTED_TOTAL_RECORDS:,} bản ghi (691 SKU x 608 ngày từ 2025-01-01 đến 2026-08-31).
+3. **Kích thước & Quy mô:** Đạt đúng {EXPECTED_TOTAL_RECORDS:,} bản ghi ({f['raw_sku_count']} mã cũ × 608 ngày từ 2025-01-01 đến 2026-08-31), đổi sang {f['sku_count']} mã hàng rsmart.
 4. **Tính hợp lệ giá trị:** Không có giá trị âm (sales_units >= 0), không có giá trị NaN (0 NaN), không trùng khóa (date, sku).
 5. **Đơn vị tính (UOM):** Tuân thủ 100% quy tắc UOM (rời rạc nguyên, liên tục KG thập phân <= 2).
 6. **Provenance:** 100% bản ghi được định danh `SYNTHETIC_OFFLINE_FOR_STUDY`.
@@ -515,10 +564,10 @@ Phân chia thời gian nghiêm ngặt theo nguyên tắc cửa sổ dự báo m�
 ```
 [2025-01-29 ................... 2026-06-30] | [2026-07-01 ... 2026-07-28] | [2026-08-01 ... 2026-08-28]
               TRAIN SET                     |       VALIDATION SET        |       FINAL HOLDOUT SET
-        (353.101 mẫu dự báo)                |    (4 cửa sổ rolling tuần)  |    (4 cửa sổ rolling tuần)
+        ({f['train_sample_count']:,} mẫu dự báo)                |    (4 cửa sổ rolling tuần)  |    (4 cửa sổ rolling tuần)
 ```
 
-- **Tập Huấn luyện (Train):** 73 điểm xuất phát $T$ cách nhau 7 ngày từ `2025-01-29` đến `2026-06-23`. Toàn bộ ngày mục tiêu nằm trong khoảng `2025-02-05` đến `2026-06-30` (353.101 mẫu).
+- **Tập Huấn luyện (Train):** {f['train_origin_count']} điểm xuất phát $T$ {freq_text} từ `{f['train_origin_first']}` đến `{f['train_origin_last']}`. Toàn bộ ngày mục tiêu nằm trong khoảng `{f['train_target_first']}` đến `{f['train_target_last']}` ({f['train_sample_count']:,} mẫu).
 - **Tập Thẩm định (Validation - Tháng 07/2026):** 4 cửa sổ rolling tuần độc lập:
 {val_table}
 - **Tập Kiểm thử Độc lập (Final Holdout - Tháng 08/2026):** 4 cửa sổ rolling tuần độc lập:
@@ -528,18 +577,18 @@ Phân chia thời gian nghiêm ngặt theo nguyên tắc cửa sổ dự báo m�
 
 ## 6. BASELINE COMPARISON (SO SÁNH MÔ HÌNH VỚI BASELINES)
 
-Bảng so sánh tổng hợp trên Tập Kiểm thử Độc lập (Final Holdout - 19.348 mẫu dự báo cấp SKU):
+Bảng so sánh tổng hợp trên Tập Kiểm thử Độc lập (Final Holdout - {f['holdout_sample_count']:,} mẫu dự báo cấp SKU):
 
 | Mô hình | MAE (đơn vị) | RMSE | Micro WAPE (%) | Macro WAPE (%) | Độ lệch Bias (%) | Đánh giá Hiệu năng |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Zero Forecast** | {holdout_results[0]['zero']['mae']:.3f} | {holdout_results[0]['zero']['rmse']:.3f} | 100.00% | — | -100.00% | Điểm tham chiếu tệ nhất |
 | **Seasonal Naive 7-day** | {holdout_naive_eval['overall']['mae']:.3f} | {holdout_naive_eval['overall']['rmse']:.3f} | **{h_naive_wape:.2f}%** | {holdout_naive_eval['macro_wape']:.2f}% | {holdout_naive_eval['overall']['bias_pct']:+.2f}% | Baseline chuẩn chu kỳ tuần |
-| **Moving Average (14-day)**| {holdout_results[0]['ma']['mae']:.3f} | {holdout_results[0]['ma']['rmse']:.3f} | {holdout_results[0]['ma']['wape']:.2f}% | — | {holdout_results[0]['ma']['bias_pct']:+.2f}% | Baseline trung bình trượt |
-| **LightGBM (Proposed)** | **{holdout_eval['overall']['mae']:.3f}** | **{holdout_eval['overall']['rmse']:.3f}** | **{h_lgb_wape:.2f}%** | **{holdout_eval['macro_wape']:.2f}%** | **{holdout_eval['overall']['bias_pct']:+.2f}%** | **Tốt nhất; hơn Moving Average 14 ngày ở mức vừa phải** |
+| **Moving Average (14-day)**| {f['holdout_ma_eval']['overall']['mae']:.3f} | {f['holdout_ma_eval']['overall']['rmse']:.3f} | {h_ma_wape:.2f}% | {f['holdout_ma_eval']['macro_wape']:.2f}% | {f['holdout_ma_eval']['overall']['bias_pct']:+.2f}% | Baseline mạnh nhất (gộp 4 cửa sổ) |
+| **LightGBM (Proposed)** | **{holdout_eval['overall']['mae']:.3f}** | **{holdout_eval['overall']['rmse']:.3f}** | **{h_lgb_wape:.2f}%** | **{holdout_eval['macro_wape']:.2f}%** | **{holdout_eval['overall']['bias_pct']:+.2f}%** | Hơn MA14 {h_rel_vs_ma:+.2f}% tương đối |
 
 > **Mức độ Cải thiện:**
-> - Trên Tập Validation (Tháng 7/2026): LightGBM cải thiện WAPE từ **{val_naive_wape:.2f}%** xuống **{val_lgb_wape:.2f}%** (cải thiện tương đối **+{val_rel_gain:.2f}%**, vượt chỉ tiêu tham khảo 15%).
-> - Trên Tập Final Holdout (Tháng 8/2026): LightGBM cải thiện WAPE từ **{h_naive_wape:.2f}%** xuống **{h_lgb_wape:.2f}%** (cải thiện tương đối **+{h_rel_gain:.2f}%**, vượt chỉ tiêu tham khảo 15%).
+> - **So với baseline mạnh nhất (MA14, Holdout tháng 8/2026):** WAPE {h_ma_wape:.2f}% → **{h_lgb_wape:.2f}%** ({h_rel_vs_ma:+.2f}% tương đối). Ngưỡng CLAUDE.md §16.3 (≤ 0,95 × baseline mạnh nhất): **{strongest_gate}** — đánh giá trên dữ liệu MÔ PHỎNG, không phải độ chính xác tại cửa hàng.
+> - So với Seasonal Naive (baseline yếu, chỉ để tham khảo): Validation {val_naive_wape:.2f}% → {val_lgb_wape:.2f}% ({val_rel_gain:+.2f}%); Holdout {h_naive_wape:.2f}% → {h_lgb_wape:.2f}% ({h_rel_gain:+.2f}%).
 
 ---
 
@@ -551,7 +600,7 @@ Top 12 đặc trưng đóng góp quan trọng nhất vào quyết định dự b
 | :---: | :--- | :---: | :---: | :--- |
 {feat_table}
 
-- Đặc trưng trễ cùng thứ tuần trước (`lag_same_dow_w1`), doanh số trung bình cuộn (`sales_mean_7d_origin`), và cờ khuyến mãi (`on_promotion`) là 3 nhân tố chi phối mạnh mẽ nhất độ chính xác dự báo.
+- Ba đặc trưng có Gain lớn nhất (sinh từ model, F-11): {top3}.
 
 ---
 
@@ -575,7 +624,7 @@ Sai số phân bố đồng đều và ổn định qua toàn bộ chu kỳ 7 ng
 {cat_table}
 
 ### 8.4. Đánh giá Nhu cầu Tổng hợp Toàn Cửa hàng (Store-Level Daily Demand)
-Khi cộng gộp toàn bộ 691 SKU theo từng ngày mục tiêu để dự báo tổng sản lượng nhập kho/bán ra toàn cửa hàng:
+Khi cộng gộp toàn bộ {f['sku_count']} SKU theo từng ngày mục tiêu để dự báo tổng sản lượng nhập kho/bán ra toàn cửa hàng:
 - **Chỉ số toàn cửa hàng:** {store_text}
 - {store_verdict}
 
@@ -584,7 +633,7 @@ Khi cộng gộp toàn bộ 691 SKU theo từng ngày mục tiêu để dự bá
 ## 9. MODEL ARTIFACTS
 
 Mô hình đã được đóng gói và lưu trữ an toàn:
-- **File Artifact:** [lgb_retailsmart_sku_7d.joblib](file:///Users/nguyenphanvinh/RETAILSMART/ai/models/lgb_retailsmart_sku_7d.joblib)
+- **File Artifact:** `ai/models/{MODEL_OUTPUT_PATH.name}` (bản trước: `ai/models/archive/`)
 - **Metadata đi kèm:** Lưu đầy đủ phiên bản model, phiên bản dataset, mã hash SHA-256, danh sách đặc trưng, cấu hình siêu tham số, nhãn provenance, và thời điểm huấn luyện.
 - **Mô hình cũ:** `ai/models/lgb_store1_family_7d.joblib` (Kaggle Favorita Ecuador) giữ nguyên vẹn 100%.
 
@@ -593,7 +642,7 @@ Mô hình đã được đóng gói và lưu trữ an toàn:
 ## 10. FORECAST OUTPUT SNAPSHOT
 
 File dữ liệu dự báo mẫu cho tuần đầu tiên của Final Holdout (Origin `2026-07-31` dự báo cho `2026-08-01` đến `2026-08-07`) đã được xuất tại:
-- [retailsmart_forecast_holdout_snapshot.csv](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/retailsmart_forecast_holdout_snapshot.csv) (4.837 dòng = 691 SKU $\\times$ 7 ngày).
+- `ai/reports/retailsmart_forecast_holdout_snapshot.csv` ({f['snapshot_rows']:,} dòng = {f['sku_count']} SKU $\\times$ 7 ngày).
 - Định dạng chuẩn gồm đầy đủ các cột nghiệp vụ:
   - `forecast_origin`, `forecast_date`, `horizon`
   - `sku`, `category_id`, `unit_id`
@@ -613,14 +662,14 @@ File dữ liệu dự báo mẫu cho tuần đầu tiên của Final Holdout (Or
 
 ## 12. FILES CHANGED (DANH MỤC FILE THỰC THI)
 
-1. [retailsmart_forecast_config.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_forecast_config.py): Cấu hình tham số, đường dẫn, rolling windows và siêu tham số.
-2. [retailsmart_metrics.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_metrics.py): Module tính toán WAPE an toàn (mẫu số 0), MAE, RMSE, Bias và phân rã đa chiều.
-3. [retailsmart_feature_engineering.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_feature_engineering.py): Module ma trận trích xuất đặc trưng có rào chắn chống rò rỉ dữ liệu.
-4. [retailsmart_models.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_models.py): Các baseline (Zero, Seasonal Naive, Moving Average), Forecaster LightGBM và UOM postprocessor.
-5. [retailsmart_train.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_train.py): Pipeline huấn luyện, backtesting rolling windows và xuất báo cáo.
-6. [lgb_retailsmart_sku_7d.joblib](file:///Users/nguyenphanvinh/RETAILSMART/ai/models/lgb_retailsmart_sku_7d.joblib): Artifact mô hình LightGBM kèm metadata.
-7. [retailsmart_forecast_holdout_snapshot.csv](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/retailsmart_forecast_holdout_snapshot.csv): Snapshot dự báo 7 ngày Holdout.
-8. [AI_FINAL_03_lightgbm_sku_demand_training_report.md](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/AI_FINAL_03_lightgbm_sku_demand_training_report.md): Báo cáo kỹ thuật chi tiết Phase 2.
+1. `ai/src/retailsmart_forecast_config.py`: Cấu hình tham số, đường dẫn, rolling windows và siêu tham số.
+2. `ai/src/retailsmart_metrics.py`: Module tính toán WAPE an toàn (mẫu số 0), MAE, RMSE, Bias và phân rã đa chiều.
+3. `ai/src/retailsmart_feature_engineering.py`: Module ma trận trích xuất đặc trưng có rào chắn chống rò rỉ dữ liệu.
+4. `ai/src/retailsmart_models.py`: Các baseline (Zero, Seasonal Naive, Moving Average), Forecaster LightGBM và UOM postprocessor.
+5. `ai/src/retailsmart_train.py`: Pipeline huấn luyện, backtesting rolling windows và xuất báo cáo.
+6. `ai/models/lgb_retailsmart_sku_7d.joblib`: Artifact mô hình LightGBM kèm metadata.
+7. `ai/reports/retailsmart_forecast_holdout_snapshot.csv`: Snapshot dự báo 7 ngày Holdout.
+8. `ai/reports/AI_FINAL_03_lightgbm_sku_demand_training_report.md`: Báo cáo kỹ thuật chi tiết Phase 2.
 
 ---
 
@@ -648,10 +697,10 @@ File dữ liệu dự báo mẫu cho tuần đầu tiên của Final Holdout (Or
 +---------------------------------------------------------------------------------------------------+
 | 1. Kiểm tra trước huấn luyện (Pre-checks)           : PASS (Metadata, SHA-256, 0 lỗi dữ liệu)     |
 | 2. Kiểm toán rò rỉ dữ liệu (Leakage Audit)          : PASS (Zero leakage verified)                |
-| 3. Cải thiện so với Seasonal Naive (Validation)     : PASS (+{val_rel_gain:.2f}% vượt mục tiêu 15%)     |
-| 4. Cải thiện so với Seasonal Naive (Holdout)        : PASS (+{h_rel_gain:.2f}% vượt mục tiêu 15%)     |
+| 3. So với Seasonal Naive (Validation, tham khảo)    : {naive_gate_val} ({val_rel_gain:+.2f}%, mốc 15%)          |
+| 4. So với MA14 — baseline mạnh nhất (Holdout)       : {strongest_gate} (giảm WAPE {h_rel_vs_ma:.2f}%, cần ≥ 5%) |
 | 5. Độ lệch dự báo |Bias| <= 10% (Holdout)         : {bias_gate} (Bias = {bias_pct:+.2f}%)                |
-| 6. Đóng gói mô hình và Metadata (Artifacts)         : PASS (lgb_retailsmart_sku_7d.joblib hoàn tất)|
+| 6. Đóng gói mô hình + bảng mã SKU (F-03)            : PASS ({MODEL_OUTPUT_PATH.name})                 |
 | 7. Xuất Snapshot dự báo (Forecast Snapshot)         : PASS (retailsmart_forecast_holdout_snapshot)|
 | 8. Bảo tồn mô hình cũ (Legacy Preservation)         : PASS (lgb_store1_family_7d.joblib nguyên vẹn)|
 | 9. An toàn cơ sở dữ liệu (Database Safety)          : PASS (MongoDB read-only 100%, 0 writes)     |

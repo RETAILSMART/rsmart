@@ -250,7 +250,18 @@ npm run lint && npm run build
 - **Gate:** các module P0 chạy API thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
 
 ### Phase 6 — AI (song song từ Phase 4)
-Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau Phase 4: **S1 (sửa lỗi chặn F-02, F-03, F-04, F-07, F-11, F-15) + nối AI vào DB `rsmart` (mục 4.3 cũ, chủ dự án chốt 15/11): đọc bằng user `rsmart_ai` chỉ đọc, mã SKU mới (giữ ánh xạ `maSKUCu`), HSD/lead time từ lô — gate thêm: export AI chạy được trên DB mới**. Cột mốc: AI Center trên web chuyển từ đọc file mô phỏng sang output chạy trên DB đã chuẩn hóa.
+Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Cột mốc: AI Center trên web chuyển từ đọc file mô phỏng sang output chạy trên DB đã chuẩn hóa.
+
+#### S1 — Sửa lỗi chặn + nối AI vào DB `rsmart` — ✅ 16/11/2026
+Chủ dự án chốt 15/11: nối AI vào DB mới (mục 4.3 cũ) làm trong S1; **luật nghiêm F-04 kể cả khi demo** (không dời ngày lịch sử mô phỏng).
+- [x] **AI đọc DB `rsmart` chỉ đọc** (F-13): `ai/src/rsmart_data.py` — pymongo 4.19, tài khoản `rsmart_ai`; khi kết nối kiểm quyền, có quyền ghi → từ chối (đã thử bằng tài khoản admin: bị chặn). Nguồn `auto` (MongoDB → cache), `seed` cho test. `rsmart_adapter.py` chuyển sang dạng engine (mã mới, ngày VN, KM bung nhóm lá). Quy tắc giảm giá đọc `Cau_hinh`.
+- [x] **F-02:** HSD còn lại khi nhận đo từ lô (495 SKU đo trực tiếp, 21 theo median nhóm, 1 theo cấu hình, 179 không theo dõi HSD, **0 hàng dễ hỏng rơi về mặc định**); lead time đo được (≥ 3 lần nhập) → `NCC_San_pham` → nhóm cấp 1; cấu hình theo mã nhóm thật (`category_config.py`).
+- [x] **F-03:** AI-01 **v3** huấn luyện theo mã rsmart (673 mã; 23 mã cold-start), bảng mã lưu trong artifact; v2 vào `ai/models/archive/`. Holdout 8/2026: WAPE 68,40% (MA14 71,09% → **chưa đạt** ngưỡng 0,95 × baseline mạnh nhất; dữ liệu mô phỏng).
+- [x] **F-04 (luật nghiêm):** dữ liệu bán cũ > 2 ngày → AI-02/03/04 trả "Thiếu dữ liệu" kèm lý do; hết hàng vẫn báo từ tồn kho. Hiện tại (dữ liệu tới 31/08): AI-02 123 hết hàng + 573 thiếu dữ liệu, AI-03/AI-04 0 đề xuất. Pipeline dữ liệu bán thật: S2.
+- [x] **F-07 (một phần):** AI-05 dùng chung quy tắc với AI-03 (test trần 30% / 40%). **F-11:** báo cáo AI-01 sinh số từ code. **F-14:** ngày VN trong mọi bộ đọc. **F-15 (một phần):** pipeline Favorita → `ai/legacy/`.
+- [x] **Gate:** export AI chạy được trên DB mới (`export_ai_outputs.py --source mongo` → ok, nguồn `RSMART_MONGO:rsmart`); 178 test AI + 5 test legacy; envelope v1.1.
+- [x] **Giao diện:** `npm run dev` hiện đầu ra AI thật (trống đề xuất kèm hướng dẫn xem cảnh báo); trạng thái AI-04 "Thiếu dữ liệu" không duyệt được; test/e2e dùng bộ đầu ra cố định 12/11 (`web/scripts/ai-frozen/`) để kiểm luồng duyệt. Kịch bản Phụ lục C bước 2 và 7 cần đề xuất AI → trước khi có hóa đơn thật chỉ demo được bằng `RSMART_AI_FIXTURES=frozen npm run dev`.
+- **Chủ dự án cần làm:** đổi mật khẩu user `retailsmart_ai` ở hệ thống cũ (mật khẩu đã lộ trong `ai.zip`, F-15).
 
 ### Phase 7 — Pilot (2–4 tuần)
 1 cửa hàng thật, AI ở shadow mode trong 2 tuần đầu rồi chuyển sang advisory. Đo: thời gian bán/hóa đơn, lệch tồn khi kiểm kê, lượng hủy hàng, tỷ lệ chấp nhận đề xuất AI và lý do từ chối. Đạt ≥ 90 ngày dữ liệu thật thì retrain AI-01 (CLAUDE.md §16.3).
@@ -297,7 +308,7 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
 - [ ] Phase 5 — Backend MVP
-- [ ] Phase 6 — AI S1 (sửa lỗi chặn)
+- [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026)
 - [ ] Phase 7 — Pilot
 
 ---
@@ -374,3 +385,5 @@ Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Ưu tiên ngay sau P
 11. Mở **AI → Hiệu quả khuyến mại**, xem scorecard KM bánh kẹo.
 
 **Đạt khi:** chạy hết 11 bước trên prototype (Phase 3) và sau đó trên backend thật (Phase 5) mà không có số liệu nào mâu thuẫn giữa các màn hình.
+
+> Từ 16/11/2026 (S1, luật nghiêm F-04): khi chưa có hóa đơn thật, AI không có đề xuất nhập/giảm giá → bước 2 và 7 chỉ chạy với bộ đầu ra AI cố định 12/11 (`RSMART_AI_FIXTURES=frozen npm run dev`; e2e luôn dùng bộ này).

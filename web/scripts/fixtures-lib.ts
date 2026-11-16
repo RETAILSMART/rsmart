@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { fromEjson } from '../src/mocks/ejson.ts'
 import { DEMO_CUSTOMER_COUNT, DEMO_CUSTOMER_VERSION, buildDemoCustomers } from './demo-customers.ts'
 import { HISTORY_SOURCE, buildDemoHistory } from './demo-history.ts'
@@ -13,6 +14,30 @@ export const SEED_DIR = path.resolve(import.meta.dirname, '../../database/seed')
 export const OUT_DIR = path.resolve(import.meta.dirname, '../src/mocks/fixtures')
 /** Đầu ra AI (envelope JSON, CLAUDE.md §11.2) — không commit; thiếu thì AI Center báo "chưa có đầu ra AI". */
 export const AI_OUTPUT_DIR = path.resolve(import.meta.dirname, '../../ai/outputs')
+/**
+ * Bộ đầu ra AI CỐ ĐỊNH cho test/e2e (envelope 1.0 sinh ngày 12/11/2026 — có đề xuất nhập/giảm giá để kiểm luồng duyệt).
+ * Từ Phase 6 · S1, AI chạy theo luật nghiêm F-04: chưa có hóa đơn thật thì AI-03/AI-04 không có đề xuất, nên test giao
+ * diện không thể dựa vào đầu ra AI hiện hành. `npm run dev` dùng ai/outputs (đầu ra thật); xem bộ cố định bằng
+ * `RSMART_AI_FIXTURES=frozen npm run dev`.
+ */
+export const AI_FROZEN_DIR = path.resolve(import.meta.dirname, 'ai-frozen')
+export type AiFixtureSource = 'outputs' | 'frozen'
+
+/** RSMART_AI_FIXTURES=outputs|frozen; mặc định: ai/outputs nếu có, không thì bộ cố định. */
+export function aiFixtureSource(): AiFixtureSource {
+  const v = process.env.RSMART_AI_FIXTURES
+  if (v === 'outputs' || v === 'frozen') return v
+  return AI_OUTPUT_FILES.some((f) => existsSync(path.join(AI_OUTPUT_DIR, f))) ? 'outputs' : 'frozen'
+}
+
+function readAiOutput(source: AiFixtureSource, file: string): string | null {
+  if (source === 'frozen') {
+    const gz = path.join(AI_FROZEN_DIR, `${file}.gz`)
+    return existsSync(gz) ? gunzipSync(readFileSync(gz)).toString('utf8') : null
+  }
+  const src = path.join(AI_OUTPUT_DIR, file)
+  return existsSync(src) ? readFileSync(src, 'utf8') : null
+}
 export const AI_OUTPUT_FILES = [
   'ai01_demand_forecast.json',
   'ai02_inventory_alerts.json',
@@ -51,6 +76,8 @@ export interface FixtureManifest {
   /** Lịch sử bán mô phỏng (extra/) và đầu ra AI có trong fixtures (ai/). */
   lichSuBan: { tuNgay: string; denNgay: string; doiNgay: number } | null
   dauRaAI: string[]
+  /** outputs = ai/outputs (đầu ra AI hiện hành) · frozen = bộ cố định cho test (scripts/ai-frozen). */
+  nguonAI: AiFixtureSource
 }
 
 export function buildFixtureFiles(seedDir: string = SEED_DIR): Map<string, string> {
@@ -100,11 +127,12 @@ export function buildFixtureFiles(seedDir: string = SEED_DIR): Map<string, strin
     hash.update(`lich-su-ban:${lichSuBan.tuNgay}:${lichSuBan.doiNgay}`)
   }
   // Đầu ra AI: sao chép nguyên envelope (backend thật cũng chỉ đọc file này)
+  const nguonAI = aiFixtureSource()
+  hash.update(`nguon-ai:${nguonAI}`)
   const dauRaAI: string[] = []
   for (const f of AI_OUTPUT_FILES) {
-    const src = path.join(AI_OUTPUT_DIR, f)
-    if (!existsSync(src)) continue
-    const raw = readFileSync(src, 'utf8')
+    const raw = readAiOutput(nguonAI, f)
+    if (raw === null) continue
     JSON.parse(raw) // hỏng thì báo lỗi ngay khi sinh dữ liệu
     out.set(`ai/${f}`, raw.endsWith('\n') ? raw : `${raw}\n`)
     hash.update(f).update('\0').update(raw)
@@ -117,6 +145,7 @@ export function buildFixtureFiles(seedDir: string = SEED_DIR): Map<string, strin
     moPhongThem: counts.Khach_hang ? {} : { Khach_hang: DEMO_CUSTOMER_COUNT },
     lichSuBan,
     dauRaAI,
+    nguonAI,
   }
   out.set('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`)
   return out

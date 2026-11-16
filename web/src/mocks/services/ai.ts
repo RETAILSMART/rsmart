@@ -43,6 +43,7 @@ import type {
 import { BusinessError, type ServiceContext, audit, invalid } from './core.ts'
 import { KHUYEN_MAI_COLLECTIONS, saveKhuyenMai } from './khuyenMai.ts'
 import { MUA_HANG_COLLECTIONS, createDatHangNhap } from './muaHang.ts'
+import { isAi04ActionableStatus } from '../../domain/aiProposals.ts'
 
 // ---------------------------------------------------------------- dữ liệu tham chiếu
 export interface AiRefData {
@@ -224,7 +225,6 @@ export function canhBaoRows(env: RawEnvelope, d: AiRefData): AiCanhBaoTonKho[] {
 }
 
 // ---------------------------------------------------------------- AI-04
-const ACTIONABLE = ['RECOMMENDED', 'REQUIRES_MANAGER_REVIEW']
 
 export function deXuatNhapRows(env: RawEnvelope, d: AiRefData, withCost: boolean): AiDeXuatNhap[] {
   const ix = refIndex(d)
@@ -276,7 +276,7 @@ export function deXuatNhapRows(env: RawEnvelope, d: AiRefData, withCost: boolean
 }
 
 export const isActionable = (r: Pick<AiDeXuatNhap, 'status' | 'phanHoi' | 'maSKU'>) =>
-  ACTIONABLE.includes(r.status) && !r.phanHoi && Boolean(r.maSKU)
+  isAi04ActionableStatus(r.status) && !r.phanHoi && Boolean(r.maSKU)
 
 // ---------------------------------------------------------------- AI-03
 export function deXuatGiamGiaRows(env: RawEnvelope, d: AiRefData, withCost: boolean): AiDeXuatGiamGia[] {
@@ -419,7 +419,7 @@ export function duyetDeXuatNhap(
     if (seen.has(c.maBanGhi)) return void (errors[path] = 'Đề xuất bị lặp')
     seen.add(c.maBanGhi)
     if (row.phanHoi) return void (errors[path] = `Đề xuất ${row.tenSanPham} đã được xử lý`)
-    if (!ACTIONABLE.includes(row.status))
+    if (!isAi04ActionableStatus(row.status))
       return void (errors[path] = `${row.tenSanPham}: AI không đề xuất nhập`)
     if (!row.maSKU) return void (errors[path] = `${row.maBanGhi} không còn trong danh mục hàng`)
     const sp = d.sanPham.find((s) => s.maSKU === row.maSKU)

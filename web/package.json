@@ -20,11 +20,11 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "pretest": "npm run fixtures",
+    "pretest": "RSMART_AI_FIXTURES=frozen npm run fixtures",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "pree2e": "npm run fixtures",
+    "pree2e": "RSMART_AI_FIXTURES=frozen npm run fixtures",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
   },

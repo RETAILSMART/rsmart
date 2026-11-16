@@ -580,6 +580,8 @@ DB_NAME=rsmart ./database/scripts/init_db.sh          # thêm --force để XÓA
 
 ## 11. Ánh xạ từ DB cũ `Chuoi_Ban_le` (cho lớp AI)
 
+> **Từ 16/11/2026 (Phase 6 · S1) lớp AI đọc thẳng DB `rsmart`** bằng tài khoản `rsmart_ai` (role `read`, AI tự kiểm quyền khi kết nối): `ai/src/rsmart_data.py` (pymongo; nguồn `auto` = MongoDB → bản cache, `seed` cho test). `ai/src/rsmart_adapter.py` chuyển dữ liệu sang dạng engine AI đang dùng theo bảng dưới (mã mới, ngày nghiệp vụ giờ VN, KM theo nhóm bung ra nhóm lá). AI-01 v3 huấn luyện theo mã mới qua `maSKUCu` (`ai/src/rsmart_training_data.py`: 691 mã cũ → 673 mã, 23 mã chưa có lịch sử là cold-start). Quy tắc giảm giá đọc `Cau_hinh` (`ai/src/business_rules.py`). HSD còn lại khi nhận và lead time: `ai/src/catalog_facts.py` (đo từ lô / phiếu nhập → `NCC_San_pham` → nhóm cấp 1).
+
 | DB cũ | DB mới | Ghi chú |
 |---|---|---|
 | `San_pham.maSKU` `SP_201` | `maSKU` `SP000201`; `maSKUCu: ["SP_201", …]` | Dùng `maSKUCu` để nối `sku_daily_sales.csv` và model AI cũ |

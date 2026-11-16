@@ -10,7 +10,6 @@ PROJECT_ROOT = AI_DIR.parent
 DATA_DIR = AI_DIR / "data"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
 REPORTS_DIR = AI_DIR / "reports"
-SNAPSHOT_FILE = PROCESSED_DATA_DIR / "inventory_snapshot.json"
 
 # Business & Financial Constraints — loaded from shared config/business-rules.json
 # R10-11: AI markdown cap is manager-configurable; 5% gross-margin floor is mandatory.

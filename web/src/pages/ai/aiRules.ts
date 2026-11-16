@@ -3,9 +3,10 @@ import type { AiDeXuatGiamGia, AiDeXuatNhap } from '../../api/types.ts'
 import { compareDecimal, fractionDigits, isDecimalString, isPositiveDecimal } from '../../domain/decimal.ts'
 import { type DiscountRules, safeDiscountedPrice } from '../../domain/pricing.ts'
 import { isQuantityValidForUnit } from '../../domain/uom.ts'
+import { isAi04ActionableStatus } from '../../domain/aiProposals.ts'
 
 /** Đề xuất còn duyệt / từ chối được: AI đề xuất nhập, chưa xử lý, còn trong danh mục. */
-export const canAct = (r: AiDeXuatNhap) => !r.phanHoi && r.status !== 'NO_ORDER_NEEDED' && Boolean(r.maSKU)
+export const canAct = (r: AiDeXuatNhap) => !r.phanHoi && isAi04ActionableStatus(r.status) && Boolean(r.maSKU)
 
 /** Lỗi số lượng phía client (máy chủ kiểm lại). */
 export function qtyError(r: AiDeXuatNhap, qty: string | undefined): string | null {

@@ -50,30 +50,63 @@ FEATURE_COLUMNS = [
 ]
 
 
-class RetailsmartFeaturePipeline:
-    """Vectorized, origin-based feature engineering pipeline for 691 SKUs."""
+ENCODER_VERSION = 1
 
-    def __init__(self, raw_df: pd.DataFrame):
+
+def build_sku_encoder(meta_df: pd.DataFrame) -> Dict[str, Any]:
+    """Bảng mã cố định lúc huấn luyện (F-03): SKU/nhóm/đơn vị → chỉ số, kèm nhóm & đơn vị của từng SKU lúc học.
+
+    Lưu trong artifact model. Inference dùng LẠI bảng này — thêm/bớt SKU không làm lệch chỉ số SKU khác;
+    SKU chưa có trong bảng là cold-start (không được dự báo bằng chỉ số của SKU khác).
+    """
+    skus = sorted(meta_df.index.tolist())
+    cats = sorted(meta_df["category_id"].unique().tolist())
+    units = sorted(meta_df["unit_id"].unique().tolist())
+    return {
+        "version": ENCODER_VERSION,
+        "sku_to_idx": {s: i for i, s in enumerate(skus)},
+        "cat_to_idx": {c: i for i, c in enumerate(cats)},
+        "unit_to_idx": {u: i for i, u in enumerate(units)},
+        "sku_category": {s: str(meta_df.loc[s, "category_id"]) for s in skus},
+        "sku_unit": {s: str(meta_df.loc[s, "unit_id"]) for s in skus},
+    }
+
+
+class RetailsmartFeaturePipeline:
+    """Vectorized, origin-based feature engineering pipeline (SKU-level).
+
+    `encoder=None`  → huấn luyện: dựng bảng mã từ dữ liệu (self.encoder, lưu vào model).
+    `encoder=dict`  → inference: dùng bảng mã của model; SKU lạ bị loại khỏi ma trận và liệt kê ở `unknown_skus`.
+    """
+
+    def __init__(self, raw_df: pd.DataFrame, encoder: Optional[Dict[str, Any]] = None):
         self.df = raw_df.copy()
         self.df["date"] = pd.to_datetime(self.df["date"])
 
-        # SKU Metadata
         meta_df = self.df.drop_duplicates("sku").set_index("sku")
+        if encoder is None:
+            encoder = build_sku_encoder(meta_df)
+            self.unknown_skus: List[str] = []
+        else:
+            known = set(encoder["sku_to_idx"])
+            self.unknown_skus = sorted(set(meta_df.index) - known)
+            if self.unknown_skus:
+                self.df = self.df[self.df["sku"].isin(known)]
+                meta_df = meta_df.loc[sorted(set(meta_df.index) & known)]
+        self.encoder = encoder
+
+        # SKU order of the matrices (subset of the encoder, sorted); indices come from the encoder
         self.skus = sorted(meta_df.index.tolist())
-        self.sku_to_idx = {sku: idx for idx, sku in enumerate(self.skus)}
+        self.sku_to_idx = encoder["sku_to_idx"]
+        self.cat_to_idx = encoder["cat_to_idx"]
+        self.unit_to_idx = encoder["unit_to_idx"]
+        self.categories = sorted(self.cat_to_idx, key=self.cat_to_idx.get)
+        self.units = sorted(self.unit_to_idx, key=self.unit_to_idx.get)
 
-        # Categories
-        self.categories = sorted(meta_df["category_id"].unique().tolist())
-        self.cat_to_idx = {cat: idx for idx, cat in enumerate(self.categories)}
-
-        # Units
-        self.units = sorted(meta_df["unit_id"].unique().tolist())
-        self.unit_to_idx = {u: idx for idx, u in enumerate(self.units)}
-
-        # Static vectors aligned by self.skus order
+        # Static vectors aligned by self.skus order — category/unit AS LEARNED (encoder), price from current data
         self.sku_indices = np.array([self.sku_to_idx[s] for s in self.skus], dtype=np.int32)
-        self.cat_indices = np.array([self.cat_to_idx[meta_df.loc[s, "category_id"]] for s in self.skus], dtype=np.int32)
-        self.unit_indices = np.array([self.unit_to_idx[meta_df.loc[s, "unit_id"]] for s in self.skus], dtype=np.int32)
+        self.cat_indices = np.array([self.cat_to_idx[encoder["sku_category"][s]] for s in self.skus], dtype=np.int32)
+        self.unit_indices = np.array([self.unit_to_idx[encoder["sku_unit"][s]] for s in self.skus], dtype=np.int32)
         self.prices = np.array([meta_df.loc[s, "price_vnd"] for s in self.skus], dtype=np.float32)
         self.sku_metadata = meta_df[["category_id", "unit_id", "price_vnd"]].copy()
 

@@ -32,6 +32,8 @@ ai/data/raw/
 ai/data/processed/favorita/
 # Output AI sinh lại được bằng ai/src/export_ai_outputs.py
 ai/outputs/
+# Bản cache dữ liệu rsmart AI đọc lần gần nhất (sẽ chứa dữ liệu vận hành thật — không commit)
+ai/data/processed/rsmart_snapshot.json
 
 # ---- File nén gốc (chứa .env cũ có mật khẩu) ----
 *.zip

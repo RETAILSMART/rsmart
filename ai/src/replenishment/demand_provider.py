@@ -97,6 +97,10 @@ class AI01ReplenishmentAdapter(ReplenishmentDemandProvider):
     def get_provenance(self) -> str:
         return self.reader.provenance
 
+    def unavailable_reason(self, sku: str, current_date: date) -> Optional[str]:
+        """Lý do không có nhu cầu (dự báo cũ > 2 ngày — F-04, hàng mới…), None nếu có dự báo."""
+        return self.reader.unavailable_reason(sku, current_date)
+
     def get_forecast(
         self,
         sku: str,

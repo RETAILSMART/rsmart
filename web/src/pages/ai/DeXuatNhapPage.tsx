@@ -270,7 +270,13 @@ export function DeXuatNhapPage() {
       ) : null}
       {q.data && !groups.length ? (
         <EmptyState
-          title={qText ? 'Không có đề xuất khớp tìm kiếm' : 'Không có đề xuất nào trong chế độ này'}
+          title={
+            qText || uuTien.length
+              ? 'Không có đề xuất khớp bộ lọc'
+              : cheDo === 'can-nhap'
+                ? 'Không có đề xuất nào cần duyệt — xem "Cảnh báo của module" ở trên để biết vì sao (VD: dữ liệu bán cũ)'
+                : 'Không có đề xuất nào trong chế độ này'
+          }
         />
       ) : null}
       {groups.map((g) => {
@@ -486,8 +492,8 @@ export function DeXuatNhapPage() {
                   title: 'Trạng thái',
                   width: 130,
                   render: (_v, r) =>
-                    r.status === 'NO_ORDER_NEEDED' && !r.phanHoi ? (
-                      <BrandTag tone="neutral">Không cần đặt</BrandTag>
+                    (r.status === 'NO_ORDER_NEEDED' || r.status === 'INSUFFICIENT_DATA') && !r.phanHoi ? (
+                      <BrandTag tone="neutral">{TRANG_THAI_NHAP[r.status]}</BrandTag>
                     ) : (
                       <PhanHoiTag phanHoi={r.phanHoi} />
                     ),

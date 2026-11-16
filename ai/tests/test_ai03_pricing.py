@@ -16,6 +16,9 @@ Covers 22 comprehensive test scenarios:
 - Historical date simulation labeling.
 """
 
+
+import os
+os.environ.setdefault("RSMART_AI_SOURCE", "seed")  # test chạy trên database/seed, không cần MongoDB
 from datetime import date, timedelta
 import math
 import sys

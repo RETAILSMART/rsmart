@@ -81,10 +81,17 @@ def validate_demand_forecast(
     return True, "", daily_values
 
 
+def _forecast_total(forecast: Optional[DemandForecast], current_date: date) -> float:
+    """Tổng nhu cầu 7 ngày nếu có dự báo hợp lệ (chỉ để hiển thị ở mức OUT_OF_STOCK), ngược lại 0."""
+    ok, _err, values = validate_demand_forecast(forecast, current_date=current_date, horizon_days=cfg.HORIZON_DAYS)
+    return sum(values) if ok else 0.0
+
+
 def analyze_sku_stockout(
     sku_inv: SKUInventory,
     forecast: Optional[DemandForecast],
     current_date: Optional[date] = None,
+    forecast_unavailable_reason: Optional[str] = None,
 ) -> AlertResult:
     """Analyze stockout risk and classify alert level for a single SKU.
 
@@ -112,30 +119,6 @@ def analyze_sku_stockout(
             lead_time_days=sku_inv.lead_time.days,
             risk_reason=f"Lỗi dữ liệu: {recon_err}",
             recommendation="Kiểm tra đối chiếu lại dữ liệu Ton_kho và Lo_hang trong cơ sở dữ liệu.",
-            data_provenance=provenance,
-        )
-
-    # Step 2: Validate 7-day demand forecast
-    is_valid_forecast, fc_err, daily_demands = validate_demand_forecast(
-        forecast, current_date=current_date, horizon_days=cfg.HORIZON_DAYS
-    )
-    if not is_valid_forecast:
-        return AlertResult(
-            sku=sku_inv.sku,
-            sku_name=sku_inv.sku_name,
-            category=sku_inv.category,
-            alert_level=AlertLevel.INSUFFICIENT_DATA,
-            priority_rank=5,
-            current_available_stock=max(0.0, sku_inv.physical_stock),
-            stockout_day=None,
-            runway_days=0.0,
-            total_7d_demand=0.0,
-            expired_qty_7d=0.0,
-            incoming_qty_7d=0.0,
-            lead_time_status=sku_inv.lead_time.status,
-            lead_time_days=sku_inv.lead_time.days,
-            risk_reason=f"Lỗi dự báo: {fc_err}",
-            recommendation="Cần nạp dữ liệu dự báo nhu cầu bán hàng đầy đủ 7 ngày trước khi tính toán cảnh báo.",
             data_provenance=provenance,
         )
 
@@ -180,13 +163,38 @@ def analyze_sku_stockout(
             current_available_stock=0.0,
             stockout_day=None,
             runway_days=0.0,
-            total_7d_demand=sum(daily_demands),
+            total_7d_demand=_forecast_total(forecast, current_date),
             expired_qty_7d=already_expired_qty_t0,
             incoming_qty_7d=total_incoming_qty,
             lead_time_status=sku_inv.lead_time.status,
             lead_time_days=sku_inv.lead_time.days,
             risk_reason=f"Đã hết hàng có thể bán ngay tại thời điểm hiện tại.{incoming_note}",
             recommendation="Cần ưu tiên kiểm tra kho và đặt hàng ngay lập tức.",
+            data_provenance=provenance,
+        )
+
+    # Step 2 (sau OUT_OF_STOCK — F-04): hết hàng xác định được từ tồn kho, không cần dự báo;
+    # các mức còn lại cần đủ 7 ngày dự báo còn hiệu lực, nếu không → INSUFFICIENT_DATA kèm lý do.
+    is_valid_forecast, fc_err, daily_demands = validate_demand_forecast(
+        forecast, current_date=current_date, horizon_days=cfg.HORIZON_DAYS
+    )
+    if not is_valid_forecast:
+        return AlertResult(
+            sku=sku_inv.sku,
+            sku_name=sku_inv.sku_name,
+            category=sku_inv.category,
+            alert_level=AlertLevel.INSUFFICIENT_DATA,
+            priority_rank=5,
+            current_available_stock=max(0.0, sku_inv.physical_stock),
+            stockout_day=None,
+            runway_days=0.0,
+            total_7d_demand=0.0,
+            expired_qty_7d=0.0,
+            incoming_qty_7d=0.0,
+            lead_time_status=sku_inv.lead_time.status,
+            lead_time_days=sku_inv.lead_time.days,
+            risk_reason=f"Chưa đủ dữ liệu dự báo: {forecast_unavailable_reason or fc_err}",
+            recommendation="Cần nạp dữ liệu dự báo nhu cầu bán hàng đầy đủ 7 ngày trước khi tính toán cảnh báo.",
             data_provenance=provenance,
         )
 
