@@ -31,6 +31,8 @@ export interface ServiceContext {
   /** Thời điểm nghiệp vụ (ISO UTC) và ngày nghiệp vụ giờ VN tương ứng. */
   now: IsoInstant
   today: LocalDate
+  /** IP của người thao tác (chỉ backend biết) → Audit_log.diaChiIP. */
+  diaChiIP?: string | null
 }
 
 /** Cấp mã tiếp theo từ Bo_dem (VD 'KK' → 'KK000001'); `soThuan` = chỉ trả số (THE_KHO). */
@@ -62,7 +64,7 @@ export function audit(
     doiTuong: { collection: entry.collection, ma: entry.ma },
     truoc: entry.truoc ?? null,
     sau: entry.sau ?? null,
-    diaChiIP: null,
+    diaChiIP: ctx.diaChiIP ?? null,
     ghiChu: entry.ghiChu ?? null,
   })
 }

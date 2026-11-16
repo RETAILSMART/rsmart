@@ -240,14 +240,33 @@ npm run lint && npm run build
 
 ### Phase 5 — Backend MVP theo hợp đồng (6–8 tuần)
 
-- Thứ tự module bám theo các sprint UI: **auth/RBAC → catalog → inventory (ledger, lô, FEFO) → purchasing → sales/POS (transaction) → trả hàng → kiểm kho/xuất hủy → khách hàng/NCC/công nợ → sổ quỹ/kết ca → engine khuyến mại → báo cáo → AI (đọc envelope + duyệt đề xuất)**.
-- Với **mỗi module**:
-  - [ ] Triển khai đúng `api-contract`; **contract test** dùng chính fixture của web.
-  - [ ] Logic nghiệp vụ dùng lại hoặc đối chiếu với `web/src/domain/*` (FEFO, làm tròn, biên, KM).
-  - [ ] Bật API thật cho module đó qua cờ `VITE_MOCK_MODULES` (bỏ module khỏi danh sách mock).
-  - [ ] E2E test (Playwright) cho luồng chính của module.
+Chủ dự án duyệt 16/11/2026: **6 sprint B1–B6**; mật khẩu: chủ cửa hàng tự đặt mật khẩu ban đầu bằng công cụ trên máy chủ, rồi đặt **mật khẩu tạm** cho nhân viên trong màn Người dùng (nhân viên bắt buộc đổi ở lần đăng nhập đầu); **POS offline làm trong Phase 5 (B6)**.
+
+**Kiến trúc đã chọn (B1):** backend Node.js 26 + TypeScript (`backend/`, Fastify 5, driver `mongodb` 7) **chạy CHÍNH các handler + service của bản demo** (`web/src/mocks/handlers`, `web/src/mocks/services`) — một nguồn logic nghiệp vụ, một hợp đồng API. Phần thay được: bộ dữ liệu (`DataDriver`: bộ nhớ ↔ MongoDB, mỗi thao tác ghi = 1 transaction snapshot/majority), xác thực (header demo ↔ cookie phiên ký HMAC), nguồn đầu ra AI (fixture ↔ file `ai/outputs`), băm mật khẩu (demo ↔ argon2id). 300+ test nghiệp vụ của web vì vậy kiểm luôn logic của backend; test đối chiếu (cùng request qua bản demo và qua backend + MongoDB thật phải trả giống hệt) kiểm lớp chuyển BSON.
+- Khác kế hoạch ban đầu: **không cần cờ `VITE_MOCK_MODULES`** — backend phục vụ mọi module ngay từ B1 (cùng handler); giao diện chọn cả khối bằng `VITE_USE_MOCK=false` (`npm run dev:backend`). Các sprint B2–B5 kiểm từng mảng trên MongoDB thật (test đối chiếu + test ghi đồng thời + hiệu năng) và làm phần chỉ backend có.
+
+| Sprint | Nội dung | Trạng thái |
+|---|---|---|
+| **B1** | Nền tảng backend, đăng nhập/phân quyền, mật khẩu tạm, đọc danh mục hàng hóa | ✅ 16/11/2026 |
+| B2 | Kho: lô, FEFO, kiểm kho, xuất hủy, sổ kho trên MongoDB | |
+| B3 | Mua hàng & đối tác: đặt hàng nhập, nhập hàng (giá vốn BQ), trả hàng nhập, NCC/KH, công nợ | |
+| B4 | POS: bán/trả hàng, `Idempotency-Key`, sổ quỹ, kết ca; **thay đọc cả collection Hoa_don/Tra_hang/So_quy trong giao dịch bằng truy vấn có điều kiện** | |
+| B5 | Khuyến mại, báo cáo, AI (đọc envelope + duyệt), thiết lập | |
+| B6 | POS offline (IndexedDB, đồng bộ lại), kịch bản Phụ lục C trên backend, đối soát ledger = tồn = lô | |
+
+#### B1 — Nền tảng + đăng nhập/phân quyền + đọc hàng hóa — ✅ 16/11/2026
+- [x] **Backend** `backend/`: `npm run dev|start` (cổng 3001, MongoDB `rsmart` bằng user `rsmart_app`), cấu hình không in bí mật (khóa ký phiên tự sinh vào `backend/.env.local`, chmod 600); `npm run check` = typecheck + format + test.
+- [x] **Đăng nhập:** `POST /phien` (cookie `rsmart_phien` HttpOnly, SameSite=Lax, 12 giờ, ký HMAC; thông báo sai chung; sai 5 lần/15 phút theo tên + IP → tạm khóa 15 phút), `DELETE /phien`, `POST /tai-khoan/doi-mat-khau` (đổi xong mọi phiên cũ mất hiệu lực). Tài khoản khóa/chưa kích hoạt bị từ chối ở mọi request. Header demo bị backend xóa. Yêu cầu ghi khác nguồn → 403.
+- [x] **Mật khẩu tạm:** `POST /nguoi-dung/:ma/mat-khau-tam` (quyền `NGUOI_DUNG_QUAN_LY`; kích hoạt tài khoản chờ; phiên cũ của nhân viên mất hiệu lực); đang dùng mật khẩu tạm → mọi API khác trả 403 `CAN_DOI_MAT_KHAU`. Mật khẩu: ≥ 8 ký tự, không chứa tên đăng nhập, không dễ đoán (luật dùng chung `web/src/domain/password.ts`).
+- [x] **Công cụ máy chủ:** `npm run tai-khoan:dat-mat-khau` (chủ cửa hàng đặt mật khẩu ban đầu / cứu hộ; nhập ẩn 2 lần; không in mật khẩu, hash, chuỗi kết nối). **Máy chủ thử** `npm run thu`: backend + MongoDB tạm trong RAM nạp seed, 4 tài khoản thử — không đụng DB thật.
+- [x] **Nhật ký:** đăng nhập, tạm khóa do dò mật khẩu, đặt mật khẩu tạm, đổi mật khẩu; mọi thao tác ghi lưu IP người thao tác (`Audit_log.diaChiIP`).
+- [x] **Giao diện:** trang Đăng nhập, Đổi mật khẩu (bắt buộc khi dùng mật khẩu tạm), menu tài khoản (Đổi mật khẩu, Đăng xuất), nút "Đặt mật khẩu tạm" trong Thiết lập › Người dùng; hết phiên giữa chừng → về trang đăng nhập và quay lại đúng trang. Bản demo giữ nguyên (đổi vai trò, không đăng nhập).
+- [x] **Kiểm chứng:** backend 58 test trên MongoDB thật (replica set tạm, validator + index thật): 33 ca đối chiếu demo ↔ backend giống hệt (hàng hóa, lô, thẻ kho, lịch sử giá, cấu hình, người dùng, lỗi), 14 ca đăng nhập/phiên, 7 ca ghi (kiểu BSON, hủy giao dịch khi lỗi, ghi đồng thời không trùng), 4 ca công cụ dòng lệnh. Web 334 test; e2e bản demo 20/20; **e2e với backend thật** (`npm run e2e:backend`, Chromium + proxy Vite + máy chủ thử) 1/1.
+- **Giới hạn đã biết (để các sprint sau):** phiên không lưu ở máy chủ → đăng xuất xóa cookie ở trình duyệt nhưng cookie bị đánh cắp vẫn dùng được tới khi hết 12 giờ hoặc khi đổi mật khẩu/khóa tài khoản; bộ đếm tạm khóa đăng nhập nằm trong bộ nhớ (khởi động lại backend là mất — đủ cho 1 máy chủ); dữ liệu đọc theo cả collection (ổn ở quy mô 1 cửa hàng, tối ưu ở B4).
+- **Chủ dự án cần làm:** bật MongoDB (`./database/local/rsmart-mongo.sh start`) → `cd backend && npm run tai-khoan:dat-mat-khau` (đặt mật khẩu cho `chu_cua_hang`) → `npm run dev` → `cd web && npm run dev:backend` → đăng nhập, đặt mật khẩu tạm cho nhân viên.
+
 - Bắt buộc từ đầu (CLAUDE.md §3, §8): transaction Mongo cho bán/nhập/hủy, `Idempotency-Key` cho POS, ledger `The_kho`, ngày theo giờ VN, tiền VND nguyên.
-- **Gate:** các module P0 chạy API thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
+- **Gate Phase 5:** các module P0 chạy trên backend thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
 
 ### Phase 6 — AI (song song từ Phase 4)
 Thực hiện các sprint S1–S6 trong **CLAUDE.md §14**. Cột mốc: AI Center trên web chuyển từ đọc file mô phỏng sang output chạy trên DB đã chuẩn hóa.
@@ -307,7 +326,7 @@ Chủ dự án chốt 15/11: nối AI vào DB mới (mục 4.3 cũ) làm trong S
 - [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
-- [ ] Phase 5 — Backend MVP
+- [ ] Phase 5 — Backend MVP (B1 ✅ 16/11/2026: nền tảng, đăng nhập, mật khẩu tạm, đọc hàng hóa)
 - [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026)
 - [ ] Phase 7 — Pilot
 

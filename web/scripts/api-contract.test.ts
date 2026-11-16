@@ -25,6 +25,10 @@ describe('hợp đồng API (Phase 3 · UI freeze)', () => {
 
   it('endpoint nào cũng kiểm quyền, trừ các endpoint chỉ cần đăng nhập đã liệt kê', () => {
     const PUBLIC = [
+      // Đăng nhập (backend): công khai, hoặc chỉ cần đã đăng nhập (đổi mật khẩu của chính mình)
+      'DELETE /phien',
+      'POST /phien',
+      'POST /tai-khoan/doi-mat-khau',
       'GET /tai-khoan/hien-tai',
       'GET /vai-tro',
       'GET /cau-hinh',
@@ -34,5 +38,10 @@ describe('hợp đồng API (Phase 3 · UI freeze)', () => {
     const { endpoints } = collectEndpoints(webDir)
     expect(endpoints.filter((e) => !e.quyen.length).map((e) => `${e.method} ${e.path}`)).toEqual(PUBLIC)
     expect(endpoints.length).toBeGreaterThan(90)
+    // Chỉ đăng nhập/đăng xuất được gọi khi chưa đăng nhập
+    expect(endpoints.filter((e) => e.congKhai).map((e) => `${e.method} ${e.path}`)).toEqual([
+      'DELETE /phien',
+      'POST /phien',
+    ])
   })
 })

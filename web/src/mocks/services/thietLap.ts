@@ -252,6 +252,43 @@ export function saveNguoiDung(
   return doc
 }
 
+/**
+ * Chủ cửa hàng đặt mật khẩu tạm cho nhân viên (chủ dự án chốt 16/11/2026): lưu hash (băm ngoài giao dịch), bắt đổi ở
+ * lần đăng nhập đầu, tài khoản chờ kích hoạt → hoạt động. Mọi phiên cũ của người đó mất hiệu lực (hash đổi).
+ */
+export function setTemporaryPassword(
+  tx: Tx,
+  ctx: ServiceContext,
+  ma: string,
+  matKhauHash: string,
+): NguoiDungRecord {
+  const cur = tx.all('Nguoi_dung').find((u) => u.maNguoiDung === ma)
+  if (!cur) throw new BusinessError(404, 'KHONG_TIM_THAY_NGUOI_DUNG', `Không tìm thấy người dùng ${ma}`)
+  if (cur.maNguoiDung === ctx.maNguoiDung)
+    throw invalid('Không đặt mật khẩu tạm cho chính mình — dùng "Đổi mật khẩu"', {
+      truongLoi: { matKhauTam: 'Dùng Đổi mật khẩu' },
+    })
+  if (cur.trangThai === 'KHOA')
+    throw invalid('Tài khoản đang bị khóa — mở khóa trước khi đặt mật khẩu', {
+      truongLoi: { matKhauTam: 'Tài khoản đang bị khóa' },
+    })
+  const doc: NguoiDungRecord = {
+    ...cur,
+    matKhauHash,
+    batBuocDoiMatKhau: true,
+    trangThai: cur.trangThai === 'CHO_KICH_HOAT' ? 'HOAT_DONG' : cur.trangThai,
+  }
+  tx.put('Nguoi_dung', doc)
+  audit(tx, ctx, {
+    hanhDong: 'DAT_MAT_KHAU_TAM',
+    collection: 'Nguoi_dung',
+    ma,
+    truoc: { trangThai: cur.trangThai },
+    sau: { trangThai: doc.trangThai, batBuocDoiMatKhau: true },
+  })
+  return doc
+}
+
 // ---------------------------------------------------------------- Thương hiệu (DMC-03)
 export function saveThuongHieu(
   tx: Tx,

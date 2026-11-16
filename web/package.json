@@ -13,6 +13,7 @@
     "screens": "node scripts/collect-screens.ts",
     "predev": "npm run fixtures",
     "dev": "vite --host 127.0.0.1",
+    "dev:backend": "VITE_USE_MOCK=false vite --host 127.0.0.1",
     "prebuild": "npm run fixtures",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
@@ -26,6 +27,7 @@
     "coverage": "vitest run --coverage",
     "pree2e": "RSMART_AI_FIXTURES=frozen npm run fixtures",
     "e2e": "playwright test",
+    "e2e:backend": "playwright test -c playwright.backend.config.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
   },
   "dependencies": {

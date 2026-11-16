@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
+import { AuthGate } from '../auth/AuthGate.tsx'
 import { HomeRedirect, RequirePermission } from '../auth/RequirePermission.tsx'
 import { ComingSoon } from '../components/ComingSoon.tsx'
 import { AdminLayout } from '../layouts/AdminLayout.tsx'
@@ -32,6 +33,7 @@ import {
   QuyTacKinhDoanhPage,
   ThuongHieuPage,
 } from '../pages/thiet-lap/ThietLapPages.tsx'
+import { DangNhapPage, DoiMatKhauPage } from '../pages/tai-khoan/TaiKhoanPages.tsx'
 import { TongQuanPage } from '../pages/tong-quan/TongQuanPage.tsx'
 import { BanHangReportPage, CuoiNgayPage, HangHoaReportPage } from '../pages/bao-cao/BaoCaoPages.tsx'
 import { CanhBaoTonKhoPage, DuBaoPage, HieuQuaKhuyenMaiPage } from '../pages/ai/AiPages.tsx'
@@ -83,9 +85,16 @@ const page = (leaf: NavLeaf) => (
 )
 
 export const appRoutes: RouteObject[] = [
+  // Đăng nhập / đổi mật khẩu: ngoài khung quản trị, không qua AuthGate (chỉ có tác dụng khi chạy với backend)
+  { path: '/dang-nhap', element: <DangNhapPage />, errorElement: <RouteErrorPage /> },
+  { path: '/doi-mat-khau', element: <DoiMatKhauPage />, errorElement: <RouteErrorPage /> },
   {
     path: '/ban-hang',
-    element: <PosLayout />,
+    element: (
+      <AuthGate>
+        <PosLayout />
+      </AuthGate>
+    ),
     errorElement: <RouteErrorPage />,
     children: POS_NAV.map((leaf) =>
       leaf.path === '/ban-hang'
@@ -95,7 +104,11 @@ export const appRoutes: RouteObject[] = [
   },
   {
     path: '/',
-    element: <AdminLayout />,
+    element: (
+      <AuthGate>
+        <AdminLayout />
+      </AuthGate>
+    ),
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <HomeRedirect /> },

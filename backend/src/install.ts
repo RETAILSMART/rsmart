@@ -1,0 +1,46 @@
+/**
+ * Gắn backend vào tầng nghiệp vụ dùng chung (web/src/mocks): MongoDB thay bộ nhớ, phiên đăng nhập thật thay vai trò demo,
+ * argon2id thay hash demo, envelope AI đọc từ ai/outputs. Gọi MỘT lần lúc khởi động (server.ts, test).
+ */
+import { type Db, MongoClient } from 'mongodb'
+import { setDataDriver } from '../../web/src/mocks/db.ts'
+import { setExtraDataSource } from '../../web/src/mocks/extraData.ts'
+import { setAuthConfig } from '../../web/src/mocks/handlers/http.ts'
+import { setPasswordHasher } from '../../web/src/mocks/services/password.ts'
+import { argon2Hasher } from './auth/password.ts'
+import { type AuthOptions, createSessionResolver } from './auth/phien.ts'
+import type { BackendConfig } from './config.ts'
+import { createExtraSource } from './extraSource.ts'
+import { createMongoDriver } from './mongoDriver.ts'
+
+export async function connectMongo(
+  cfg: Pick<BackendConfig, 'mongoUri' | 'dbName'>,
+): Promise<{ client: MongoClient; db: Db }> {
+  const client = new MongoClient(cfg.mongoUri, { appName: 'rsmart-backend', serverSelectionTimeoutMS: 5000 })
+  try {
+    await client.connect()
+    const db = client.db(cfg.dbName)
+    const hello = (await db.command({ hello: 1 })) as { setName?: string }
+    if (!hello.setName)
+      throw new Error('MongoDB phải chạy replica set (giao dịch nhiều document — CLAUDE.md INV-07).')
+    return { client, db }
+  } catch (e) {
+    await client.close().catch(() => undefined)
+    // Không đưa thông điệp gốc ra ngoài: có thể chứa host/tham số kết nối (INV-14)
+    const why = e instanceof Error && e.message.startsWith('MongoDB phải') ? e.message : (e as Error).name
+    throw new Error(
+      `Không kết nối được MongoDB của backend (${why}). Kiểm tra: ./database/local/rsmart-mongo.sh status`,
+    )
+  }
+}
+
+export function authOptions(cfg: BackendConfig): AuthOptions {
+  return { secret: cfg.sessionSecret, sessionHours: cfg.sessionHours, cookieSecure: cfg.cookieSecure }
+}
+
+export function installBackend(client: MongoClient, db: Db, cfg: BackendConfig): void {
+  setDataDriver(createMongoDriver(client, db))
+  setExtraDataSource(createExtraSource(cfg.aiOutputDir, process.env.RSMART_DEMO_HISTORY !== 'false'))
+  setAuthConfig({ resolve: createSessionResolver(authOptions(cfg)), allowDemoErrorHeader: false })
+  setPasswordHasher(argon2Hasher)
+}

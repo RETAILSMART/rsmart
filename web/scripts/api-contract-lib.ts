@@ -3,8 +3,9 @@
  * - handler MSW (src/mocks/handlers/*.ts): phương thức, đường dẫn, quyền, tham số query, kiểu phản hồi, mã lỗi;
  * - service (src/mocks/services/*.ts): mã lỗi nghiệp vụ mà handler có thể trả;
  * - client (src/api/hooks.ts): kiểu body mà giao diện gửi;
- * - src/api/types.ts: định nghĩa mọi kiểu được nhắc tới (phụ lục).
- * Phase 5 backend Node.js port đúng hợp đồng này (CLAUDE.md §9).
+ * - src/api/types.ts: định nghĩa mọi kiểu được nhắc tới (phụ lục);
+ * - backend (Phase 5): handler đăng nhập `backend/src/auth/phien.ts` (cùng kiểu handler) và mã lỗi lớp HTTP
+ *   `backend/src/app.ts`. Backend chạy CHÍNH các handler trên với MongoDB thật.
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -15,6 +16,8 @@ export interface Endpoint {
   file: string
   method: string
   path: string
+  /** Không gọi authorize/runWrite — gọi được khi chưa đăng nhập (chỉ đăng nhập/đăng xuất). */
+  congKhai: boolean
   quyen: string[]
   quyenThem: string[]
   query: string[]
@@ -31,6 +34,7 @@ export interface ErrorInfo {
 }
 
 const GROUPS: Record<string, string> = {
+  phien: 'Đăng nhập (chỉ backend)',
   taiKhoan: 'Tài khoản & phân quyền',
   heThong: 'Cửa hàng & cấu hình',
   danhMuc: 'Danh mục, thương hiệu, đơn vị tính',
@@ -61,8 +65,30 @@ const COMMON_ERRORS: Array<{ status: number; code: string; message: string }> = 
   },
   { status: 401, code: 'CHUA_DANG_NHAP', message: 'Chưa đăng nhập, hết phiên hoặc tài khoản bị khóa' },
   { status: 403, code: 'KHONG_CO_QUYEN', message: 'Vai trò không có quyền của endpoint' },
+  {
+    status: 403,
+    code: 'CAN_DOI_MAT_KHAU',
+    message:
+      'Chỉ backend: đang dùng mật khẩu tạm — chỉ được gọi `GET /tai-khoan/hien-tai` và `POST /tai-khoan/doi-mat-khau`',
+  },
   { status: 500, code: 'LOI_MAY_CHU_GIA_LAP', message: 'Chỉ bản demo: công tắc "Giả lập lỗi máy chủ"' },
 ]
+
+/** Handler chỉ có ở backend, viết cùng kiểu (đường dẫn so với thư mục web). */
+const BACKEND_HANDLER_FILES = ['../backend/src/auth/phien.ts']
+const BACKEND_APP_FILE = '../backend/src/app.ts'
+
+/** Mã lỗi lớp HTTP của backend: `reply.code(N).send(errorBody('MA', 'thông báo'))`. */
+function httpLayerErrors(webDir: string): Array<{ status: number; code: string; message: string }> {
+  const text = src(webDir, BACKEND_APP_FILE)
+  return [...text.matchAll(/\.code\((\d{3})\)\s*\.send\(\s*errorBody\(\s*'([A-Z_]+)',\s*'([^']*)'/g)].map(
+    (m) => ({
+      status: Number(m[1]),
+      code: m[2] as string,
+      message: m[3] as string,
+    }),
+  )
+}
 
 const src = (webDir: string, rel: string) => readFileSync(path.join(webDir, rel), 'utf8')
 const parse = (file: string, text: string) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
@@ -212,12 +238,16 @@ export function collectEndpoints(webDir: string): { endpoints: Endpoint[]; error
   }
   const bodies = clientBodies(webDir)
   const endpoints: Endpoint[] = []
-  const files = readdirSync(handlerDir).filter(
-    (x) => x.endsWith('.ts') && !['http.ts', 'index.ts', 'bodies.ts'].includes(x),
-  )
-  for (const f of files) {
+  const files = [
+    ...readdirSync(handlerDir)
+      .filter((x) => x.endsWith('.ts') && !['http.ts', 'index.ts', 'bodies.ts', 'runtime.ts'].includes(x))
+      .map((x) => path.join(handlerDir, x)),
+    ...BACKEND_HANDLER_FILES.map((x) => path.join(webDir, x)),
+  ]
+  for (const full of files) {
+    const f = path.basename(full)
     const key = f.replace(/\.ts$/, '')
-    const sf = parse(f, readFileSync(path.join(handlerDir, f), 'utf8'))
+    const sf = parse(f, readFileSync(full, 'utf8'))
     const localFns = topLevelFunctions(sf)
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node)) {
@@ -291,7 +321,11 @@ export function collectEndpoints(webDir: string): { endpoints: Endpoint[]; error
             ])
             // Lỗi: trong handler + các hàm service handler gọi
             const errs = [
-              ...errorsIn(bodyText, `handlers/${f}`, registry),
+              ...errorsIn(
+                bodyText,
+                full.includes('/backend/') ? path.relative(path.join(webDir, '..'), full) : `handlers/${f}`,
+                registry,
+              ),
               ...serviceErrors(bodyText, new Set()),
             ]
             const M = method.toUpperCase()
@@ -300,6 +334,7 @@ export function collectEndpoints(webDir: string): { endpoints: Endpoint[]; error
               file: key,
               method: M,
               path: p,
+              congKhai: !/\b(authorize|runWrite)\(/.test(bodyText),
               quyen,
               quyenThem,
               query,
@@ -360,9 +395,9 @@ export function buildApiContract(webDir: string): string {
   lines.push(
     '# Hợp đồng API RETAILSMART (`/api/v1`)',
     '',
-    '> **Tài liệu sinh tự động — không sửa tay.** Nguồn: handler API giả lập `web/src/mocks/handlers/*`, service `web/src/mocks/services/*`, client `web/src/api/hooks.ts`, kiểu `web/src/api/types.ts`. Sinh lại: `cd web && npm run contract` (test `scripts/api-contract.test.ts` báo lỗi nếu tài liệu lệch mã nguồn).',
+    '> **Tài liệu sinh tự động — không sửa tay.** Nguồn: handler `web/src/mocks/handlers/*` + `backend/src/auth/phien.ts`, service `web/src/mocks/services/*`, client `web/src/api/hooks.ts`, kiểu `web/src/api/types.ts`, lớp HTTP `backend/src/app.ts`. Sinh lại: `cd web && npm run contract` (test `scripts/api-contract.test.ts` báo lỗi nếu tài liệu lệch mã nguồn).',
     '>',
-    '> Phase 3 · 3.4 (UI freeze). Backend Phase 5 phải giữ đúng đường dẫn, quyền, dạng phản hồi và mã lỗi dưới đây; mọi thay đổi đi qua `docs/ui-feedback.md`.',
+    '> Phase 3 · 3.4 (UI freeze). Từ Phase 5, backend (`backend/`) chạy CHÍNH các handler này trên MongoDB thật — bản demo và backend cùng một hợp đồng; mọi thay đổi đi qua `docs/ui-feedback.md`.',
     '',
     '## Quy ước chung',
     '',
@@ -371,7 +406,8 @@ export function buildApiContract(webDir: string): string {
     '- Tiền: số nguyên VND. Số lượng: chuỗi thập phân (`"1.25"`). Ngày nghiệp vụ: `YYYY-MM-DD` giờ Việt Nam; thời điểm: ISO UTC.',
     '- Quyền kiểm ở service (CLAUDE.md §9). Cột **Quyền thêm**: dữ liệu bổ sung khi có quyền (VD giá vốn khi có `GIA_VON_XEM`) — API tự lọc, client không tự thêm.',
     '- Chứng từ POS gửi `idempotencyKey` (UUID sinh ở client) trong body; gửi lại cùng key → trả chứng từ cũ, không ghi trùng.',
-    '- Bản demo xác thực bằng header `X-Demo-Vai-Tro`; Phase 5 thay bằng đăng nhập thật (phiên/JWT), giữ nguyên mã lỗi 401/403.',
+    '- Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.',
+    '- Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.',
     '',
     `**${endpoints.length} endpoint** trong ${byGroup.size} nhóm.`,
     '',
@@ -390,13 +426,22 @@ export function buildApiContract(webDir: string): string {
         e.errors.some((x) => x.code === 'DU_LIEU_KHONG_HOP_LE') ? '400 dữ liệu' : null,
       ].filter(Boolean)
       lines.push(
-        `| ${e.method} | \`${e.path}\` | ${e.quyen.map((q) => `\`${q}\``).join(', ') || 'đã đăng nhập'} | ${e.quyenThem.map((q) => `\`${q}\``).join(', ') || '—'} | ${e.query.map((q) => `\`${q}\``).join(', ') || '—'} | ${e.body ? `\`${cell(e.body)}\`` : '—'} | \`${cell(e.response)}\` | ${[...flags, ...errs.map((x) => `${x.status} \`${x.code}\``)].join(', ') || '—'} |`,
+        `| ${e.method} | \`${e.path}\` | ${e.quyen.map((q) => `\`${q}\``).join(', ') || (e.congKhai ? 'công khai' : 'đã đăng nhập')} | ${e.quyenThem.map((q) => `\`${q}\``).join(', ') || '—'} | ${e.query.map((q) => `\`${q}\``).join(', ') || '—'} | ${e.body ? `\`${cell(e.body)}\`` : '—'} | \`${cell(e.response)}\` | ${[...flags, ...errs.map((x) => `${x.status} \`${x.code}\``)].join(', ') || '—'} |`,
       )
     }
     lines.push('')
   }
   lines.push('## Mã lỗi', '', '### Lỗi chung (mọi endpoint)', '', '| HTTP | Mã | Ý nghĩa |', '|---|---|---|')
   for (const e of COMMON_ERRORS) lines.push(`| ${e.status} | \`${e.code}\` | ${e.message} |`)
+  const httpErrors = httpLayerErrors(webDir)
+  lines.push(
+    '',
+    '### Lỗi lớp HTTP của backend (`backend/src/app.ts`)',
+    '',
+    '| HTTP | Mã | Thông báo |',
+    '|---|---|---|',
+    ...httpErrors.map((e) => `| ${e.status} | \`${e.code}\` | ${cell(e.message)} |`),
+  )
   lines.push(
     '',
     '### Lỗi nghiệp vụ',

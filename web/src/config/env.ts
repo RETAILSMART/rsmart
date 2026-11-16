@@ -1,5 +1,18 @@
-/** Cấu hình môi trường (đặt trong web/.env.local, xem web/.env.example). */
-const raw = import.meta.env
+/**
+ * Cấu hình môi trường (đặt trong web/.env.local, xem web/.env.example).
+ * Lớp nghiệp vụ dùng chung (src/mocks) còn chạy trong backend Node (Phase 5): khi không có import.meta.env của Vite
+ * thì đọc biến cùng tên từ process.env.
+ */
+type RawEnv = Partial<Record<'VITE_USE_MOCK' | 'VITE_DEMO_TODAY' | 'VITE_MOCK_DELAY_MS', string>>
+
+function rawEnv(): RawEnv {
+  // Viết đúng nguyên văn `import.meta.env` để Vite thay tĩnh lúc build; Node thuần (backend) không có → process.env
+  if (typeof import.meta.env !== 'undefined') return import.meta.env as RawEnv
+  const proc = (globalThis as { process?: { env?: RawEnv } }).process
+  return proc?.env ?? {}
+}
+
+const raw = rawEnv()
 
 export const ENV = {
   /** true (mặc định): dùng API giả lập MSW trên dữ liệu demo. false: gọi backend thật (Phase 5). */

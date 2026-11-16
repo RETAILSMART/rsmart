@@ -1,0 +1,90 @@
+# RSMart — backend (Phase 5)
+
+Node.js 26 + TypeScript (chạy thẳng file `.ts`, không bước build), Fastify 5, driver chính thức `mongodb` 7, MongoDB replica set (DB `rsmart`).
+
+## Kiến trúc: một nguồn logic cho bản demo và backend
+
+Backend **không viết lại** nghiệp vụ. Nó chạy CHÍNH các handler + service của bản demo (`web/src/mocks/handlers`, `web/src/mocks/services`) — cùng đường dẫn, quyền, dạng phản hồi, mã lỗi của [docs/api-contract.md](../docs/api-contract.md) — và thay 4 phần cắm:
+
+| Phần cắm                                                  | Bản demo (trình duyệt)                 | Backend                                                                                                                                                                                                  |
+| --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dữ liệu (`DataDriver`, `web/src/mocks/db.ts`)             | bộ nhớ + localStorage                  | `src/mongoDriver.ts`: mỗi thao tác ghi = **1 transaction** MongoDB (snapshot, majority); xung đột ghi đồng thời → MongoDB tự chạy lại; lỗi nghiệp vụ → không ghi gì; `The_kho`, `Audit_log` chỉ ghi thêm |
+| Xác thực (`AuthConfig`, `web/src/mocks/handlers/http.ts`) | header `X-Demo-Vai-Tro`                | cookie phiên `rsmart_phien` (`src/auth/`) — header demo bị xóa                                                                                                                                           |
+| Đầu ra AI (`ExtraDataSource`)                             | fixture đóng gói                       | file envelope `ai/outputs/*.json` (chỉ đọc, CLAUDE.md INV-02)                                                                                                                                            |
+| Băm mật khẩu (`PasswordHasher`)                           | SHA-256 giả (không bảo mật — chỉ demo) | argon2id                                                                                                                                                                                                 |
+
+`src/app.ts` nhận mọi `/api/v1/*`, chuyển thành `Request` chuẩn Fetch rồi gọi `getResponse` của MSW trên danh sách handler (handler đăng nhập `src/auth/phien.ts` đứng trước). Fastify lo phần vận hành: giới hạn body 1 MB, log (che cookie), `cache-control: no-store`, kiểm `Origin` của yêu cầu ghi, IP người thao tác (`Audit_log.diaChiIP`).
+
+Kiểu dữ liệu BSON (Decimal128 cho số lượng, Date cho thời điểm, int/long cho tiền, ObjectId) được chuyển theo đúng `database/schema/*.json` (`src/bson.ts`) — validator `$jsonSchema` strict của MongoDB là lớp chặn cuối.
+
+## Chạy
+
+```bash
+npm install
+# MongoDB phát triển (127.0.0.1:27020) phải đang chạy: ../database/local/rsmart-mongo.sh start
+
+npm run tai-khoan:dat-mat-khau          # lần đầu: đặt mật khẩu cho chu_cua_hang (nhập ẩn 2 lần)
+npm run dev                             # http://127.0.0.1:3001 (tự nạp lại khi sửa code); hoặc npm start
+cd ../web && npm run dev:backend        # giao diện ở chế độ backend: http://127.0.0.1:5173 (/api chuyển tiếp tới 3001)
+```
+
+Sau khi đăng nhập, chủ cửa hàng vào **Thiết lập › Người dùng › Đặt mật khẩu tạm** cho từng nhân viên; nhân viên phải đổi mật khẩu ở lần đăng nhập đầu.
+
+**Máy chủ thử** (không đụng DB thật — MongoDB tạm trong RAM, nạp `database/seed`, 4 tài khoản thử in ra màn hình):
+
+```bash
+npm run thu                                       # cổng 3001; RSMART_BACKEND_PORT=... để đổi
+RSMART_THU_BAT_BUOC_DOI=thu_ngan_1 npm run thu    # tài khoản phải đổi mật khẩu khi đăng nhập
+```
+
+Công cụ đặt mật khẩu:
+
+```bash
+npm run tai-khoan:dat-mat-khau -- quan_ly --bat-buoc-doi   # đặt cho tài khoản khác, bắt đổi khi đăng nhập
+npm run tai-khoan:dat-mat-khau -- thu_kho --mo-khoa        # đặt lại + mở khóa tài khoản đang khóa
+printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --stdin   # kịch bản tự động
+```
+
+## Biến môi trường
+
+| Biến                                          | Mặc định                                                                      | Ý nghĩa                                                                                        |
+| --------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `RSMART_BACKEND_MONGODB_URI`                  | `backend/.env.local`, rồi `MONGODB_URI_APP` trong `database/local/.env.local` | Chuỗi kết nối (user `rsmart_app`, role `readWrite` trên `rsmart`). **Không in, không commit.** |
+| `RSMART_DB_NAME`                              | tên DB trong URI, rồi `rsmart`                                                |                                                                                                |
+| `RSMART_SESSION_SECRET`                       | tự sinh vào `backend/.env.local` (chmod 600) ở lần chạy đầu                   | Khóa ký cookie phiên. Đổi khóa = mọi người phải đăng nhập lại                                  |
+| `RSMART_BACKEND_HOST` / `RSMART_BACKEND_PORT` | `127.0.0.1` / `3001`                                                          |                                                                                                |
+| `RSMART_COOKIE_SECURE`                        | `false`                                                                       | Bật `true` khi chạy sau HTTPS                                                                  |
+| `RSMART_TRUST_PROXY`                          | `false`                                                                       | Bật khi đứng sau reverse proxy (lấy IP thật từ `X-Forwarded-For`)                              |
+| `RSMART_SESSION_HOURS`                        | `12`                                                                          | Thời hạn phiên (1 ca)                                                                          |
+| `RSMART_AI_OUTPUT_DIR`                        | `ai/outputs`                                                                  | Thư mục envelope AI                                                                            |
+| `RSMART_DEMO_HISTORY`                         | bật                                                                           | Lịch sử bán mô phỏng cho báo cáo/tổng quan khi chưa có hóa đơn thật (`false` để tắt)           |
+| `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                          |
+
+## Bảo mật đăng nhập
+
+- Mật khẩu băm argon2id (m = 19 MiB, t = 2 — mức tối thiểu OWASP). Luật mật khẩu dùng chung với giao diện: `web/src/domain/password.ts`.
+- Cookie `rsmart_phien`: HttpOnly, SameSite=Lax, Path=/, 12 giờ, token ký HMAC-SHA256 mang dấu vân tay của hash mật khẩu → **đổi mật khẩu / đặt mật khẩu tạm làm mọi phiên cũ mất hiệu lực**; tài khoản bị khóa bị từ chối ở request kế tiếp.
+- Sai tên/mật khẩu → một thông báo chung (không lộ tài khoản có tồn tại không). Sai 5 lần / 15 phút theo (tên đăng nhập, IP) → tạm khóa đăng nhập 15 phút, ghi nhật ký `DANG_NHAP_TAM_KHOA`.
+- Yêu cầu ghi có `Origin` khác trang → 403 `NGUON_YEU_CAU_KHONG_HOP_LE` (lớp thứ hai sau SameSite). Chạy giao diện qua proxy của Vite phải giữ `changeOrigin: false`.
+- Thông báo lỗi kết nối không chứa chuỗi kết nối (CLAUDE.md INV-14).
+
+## Kiểm thử
+
+```bash
+npm run check     # typecheck + prettier + vitest (58 test, ~25 s)
+```
+
+Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài trên máy — `MONGOMS_SYSTEM_BINARY`, mặc định Homebrew), mỗi file một database dựng từ `database/schema` (validator + index) và `database/seed`:
+
+- `b1-contract.test.ts` — cùng request qua bản demo và qua backend phải trả **giống hệt** (hàng hóa, lô, thẻ kho, lịch sử giá, cấu hình, người dùng, lỗi).
+- `auth.test.ts` — cookie, thông báo chung, tạm khóa, tài khoản khóa, header demo bị bỏ qua, mật khẩu tạm → bắt buộc đổi, Origin, 404/413.
+- `write.test.ts` — kiểu BSON sau khi ghi, hủy giao dịch khi lỗi, ghi đồng thời không trùng, validator chặn document sai kiểu.
+- `cli.test.ts` — chạy đúng công cụ đặt mật khẩu như chủ cửa hàng sẽ chạy.
+
+E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend`.
+
+## Giới hạn đã biết
+
+- Phiên không lưu ở máy chủ: đăng xuất xóa cookie ở trình duyệt; cookie bị đánh cắp vẫn dùng được tới khi hết hạn, đổi mật khẩu hoặc khóa tài khoản.
+- Bộ đếm tạm khóa đăng nhập nằm trong bộ nhớ của tiến trình (đủ cho 1 máy chủ; khởi động lại là mất).
+- Đọc theo cả collection (ổn ở quy mô 1 cửa hàng). **Sprint B4** phải thay việc nạp toàn bộ `Hoa_don`/`Tra_hang`/`So_quy` trong giao dịch bán hàng bằng truy vấn có điều kiện trước pilot.

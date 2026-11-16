@@ -1,4 +1,4 @@
-import { CheckOutlined, LockOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons'
+import { CheckOutlined, KeyOutlined, LockOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   Alert,
   App,
@@ -11,6 +11,7 @@ import {
   Form,
   Input,
   InputNumber,
+  Modal,
   Radio,
   Row,
   Select,
@@ -27,6 +28,7 @@ import { ApiError } from '../../api/client.ts'
 import {
   useCauHinh,
   useCuaHangHienTai,
+  useDatMatKhauTam,
   useNguoiDungList,
   useSaveNguoiDung,
   useSaveThuongHieu,
@@ -47,6 +49,7 @@ import type {
 import { BRAND } from '../../app/brand.ts'
 import { QUYEN_NHOM } from '../../app/labels.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
+import { generateTemporaryPassword, passwordError } from '../../domain/password.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { DateText } from '../../components/format.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
@@ -426,7 +429,9 @@ function NguoiDungDrawer({
     try {
       await save.mutateAsync({ ma: user?.maNguoiDung, body: { ...v, soDienThoai: v.soDienThoai || null } })
       message.success(
-        user ? 'Đã lưu người dùng' : 'Đã thêm người dùng — gửi mật khẩu tạm cho nhân viên (Phase 5)',
+        user
+          ? 'Đã lưu người dùng'
+          : 'Đã thêm người dùng — bấm "Đặt mật khẩu tạm" để nhân viên đăng nhập được',
       )
       onClose()
     } catch (e) {
@@ -573,10 +578,86 @@ function PermissionMatrix() {
   )
 }
 
+/**
+ * Chủ cửa hàng đặt mật khẩu tạm cho nhân viên (mới thêm, quên mật khẩu): tài khoản chờ kích hoạt được kích hoạt, mọi phiên
+ * cũ của nhân viên mất hiệu lực, nhân viên phải đổi mật khẩu ở lần đăng nhập đầu.
+ */
+function MatKhauTamModal({ user, onClose }: { user: NguoiDung | null; onClose: () => void }) {
+  const { message } = App.useApp()
+  const save = useDatMatKhauTam()
+  const [form] = Form.useForm<{ matKhauTam: string }>()
+  // Mật khẩu gợi ý sinh một lần mỗi lần mở (component được dựng lại theo người dùng — xem key ở NguoiDungPage)
+  const [goiY] = useState(generateTemporaryPassword)
+  const submit = async () => {
+    if (!user) return
+    const v = await form.validateFields().catch(() => null)
+    if (!v) return
+    try {
+      await save.mutateAsync({ ma: user.maNguoiDung, body: { matKhauTam: v.matKhauTam } })
+      message.success(`Đã đặt mật khẩu tạm cho ${user.hoTen} — nhân viên đăng nhập rồi đổi mật khẩu riêng`)
+      onClose()
+    } catch (e) {
+      form.setFields(fieldData(e))
+      if (!(e instanceof ApiError && Object.keys(e.fieldErrors).length)) message.error(errorText(e))
+    }
+  }
+  return (
+    <Modal
+      open={user !== null}
+      title={user ? `Đặt mật khẩu tạm — ${user.hoTen}` : ''}
+      okText="Đặt mật khẩu tạm"
+      cancelText="Hủy"
+      onOk={() => void submit()}
+      confirmLoading={save.isPending}
+      onCancel={onClose}
+      destroyOnHidden
+    >
+      <Typography.Paragraph type="secondary">
+        Đọc hoặc gửi mật khẩu này cho nhân viên. Khi đăng nhập lần đầu, họ phải đặt mật khẩu của riêng mình;
+        phiên đăng nhập cũ của họ (nếu có) hết hiệu lực ngay.
+        {user?.trangThai === 'CHO_KICH_HOAT' ? ' Tài khoản sẽ được kích hoạt.' : ''}
+      </Typography.Paragraph>
+      <Form form={form} layout="vertical" requiredMark={false} initialValues={{ matKhauTam: goiY }}>
+        <Form.Item
+          name="matKhauTam"
+          label="Mật khẩu tạm"
+          rules={[
+            { required: true, message: 'Nhập mật khẩu tạm' },
+            {
+              validator: (_, v: string | undefined) => {
+                const err = v ? passwordError(v, user?.tenDangNhap) : null
+                return err ? Promise.reject(new Error(err)) : Promise.resolve()
+              },
+            },
+          ]}
+        >
+          <Input
+            className="rs-mono"
+            autoComplete="off"
+            spellCheck={false}
+            suffix={
+              <Button
+                type="link"
+                size="small"
+                style={{ padding: 0, height: 'auto' }}
+                onClick={() => form.setFieldsValue({ matKhauTam: generateTemporaryPassword() })}
+              >
+                Tạo mật khẩu khác
+              </Button>
+            }
+          />
+        </Form.Item>
+      </Form>
+    </Modal>
+  )
+}
+
 export function NguoiDungPage() {
   const q = useNguoiDungList()
+  const { taiKhoan, can } = usePermissions()
   const [editing, setEditing] = useState<NguoiDung | null>(null)
   const [open, setOpen] = useState(false)
+  const [tamFor, setTamFor] = useState<NguoiDung | null>(null)
   const [tab, setTab] = useState('nguoi-dung')
   return (
     <PageContainer
@@ -656,6 +737,41 @@ export function NguoiDungPage() {
                         dataIndex: 'lanDangNhapCuoi',
                         render: (i: string | null) => <DateText instant={i} />,
                       },
+                      ...(can('NGUOI_DUNG_QUAN_LY')
+                        ? [
+                            {
+                              title: 'Mật khẩu',
+                              key: 'mat-khau',
+                              width: 170,
+                              render: (_: unknown, r: NguoiDung) => {
+                                const self = r.maNguoiDung === taiKhoan?.nguoiDung.maNguoiDung
+                                const why = self
+                                  ? 'Đổi mật khẩu của chính bạn trong menu tài khoản'
+                                  : r.trangThai === 'KHOA'
+                                    ? 'Tài khoản đang khóa — mở khóa trước'
+                                    : null
+                                const btn = (
+                                  <Button
+                                    size="small"
+                                    icon={<KeyOutlined />}
+                                    disabled={why !== null}
+                                    onClick={() => setTamFor(r)}
+                                    aria-label={`Đặt mật khẩu tạm cho ${r.hoTen}`}
+                                  >
+                                    Đặt mật khẩu tạm
+                                  </Button>
+                                )
+                                return why ? (
+                                  <Tooltip title={why}>
+                                    <span>{btn}</span>
+                                  </Tooltip>
+                                ) : (
+                                  btn
+                                )
+                              },
+                            },
+                          ]
+                        : []),
                     ]}
                   />
                 </>
@@ -666,6 +782,7 @@ export function NguoiDungPage() {
         />
       </Card>
       <NguoiDungDrawer user={editing} open={open} onClose={() => setOpen(false)} />
+      <MatKhauTamModal key={tamFor?.maNguoiDung ?? ''} user={tamFor} onClose={() => setTamFor(null)} />
     </PageContainer>
   )
 }

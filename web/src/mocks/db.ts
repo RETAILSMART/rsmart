@@ -1,89 +1,13 @@
 /**
- * "Database" của API giả lập.
- * - Đọc: nạp lười từng collection từ src/mocks/fixtures (sinh bởi `npm run fixtures`), bản sao làm việc riêng
- *   (không sửa dữ liệu gốc của module).
- * - Ghi: chỉ qua `transaction()` — hàm nghiệp vụ chạy đồng bộ trên dữ liệu hiện tại + thay đổi đang chờ; ném lỗi
- *   thì KHÔNG ghi gì (mô phỏng session.withTransaction của MongoDB). JavaScript đơn luồng + hàm đồng bộ
- *   ⇒ các giao dịch không xen kẽ nhau.
- * - Lưu: bản mới nhất của mọi document đã đổi được lưu trong localStorage → tải lại trang vẫn còn.
- *   Seed thay đổi (sha khác) thì bỏ thay đổi cũ. Không lưu được (hết dung lượng, chế độ ẩn danh) → vẫn chạy trong phiên.
+ * Lớp dữ liệu của tầng nghiệp vụ dùng chung (src/mocks: handlers + services) — CHẠY Ở HAI NƠI (Phase 5):
+ * - Trình duyệt / Vitest: bộ điều khiển trong bộ nhớ (memoryDriver.ts — dữ liệu demo từ database/seed + localStorage).
+ * - Backend Node: bộ điều khiển MongoDB (backend/src/mongoDriver.ts) đăng ký bằng `setDataDriver` lúc khởi động.
+ * Hàm nghiệp vụ không biết mình chạy ở đâu: chỉ gọi `collection()` (đọc) và `transaction()` (ghi, hàm ĐỒNG BỘ trên
+ * một bản chụp — lỗi thì không ghi gì, như session.withTransaction của MongoDB).
  */
-import { COLLECTIONS_KHONG_CO_SEED, type CollectionMap, type CollectionName } from './records.ts'
+import type { CollectionMap, CollectionName } from './records.ts'
 
-type Doc = { _id: string }
-type Changes = Partial<Record<CollectionName, Record<string, Doc>>>
-
-const loaders = import.meta.glob<unknown>('./fixtures/*.json', { import: 'default' })
-const STORAGE_KEY = 'rsmart.demo.thayDoi.v1'
-
-interface StoredChanges {
-  nguon: string
-  thayDoi: Changes
-}
-
-let changes: Changes | null = null
-let sourceHash: string | null = null
-let persistWarned = false
-const live = new Map<CollectionName, Promise<Doc[]>>()
-
-async function loadChanges(): Promise<Changes> {
-  if (changes) return changes
-  const manifestLoader = loaders['./fixtures/manifest.json']
-  const manifest = manifestLoader ? ((await manifestLoader()) as { sha256Nguon?: string }) : {}
-  sourceHash = manifest.sha256Nguon ?? 'khong-ro'
-  let stored: StoredChanges | null
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    stored = raw ? (JSON.parse(raw) as StoredChanges) : null
-  } catch {
-    stored = null
-  }
-  changes = stored && stored.nguon === sourceHash && stored.thayDoi ? stored.thayDoi : {}
-  return changes
-}
-
-function persist(): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ nguon: sourceHash, thayDoi: changes }))
-  } catch {
-    if (!persistWarned) {
-      persistWarned = true
-      console.warn(
-        'Không lưu được thay đổi dữ liệu demo vào trình duyệt — thay đổi chỉ còn đến khi tải lại trang.',
-      )
-    }
-  }
-}
-
-async function loadCollection(name: CollectionName): Promise<Doc[]> {
-  const load = loaders[`./fixtures/${name}.json`]
-  if (!load && !COLLECTIONS_KHONG_CO_SEED.has(name)) {
-    throw new Error(`Chưa có dữ liệu demo "${name}". Chạy: cd web && npm run fixtures`)
-  }
-  const [pristine, pending] = await Promise.all([load ? load() : [], loadChanges()])
-  const docs = structuredClone(pristine) as Doc[]
-  const changed = pending[name]
-  if (changed) {
-    const index = new Map(docs.map((d, i) => [d._id, i]))
-    for (const doc of Object.values(changed)) {
-      const i = index.get(doc._id)
-      if (i === undefined) docs.push(structuredClone(doc))
-      else docs[i] = structuredClone(doc)
-    }
-  }
-  return docs
-}
-
-/** Dữ liệu hiện tại của một collection (CHỈ ĐỌC — mọi thay đổi phải qua transaction). */
-export function collection<N extends CollectionName>(name: N): Promise<Array<CollectionMap[N]>> {
-  let pending = live.get(name)
-  if (!pending) {
-    pending = loadCollection(name)
-    live.set(name, pending)
-    pending.catch(() => live.delete(name))
-  }
-  return pending as unknown as Promise<Array<CollectionMap[N]>>
-}
+export type Doc = { _id: string }
 
 export interface Tx {
   /** Dữ liệu hiện tại kèm thay đổi đang chờ của chính giao dịch này. */
@@ -92,20 +16,58 @@ export interface Tx {
   put<N extends CollectionName>(name: N, doc: CollectionMap[N]): void
 }
 
-/**
- * Chạy một giao dịch ghi. `fn` phải ĐỒNG BỘ; trả kết quả hoặc ném lỗi (lỗi → không ghi gì).
- * `names`: các collection giao dịch sẽ đọc/ghi (được nạp trước).
- */
+export interface DataDriver {
+  /** Dữ liệu hiện tại của một collection (CHỈ ĐỌC — mọi thay đổi phải qua transaction). */
+  collection<N extends CollectionName>(name: N): Promise<Array<CollectionMap[N]>>
+  /** `names`: các collection giao dịch sẽ đọc/ghi (được nạp trước). `fn` phải ĐỒNG BỘ. */
+  transaction<T>(names: readonly CollectionName[], fn: (tx: Tx) => T): Promise<T>
+  /** Bản demo: bỏ mọi thay đổi, quay về dữ liệu gốc. */
+  reset?(): void
+  /** Test: bỏ dữ liệu trong bộ nhớ, giữ thay đổi đã lưu (mô phỏng tải lại trang). */
+  reloadForTest?(): void
+}
+
+let driver: DataDriver | null = null
+let pendingDefault: Promise<DataDriver> | null = null
+
+/** Backend gọi lúc khởi động (trước request đầu tiên); trình duyệt/Vitest dùng bộ nhớ mặc định. */
+export function setDataDriver(d: DataDriver): void {
+  driver = d
+}
+
+async function current(): Promise<DataDriver> {
+  if (driver) return driver
+  pendingDefault ??= import('./memoryDriver.ts').then((m) => (driver ??= m.memoryDriver))
+  return pendingDefault
+}
+
+export async function collection<N extends CollectionName>(name: N): Promise<Array<CollectionMap[N]>> {
+  return (await current()).collection(name)
+}
+
 export async function transaction<T>(names: readonly CollectionName[], fn: (tx: Tx) => T): Promise<T> {
-  const arrays = new Map<CollectionName, Doc[]>()
-  for (const name of names) arrays.set(name, await collection(name))
-  await loadChanges()
+  return (await current()).transaction(names, fn)
+}
+
+/** Bỏ mọi thay đổi, quay về dữ liệu demo gốc (database/seed) — chỉ bản demo. */
+export function resetDemoData(): void {
+  driver?.reset?.()
+}
+
+/** Chỉ dùng trong test: bỏ dữ liệu trong bộ nhớ nhưng GIỮ thay đổi đã lưu (mô phỏng tải lại trang). */
+export function reloadFromStorageForTest(): void {
+  driver?.reloadForTest?.()
+}
+
+/**
+ * Tx trên một nguồn đọc (mảng document đã nạp) + vùng đệm thay đổi. Dùng chung cho bộ điều khiển bộ nhớ và MongoDB:
+ * cùng một ngữ nghĩa đọc-thấy-thay-đổi-của-mình, put sao chép document.
+ */
+export function stageTx(source: (name: CollectionName) => Doc[]): {
+  tx: Tx
+  staged: Map<CollectionName, Map<string, Doc>>
+} {
   const staged = new Map<CollectionName, Map<string, Doc>>()
-  const source = (name: CollectionName): Doc[] => {
-    const docs = arrays.get(name)
-    if (!docs) throw new Error(`Giao dịch chưa khai báo collection ${name}`)
-    return docs
-  }
   const tx: Tx = {
     all(name) {
       const docs = source(name)
@@ -126,35 +88,7 @@ export async function transaction<T>(names: readonly CollectionName[], fn: (tx: 
       mine.set(d._id, structuredClone(d))
     },
   }
-  const result = fn(tx) // ném lỗi → thoát, staged bị bỏ
-  if (result instanceof Promise) throw new Error('Hàm giao dịch phải đồng bộ')
-
-  // Commit: áp vào dữ liệu đang chạy + ghi nhận thay đổi để lưu
-  const pending = changes as Changes
-  for (const [name, mine] of staged) {
-    const docs = source(name)
-    const index = new Map(docs.map((d, i) => [d._id, i]))
-    const bucket = (pending[name] ??= {})
-    for (const doc of mine.values()) {
-      const i = index.get(doc._id)
-      if (i === undefined) docs.push(doc)
-      else docs[i] = doc
-      bucket[doc._id] = doc
-    }
-  }
-  if (staged.size) persist()
-  return result
-}
-
-/** Bỏ mọi thay đổi, quay về dữ liệu demo gốc (database/seed). */
-export function resetDemoData(): void {
-  try {
-    window.localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // bỏ qua
-  }
-  changes = null
-  live.clear()
+  return { tx, staged }
 }
 
 /** _id kiểu ObjectId (24 ký tự hex: 8 hex thời gian + 16 hex ngẫu nhiên). */
@@ -164,10 +98,4 @@ export function newObjectId(now: Date = new Date()): string {
     .padStart(8, '0')
   const random = crypto.getRandomValues(new Uint8Array(8))
   return time + [...random].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-/** Chỉ dùng trong test: bỏ dữ liệu trong bộ nhớ nhưng GIỮ thay đổi đã lưu (mô phỏng tải lại trang). */
-export function reloadFromStorageForTest(): void {
-  changes = null
-  live.clear()
 }

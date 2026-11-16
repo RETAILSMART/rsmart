@@ -1,0 +1,102 @@
+/**
+ * Cấu hình backend. Bí mật (chuỗi kết nối, khóa ký phiên) KHÔNG BAO GIỜ in ra log hay thông báo lỗi (CLAUDE.md INV-14).
+ *
+ * Thứ tự tìm:
+ * - MongoDB: RSMART_BACKEND_MONGODB_URI → backend/.env.local → database/local/.env.local (MONGODB_URI_APP, user
+ *   rsmart_app — role readWrite trên DB rsmart, tạo bởi ./database/local/rsmart-mongo.sh setup).
+ * - Khóa ký phiên: RSMART_SESSION_SECRET → backend/.env.local (tự sinh ở lần chạy đầu, file chỉ chủ máy đọc được).
+ */
+import { randomBytes } from 'node:crypto'
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+export const BACKEND_DIR = path.resolve(import.meta.dirname, '..')
+export const ROOT_DIR = path.resolve(BACKEND_DIR, '..')
+const BACKEND_ENV_FILE = path.join(BACKEND_DIR, '.env.local')
+const DB_ENV_FILE = path.join(ROOT_DIR, 'database', 'local', '.env.local')
+
+export function readEnvFile(file: string): Record<string, string> {
+  if (!existsSync(file)) return {}
+  const out: Record<string, string> = {}
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const t = line.trim()
+    if (!t || t.startsWith('#') || !t.includes('=')) continue
+    const i = t.indexOf('=')
+    out[t.slice(0, i).trim()] = t
+      .slice(i + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '')
+  }
+  return out
+}
+
+export interface BackendConfig {
+  host: string
+  port: number
+  mongoUri: string
+  dbName: string
+  sessionSecret: string
+  /** Cookie phiên chỉ gửi qua HTTPS (bật khi chạy sau reverse proxy TLS). */
+  cookieSecure: boolean
+  /** Thư mục envelope AI (backend chỉ ĐỌC — CLAUDE.md INV-02). */
+  aiOutputDir: string
+  /** Giờ của một phiên đăng nhập (1 ca làm việc). */
+  sessionHours: number
+}
+
+function dbNameFromUri(uri: string): string | null {
+  try {
+    const name = new URL(uri.replace(/^mongodb(\+srv)?:/, 'http:')).pathname.replace(/^\//, '')
+    return name || null
+  } catch {
+    return null
+  }
+}
+
+function ensureSessionSecret(): string {
+  if (process.env.RSMART_SESSION_SECRET) return process.env.RSMART_SESSION_SECRET
+  const local = readEnvFile(BACKEND_ENV_FILE)
+  if (local.RSMART_SESSION_SECRET) return local.RSMART_SESSION_SECRET
+  const secret = randomBytes(32).toString('hex')
+  const lines = existsSync(BACKEND_ENV_FILE) ? readFileSync(BACKEND_ENV_FILE, 'utf8').trimEnd() + '\n' : ''
+  writeFileSync(
+    BACKEND_ENV_FILE,
+    `${lines}# Khóa ký cookie phiên đăng nhập — tự sinh, KHÔNG commit, KHÔNG chia sẻ\nRSMART_SESSION_SECRET=${secret}\n`,
+  )
+  chmodSync(BACKEND_ENV_FILE, 0o600)
+  return secret
+}
+
+/** Chỉ phần kết nối MongoDB (công cụ dòng lệnh dùng — không cần/không tạo khóa ký phiên). */
+export function loadMongoConfig(
+  overrides: Partial<Pick<BackendConfig, 'mongoUri' | 'dbName'>> = {},
+): Pick<BackendConfig, 'mongoUri' | 'dbName'> {
+  const local = readEnvFile(BACKEND_ENV_FILE)
+  const mongoUri =
+    overrides.mongoUri ??
+    process.env.RSMART_BACKEND_MONGODB_URI ??
+    local.RSMART_BACKEND_MONGODB_URI ??
+    readEnvFile(DB_ENV_FILE).MONGODB_URI_APP
+  if (!mongoUri) {
+    throw new Error(
+      'Chưa cấu hình MongoDB cho backend: đặt RSMART_BACKEND_MONGODB_URI hoặc chạy ./database/local/rsmart-mongo.sh setup',
+    )
+  }
+  return {
+    mongoUri,
+    dbName: overrides.dbName ?? process.env.RSMART_DB_NAME ?? dbNameFromUri(mongoUri) ?? 'rsmart',
+  }
+}
+
+export function loadConfig(overrides: Partial<BackendConfig> = {}): BackendConfig {
+  return {
+    host: overrides.host ?? process.env.RSMART_BACKEND_HOST ?? '127.0.0.1',
+    port: overrides.port ?? Number(process.env.RSMART_BACKEND_PORT ?? 3001),
+    ...loadMongoConfig(overrides),
+    sessionSecret: overrides.sessionSecret ?? ensureSessionSecret(),
+    cookieSecure: overrides.cookieSecure ?? process.env.RSMART_COOKIE_SECURE === 'true',
+    aiOutputDir:
+      overrides.aiOutputDir ?? process.env.RSMART_AI_OUTPUT_DIR ?? path.join(ROOT_DIR, 'ai', 'outputs'),
+    sessionHours: overrides.sessionHours ?? Number(process.env.RSMART_SESSION_HOURS ?? 12),
+  }
+}

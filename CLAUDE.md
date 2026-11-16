@@ -2,7 +2,7 @@
 
 > Nền tảng quản lý bán lẻ (POS · kho · mua hàng · khuyến mại · công nợ · báo cáo) **tương đương KiotViet** cho tạp hóa / siêu thị mini / cửa hàng tiện lợi Việt Nam, cộng thêm **lớp AI vận hành**: dự báo nhu cầu 7 ngày, cảnh báo tồn kho, đề xuất nhập hàng, đề xuất giảm giá, đánh giá hiệu quả khuyến mãi.
 >
-> Cập nhật lần cuối: **2026-11-16** (Phase 6 · S1: AI đọc DB `rsmart`). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
+> Cập nhật lần cuối: **2026-11-16** (Phase 5 · B1: backend + đăng nhập thật; Phase 6 · S1: AI đọc DB `rsmart`). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
 
 ---
 
@@ -17,7 +17,8 @@
 7. **Không rò rỉ dữ liệu tương lai** trong feature dự báo. Mọi thay đổi feature phải qua `verify_leakage_immunity`.
 8. **Dữ liệu mô phỏng không bao giờ được trình bày như số thật.** Mọi output AI mang `provenance` + `isSynthetic`.
 9. **Trước khi sửa code AI, đọc §13.** S1 (16/11) đã sửa F-02, F-03, F-11, F-13, F-14 và một phần F-04/F-07/F-15; còn mở F-01 (chưa có hóa đơn thật) cùng các lỗi HIGH/MEDIUM của S2–S5. **Luật nghiêm F-04** (chủ dự án chốt 15/11, kể cả khi demo): dữ liệu bán cũ hơn 2 ngày → AI-02/03/04 trả `INSUFFICIENT_DATA`, không dời ngày, không ánh xạ theo thứ.
-10. **Lộ trình thực thi nằm ở [plan.md](plan.md).** **Database đã thiết kế & kiểm chứng: [DATA_MODEL.md](DATA_MODEL.md)** (32 collection, seed 696 SKU, 0 lỗi trên 25 bất biến + 27 ca test dương/âm trên MongoDB thật; schema v2 ngày 15/11). Mọi thay đổi schema phải qua `database/scripts/` và `check_seed.py` phải trả 0 lỗi.
+10. **Backend (`backend/`, Phase 5) chạy CHÍNH handler + service của `web/src/mocks/`** trên MongoDB thật (đổi bộ dữ liệu, xác thực, băm mật khẩu bằng phần cắm). Sửa nghiệp vụ ở `web/src/mocks/services` → đúng cho cả bản demo lẫn backend; chạy cả `cd web && npm run check` và `cd backend && npm run check`. Chi tiết: [backend/README.md](backend/README.md).
+11. **Lộ trình thực thi nằm ở [plan.md](plan.md).** **Database đã thiết kế & kiểm chứng: [DATA_MODEL.md](DATA_MODEL.md)** (32 collection, seed 696 SKU, 0 lỗi trên 25 bất biến + 27 ca test dương/âm trên MongoDB thật; schema v2 ngày 15/11). Mọi thay đổi schema phải qua `database/scripts/` và `check_seed.py` phải trả 0 lỗi.
 
 ---
 
@@ -43,7 +44,8 @@ retailsmart/                      ← thư mục làm việc hiện tại
 ├── plan.md                       ← lộ trình thực thi
 ├── docs/data-model-changes.md    ← thay đổi database đề xuất, phát hiện khi xây giao diện (quyết định ở Phase 3)
 ├── database/                     ← schema_def.py, build/check/init scripts, schema JSON, seed, báo cáo kiểm chứng
-├── web/                          ← giao diện React + Ant Design (prototype trên dữ liệu demo qua MSW) — xem web/README.md
+├── web/                          ← giao diện React + Ant Design; bản demo (MSW) hoặc chạy với backend (npm run dev:backend) — xem web/README.md
+├── backend/                      ← Node.js 26 + TS + Fastify + mongodb 7; chạy chung handler/service với web/src/mocks — xem backend/README.md
 ├── ai.zip                        ← bản gốc (242 MB, gồm cả .venv 58k file và .env — xem F-15)
 └── ai/                           ← đã giải nén (bỏ .venv, __pycache__, __MACOSX)
     ├── requirements.txt          ← Python 3.13.7; pandas 3.0.6, numpy 2.5.4, scikit-learn 1.9.1, lightgbm 4.7.0, scipy 1.18.1, joblib 1.6.0
@@ -73,7 +75,7 @@ retailsmart/                      ← thư mục làm việc hiện tại
     └── legacy/                   ← pipeline Favorita (Ecuador) tách khỏi src/ ngày 16/11 (F-15) + 5 test riêng
 ```
 
-**Đã chốt (12/11/2026): đây là một hệ thống MỚI, độc lập.** Thư mục này là gốc repo. `database/` chứa schema + seed đã kiểm chứng (xem [DATA_MODEL.md](DATA_MODEL.md)). Backend Node.js + TypeScript và frontend React + Ant Design sẽ được xây mới trong `backend/` và `web/`.
+**Đã chốt (12/11/2026): đây là một hệ thống MỚI, độc lập.** Thư mục này là gốc repo. `database/` chứa schema + seed đã kiểm chứng (xem [DATA_MODEL.md](DATA_MODEL.md)). Frontend `web/` (React + Ant Design) và backend `backend/` (Node.js + TypeScript, từ Phase 5 · B1 ngày 16/11) dùng chung tầng nghiệp vụ `web/src/mocks/`.
 
 **Code AI cũ còn tham chiếu tới hệ thống cũ** (`~/RETAILSMART/`, không dùng nữa). Khi nối AI vào hệ thống mới, phải thay các tham chiếu này bằng DB `rsmart` (xem DATA_MODEL §11):
 - `backend/`: Node.js, driver chính thức `mongodb` v6; `backend/src/config/database.js` (`connectDB`), `backend/src/config/business.rules.js`, `backend/src/shared/utils/micro.units` (`normalizeQuantities`: Decimal128 → number, "schema-contract §4"), `backend/src/modules/ai` (API chỉ đọc `/api/v1/ai/*`), script `npm run ai:export`.
@@ -163,6 +165,16 @@ retailsmart/                      ← thư mục làm việc hiện tại
 cd web && npm install && npm run dev      # http://127.0.0.1:5173
 npm run check                             # typecheck + lint + format + test + build — chạy trước mỗi commit
 npm run e2e                               # Playwright trên Chromium thật, chụp màn hình vào web/screenshots/
+```
+
+```bash
+# Backend (Phase 5) — chi tiết: backend/README.md. Cần MongoDB phát triển đang chạy (trên)
+cd backend && npm install
+npm run tai-khoan:dat-mat-khau            # lần đầu: chủ cửa hàng đặt mật khẩu cho chu_cua_hang (nhập ẩn)
+npm run dev                               # http://127.0.0.1:3001; giao diện: cd web && npm run dev:backend
+npm run thu                               # máy chủ THỬ: MongoDB tạm trong RAM + seed + 4 tài khoản thử (không đụng DB thật)
+npm run check                             # typecheck + format + 58 test trên MongoDB thật (replica set tạm)
+cd web && npm run e2e:backend             # e2e trình duyệt với backend thật (máy chủ thử + proxy Vite)
 ```
 
 ```bash

@@ -1,0 +1,65 @@
+/**
+ * Máy chủ THỬ: backend thật trên một MongoDB TẠM trong bộ nhớ (replica set 1 node, mongod đã cài trên máy), nạp
+ * database/seed, đặt mật khẩu thử cho 4 tài khoản. Tắt là mất hết — không đụng database `rsmart` thật.
+ * Dùng để thử đăng nhập trên giao diện (`cd web && npm run dev:backend`) và cho e2e (`npm run e2e:backend`).
+ *
+ *   npm run thu                                   # cổng 3001
+ *   RSMART_BACKEND_PORT=3011 npm run thu          # cổng khác
+ *   RSMART_THU_BAT_BUOC_DOI=thu_ngan_1 npm run thu   # tài khoản phải đổi mật khẩu khi đăng nhập (cách nhau bởi dấu phẩy)
+ */
+import '../src/envDefaults.ts'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
+import { buildApp } from '../src/app.ts'
+import { type BackendConfig, ROOT_DIR } from '../src/config.ts'
+import { TEST_PASSWORDS, createSchemaAndSeed, setTestPasswords } from '../src/devDatabase.ts'
+import { connectMongo, installBackend } from '../src/install.ts'
+
+const systemBinary = process.env.MONGOMS_SYSTEM_BINARY ?? '/opt/homebrew/bin/mongod'
+if (!existsSync(systemBinary)) {
+  console.error(`Không thấy mongod tại ${systemBinary} — đặt MONGOMS_SYSTEM_BINARY trỏ tới mongod ≥ 8`)
+  process.exit(1)
+}
+
+const replSet = await MongoMemoryReplSet.create({
+  replSet: { count: 1, storageEngine: 'wiredTiger' },
+  binary: { systemBinary },
+})
+const cfg: BackendConfig = {
+  host: '127.0.0.1',
+  port: Number(process.env.RSMART_BACKEND_PORT ?? 3001),
+  mongoUri: replSet.getUri(),
+  dbName: 'rsmart_thu',
+  // Khóa ký phiên ngẫu nhiên mỗi lần chạy (máy chủ thử — phiên mất khi tắt là đúng)
+  sessionSecret: crypto.randomUUID() + crypto.randomUUID(),
+  cookieSecure: false,
+  aiOutputDir: process.env.RSMART_AI_OUTPUT_DIR ?? path.join(ROOT_DIR, 'ai', 'outputs'),
+  sessionHours: 12,
+}
+const { client, db } = await connectMongo(cfg)
+await createSchemaAndSeed(db)
+const mustChange = (process.env.RSMART_THU_BAT_BUOC_DOI ?? '').split(',').filter(Boolean)
+await setTestPasswords(db, mustChange)
+installBackend(client, db, cfg)
+const app = await buildApp(cfg, { logger: process.env.RSMART_THU_LOG === 'true' })
+
+const stop = async () => {
+  await app.close()
+  await client.close()
+  await replSet.stop()
+  process.exit(0)
+}
+process.on('SIGINT', () => void stop())
+process.on('SIGTERM', () => void stop())
+
+await app.listen({ host: cfg.host, port: cfg.port })
+console.log(
+  `Máy chủ THỬ RSMart: http://${cfg.host}:${cfg.port} (MongoDB tạm trong bộ nhớ — tắt là mất dữ liệu)`,
+)
+console.log('Tài khoản thử (chỉ có trên máy chủ thử này):')
+for (const [ten, mk] of Object.entries(TEST_PASSWORDS))
+  console.log(
+    `  ${ten.padEnd(14)} ${mk}${mustChange.includes(ten) ? '   (phải đổi mật khẩu khi đăng nhập)' : ''}`,
+  )
+console.log('Giao diện: cd web && npm run dev:backend → http://127.0.0.1:5173')

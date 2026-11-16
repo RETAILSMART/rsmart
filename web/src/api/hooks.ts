@@ -24,6 +24,9 @@ import type {
   ListMeta,
   NguoiDung,
   NguoiDungBody,
+  DangNhapBody,
+  DoiMatKhauBody,
+  MatKhauTamBody,
   ThuongHieuBody,
   TongQuan,
   TuChoiBody,
@@ -208,6 +211,41 @@ export function useTaiKhoan() {
     queryFn: ({ signal }) => apiGet<ItemResponse<TaiKhoanHienTai>>('/tai-khoan/hien-tai', undefined, signal),
     select: (r) => r.data,
     staleTime: Number.POSITIVE_INFINITY,
+  })
+}
+
+/**
+ * Đăng nhập thật (chỉ khi chạy với backend). Xóa sạch dữ liệu đã tải của phiên trước rồi ghi tài khoản mới vào bộ nhớ đệm
+ * → giao diện có quyền ngay, không gọi lại /tai-khoan/hien-tai.
+ */
+export function useDangNhap() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: DangNhapBody) =>
+      apiSend<ItemResponse<TaiKhoanHienTai>>('POST', '/phien', body).then((r) => r.data),
+    onSuccess: (taiKhoan) => {
+      queryClient.clear()
+      queryClient.setQueryData<ItemResponse<TaiKhoanHienTai>>(queryKeys.taiKhoan, { data: taiKhoan })
+    },
+  })
+}
+
+/** Đăng xuất: xóa cookie phiên ở máy chủ, rồi xóa sạch dữ liệu đã tải (kể cả giá vốn) khỏi bộ nhớ trình duyệt. */
+export function useDangXuat() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiSend<ItemResponse<null>>('DELETE', '/phien'),
+    onSettled: () => queryClient.clear(),
+  })
+}
+
+export function useDoiMatKhau() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: DoiMatKhauBody) =>
+      apiSend<ItemResponse<TaiKhoanHienTai>>('POST', '/tai-khoan/doi-mat-khau', body).then((r) => r.data),
+    onSuccess: (taiKhoan) =>
+      queryClient.setQueryData<ItemResponse<TaiKhoanHienTai>>(queryKeys.taiKhoan, { data: taiKhoan }),
   })
 }
 
@@ -1255,6 +1293,17 @@ export function useSaveNguoiDung() {
         ? apiSend<ItemResponse<NguoiDung>>('PUT', `/nguoi-dung/${enc(ma)}`, body)
         : apiSend<ItemResponse<NguoiDung>>('POST', '/nguoi-dung', body)
       ).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDatMatKhauTam() {
+  const invalidate = useInvalidate(['nguoi-dung'])
+  return useMutation({
+    mutationFn: ({ ma, body }: { ma: string; body: MatKhauTamBody }) =>
+      apiSend<ItemResponse<NguoiDung>>('POST', `/nguoi-dung/${enc(ma)}/mat-khau-tam`, body).then(
+        (r) => r.data,
+      ),
     onSuccess: invalidate,
   })
 }

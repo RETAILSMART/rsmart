@@ -1,8 +1,8 @@
 # Hợp đồng API RETAILSMART (`/api/v1`)
 
-> **Tài liệu sinh tự động — không sửa tay.** Nguồn: handler API giả lập `web/src/mocks/handlers/*`, service `web/src/mocks/services/*`, client `web/src/api/hooks.ts`, kiểu `web/src/api/types.ts`. Sinh lại: `cd web && npm run contract` (test `scripts/api-contract.test.ts` báo lỗi nếu tài liệu lệch mã nguồn).
+> **Tài liệu sinh tự động — không sửa tay.** Nguồn: handler `web/src/mocks/handlers/*` + `backend/src/auth/phien.ts`, service `web/src/mocks/services/*`, client `web/src/api/hooks.ts`, kiểu `web/src/api/types.ts`, lớp HTTP `backend/src/app.ts`. Sinh lại: `cd web && npm run contract` (test `scripts/api-contract.test.ts` báo lỗi nếu tài liệu lệch mã nguồn).
 >
-> Phase 3 · 3.4 (UI freeze). Backend Phase 5 phải giữ đúng đường dẫn, quyền, dạng phản hồi và mã lỗi dưới đây; mọi thay đổi đi qua `docs/ui-feedback.md`.
+> Phase 3 · 3.4 (UI freeze). Từ Phase 5, backend (`backend/`) chạy CHÍNH các handler này trên MongoDB thật — bản demo và backend cùng một hợp đồng; mọi thay đổi đi qua `docs/ui-feedback.md`.
 
 ## Quy ước chung
 
@@ -11,9 +11,18 @@
 - Tiền: số nguyên VND. Số lượng: chuỗi thập phân (`"1.25"`). Ngày nghiệp vụ: `YYYY-MM-DD` giờ Việt Nam; thời điểm: ISO UTC.
 - Quyền kiểm ở service (CLAUDE.md §9). Cột **Quyền thêm**: dữ liệu bổ sung khi có quyền (VD giá vốn khi có `GIA_VON_XEM`) — API tự lọc, client không tự thêm.
 - Chứng từ POS gửi `idempotencyKey` (UUID sinh ở client) trong body; gửi lại cùng key → trả chứng từ cũ, không ghi trùng.
-- Bản demo xác thực bằng header `X-Demo-Vai-Tro`; Phase 5 thay bằng đăng nhập thật (phiên/JWT), giữ nguyên mã lỗi 401/403.
+- Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
+- Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**101 endpoint** trong 14 nhóm.
+**105 endpoint** trong 15 nhóm.
+
+## Đăng nhập (chỉ backend)
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| DELETE | `/phien` | công khai | — | — | — | `ItemResponse<null>` | — |
+| POST | `/phien` | công khai | — | — | `DangNhapBody` | `ItemResponse<TaiKhoanHienTai>` | 400 tham số, 401 `SAI_THONG_TIN_DANG_NHAP`, 403 `TAI_KHOAN_KHONG_HOAT_DONG`, 429 `DANG_NHAP_TAM_KHOA` |
+| POST | `/tai-khoan/doi-mat-khau` | đã đăng nhập | — | — | `DoiMatKhauBody` | `ItemResponse<TaiKhoanHienTai>` | 400 tham số, 400 dữ liệu |
 
 ## Tài khoản & phân quyền
 
@@ -183,6 +192,7 @@
 | GET | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | — | `ItemResponse<NguoiDung[]>` | — |
 | POST | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | `NguoiDungBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
 | PUT | `/nguoi-dung/:ma` | `NGUOI_DUNG_QUAN_LY` | — | — | `NguoiDungBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
+| POST | `/nguoi-dung/:ma/mat-khau-tam` | `NGUOI_DUNG_QUAN_LY` | — | — | `MatKhauTamBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
 | POST | `/thuong-hieu` | `HANG_HOA_SUA` | — | — | `ThuongHieuBody` | `ItemResponse<ThuongHieu>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_THUONG_HIEU` |
 | PUT | `/thuong-hieu/:ma` | `HANG_HOA_SUA` | — | — | `ThuongHieuBody` | `ItemResponse<ThuongHieu>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_THUONG_HIEU` |
 
@@ -196,7 +206,17 @@
 | 400 | `DU_LIEU_KHONG_HOP_LE` | Body sai quy tắc nghiệp vụ; `details.truongLoi` = { "đường.dẫn.trường": "lỗi" } |
 | 401 | `CHUA_DANG_NHAP` | Chưa đăng nhập, hết phiên hoặc tài khoản bị khóa |
 | 403 | `KHONG_CO_QUYEN` | Vai trò không có quyền của endpoint |
+| 403 | `CAN_DOI_MAT_KHAU` | Chỉ backend: đang dùng mật khẩu tạm — chỉ được gọi `GET /tai-khoan/hien-tai` và `POST /tai-khoan/doi-mat-khau` |
 | 500 | `LOI_MAY_CHU_GIA_LAP` | Chỉ bản demo: công tắc "Giả lập lỗi máy chủ" |
+
+### Lỗi lớp HTTP của backend (`backend/src/app.ts`)
+
+| HTTP | Mã | Thông báo |
+|---|---|---|
+| 403 | `NGUON_YEU_CAU_KHONG_HOP_LE` | Yêu cầu ghi phải đến từ chính trang RSMart. |
+| 404 | `KHONG_TIM_THAY_API` | Không có API này. |
+| 413 | `DU_LIEU_QUA_LON` | Dữ liệu gửi lên quá lớn. |
+| 500 | `LOI_MAY_CHU` | Máy chủ gặp sự cố — thử lại sau ít phút. |
 
 ### Lỗi nghiệp vụ
 
@@ -206,9 +226,11 @@
 | 400 | `LO_KHONG_THUOC_SAN_PHAM` | Lô … không thuộc … | `services/inventory.ts` |
 | 400 | `SAI_SO_TIEN_THANH_TOAN` | Tổng thanh toán … ≠ khách cần trả … | `services/banHang.ts` |
 | 400 | `VI_PHAM_SAN_BIEN` | … hàng hóa sẽ có biên lãi gộp dưới …% — giảm mức ưu đãi hoặc loại trừ các nhóm: … | `services/khuyenMai.ts` |
+| 401 | `SAI_THONG_TIN_DANG_NHAP` | Tên đăng nhập hoặc mật khẩu không đúng. | `backend/src/auth/phien.ts` |
 | 403 | `CAN_NGUOI_DUYET` | Lệch tiền mặt — cần quản lý duyệt kết ca | `services/banHang.ts` |
 | 403 | `KHONG_PHAI_CA_CUA_BAN` | Chỉ người mở ca mới kết được ca | `services/banHang.ts` |
 | 403 | `NGUOI_DUYET_KHONG_HOP_LE` | … không có quyền duyệt kết ca | `services/banHang.ts` |
+| 403 | `TAI_KHOAN_KHONG_HOAT_DONG` | Tài khoản chưa được gán vai trò hợp lệ. | `backend/src/auth/phien.ts` |
 | 404 | `CHUA_CO_DAU_RA_AI` | Chưa có đầu ra … — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file …) | `handlers/ai.ts` |
 | 404 | `KHONG_TIM_THAY` | Chưa có thông tin cửa hàng | `handlers/heThong.ts` |
 | 404 | `KHONG_TIM_THAY_CA` | Không tìm thấy ca … | `handlers/banHang.ts`, `services/banHang.ts` |
@@ -252,8 +274,9 @@
 | 409 | `VI_PHAM_QUY_TAC_MOI` | … giá bán / khuyến mại đang chạy vi phạm quy tắc mới — sửa giá (Hàng hóa → Thiết lập giá) hoặc tạm dừng KM trước | `services/thietLap.ts` |
 | 409 | `VUOT_SO_LUONG_NHAP_CUA_LO` | Lô … sẽ có …, vượt số đã nhập … | `services/inventory.ts` |
 | 409 | `XUNG_DOT_PHIEN_BAN` | Hàng hóa vừa được người khác sửa — tải lại để xem bản mới nhất | `services/sanPham.ts` |
+| 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 
-## Phụ lục — kiểu dữ liệu (119 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (122 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -264,6 +287,8 @@ export interface ItemResponse<T> {
 export interface TaiKhoanHienTai {
   nguoiDung: { maNguoiDung: string; hoTen: string; tenDangNhap: string }
   vaiTro: VaiTro
+  /** Đăng nhập thật bằng mật khẩu tạm → giao diện chuyển sang trang đổi mật khẩu (mọi API khác trả 403). */
+  batBuocDoiMatKhau: boolean
 }
 
 export interface VaiTro {
@@ -307,6 +332,18 @@ export const QUYEN = [
   'CAU_HINH_SUA',
   'NGUOI_DUNG_QUAN_LY',
 ] as const
+
+/** POST /phien (chỉ backend) — đăng nhập; thành công → cookie phiên HttpOnly + TaiKhoanHienTai. */
+export interface DangNhapBody {
+  tenDangNhap: string
+  matKhau: string
+}
+
+/** POST /tai-khoan/doi-mat-khau (chỉ backend) — đổi mật khẩu của chính mình; bắt buộc khi đang dùng mật khẩu tạm. */
+export interface DoiMatKhauBody {
+  matKhauCu: string
+  matKhauMoi: string
+}
 
 export interface CauHinh {
   _id: string
@@ -1654,6 +1691,11 @@ export interface NguoiDungBody {
   maVaiTro: string
   soDienThoai: string | null
   trangThai: 'CHO_KICH_HOAT' | 'HOAT_DONG' | 'KHOA'
+}
+
+/** POST /nguoi-dung/:ma/mat-khau-tam — chủ cửa hàng đặt mật khẩu tạm; nhân viên phải đổi ở lần đăng nhập đầu. */
+export interface MatKhauTamBody {
+  matKhauTam: string
 }
 
 export interface ThuongHieuBody {

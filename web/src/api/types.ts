@@ -86,6 +86,25 @@ export interface VaiTro {
 export interface TaiKhoanHienTai {
   nguoiDung: { maNguoiDung: string; hoTen: string; tenDangNhap: string }
   vaiTro: VaiTro
+  /** Đăng nhập thật bằng mật khẩu tạm → giao diện chuyển sang trang đổi mật khẩu (mọi API khác trả 403). */
+  batBuocDoiMatKhau: boolean
+}
+
+/** POST /phien (chỉ backend) — đăng nhập; thành công → cookie phiên HttpOnly + TaiKhoanHienTai. */
+export interface DangNhapBody {
+  tenDangNhap: string
+  matKhau: string
+}
+
+/** POST /tai-khoan/doi-mat-khau (chỉ backend) — đổi mật khẩu của chính mình; bắt buộc khi đang dùng mật khẩu tạm. */
+export interface DoiMatKhauBody {
+  matKhauCu: string
+  matKhauMoi: string
+}
+
+/** POST /nguoi-dung/:ma/mat-khau-tam — chủ cửa hàng đặt mật khẩu tạm; nhân viên phải đổi ở lần đăng nhập đầu. */
+export interface MatKhauTamBody {
+  matKhauTam: string
 }
 
 // ---------- Cửa hàng & cấu hình ----------

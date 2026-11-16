@@ -3,8 +3,6 @@
  * CLAUDE.md INV-02) và lịch sử bán mô phỏng (Tổng quan / Báo cáo / AI-01). Sinh bởi `npm run fixtures`;
  * thiếu file → trả null (giao diện báo "chưa có dữ liệu").
  */
-const aiLoaders = import.meta.glob<unknown>('./fixtures/ai/*.json', { import: 'default' })
-const extraLoaders = import.meta.glob<unknown>('./fixtures/extra/*.json', { import: 'default' })
 
 export const AI_FILES = {
   'AI-01': 'ai01_demand_forecast.json',
@@ -49,18 +47,29 @@ export interface Ai01History {
   sku: Record<string, number[]>
 }
 
-const cache = new Map<string, Promise<unknown>>()
-function load<T>(loaders: Record<string, () => Promise<unknown>>, key: string): Promise<T | null> {
-  let p = cache.get(key)
-  if (!p) {
-    const loader = loaders[key]
-    p = loader ? loader() : Promise.resolve(null)
-    cache.set(key, p)
-  }
-  return p as Promise<T | null>
+/**
+ * Nguồn dữ liệu ngoài collection. Bản demo/Vitest: file sinh bởi `npm run fixtures` (extraFixtures.ts, import.meta.glob).
+ * Backend Node (Phase 5): đọc thẳng ai/outputs/*.json (CLAUDE.md INV-02 — backend chỉ ĐỌC envelope) và lịch sử mô phỏng.
+ */
+export interface ExtraDataSource {
+  envelope(m: AiModule): Promise<RawEnvelope | null>
+  salesHistory(): Promise<SalesHistory | null>
+  ai01History(): Promise<Ai01History | null>
 }
 
-export const loadEnvelope = (m: AiModule) => load<RawEnvelope>(aiLoaders, `./fixtures/ai/${AI_FILES[m]}`)
-export const loadSalesHistory = () =>
-  load<SalesHistory>(extraLoaders, './fixtures/extra/Lich_su_ban_mo_phong.json')
-export const loadAi01History = () => load<Ai01History>(extraLoaders, './fixtures/extra/Lich_su_ban_ai01.json')
+let source: ExtraDataSource | null = null
+let pendingDefault: Promise<ExtraDataSource> | null = null
+
+export function setExtraDataSource(s: ExtraDataSource): void {
+  source = s
+}
+
+async function current(): Promise<ExtraDataSource> {
+  if (source) return source
+  pendingDefault ??= import('./extraFixtures.ts').then((m) => (source ??= m.fixtureExtraSource))
+  return pendingDefault
+}
+
+export const loadEnvelope = async (m: AiModule) => (await current()).envelope(m)
+export const loadSalesHistory = async () => (await current()).salesHistory()
+export const loadAi01History = async () => (await current()).ai01History()

@@ -17,11 +17,15 @@ export const taiKhoanHandlers = [
     apiPath('/tai-khoan/hien-tai'),
     async ({ request }) => {
       await simulateLatency()
-      const session = await authorize(request, { boQuaGiaLapLoi: true })
+      const session = await authorize(request, { boQuaGiaLapLoi: true, choPhepKhiCanDoiMatKhau: true })
       if (session instanceof Response) return session
       const { maNguoiDung, hoTen, tenDangNhap } = session.nguoiDung
       return HttpResponse.json<ItemResponse<TaiKhoanHienTai>>({
-        data: { nguoiDung: { maNguoiDung, hoTen, tenDangNhap }, vaiTro: toVaiTro(session.vaiTro) },
+        data: {
+          nguoiDung: { maNguoiDung, hoTen, tenDangNhap },
+          vaiTro: toVaiTro(session.vaiTro),
+          batBuocDoiMatKhau: session.canDoiMatKhau,
+        },
       })
     },
   ),

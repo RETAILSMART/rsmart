@@ -1,0 +1,64 @@
+/** Dựng backend thật trên một database MongoDB riêng cho từng file test (schema + seed + mật khẩu thử — src/devDatabase.ts). */
+import '../src/envDefaults.ts'
+import path from 'node:path'
+import type { FastifyInstance } from 'fastify'
+import type { Db, MongoClient } from 'mongodb'
+import { inject } from 'vitest'
+import { buildApp } from '../src/app.ts'
+import { type BackendConfig, ROOT_DIR } from '../src/config.ts'
+import { TEST_PASSWORDS, createSchemaAndSeed, setTestPasswords } from '../src/devDatabase.ts'
+import { connectMongo, installBackend } from '../src/install.ts'
+
+export { TEST_PASSWORDS }
+
+export interface TestBackend {
+  app: FastifyInstance
+  db: Db
+  client: MongoClient
+  cfg: BackendConfig
+  close: () => Promise<void>
+}
+
+export async function startBackend(dbName: string, aiOutputDir?: string): Promise<TestBackend> {
+  const base = inject('mongoUri')
+  const cfg: BackendConfig = {
+    host: '127.0.0.1',
+    port: 0,
+    mongoUri: base,
+    dbName,
+    sessionSecret: 'khoa-thu-nghiem-chi-dung-trong-test-0123456789abcdef',
+    cookieSecure: false,
+    aiOutputDir: aiOutputDir ?? path.join(ROOT_DIR, 'ai', 'outputs'),
+    sessionHours: 12,
+  }
+  const { client, db } = await connectMongo(cfg)
+  await db.dropDatabase()
+  await createSchemaAndSeed(db)
+  await setTestPasswords(db)
+  installBackend(client, db, cfg)
+  const app = await buildApp(cfg)
+  return {
+    app,
+    db,
+    client,
+    cfg,
+    close: async () => {
+      await app.close()
+      await client.close()
+    },
+  }
+}
+
+/** Đăng nhập → chuỗi Cookie để gửi kèm các request sau. */
+export async function login(app: FastifyInstance, tenDangNhap: string, matKhau?: string): Promise<string> {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/v1/phien',
+    payload: { tenDangNhap, matKhau: matKhau ?? TEST_PASSWORDS[tenDangNhap] },
+  })
+  if (res.statusCode !== 200)
+    throw new Error(`Đăng nhập ${tenDangNhap} thất bại: ${res.statusCode} ${res.body}`)
+  const raw = res.headers['set-cookie']
+  const cookie = (Array.isArray(raw) ? raw[0] : raw) ?? ''
+  return cookie.split(';')[0] as string
+}

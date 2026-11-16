@@ -1,10 +1,22 @@
 import react from '@vitejs/plugin-react'
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-export default defineConfig({
+/**
+ * Chạy với backend (VITE_USE_MOCK=false — `npm run dev:backend`): /api chuyển tiếp tới backend (mặc định
+ * http://127.0.0.1:3001, đổi bằng RSMART_BACKEND_URL). Giữ nguyên Host của trình duyệt (changeOrigin=false) để backend
+ * kiểm Origin của yêu cầu ghi đúng với trang đang mở. Bản demo (API giả lập) không cần proxy.
+ */
+const backendProxy = (mode: string) => {
+  const env = loadEnv(mode, process.cwd(), ['VITE_', 'RSMART_'])
+  if (env.VITE_USE_MOCK !== 'false') return undefined
+  return { '/api': { target: env.RSMART_BACKEND_URL ?? 'http://127.0.0.1:3001', changeOrigin: false } }
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
-  server: { port: 5173, strictPort: true },
-  preview: { port: 4173, strictPort: true },
+  server: { port: 5173, strictPort: true, proxy: backendProxy(mode) },
+  preview: { port: 4173, strictPort: true, proxy: backendProxy(mode) },
   build: {
     // Ngưỡng có chủ đích: Ant Design ≈ 950 KB (≈ 300 KB gzip) sau tree-shaking, chia 2 chunk vendor-antd + vendor-rc;
     // San_pham/Lo_hang ≈ 500 KB là dữ liệu demo nạp lười (chỉ tải khi màn hình cần). Code ứng dụng < 50 KB.
@@ -47,4 +59,4 @@ export default defineConfig({
       thresholds: { lines: 90, functions: 90, statements: 90, branches: 85 },
     },
   },
-})
+}))

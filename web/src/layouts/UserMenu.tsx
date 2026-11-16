@@ -1,15 +1,16 @@
 import { CheckOutlined, DownOutlined, UserOutlined } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { App, Avatar, Button, Dropdown, type MenuProps, Space, Switch } from 'antd'
-import { useVaiTroList } from '../api/hooks.ts'
+import { useNavigate } from 'react-router'
+import { useDangXuat, useVaiTroList } from '../api/hooks.ts'
 import { BRAND } from '../app/brand.ts'
 import { useDemoSession } from '../auth/demoSession.ts'
 import { usePermissions, useSwitchDemoRole, useToggleServerError } from '../auth/usePermissions.ts'
 import { ENV } from '../config/env.ts'
 
 /**
- * Tài khoản đang đăng nhập. Chưa có đăng nhập thật (Phase 5): khi chạy API giả lập, menu có
- * "Công cụ demo" để đổi vai trò và giả lập lỗi máy chủ.
+ * Tài khoản đang đăng nhập. Chạy với backend: đổi mật khẩu, đăng xuất. Chạy API giả lập (bản demo): không có đăng nhập —
+ * menu có "Công cụ demo" để đổi vai trò, giả lập lỗi máy chủ, khôi phục dữ liệu.
  */
 export function UserMenu() {
   const perm = usePermissions()
@@ -19,6 +20,14 @@ export function UserMenu() {
   const toggleError = useToggleServerError()
   const queryClient = useQueryClient()
   const { modal, message } = App.useApp()
+  const navigate = useNavigate()
+  const logout = useDangXuat()
+
+  const signOut = async () => {
+    await logout.mutateAsync().catch(() => undefined) // cookie lỗi/hết hạn vẫn coi như đã đăng xuất ở trình duyệt
+    message.destroy() // thông báo của phiên vừa rồi không nổi trên trang đăng nhập
+    navigate('/dang-nhap', { replace: true })
+  }
 
   const resetData = () =>
     modal.confirm({
@@ -72,15 +81,20 @@ export function UserMenu() {
       menu={{
         items: [
           ...demoItems,
-          { key: 'ho-so', label: 'Hồ sơ cá nhân (Phase 5)', disabled: true },
-          { key: 'doi-mat-khau', label: 'Đổi mật khẩu (Phase 5)', disabled: true },
+          ENV.useMock
+            ? { key: 'doi-mat-khau', label: 'Đổi mật khẩu (khi chạy với máy chủ)', disabled: true }
+            : { key: 'doi-mat-khau', label: 'Đổi mật khẩu' },
           { type: 'divider' },
-          { key: 'dang-xuat', label: 'Đăng xuất (Phase 5)', disabled: true },
+          ENV.useMock
+            ? { key: 'dang-xuat', label: 'Đăng xuất (khi chạy với máy chủ)', disabled: true }
+            : { key: 'dang-xuat', label: 'Đăng xuất' },
         ],
         onClick: ({ key }) => {
           if (key.startsWith('vai-tro:')) switchRole(key.slice('vai-tro:'.length))
           if (key === 'gia-lap-loi') toggleError(!session.giaLapLoiMayChu)
           if (key === 'khoi-phuc') resetData()
+          if (key === 'doi-mat-khau') navigate('/doi-mat-khau')
+          if (key === 'dang-xuat') void signOut()
         },
       }}
     >

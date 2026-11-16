@@ -12,17 +12,29 @@ import type {
   ThuongHieu,
   ThuongHieuBody,
 } from '../../api/types.ts'
+import { passwordError } from '../../domain/password.ts'
 import { collection } from '../db.ts'
 import type { NguoiDungRecord } from '../records.ts'
+import { invalid } from '../services/core.ts'
+import { passwordHasher } from '../services/password.ts'
 import {
   THIET_LAP_COLLECTIONS,
   saveNguoiDung,
   saveThuongHieu,
+  setTemporaryPassword,
   updateCauHinh,
   updateCuaHang,
   updateMauIn,
 } from '../services/thietLap.ts'
-import { apiPath, authorize, badRequest, readJsonBody, runWrite, simulateLatency } from './http.ts'
+import {
+  apiPath,
+  authorize,
+  badRequest,
+  businessErrorResponse,
+  readJsonBody,
+  runWrite,
+  simulateLatency,
+} from './http.ts'
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -191,6 +203,29 @@ export const thietLapHandlers = [
         )
       },
     ),
+  ),
+  http.post<{ ma: string }, DefaultBodyType, ItemResponse<NguoiDung> | ApiErrorBody>(
+    apiPath('/nguoi-dung/:ma/mat-khau-tam'),
+    async ({ request, params }) => {
+      await simulateLatency()
+      const b = await readJsonBody(request)
+      if (!b || typeof b.matKhauTam !== 'string') return badRequest('Body cần matKhauTam (chuỗi)')
+      const session = await authorize(request, { quyen: 'NGUOI_DUNG_QUAN_LY' })
+      if (session instanceof Response) return session
+      const target = (await collection('Nguoi_dung')).find((u) => u.maNguoiDung === params.ma)
+      const err = passwordError(b.matKhauTam, target?.tenDangNhap)
+      if (err)
+        return businessErrorResponse(invalid('Mật khẩu tạm chưa hợp lệ', { truongLoi: { matKhauTam: err } }))
+      const hash = await passwordHasher().hash(b.matKhauTam) // băm NGOÀI giao dịch (hàm giao dịch phải đồng bộ)
+      const out = await runWrite(
+        request,
+        'NGUOI_DUNG_QUAN_LY',
+        ['Nguoi_dung', 'Vai_tro', 'Audit_log'],
+        (tx, ctx) => setTemporaryPassword(tx, ctx, params.ma, hash),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<NguoiDung>>({ data: await userView(out.result) })
+    },
   ),
   ...(['post', 'put'] as const).map((method) =>
     http[method]<{ ma?: string }, DefaultBodyType, ItemResponse<ThuongHieu> | ApiErrorBody>(
