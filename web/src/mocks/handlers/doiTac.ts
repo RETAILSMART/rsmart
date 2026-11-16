@@ -58,8 +58,19 @@ const boolParam = (search: URLSearchParams, name: string) => {
 }
 
 // ---------------------------------------------------------------- Nhà cung cấp: hiển thị
-async function nccView(n: NhaCungCapRecord, session: MockSession): Promise<NhaCungCap> {
+type NccViewData = {
+  ncsp: Awaited<ReturnType<typeof collection<'NCC_San_pham'>>>
+  phieuNhap: Awaited<ReturnType<typeof collection<'Phieu_nhap'>>>
+}
+
+const loadNccViewData = async (): Promise<NccViewData> => {
   const [ncsp, phieuNhap] = await Promise.all([collection('NCC_San_pham'), collection('Phieu_nhap')])
+  return { ncsp, phieuNhap }
+}
+
+/** `data`: nạp sẵn một lần cho cả trang danh sách (backend: tránh đọc lại 2 collection cho từng dòng). */
+async function nccView(n: NhaCungCapRecord, session: MockSession, data?: NccViewData): Promise<NhaCungCap> {
+  const { ncsp, phieuNhap } = data ?? (await loadNccViewData())
   const mine = phieuNhap.filter(
     (p) => p.maNhaCungCap === n.maNhaCungCap && p.trangThai === 'HOAN_THANH' && p.loaiPhieu === 'NHAP_MUA',
   )
@@ -232,8 +243,11 @@ export const doiTacHandlers = [
             (!q || matchesQuery(`${n.maNhaCungCap} ${n.tenNhaCungCap} ${n.soDienThoai ?? ''}`, q)),
         )
         .sort((a, b) => a.maNhaCungCap.localeCompare(b.maNhaCungCap))
+      const viewData = await loadNccViewData()
       const data = await Promise.all(
-        rows.slice(page.currentItem, page.currentItem + page.pageSize).map((n) => nccView(n, session)),
+        rows
+          .slice(page.currentItem, page.currentItem + page.pageSize)
+          .map((n) => nccView(n, session, viewData)),
       )
       return HttpResponse.json<ListResponse<NhaCungCap, NhaCungCapListMeta>>({
         data,

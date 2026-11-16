@@ -1,6 +1,6 @@
 /**
  * Máy chủ THỬ: backend thật trên một MongoDB TẠM trong bộ nhớ (replica set 1 node, mongod đã cài trên máy), nạp
- * database/seed, đặt mật khẩu thử cho 4 tài khoản. Tắt là mất hết — không đụng database `rsmart` thật.
+ * database/seed + 300 khách mô phỏng (giống dữ liệu demo của web), đặt mật khẩu thử cho 4 tài khoản. Tắt là mất hết — không đụng database `rsmart` thật.
  * Dùng để thử đăng nhập trên giao diện (`cd web && npm run dev:backend`) và cho e2e (`npm run e2e:backend`).
  *
  *   npm run thu                                   # cổng 3001
@@ -17,7 +17,12 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
 import { buildApp } from '../src/app.ts'
 import { resetLoginThrottleForTest } from '../src/auth/phien.ts'
 import { type BackendConfig, ROOT_DIR } from '../src/config.ts'
-import { TEST_PASSWORDS, createSchemaAndSeed, setTestPasswords } from '../src/devDatabase.ts'
+import {
+  TEST_PASSWORDS,
+  createSchemaAndSeed,
+  loadDemoCustomers,
+  setTestPasswords,
+} from '../src/devDatabase.ts'
 import { connectMongo, installBackend } from '../src/install.ts'
 
 const systemBinary = process.env.MONGOMS_SYSTEM_BINARY ?? '/opt/homebrew/bin/mongod'
@@ -43,6 +48,7 @@ const cfg: BackendConfig = {
 }
 const { client, db } = await connectMongo(cfg)
 await createSchemaAndSeed(db)
+await loadDemoCustomers(db) // giống dữ liệu demo của web: 300 khách mô phỏng
 const mustChange = (process.env.RSMART_THU_BAT_BUOC_DOI ?? '').split(',').filter(Boolean)
 await setTestPasswords(db, mustChange)
 installBackend(client, db, cfg)
@@ -53,6 +59,7 @@ if (process.env.RSMART_THU_CHO_KHOI_PHUC === 'true') {
   app.post('/api/thu/khoi-phuc', async () => {
     await db.dropDatabase()
     await createSchemaAndSeed(db)
+    await loadDemoCustomers(db)
     await setTestPasswords(db, mustChange)
     resetLoginThrottleForTest()
     return { data: { ok: true } }

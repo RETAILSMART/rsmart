@@ -5,7 +5,7 @@
  * xung đột, giao dịch thua được chạy lại trên dữ liệu mới và kiểm lại quy tắc nghiệp vụ.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { assertInvariants } from '../../web/src/test/invariants.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 
 let be: TestBackend
@@ -116,5 +116,6 @@ describe('Kho đồng thời', () => {
 
   it('sau mọi thao tác đồng thời: Ton_kho = Σ lô = Σ sổ kho, tồn sau giao dịch lũy kế đúng, thuTu duy nhất', async () => {
     await assertInvariants()
+    await assertPurchaseInvariants()
   })
 })

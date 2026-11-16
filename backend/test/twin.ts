@@ -37,6 +37,8 @@ export class Twin {
     .padStart(8, '0')
 
   private readonly be: TestBackend
+  /** Nhật ký "STATUS METHOD path" của mọi lời gọi `same` — để test khẳng định kịch bản đi đúng nhánh. */
+  readonly history: string[] = []
 
   constructor(be: TestBackend) {
     this.be = be
@@ -87,6 +89,7 @@ export class Twin {
     const d = await this.demo(method, path, role, body)
     const b = await this.backend(method, path, role, body)
     const label = `${role} ${method} ${path}`
+    this.history.push(`${b.status} ${method} ${path}`)
     expect(b.status, `${label} — HTTP status`).toBe(d.status)
     expect(this.normalize(b.body), label).toEqual(this.normalize(d.body))
     return b

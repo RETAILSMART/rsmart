@@ -173,9 +173,9 @@ cd backend && npm install
 npm run tai-khoan:dat-mat-khau            # lần đầu: chủ cửa hàng đặt mật khẩu cho chu_cua_hang (nhập ẩn)
 npm run dev                               # http://127.0.0.1:3001; giao diện: cd web && npm run dev:backend
 npm run thu                               # máy chủ THỬ: MongoDB tạm trong RAM + seed + 4 tài khoản thử (không đụng DB thật)
-npm run doi-soat                          # đối soát kho CHỈ ĐỌC: sổ kho = tồn lô = tồn kho (mã thoát 1 nếu lệch)
-npm run check                             # typecheck + format + 93 test trên MongoDB thật (replica set tạm)
-cd web && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1 của bản demo chạy lại trên backend
+npm run doi-soat                          # đối soát CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; công nợ NCC, hàng chờ nhập (mã thoát 1 nếu lệch)
+npm run check                             # typecheck + format + 135 test trên MongoDB thật (replica set tạm)
+cd web && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1, UI-3 của bản demo chạy lại trên backend
 ```
 
 ```bash

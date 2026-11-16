@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
+import { batDauTuDuLieuGoc } from './batDau.ts'
 
 const SHOTS = 'screenshots'
 test.setTimeout(150_000)
@@ -13,9 +14,9 @@ function watchConsole(page: Page) {
   return errors
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => window.localStorage.clear())
+/** Bản demo: dữ liệu demo gốc; backend thật: dựng lại DB tạm từ seed + đăng nhập chủ cửa hàng (e2e/batDau.ts). */
+test.beforeEach(async ({ page }, testInfo) => {
+  await batDauTuDuLieuGoc(page, testInfo)
 })
 
 test('DoD 1 — nhập 1 lô sữa có HSD: tồn tăng, giá vốn BQ cập nhật, công nợ NCC', async ({ page }) => {

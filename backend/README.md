@@ -72,16 +72,16 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 ## Đối soát kho
 
 ```bash
-npm run doi-soat              # CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; mã thoát 1 nếu lệch
+npm run doi-soat              # CHỈ ĐỌC: kho + mua hàng; mã thoát 1 nếu lệch
 npm run doi-soat -- --json    # cho giám sát / cron
 ```
 
-Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = Σ bút toán sổ kho của lô và nằm trong [0; số đã nhập]; mỗi mặt hàng `Ton_kho` = Σ lô = Σ sổ kho; `tonSauGiaoDich` lũy kế đúng theo `thuTu`; bút toán trỏ đúng lô/mặt hàng; bộ đếm `THE_KHO` không lùi. Phase 5 · B6 mở rộng sang hóa đơn, sổ quỹ, công nợ.
+Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = Σ bút toán sổ kho của lô và nằm trong [0; số đã nhập]; mỗi mặt hàng `Ton_kho` = Σ lô = Σ sổ kho; `tonSauGiaoDich` lũy kế đúng theo `thuTu`; bút toán trỏ đúng lô/mặt hàng; bộ đếm `THE_KHO` không lùi. Mua hàng (B3): phiếu nhập đúng số học và trỏ đúng lô; công nợ nhà cung cấp = Σ còn nợ phiếu nhập − Σ trả nợ − Σ (trả hàng nhập − NCC hoàn tiền); hàng chờ nhập = phần chưa nhận của đơn đã gửi. Phase 5 · B6 mở rộng sang hóa đơn, sổ quỹ, công nợ khách.
 
 ## Kiểm thử
 
 ```bash
-npm run check     # typecheck + prettier + vitest (93 test, ~40 s)
+npm run check     # typecheck + prettier + vitest (135 test, ~60 s)
 ```
 
 Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài trên máy — `MONGOMS_SYSTEM_BINARY`, mặc định Homebrew), mỗi file một database dựng từ `database/schema` (validator + index) và `database/seed`:
@@ -93,8 +93,10 @@ Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài
 - `b2-kho.test.ts` — chuỗi GHI xuất hủy + kiểm kho (kể cả kiểm kê thừa tự lập phiếu nhập) chạy song song trên bản demo và backend (`test/twin.ts`) → mọi phản hồi giống hệt; rồi toàn bộ bất biến dữ liệu của web (`web/src/test/invariants.ts`) đúng trên MongoDB.
 - `b2-dong-thoi.test.ts` — thao tác kho đồng thời: hai người xuất cùng một lô (không âm kho), cùng chốt một phiếu (ghi sổ một lần), kiểm kho chen giữa xuất hủy; mã phiếu và `thuTu` liền mạch.
 - `doi-soat.test.ts` — đối soát khớp trên seed và sau thao tác; dữ liệu sửa tay bị phát hiện đúng loại.
+- `b3-mua-hang.test.ts` / `b3-dong-thoi.test.ts` — chuỗi ghi mua hàng & đối tác song sinh (cùng 300 khách mô phỏng như bản demo); giá vốn BQ không mất cập nhật khi nhập đồng thời, trả nợ / trả hàng / thêm khách đồng thời không vượt, không trùng.
+- `hieu-nang.test.ts` — thời gian của MỌI API đọc (danh sách lấy từ bộ sinh hợp đồng), ngưỡng 200 ms — bắt lỗi đọc lại cả collection cho từng dòng.
 
-E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `web/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho; mỗi test dựng lại DB tạm từ seed qua `web/e2e/batDau.ts`).
+E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `web/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho, `e2e/ui3.spec.ts` — mua hàng, đối tác, KM ở POS, sổ quỹ; mỗi test dựng lại DB tạm từ seed qua `web/e2e/batDau.ts`).
 
 ## Giới hạn đã biết
 

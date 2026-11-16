@@ -6,7 +6,12 @@ import type { Db, MongoClient } from 'mongodb'
 import { inject } from 'vitest'
 import { buildApp } from '../src/app.ts'
 import { type BackendConfig, ROOT_DIR } from '../src/config.ts'
-import { TEST_PASSWORDS, createSchemaAndSeed, setTestPasswords } from '../src/devDatabase.ts'
+import {
+  TEST_PASSWORDS,
+  createSchemaAndSeed,
+  loadDemoCustomers,
+  setTestPasswords,
+} from '../src/devDatabase.ts'
 import { connectMongo, installBackend } from '../src/install.ts'
 
 export { TEST_PASSWORDS }
@@ -19,7 +24,12 @@ export interface TestBackend {
   close: () => Promise<void>
 }
 
-export async function startBackend(dbName: string, aiOutputDir?: string): Promise<TestBackend> {
+/** `demoCustomers`: nạp thêm 300 khách mô phỏng như dữ liệu demo của web (cho test đối chiếu khách hàng / POS). */
+export async function startBackend(
+  dbName: string,
+  options: { aiOutputDir?: string; demoCustomers?: boolean } = {},
+): Promise<TestBackend> {
+  const aiOutputDir = options.aiOutputDir
   const base = inject('mongoUri')
   const cfg: BackendConfig = {
     host: '127.0.0.1',
@@ -34,6 +44,7 @@ export async function startBackend(dbName: string, aiOutputDir?: string): Promis
   const { client, db } = await connectMongo(cfg)
   await db.dropDatabase()
   await createSchemaAndSeed(db)
+  if (options.demoCustomers) await loadDemoCustomers(db)
   await setTestPasswords(db)
   installBackend(client, db, cfg)
   const app = await buildApp(cfg)

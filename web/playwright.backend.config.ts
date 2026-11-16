@@ -11,7 +11,7 @@ const BACKEND_PORT = 3011
 export default defineConfig({
   // Spec riêng của backend + các spec của bản demo chạy lại nguyên vẹn trên backend (e2e/batDau.ts lo phần bắt đầu)
   testDir: '.',
-  testMatch: ['e2e-backend/**/*.spec.ts', 'e2e/ui1.spec.ts'],
+  testMatch: ['e2e-backend/**/*.spec.ts', 'e2e/ui1.spec.ts', 'e2e/ui3.spec.ts'],
   fullyParallel: false,
   retries: 0,
   workers: 1,

@@ -5,7 +5,7 @@
  */
 import { Decimal128 } from 'mongodb'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { assertInvariants } from '../../web/src/test/invariants.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
 import { type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'
 
@@ -170,9 +170,34 @@ describe('B2 — xuất hủy & kiểm kho: backend trả đúng như bản demo
     await t.same('GET', `/phieu-nhap/${pn?.maPhieuNhap}`, CHU)
   })
 
+  it('kịch bản đi đúng nhánh (thành công / lỗi có chủ đích) ở cả hai bên', () => {
+    expect(t.history.filter((h) => !h.includes(' GET '))).toEqual([
+      '201 POST /phieu-xuat-huy', // hủy toàn bộ lô hết hạn
+      '201 POST /phieu-xuat-huy', // phiếu tạm
+      '200 PUT /phieu-xuat-huy/XH000002',
+      '200 PUT /phieu-xuat-huy/XH000002', // hoàn thành
+      '201 POST /phieu-xuat-huy',
+      '200 POST /phieu-xuat-huy/XH000003/huy',
+      '400 POST /phieu-xuat-huy', // vượt tồn lô
+      '409 PUT /phieu-xuat-huy/XH000001', // phiếu đã chốt
+      '403 POST /phieu-xuat-huy', // thu ngân
+      '400 POST /phieu-xuat-huy', // lô không thuộc hàng
+      '201 POST /phieu-kiem-kho',
+      '400 PUT /phieu-kiem-kho/KK000001', // còn dòng chưa đếm
+      '200 PUT /phieu-kiem-kho/KK000001', // cân bằng (thiếu + thừa)
+      '201 POST /phieu-kiem-kho',
+      '200 POST /phieu-kiem-kho/KK000002/huy',
+      '403 POST /phieu-kiem-kho', // thu ngân
+    ])
+  })
+
   it('bất biến dữ liệu đúng trên MongoDB (và trên bản demo)', async () => {
     await assertInvariants()
-    await t.onDemoData(() => assertInvariants())
+    await assertPurchaseInvariants()
+    await t.onDemoData(async () => {
+      await assertInvariants()
+      await assertPurchaseInvariants()
+    })
   })
 
   it('kiểu BSON sau khi ghi: số lượng Decimal128, thời điểm Date, tiền số nguyên', async () => {

@@ -1,10 +1,10 @@
-/** B2 — đối soát kho: seed khớp; sau thao tác kho vẫn khớp; dữ liệu bị sửa tay → phát hiện đúng loại chênh lệch. */
+/** B2/B3 — đối soát kho + mua hàng: seed khớp; sau thao tác vẫn khớp; dữ liệu bị sửa tay → phát hiện đúng loại chênh lệch. */
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { Decimal128 } from 'mongodb'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { BACKEND_DIR } from '../src/config.ts'
-import { doiSoatKho } from '../src/doiSoat.ts'
+import { doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 
 let be: TestBackend
@@ -28,6 +28,7 @@ describe('Đối soát kho', () => {
   it('dữ liệu seed khớp hoàn toàn', async () => {
     const kq = await doiSoatKho(be.db)
     expect(kq).toMatchObject({ soLo: 1000, soMatHang: 696, soButToan: 1000, chenhLech: [] })
+    expect(await doiSoatMuaHang(be.db)).toMatchObject({ soPhieuNhap: 26, soNhaCungCap: 26, chenhLech: [] })
   })
 
   it('sau xuất hủy + kiểm kê thừa (tạo lô mới) vẫn khớp; công cụ dòng lệnh báo khớp, mã thoát 0', async () => {
@@ -75,8 +76,12 @@ describe('Đối soát kho', () => {
     const cli = runCli()
     expect(cli.code).toBe(1)
     expect(cli.out).toContain('[LO_LECH_SO_KHO] LH202610_0004: tồn lô 57 ≠ Σ sổ kho 58')
-    const asJson = JSON.parse(runCli('--json').out) as { chenhLech: unknown[] }
-    expect(asJson.chenhLech).toHaveLength(2)
+    const asJson = JSON.parse(runCli('--json').out) as {
+      kho: { chenhLech: unknown[] }
+      muaHang: { chenhLech: unknown[] }
+    }
+    expect(asJson.kho.chenhLech).toHaveLength(2)
+    expect(asJson.muaHang.chenhLech).toHaveLength(0)
     await be.db
       .collection('Lo_hang')
       .updateOne({ maLoHang: 'LH202610_0004' }, { $set: { soLuongTon: Decimal128.fromString('58') } })
@@ -89,5 +94,24 @@ describe('Đối soát kho', () => {
     await be.db.collection('Bo_dem').updateOne({ _id: 'THE_KHO' as never }, { $set: { giaTri: 5 } })
     const kq = await doiSoatKho(be.db)
     expect(kq.chenhLech.map((c) => c.loai).sort()).toEqual(['BO_DEM_THE_KHO_THAP', 'TON_SAU_GIAO_DICH_SAI'])
+  })
+
+  it('mua hàng: sửa tay công nợ NCC / hàng chờ nhập / tổng cộng phiếu nhập → phát hiện đúng', async () => {
+    await be.db
+      .collection('Nha_cung_cap')
+      .updateOne({ maNhaCungCap: 'NCC021' }, { $set: { congNo: 123_000 } })
+    await be.db
+      .collection('Ton_kho')
+      .updateOne({ maSKU: 'SP000580' }, { $set: { soLuongDatHangChoNhap: Decimal128.fromString('24') } })
+    await be.db.collection('Phieu_nhap').updateOne({ maPhieuNhap: 'PN000001' }, { $inc: { tongCong: 1 } }) // phiếu tồn đầu kỳ của seed
+    const kq = await doiSoatMuaHang(be.db)
+    expect(kq.chenhLech.map((c) => [c.loai, c.ma]).sort()).toEqual([
+      ['CONG_NO_NCC_LECH', 'NCC021'],
+      ['HANG_CHO_NHAP_LECH', 'SP000580'],
+      ['PHIEU_NHAP_SAI_SO_HOC', 'PN000001'],
+    ])
+    const cli = runCli()
+    expect(cli.code).toBe(1)
+    expect(cli.out).toContain('[CONG_NO_NCC_LECH] NCC021: công nợ ghi 123000, theo chứng từ 0')
   })
 })

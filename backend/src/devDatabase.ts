@@ -7,6 +7,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { hash } from '@node-rs/argon2'
 import { BSON, type Db } from 'mongodb'
+import { buildDemoCustomers } from '../../web/scripts/demo-customers.ts'
+import { loadSchemas, toBson } from './bson.ts'
 import { ROOT_DIR } from './config.ts'
 import { TEST_PASSWORDS } from './testAccounts.ts'
 
@@ -51,4 +53,19 @@ export async function setTestPasswords(db: Db, mustChange: readonly string[] = [
       },
     )
   }
+}
+
+/**
+ * ~300 khách hàng MÔ PHỎNG giống hệt dữ liệu demo của web (web/scripts/demo-customers.ts, seed cố định; database/seed
+ * có 0 khách — DATA_MODEL D12). Bộ đếm KH tiếp nối như web/scripts/fixtures-lib.ts → máy chủ thử và test đối chiếu có
+ * cùng dữ liệu với bản demo. Không dùng cho database thật.
+ */
+export async function loadDemoCustomers(db: Db): Promise<number> {
+  const schema = loadSchemas().get('Khach_hang')
+  if (!schema) throw new Error('Thiếu schema Khach_hang')
+  const docs = buildDemoCustomers().map((d) => toBson(d, schema) as Record<string, unknown>)
+  if (await db.collection('Khach_hang').countDocuments()) throw new Error('Khach_hang đã có dữ liệu')
+  await db.collection('Khach_hang').insertMany(docs)
+  await db.collection('Bo_dem').updateOne({ _id: 'KH' as never }, { $max: { giaTri: docs.length } })
+  return docs.length
 }

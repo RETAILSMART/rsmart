@@ -249,7 +249,7 @@ Chủ dự án duyệt 16/11/2026: **6 sprint B1–B6**; mật khẩu: chủ c�
 |---|---|---|
 | **B1** | Nền tảng backend, đăng nhập/phân quyền, mật khẩu tạm, đọc danh mục hàng hóa | ✅ 16/11/2026 |
 | **B2** | Kho: lô, FEFO, kiểm kho, xuất hủy, sổ kho trên MongoDB, đối soát kho | ✅ 16/11/2026 |
-| B3 | Mua hàng & đối tác: đặt hàng nhập, nhập hàng (giá vốn BQ), trả hàng nhập, NCC/KH, công nợ | |
+| **B3** | Mua hàng & đối tác: đặt hàng nhập, nhập hàng (giá vốn BQ), trả hàng nhập, NCC/KH, công nợ | ✅ 16/11/2026 |
 | B4 | POS: bán/trả hàng, `Idempotency-Key`, sổ quỹ, kết ca; **thay đọc cả collection Hoa_don/Tra_hang/So_quy trong giao dịch bằng truy vấn có điều kiện** | |
 | B5 | Khuyến mại, báo cáo, AI (đọc envelope + duyệt), thiết lập | |
 | B6 | POS offline (IndexedDB, đồng bộ lại), kịch bản Phụ lục C trên backend, đối soát ledger = tồn = lô | |
@@ -275,6 +275,18 @@ Chủ dự án duyệt 16/11/2026: **6 sprint B1–B6**; mật khẩu: chủ c�
 - [x] **E2E bản demo chạy lại trên backend:** `e2e/ui1.spec.ts` (thêm hàng hóa, thiết lập giá, kiểm kho, kiểm kê thừa, xuất hủy hơn 100 lô hết hạn) 5/5 trên backend thật; máy chủ thử có lệnh khôi phục DB tạm cho e2e (chỉ máy chủ thử).
 - [x] **Kiểm chứng:** backend 93 test; web 334 test; e2e bản demo (UI-1 + smoke) 10/10; e2e với backend 6/6. Thời gian một thao tác ghi kho trên máy dev ~75 ms; đọc danh sách hàng/lô ~40 ms.
 - **Để sau:** báo cáo còn đọc cả `The_kho` (B5); nạp cả `Hoa_don`/`Tra_hang`/`So_quy` trong giao dịch bán (B4).
+
+#### B3 — Mua hàng & đối tác trên MongoDB — ✅ 16/11/2026
+Chủ dự án duyệt báo cáo B2 (16/11): thao tác kho xếp hàng tuần tự qua bộ đếm sổ kho; đối soát chỉ báo, không tự sửa; lệnh khôi phục chỉ ở máy chủ thử.
+- [x] **Đối chiếu chuỗi ghi demo ↔ backend** (`backend/test/b3-mua-hang.test.ts`, 31 thao tác ghi + 27 lần đọc giống hệt): đặt hàng nhập (nháp → sửa + gửi, đơn đã gửi không sửa, hủy cần lý do), nhập hàng (nhận một phần đơn có HSD → lô mới, giá vốn BQ, công nợ; phiếu tạm theo thùng có chiết khấu dòng + phiếu + chi phí nhập; thiếu HSD; trả quá tổng; phiếu đã nhập kho không hủy được), kết thúc đơn, trả hàng nhập, trả nợ NCC (quá dư nợ / không còn nợ), NCC + điều kiện mua theo SKU, khách hàng (trùng SĐT), nhóm khách. Danh sách trạng thái từng bước được khẳng định trong test.
+- [x] **Dữ liệu giống bản demo:** máy chủ thử và test đối chiếu nạp cùng 300 khách mô phỏng của web (`loadDemoCustomers`, không dùng cho DB thật).
+- [x] **Đồng thời** (`b3-dong-thoi.test.ts`, chạy lặp ổn định): hai phiếu nhập cùng mặt hàng → tồn cộng đủ, giá vốn BQ đúng một thứ tự tuần tự (không mất cập nhật); hai phiếu cùng nhận một đơn → đơn HOAN_THANH, hàng chờ nhập về 0; hai lần trả nợ vượt dư nợ → một lần được ghi, một phiếu chi; hai phiếu trả hàng một lô → một phiếu; hai người thêm khách cùng SĐT → một khách.
+- [x] **Bất biến mua hàng** (`assertPurchaseInvariants` của web: công nợ NCC = sổ công nợ, hàng chờ nhập, lô ↔ phiếu nhập, KH/KM) chạy trên MongoDB sau mọi chuỗi B2/B3.
+- [x] **Đối soát mở rộng:** `npm run doi-soat` thêm phiếu nhập (số học, lô ↔ phiếu), công nợ NCC theo chứng từ, hàng chờ nhập theo đơn; seed khớp (26 phiếu nhập, 26 NCC).
+- [x] **Hiệu năng:** danh sách NCC đọc lại 2 collection cho từng dòng (~290 ms trên MongoDB) → đọc một lần cho cả trang (17 ms). Test mới `hieu-nang.test.ts` đo **mọi API đọc** (lấy từ bộ sinh hợp đồng) — hiện tất cả < 100 ms trên seed, ngưỡng 200 ms. Ghi phiếu nhập ~100 ms.
+- [x] **E2E bản demo chạy lại trên backend:** thêm `e2e/ui3.spec.ts` (nhập lô sữa có HSD + giá vốn BQ + công nợ; KM tự áp ở POS + chọn khách F4; màn NCC/KH/đặt hàng/sổ quỹ) → backend 9/9 (UI-1 5 + UI-3 3 + đăng nhập 1).
+- [x] **Kiểm chứng:** backend 135 test; web 334 test; e2e demo UI-3 3/3.
+- **Chờ quyết định:** DMC-20 — SĐT máy bàn 11 số (`02…`) bị từ chối ở NCC/cửa hàng/khách/nhân viên (luật 10 số ở cả schema) → [data-model-changes.md](docs/data-model-changes.md).
 
 - Bắt buộc từ đầu (CLAUDE.md §3, §8): transaction Mongo cho bán/nhập/hủy, `Idempotency-Key` cho POS, ledger `The_kho`, ngày theo giờ VN, tiền VND nguyên.
 - **Gate Phase 5:** các module P0 chạy trên backend thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
@@ -337,7 +349,7 @@ Chủ dự án chốt 15/11: nối AI vào DB mới (mục 4.3 cũ) làm trong S
 - [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
-- [ ] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho — 16/11/2026)
+- [ ] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11/2026)
 - [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026)
 - [ ] Phase 7 — Pilot
 
