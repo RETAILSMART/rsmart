@@ -9,7 +9,9 @@ Nguồn dữ liệu (tham số `source` hoặc biến môi trường `RSMART_AI_
 
 Chuẩn hóa giống nhau cho mọi nguồn: Decimal128 → chuỗi thập phân ("12.5"), ObjectId/_id → bỏ, Date → chuỗi ISO UTC
 có "Z". Ngày nghiệp vụ / NSX / HSD giữ nguyên chuỗi "YYYY-MM-DD" giờ Việt Nam (INV-06 — hết lỗi F-14 khi đọc).
-Không đọc `Khach_hang` (dữ liệu cá nhân, CLAUDE.md §17) và không đọc tài khoản ngân hàng của cửa hàng.
+Không đọc `Khach_hang` (dữ liệu cá nhân, CLAUDE.md §17) và không đọc tài khoản ngân hàng của cửa hàng; hóa đơn / phiếu trả
+đọc KHÔNG kèm mã khách, mã nhân viên (Phase 6 · S2 chỉ cần số lượng, giá, KM, giá vốn theo dòng).
+Collection lớn dần (hóa đơn, phiếu trả) chỉ đọc cửa sổ `SALES_LOOKBACK_DAYS` ngày gần nhất.
 Thông báo lỗi không bao giờ chứa chuỗi kết nối (INV-14).
 """
 
@@ -19,7 +21,7 @@ import json
 import os
 import tempfile
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -52,7 +54,25 @@ COLLECTIONS: Dict[str, Optional[Dict[str, int]]] = {
         "chiTiet.soLuongQuyDoi": 1,
     },
     "Khuyen_mai": None,
+    # Phase 6 · S2 — lịch sử bán thật (sửa F-01)
+    "Hoa_don": {
+        "maHoaDon": 1, "trangThai": 1, "thoiDiemBan": 1, "ngayNghiepVu": 1, "banOffline": 1,
+        "chiTiet.dong": 1, "chiTiet.maSKU": 1, "chiTiet.maDonVi": 1, "chiTiet.heSoQuyDoi": 1, "chiTiet.soLuong": 1,
+        "chiTiet.soLuongQuyDoi": 1, "chiTiet.donGia": 1, "chiTiet.giamGiaDong": 1, "chiTiet.khuyenMai": 1,
+        "chiTiet.laHangTang": 1, "chiTiet.giamGiaHoaDonPhanBo": 1, "chiTiet.thanhTien": 1, "chiTiet.giaVonDonVi": 1,
+        "chiTiet.lo": 1,
+    },
+    "Tra_hang": {
+        "maTraHang": 1, "maHoaDonGoc": 1, "trangThai": 1, "thoiDiem": 1, "ngayNghiepVu": 1,
+        "chiTiet.maSKU": 1, "chiTiet.soLuongQuyDoi": 1, "chiTiet.dongHoaDonGoc": 1, "chiTiet.thanhTienHoan": 1,
+    },
+    "Su_kien_het_hang": None,
+    "Lich_su_gia": None,
 }
+
+# Collection lớn dần → chỉ đọc N ngày gần nhất (lọc theo ngày nghiệp vụ "YYYY-MM-DD", có index)
+SALES_LOOKBACK_DAYS = 400
+WINDOWED: Dict[str, str] = {"Hoa_don": "ngayNghiepVu", "Tra_hang": "ngayNghiepVu"}
 
 # Quyền ghi — tài khoản AI có bất kỳ quyền nào dưới đây thì từ chối chạy (INV-01).
 WRITE_ACTIONS = frozenset({
@@ -221,8 +241,12 @@ def _read_mongo(timeout_ms: int = 4000) -> RsmartSnapshot:
         client = MongoClient(uri, serverSelectionTimeoutMS=timeout_ms, appname="rsmart-ai-readonly", tz_aware=True)
         db = client[db_name]
         _check_read_only(db)
+        cutoff = (datetime.now(VN_TZ).date() - timedelta(days=SALES_LOOKBACK_DAYS)).isoformat()
         data = {
-            name: [_plain(d) for d in db[name].find({}, projection or None)]
+            name: [
+                _plain(d)
+                for d in db[name].find({WINDOWED[name]: {"$gte": cutoff}} if name in WINDOWED else {}, projection or None)
+            ]
             for name, projection in COLLECTIONS.items()
         }
     except RsmartDataError:
@@ -304,3 +328,8 @@ def load_snapshot(source: Optional[str] = None, refresh: bool = False) -> Rsmart
 
 def clear_memo() -> None:
     _MEMO.clear()
+
+
+def install_snapshot(snap: RsmartSnapshot, source: Optional[str] = None) -> None:
+    """Chỉ cho test: dùng `snap` làm dữ liệu của nguồn `source` (mặc định nguồn đang chọn) trong tiến trình này."""
+    _MEMO[resolve_source(source)] = snap

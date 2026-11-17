@@ -30,6 +30,8 @@ Bấm vào tên tài khoản ở góc phải trên:
 
 **POS bán khi mất mạng (Phase 5 · B6, phạm vi 1 máy / tối đa 1 ca):** thanh toán gặp lỗi mạng → hóa đơn lưu trên máy (`src/pages/pos/offline.ts`, localStorage theo người dùng, mã tạm `TAM0001…`), in hóa đơn tạm; tìm hàng trên danh mục đã tải về máy; có mạng lại tự gửi `POST /hoa-don` (`banOffline` + `thoiDiemBan`, cùng `idempotencyKey`) — máy chủ kiểm giá / KM theo lúc bán, thiếu tồn thì tự kiểm kê thừa; lỗi nghiệp vụ → "Hóa đơn offline cần xử lý" (Gửi lại / Bỏ); kết ca bị chặn khi còn hóa đơn chưa gửi. Chưa có Service Worker: **tải lại trang khi đang mất mạng không mở được POS**. Thử: `npm run e2e:backend` (`e2e-backend/ban-offline.spec.ts`) hoặc DevTools → Network → Offline.
 
+**Bộ hóa đơn mẫu cho test AI (Phase 6 · S2):** `npm run fixtures:ai-hoa-don` chạy 35 ngày bán hàng qua đúng API POS (đồng hồ giả) và ghi `../ai/tests/fixtures/rsmart_hoa_don_mau.json.gz`; `npm test` báo lỗi khi file lệch nghiệp vụ bán hàng hiện tại. Đây là dữ liệu mẫu cho test, không nạp vào DB.
+
 Phím tắt: `/` để tìm nhanh hàng hóa từ bất kỳ trang nào.
 
 ## Lệnh

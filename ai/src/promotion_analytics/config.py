@@ -41,6 +41,10 @@ CLEARANCE_RATE_TARGET = 0.70        # 70.0% minimum clearance rate for near-expi
 POST_PROMOTION_DIP_THRESHOLD = 0.25 # 25.0% drop in daily sales (After vs Before) indicates stockpiling
 
 # Provenance Tags & Audit Metadata
+# Bản chạy thật (Phase 6 · S2): chỉ hóa đơn trong DB. Nhãn mô phỏng dưới đây chỉ còn cho bộ mô phỏng dùng trong test.
+REAL_PROVENANCE_TAG = "RSMART_HOA_DON"
+REAL_SCENARIO_TYPE = "RSMART_HOA_DON"
+CONFIDENCE_LEVEL_REAL = "POINT_ESTIMATE_NO_CI"  # chưa có khoảng tin cậy bootstrap (S5)
 PROVENANCE_TAG = "MO_PHONG_KIEM_THU_AI05"
 COST_PROVENANCE_TAG = "GIA_VON_THAM_KHAO_MO_PHONG"
 PRICE_PROVENANCE_TAG = "GIA_BAN_HIEN_TAI_CO_DINH"

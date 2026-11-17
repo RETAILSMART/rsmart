@@ -4,7 +4,8 @@ Pipeline:
     AI-01 forecast (LightGBM v2) ──► AI-02 inventory alerts
                                  ├─► AI-03 near-expiry markdown
                                  └─► AI-04 replenishment
-    AI-05 promotion analytics (simulated sales history; Chi_tiet_hoa_don is still empty)
+    AI-05 promotion analytics (real invoices of DB rsmart; promotions without enough
+    invoices → INSUFFICIENT_BASELINE — no simulated sales since Phase 6 · S2)
 
 Each module writes one envelope JSON into ai/outputs/ (see ai_output_contract.py).
 A failed module keeps its previous file untouched, so the backend serves the
@@ -94,6 +95,12 @@ def _data_warnings() -> List[str]:
     return out
 
 
+def _synthetic_inputs(reader: AI01ForecastReader) -> bool:
+    """Đầu ra dựa trên dữ liệu mô phỏng? — dự báo AI-01 mô phỏng, hoặc DB còn lô mô phỏng (tồn chưa kiểm kê thật)."""
+    lots = _snap().coll("Lo_hang")
+    return bool(reader.envelope.get("isSynthetic", True)) or any(l.get("loaiDuLieu") == "MO_PHONG" for l in lots)
+
+
 def _stale_warning(reader: AI01ForecastReader, eval_date: date) -> List[str]:
     out = []
     if reader.stale_requests:
@@ -109,7 +116,7 @@ def _stale_warning(reader: AI01ForecastReader, eval_date: date) -> List[str]:
 
 def export_ai01(eval_date: date) -> Dict[str, Any]:
     from retailsmart_forecast_inference import build_ai01_envelope, forecast_next_7_days
-    df, info = forecast_next_7_days(snapshot=_snap())
+    df, info = forecast_next_7_days(snapshot=_snap(), as_of=eval_date)
     envelope = build_ai01_envelope(df, info, eval_date)
     envelope["summary"]["dataSource"] = _snap().provenance
     write_envelope(envelope)
@@ -130,7 +137,7 @@ def export_ai02(eval_date: date, reader: AI01ForecastReader) -> None:
     write_envelope(build_envelope(
         "AI-02", records, evaluation_date=eval_date, data_as_of=reader.data_as_of or eval_date,  # ngày bán cuối mà dự báo dựa vào
         model_version=f"{RULE_ENGINE_VERSIONS['AI-02']}+{reader.model_version}",
-        provenance=f"{_snap().provenance}+{reader.provenance}", is_synthetic=True,
+        provenance=f"{_snap().provenance}+{reader.provenance}", is_synthetic=_synthetic_inputs(reader),
         warnings=warnings,
         summary={"byAlertLevel": _count(records, "alertLevel"), "byLeadTimeStatus": _count(records, "leadTimeStatus"),
                  "dataSource": _snap().provenance, "inventoryReadAt": _snap().read_at},
@@ -165,7 +172,7 @@ def export_ai03(eval_date: date, reader: AI01ForecastReader) -> None:
     write_envelope(build_envelope(
         "AI-03", records, evaluation_date=eval_date, data_as_of=reader.data_as_of or eval_date,  # ngày bán cuối mà dự báo dựa vào
         model_version=f"{RULE_ENGINE_VERSIONS['AI-03']}+{reader.model_version}",
-        provenance=f"{_snap().provenance}+{reader.provenance}", is_synthetic=True,
+        provenance=f"{_snap().provenance}+{reader.provenance}", is_synthetic=_synthetic_inputs(reader),
         warnings=warnings,
         summary={
             "byStatus": _count(records, "status"),
@@ -204,7 +211,7 @@ def export_ai04(eval_date: date, reader: AI01ForecastReader) -> None:
     write_envelope(build_envelope(
         "AI-04", records, evaluation_date=eval_date, data_as_of=reader.data_as_of or eval_date,  # ngày bán cuối mà dự báo dựa vào
         model_version=f"{RULE_ENGINE_VERSIONS['AI-04']}+{reader.model_version}",
-        provenance=f"{_snap().provenance}+{reader.provenance}", is_synthetic=True,
+        provenance=f"{_snap().provenance}+{reader.provenance}", is_synthetic=_synthetic_inputs(reader),
         warnings=warnings,
         summary={"byPriority": _count(records, "priority"), "byStatus": _count(records, "status"),
                  "byLeadTimeStatus": lead, "byShelfLifeStatus": _count(records, "shelfLifeStatus"),
@@ -217,20 +224,32 @@ def export_ai04(eval_date: date, reader: AI01ForecastReader) -> None:
 def export_ai05(eval_date: date) -> None:
     import promotion_analytics.config as acfg
     from promotion_analytics.runner import run_promotion_evaluations
-    results = run_promotion_evaluations()
+    from rsmart_sales_history import build_sales_history
+    history = build_sales_history(_snap(), as_of=eval_date)
+    results = run_promotion_evaluations(snapshot=_snap(), as_of=eval_date)
     records = _records(results)
     rules = load_business_rules()
+    by_outcome = _count(records, "outcomeStatus")
+    not_evaluated = by_outcome.get("INSUFFICIENT_BASELINE", 0) + by_outcome.get("NOT_EVALUABLE", 0)
+    hist = history.summary()
+    warnings = _data_warnings() + [
+        (
+            f"Số liệu: hóa đơn thật {hist['storeStart']} → {hist['dataEnd']} ({hist['realDays']} ngày). "
+            if history.has_real_data else "Chưa có hóa đơn thật trong DB. "
+        ) + "Không dùng doanh số mô phỏng (chủ dự án chốt 17/11/2026).",
+        f"{not_evaluated}/{len(records)} KM chưa đánh giá được (thiếu 14 ngày hóa đơn trước KM, hoặc KM chưa kết thúc).",
+        "Kết luận là ước lượng điểm so với số liệu nền 14 ngày trước KM — chưa có khoảng tin cậy, ăn mòn nội bộ, kéo cầu "
+        "sớm (sprint S5); không chứng minh quan hệ nhân quả.",
+        f"Rào chắn tài chính dùng chung quy tắc với AI-03 ({rules.get('source')}) — F-07.",
+    ]
     write_envelope(build_envelope(
-        "AI-05", records, evaluation_date=eval_date, data_as_of=None,
-        model_version=RULE_ENGINE_VERSIONS["AI-05"], provenance=f"{acfg.PROVENANCE_TAG}+{_snap().provenance}",
-        is_synthetic=True,
-        warnings=_data_warnings() + [
-            "Chưa có hóa đơn thật (F-01): lịch sử bán theo SKU được MÔ PHỎNG (MockSalesHistoryProvider).",
-            "Kết luận chỉ phục vụ kiểm thử thuật toán, không chứng minh hiệu quả khuyến mãi thực tế.",
-            f"Rào chắn tài chính dùng chung quy tắc với AI-03 ({rules.get('source')}) — F-07.",
-        ],
-        summary={"byOutcome": _count(records, "outcomeStatus"), "byFinancialSafety": _count(records, "financialSafety"),
-                 "dataSource": _snap().provenance},
+        "AI-05", records, evaluation_date=eval_date, data_as_of=history.data_end,
+        model_version=RULE_ENGINE_VERSIONS["AI-05"], provenance=f"{acfg.REAL_PROVENANCE_TAG}+{_snap().provenance}",
+        # Doanh số từ hóa đơn; giá vốn (lãi gộp) còn dựa trên lô mô phỏng chưa kiểm kê → vẫn gắn nhãn mô phỏng
+        is_synthetic=any(l.get("loaiDuLieu") == "MO_PHONG" for l in _snap().coll("Lo_hang")),
+        warnings=warnings,
+        summary={"byOutcome": by_outcome, "byFinancialSafety": _count(records, "financialSafety"),
+                 "dataSource": _snap().provenance, "salesHistory": hist},
     ))
 
 

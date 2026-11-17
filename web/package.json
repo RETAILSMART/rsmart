@@ -10,6 +10,7 @@
   "scripts": {
     "fixtures": "node scripts/build-fixtures.ts",
     "contract": "node scripts/gen-api-contract.ts",
+    "fixtures:ai-hoa-don": "RSMART_GHI_HOA_DON_MAU=1 vitest run scripts/ai-hoa-don-mau.test.ts",
     "screens": "node scripts/collect-screens.ts",
     "predev": "npm run fixtures",
     "dev": "vite --host 127.0.0.1",

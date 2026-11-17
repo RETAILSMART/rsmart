@@ -320,6 +320,7 @@ Chủ dự án duyệt báo cáo B5 (17/11, "tiếp tục"); chốt phạm vi PO
 - **Giới hạn đã biết:** chưa có Service Worker → **tải lại trang khi đang mất mạng không mở được POS** (cần bản build + hosting có SW — Phase 4/triển khai); hàng đợi nằm trong trình duyệt của máy đó (xóa dữ liệu trình duyệt khi còn hóa đơn chưa gửi = mất hóa đơn → banner luôn hiện số hóa đơn chưa gửi); KM theo lô cận hạn (AI-03) với hàng vừa thêm khi mất mạng không tính trước được → máy chủ có thể báo lệch tổng → cần xử lý. Phiếu kiểm kho tự động ghi theo lúc gửi, hóa đơn theo lúc bán → hóa đơn thiếu tồn gửi sang ngày hôm sau thì báo cáo xuất nhập tồn của riêng ngày bán thấy xuất vượt tồn phần thiếu (sổ kho, tồn, đối soát vẫn đúng).
 
 - Bắt buộc từ đầu (CLAUDE.md §3, §8): transaction Mongo cho bán/nhập/hủy, `Idempotency-Key` cho POS, ledger `The_kho`, ngày theo giờ VN, tiền VND nguyên.
+- **Chủ dự án duyệt báo cáo B6 (17/11, "tiếp tục công việc"):** hàng đợi offline lưu localStorage; hóa đơn cần xử lý chỉ Gửi lại / Bỏ (thu ngân được Bỏ — tiền thành chênh lệch kết ca cần quản lý duyệt); kiểm kê tự động vào lô HSD xa nhất còn dùng được; danh mục trên máy làm mới 5 phút, không lưu giá vốn; đồng hồ trình duyệt e2e backend theo giờ máy chủ thử.
 - **Gate Phase 5 — ĐẠT 17/11/2026:** (1) các module P0 chạy trên backend thật — mọi màn hình dùng chung handler/service, test song sinh B1–B6 (demo ↔ MongoDB giống hệt), e2e UI-1…UI-4 chạy lại trên backend; (2) kịch bản Phụ lục C chạy trên backend thật (e2e 11 bước); (3) đối soát ledger = tồn = lô (+ mua hàng, bán hàng, sổ quỹ) 0 chênh lệch sau mọi chuỗi test và trên seed. Việc còn của chủ dự án trước khi bán thật: đặt mật khẩu `chu_cua_hang`, `apply-schema` cho DB phát triển, test người dùng 3.3.
 
 ### Phase 6 — AI (song song từ Phase 4)
@@ -335,6 +336,17 @@ Chủ dự án chốt 15/11: nối AI vào DB mới (mục 4.3 cũ) làm trong S
 - [x] **Gate:** export AI chạy được trên DB mới (`export_ai_outputs.py --source mongo` → ok, nguồn `RSMART_MONGO:rsmart`); 178 test AI + 5 test legacy; envelope v1.1.
 - [x] **Giao diện:** `npm run dev` hiện đầu ra AI thật (trống đề xuất kèm hướng dẫn xem cảnh báo); trạng thái AI-04 "Thiếu dữ liệu" không duyệt được; test/e2e dùng bộ đầu ra cố định 12/11 (`web/scripts/ai-frozen/`) để kiểm luồng duyệt. Kịch bản Phụ lục C bước 2 và 7 cần đề xuất AI → trước khi có hóa đơn thật chỉ demo được bằng `RSMART_AI_FIXTURES=frozen npm run dev`.
 - **Chủ dự án cần làm:** đổi mật khẩu user `retailsmart_ai` ở hệ thống cũ (mật khẩu đã lộ trong `ai.zip`, F-15).
+
+#### S2 — Lịch sử bán từ hóa đơn thật — ✅ 17/11/2026
+Chủ dự án duyệt báo cáo B6 (17/11, "tiếp tục công việc") và chốt cho S2: (1) có hóa đơn thật → dùng làm lịch sử, mỗi mặt hàng cần **≥ 28 ngày**; (2) AI-05: KM thiếu hóa đơn thật → "Thiếu số liệu nền", **bỏ hẳn doanh số mô phỏng**; (3) nhập dữ liệu KiotViet: **chưa có — để sau**. Sau khi chạy thử thấy mô hình dự báo thấp hàng bán chạy, chủ dự án chốt thêm (4): **dự báo chính = baseline MA14**, mô hình chạy song song, chỉ thay khi thắng ≥ 8 tuần dữ liệu thật.
+- [x] **Bộ đọc AI** thêm `Hoa_don`, `Tra_hang` (không mã khách / nhân viên, chỉ 400 ngày gần nhất theo `ngayNghiepVu`), `Su_kien_het_hang`, `Lich_su_gia`.
+- [x] **Lịch sử bán** `ai/src/rsmart_sales_history.py` (CLAUDE.md §12 AI-01.1): hóa đơn hoàn thành theo đơn vị cơ bản, ngày nghiệp vụ VN, trả hàng ≤ 7 ngày trừ vào ngày bán gốc (phiếu sau ngày dữ liệu cuối không dùng), ngày dữ liệu cuối = min(hóa đơn cuối, ngày đánh giá − 1), "chưa mở bán" (trước lô còn hạn đầu tiên / lần bán đầu) ≠ "không bán được" (0), **ngày bị kiểm duyệt** khi hết hàng ≥ 2 giờ trong ngày VN, giá theo lịch sử giá.
+- [x] **AI-01 trên hóa đơn:** dự báo chính = trung bình 14 ngày bỏ ngày hết hàng (< 7 ngày còn hàng → 28 ngày) cho mọi mặt hàng đủ 28 ngày (cả mã mô hình chưa biết); LightGBM v3 = `modelExpectedUnits` + thống kê lệch `summary.shadowModel`; mặt hàng < 28 ngày → `insufficientHistoryDays`, hết hàng suốt 28 ngày → `censoredHistorySkus`; AI-02/03/04 trả "Thiếu dữ liệu" kèm lý do. Envelope v1.2; `isSynthetic` theo đầu vào thật (AI-01 trên hóa đơn = false; AI-02/03/04/05 vẫn true khi DB còn lô mô phỏng).
+- [x] **AI-05 trên hóa đơn** (`promotion_analytics/real_sales_provider.py`): KM thiếu 14 ngày hóa đơn trước KM → `INSUFFICIENT_BASELINE`, KM chưa kết thúc → `NOT_EVALUABLE`; bỏ kịch bản giả định / kiểm thử biên khỏi bản chạy; báo cáo markdown sinh từ kết quả (bỏ văn bản gõ sẵn — INV-13).
+- [x] **Bộ hóa đơn mẫu 35 ngày** sinh qua đúng API POS (`web/src/test/aiHoaDonMau.ts`, `npm run fixtures:ai-hoa-don`; test web báo khi file lệch nghiệp vụ): bán theo nhu cầu, 1 hóa đơn hủy, trả hàng sau 2 và 10 ngày, bán theo thùng, hóa đơn qua nửa đêm VN, đổi giá, KM, bán offline, 2 đợt hết hàng, mặt hàng mở bán giữa kỳ. Phát hiện khi làm: kịch bản lùi về tháng 10 cấp trùng mã lô `LH202610_…` của seed (bộ đếm seed chỉ có tháng 11) — chỉ xảy ra khi lùi ngày, vận hành thật không gặp.
+- [x] **Web:** màn Dự báo + tab AI của hàng hóa vẽ lịch sử 28 ngày từ hóa đơn khi AI-01 chạy trên hóa đơn (nhãn "Đã bán (hóa đơn)", phương pháp "trung bình 14 ngày", cột "Mô hình AI (so sánh)"); thêm nhãn tiếng Việt cho mọi trạng thái AI-05 / an toàn tài chính.
+- [x] **Kiểm chứng:** AI 201 test (+23: lịch sử bán, quy tắc kiểm duyệt / trả hàng / mở bán, AI-01 baseline + mô hình song song, chuỗi AI-01 → AI-05 trên hóa đơn mẫu) + 5 legacy; web 358 test; backend 228 test. Trên hóa đơn mẫu: KM "giảm 10% trà xanh" được đánh giá từ hóa đơn (uplift +62%), 34 KM cũ "thiếu số liệu nền".
+- **Còn lại / chủ dự án:** cửa hàng bán thật để có hóa đơn; nhập KiotViet khi có dữ liệu; dữ liệu thời tiết sau 25/10/2026 chưa có (chỉ ảnh hưởng mô hình chạy song song); dự báo theo thứ / lễ / KM tương lai và dự báo xác suất là S3.
 
 ### Phase 7 — Pilot (2–4 tuần)
 1 cửa hàng thật, AI ở shadow mode trong 2 tuần đầu rồi chuyển sang advisory. Đo: thời gian bán/hóa đơn, lệch tồn khi kiểm kê, lượng hủy hàng, tỷ lệ chấp nhận đề xuất AI và lý do từ chối. Đạt ≥ 90 ngày dữ liệu thật thì retrain AI-01 (CLAUDE.md §16.3).
@@ -380,8 +392,8 @@ Chủ dự án chốt 15/11: nối AI vào DB mới (mục 4.3 cũ) làm trong S
 - [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
-- [ ] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11 · B4 ✅ POS, trả hàng, sổ quỹ, kết ca · B5 ✅ KM, báo cáo, AI, thiết lập — 17/11/2026)
-- [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026)
+- [x] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11 · B4 ✅ POS, trả hàng, sổ quỹ, kết ca · B5 ✅ KM, báo cáo, AI, thiết lập · B6 ✅ Phụ lục C trên backend, đối soát, POS bán khi mất mạng — 17/11/2026; Gate đạt)
+- [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026) · S2 (lịch sử bán từ hóa đơn, baseline MA14 + mô hình song song, AI-05 trên hóa đơn — 17/11/2026)
 - [ ] Phase 7 — Pilot
 
 ---

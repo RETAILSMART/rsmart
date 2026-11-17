@@ -9,7 +9,14 @@ import { DateText, MoneyText } from '../../components/format.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
 import { formatInstant, formatLocalDate } from '../../domain/date.ts'
 import { PhanHoiTag, SyntheticBadge } from './AiShared.tsx'
-import { LEAD_TIME_STATUS, MUC_CANH_BAO, UU_TIEN_NHAP } from './aiLabels.ts'
+import {
+  GIAI_THICH_BASELINE,
+  LEAD_TIME_STATUS,
+  MUC_CANH_BAO,
+  NHAN_LICH_SU,
+  UU_TIEN_NHAP,
+  nhanDuBao,
+} from './aiLabels.ts'
 
 const n1 = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
 
@@ -45,8 +52,12 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
                 valueLabel="Số lượng"
                 formatValue={n1}
                 groups={[
-                  { key: 'lichSu', label: 'Đã bán (mô phỏng)', color: BRAND.green },
-                  { key: 'duBao', label: 'Dự báo AI-01', color: BRAND.chartAlt },
+                  {
+                    key: 'lichSu',
+                    label: NHAN_LICH_SU[d.duBaoNguonLichSu ?? 'MO_PHONG'],
+                    color: BRAND.green,
+                  },
+                  { key: 'duBao', label: nhanDuBao(d.duBaoPhuongPhap), color: BRAND.chartAlt },
                 ]}
                 points={[
                   ...d.duBao.lichSu.map((p) => ({ ngay: p.ngay, value: p.soLuong, group: 'lichSu' })),
@@ -56,6 +67,11 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
             ) : (
               <EmptyState title="AI-01 chưa có dự báo cho mặt hàng này" />
             )}
+            {d.duBaoPhuongPhap === 'BASELINE_MA14' ? (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {GIAI_THICH_BASELINE}
+              </Typography.Text>
+            ) : null}
           </Card>
         </Col>
         <Col xs={24} xl={10}>

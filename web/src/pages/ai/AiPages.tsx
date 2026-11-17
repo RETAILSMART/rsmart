@@ -30,11 +30,14 @@ import { formatVnd } from '../../domain/money.ts'
 import { AiEnvelopeBanner } from './AiShared.tsx'
 import {
   AN_TOAN_TAI_CHINH,
+  GIAI_THICH_BASELINE,
   KET_QUA_KM,
   LEAD_TIME_STATUS,
   MUC_CANH_BAO,
+  NHAN_LICH_SU,
   TANG_TRUONG,
   labelOr,
+  nhanDuBao,
 } from './aiLabels.ts'
 
 const units = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
@@ -48,7 +51,9 @@ export function DuBaoPage() {
   const q = useAiDuBao(maSKU)
   const d = q.data
   const sku = d?.sku
-  const histLabel = 'Đã bán (mô phỏng)'
+  const histLabel = NHAN_LICH_SU[d?.nguonLichSu ?? 'MO_PHONG']
+  const baseline = d?.phuongPhap === 'BASELINE_MA14'
+  const coMoHinh = Boolean(sku?.duBao.some((p) => p.modelExpectedUnits !== null))
   const points = sku
     ? [
         ...sku.lichSu.map((p) => ({ ngay: p.ngay, value: p.soLuong, group: 'lichSu' })),
@@ -104,13 +109,15 @@ export function DuBaoPage() {
                 formatValue={units}
                 groups={[
                   { key: 'lichSu', label: histLabel, color: BRAND.green },
-                  { key: 'duBao', label: 'Dự báo AI-01 (kỳ vọng)', color: BRAND.chartAlt },
+                  { key: 'duBao', label: nhanDuBao(d.phuongPhap), color: BRAND.chartAlt },
                 ]}
                 points={points}
                 footer={
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    Lịch sử là dữ liệu mô phỏng mà AI-01 dùng để huấn luyện (chưa có hóa đơn thật). Dải tin
-                    cậy P10–P90 sẽ hiện ở đây khi AI-01 có dự báo xác suất (lộ trình AI sprint S3).
+                    {d.nguonLichSu === 'HOA_DON'
+                      ? `Lịch sử: hóa đơn hoàn thành 28 ngày tới ngày dữ liệu cuối của AI-01. ${baseline ? GIAI_THICH_BASELINE : ''}`
+                      : 'Lịch sử là dữ liệu mô phỏng mà AI-01 dùng để huấn luyện (chưa có hóa đơn thật).'}{' '}
+                    Dải tin cậy P10–P90 sẽ hiện ở đây khi AI-01 có dự báo xác suất (lộ trình AI sprint S3).
                   </Typography.Text>
                 }
               />
@@ -127,7 +134,7 @@ export function DuBaoPage() {
               columns={[
                 { title: 'Ngày', dataIndex: 'ngay', render: (x: string) => <DateText date={x} /> },
                 {
-                  title: 'Kỳ vọng (trung bình)',
+                  title: baseline ? 'Dự báo (trung bình 14 ngày)' : 'Kỳ vọng (trung bình)',
                   dataIndex: 'expectedUnits',
                   align: 'right',
                   render: (v: number) => <span className="rs-num">{units(v)}</span>,
@@ -140,6 +147,21 @@ export function DuBaoPage() {
                   align: 'right',
                   render: (v: number) => <span className="rs-num">{units(v)}</span>,
                 },
+                ...(coMoHinh
+                  ? [
+                      {
+                        title: (
+                          <Tooltip title="Mô hình AI (huấn luyện trên dữ liệu mô phỏng) chạy song song — chỉ để so, không dùng cho đề xuất">
+                            Mô hình AI (so sánh)
+                          </Tooltip>
+                        ),
+                        dataIndex: 'modelExpectedUnits',
+                        align: 'right' as const,
+                        render: (v: number | null) =>
+                          v === null ? '—' : <span className="rs-num">{units(v)}</span>,
+                      },
+                    ]
+                  : []),
               ]}
             />
           ) : null}

@@ -45,10 +45,17 @@ export const KET_QUA_KM: Record<string, { label: string; tone: BrandTone }> = {
   MODERATELY_EFFECTIVE: { label: 'Hiệu quả vừa', tone: 'green' },
   LOW_EFFECTIVE: { label: 'Hiệu quả thấp', tone: 'orange' },
   MIXED_RESULT: { label: 'Kết quả lẫn lộn', tone: 'orange' },
+  MARGIN_DILUTION_TRAP: { label: 'Bán nhiều hơn nhưng lãi giảm', tone: 'red' },
+  VOLUME_GROWTH_NO_PROFIT_GAIN: { label: 'Tăng số lượng, không tăng lãi', tone: 'orange' },
   INEFFECTIVE: { label: 'Không hiệu quả', tone: 'red' },
+  NO_REVENUE: { label: 'Không phát sinh doanh thu', tone: 'red' },
   CLEARANCE_SUCCESS: { label: 'Xả hàng thành công', tone: 'green' },
+  CLEARANCE_PARTIAL_OR_FAILED: { label: 'Xả hàng chưa hết', tone: 'orange' },
+  CLEARANCE_NOT_APPLICABLE: { label: 'Không có hàng cận hạn để xả', tone: 'neutral' },
   FINANCIAL_SAFETY_VIOLATION: { label: 'Vi phạm an toàn tài chính', tone: 'red' },
   INSUFFICIENT_BASELINE: { label: 'Thiếu số liệu nền', tone: 'neutral' },
+  INSUFFICIENT_DATA: { label: 'Thiếu dữ liệu', tone: 'neutral' },
+  NOT_EVALUABLE: { label: 'Chưa đánh giá được (KM chưa kết thúc)', tone: 'neutral' },
   INCONCLUSIVE: { label: 'Chưa kết luận được', tone: 'neutral' },
 }
 
@@ -62,8 +69,25 @@ export const TANG_TRUONG: Record<string, string> = {
 
 export const AN_TOAN_TAI_CHINH: Record<string, { label: string; tone: BrandTone }> = {
   SAFE: { label: 'An toàn', tone: 'green' },
+  MARGIN_VIOLATION: { label: 'Dưới sàn biên lợi nhuận', tone: 'red' },
+  DISCOUNT_CAP_VIOLATION: { label: 'Vượt trần giảm giá', tone: 'red' },
+  LINE_LEVEL_VIOLATION: { label: 'Có dòng vi phạm trần / sàn', tone: 'red' },
   CRITICAL_DOUBLE_VIOLATION: { label: 'Vi phạm trần giảm & sàn biên', tone: 'red' },
 }
+
+/** Nguồn lịch sử bán vẽ cạnh dự báo AI-01 (Phase 6 · S2). */
+export const NHAN_LICH_SU: Record<'HOA_DON' | 'MO_PHONG', string> = {
+  HOA_DON: 'Đã bán (hóa đơn)',
+  MO_PHONG: 'Đã bán (mô phỏng)',
+}
+
+/** Phương pháp dự báo chính của AI-01 — BASELINE_MA14 khi chạy trên hóa đơn thật (chủ dự án chốt 17/11/2026). */
+export const nhanDuBao = (phuongPhap: string | null | undefined) =>
+  phuongPhap === 'BASELINE_MA14' ? 'Dự báo (trung bình 14 ngày)' : 'Dự báo AI-01 (kỳ vọng)'
+
+export const GIAI_THICH_BASELINE =
+  'Dự báo chính = trung bình bán 14 ngày gần nhất của mặt hàng (bỏ ngày hết hàng). Mô hình AI chạy song song để so, ' +
+  'chỉ thay trung bình 14 ngày khi thắng trên ít nhất 8 tuần dữ liệu thật.'
 
 export const labelOr = <T extends { label: string }>(
   map: Record<string, T>,

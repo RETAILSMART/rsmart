@@ -6,17 +6,20 @@ thật). Hàm này đổi sang mã của rsmart qua `San_pham.maSKUCu`:
   một trong hai có).
 - Nhóm hàng = nhóm lá thật của Danh_muc, đơn vị = maDonVi của rsmart (không còn mã nhóm của hệ thống cũ — F-02).
 - 23 mặt hàng rsmart chưa từng có lịch sử bán → không có trong dữ liệu → cold-start (AI-01 báo, không đoán).
-Khi có hóa đơn thật (sprint S2), hàm dựng dữ liệu từ `Hoa_don` thay cho file mô phỏng nhưng giữ nguyên định dạng cột.
+Phase 6 · S2: có hóa đơn thật trong DB → `load_sales_frame` dùng lịch sử dựng từ `Hoa_don` (rsmart_sales_history), cùng
+định dạng cột; không bao giờ ghép với lịch sử mô phỏng (hai nguồn khác thời gian — luật F-04 cấm dời ngày).
 """
 
 from __future__ import annotations
 
-from typing import Dict, Optional, Tuple
+from datetime import date
+from typing import Any, Dict, Optional, Tuple
 
 import pandas as pd
 
 from retailsmart_forecast_config import DATA_CSV_PATH
 from rsmart_data import RsmartSnapshot, load_snapshot
+from rsmart_sales_history import REAL_PROVENANCE, SalesHistory, build_sales_history
 
 COLUMNS = [
     "date", "sku", "category_id", "unit_id", "sales_units", "price_vnd", "is_weekend", "is_holiday",
@@ -71,3 +74,20 @@ def products_without_history(snap: RsmartSnapshot, frame: pd.DataFrame) -> list:
         for p in snap.coll("San_pham")
         if p.get("dangKinhDoanh", True) and p.get("loaiHang", "HANG_HOA") == "HANG_HOA" and p["maSKU"] not in seen
     )
+
+
+def load_sales_frame(
+    snapshot: Optional[RsmartSnapshot] = None,
+    data_path=DATA_CSV_PATH,
+    as_of: Optional[date] = None,
+) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """Lịch sử bán cho AI-01: HÓA ĐƠN THẬT nếu DB đã có hóa đơn, ngược lại bộ mô phỏng (đến khi POS bán thật).
+
+    Trả (frame, {"source": "RSMART_HOA_DON" | "SYNTHETIC", "history": SalesHistory | None}). Với hóa đơn thật, frame chỉ
+    gồm mặt hàng đủ 28 ngày lịch sử, ngày bị kiểm duyệt (hết hàng ≥ 2 giờ) có sales_units = NaN.
+    """
+    snap = snapshot or load_snapshot()
+    history: SalesHistory = build_sales_history(snap, as_of=as_of)
+    if history.has_real_data:
+        return history.forecast_frame(), {"source": REAL_PROVENANCE, "history": history}
+    return load_training_frame(data_path, snapshot=snap), {"source": "SYNTHETIC", "history": None}

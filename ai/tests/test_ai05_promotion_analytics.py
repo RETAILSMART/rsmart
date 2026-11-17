@@ -598,26 +598,16 @@ class TestAI05PromotionAnalytics(unittest.TestCase):
         self.assertAlmostEqual(window_m.gross_profit, window_m.net_revenue - window_m.total_cogs, places=1)
         self.assertAlmostEqual(window_m.total_discount_cost, sum(l.line_discount_cost for l in during_lines), places=1)
 
-    def test_case_37_scenario_group_separation_and_denominators(self):
-        """AUDIT-02: Verify Group A (34) vs Group B (3) separation with proper scenario tags."""
+    def test_case_37_no_simulated_sales_in_production_run(self):
+        """Phase 6 · S2 (chủ dự án chốt 17/11/2026): bản chạy thật không còn doanh số mô phỏng — seed chưa có hóa đơn
+        → 34 KM đều "Thiếu số liệu nền" kèm lý do; không còn kịch bản giả định / kiểm thử biên trong đầu ra."""
         from promotion_analytics.runner import run_promotion_evaluations
         evals = run_promotion_evaluations()
-        self.assertEqual(len(evals), 37)
-
-        group_a = [r for r in evals if r.scenario_type == "MONGODB_PROMOTION_SIMULATION"]
-        group_b = [r for r in evals if r.scenario_type != "MONGODB_PROMOTION_SIMULATION"]
-
-        # Exactly 34 catalog promotions from MongoDB Chuoi_Ban_le
-        self.assertEqual(len(group_a), 34)
-        # Exactly 3 hypothetical/edge scenarios in Group B
-        self.assertEqual(len(group_b), 3)
-
-        sp201 = next((r for r in group_b if r.promotion_id == "AI03_CLEARANCE_SP201"), None)
-        self.assertIsNotNone(sp201)
-        self.assertEqual(sp201.scenario_type, "HYPOTHETICAL_AI03_CLEARANCE_SCENARIO")
-
-        edge_tests = [r for r in group_b if r.scenario_type == "SYNTHETIC_EDGE_TEST"]
-        self.assertEqual(len(edge_tests), 2)
+        self.assertEqual(len(evals), 34)
+        self.assertTrue(all(r.outcome_status == PromotionOutcomeStatus.INSUFFICIENT_BASELINE for r in evals))
+        self.assertTrue(all(r.scenario_type == "RSMART_HOA_DON" and r.provenance_tag == "RSMART_HOA_DON" for r in evals))
+        self.assertTrue(all("Chưa có hóa đơn thật" in r.evaluation_notes[0] for r in evals))
+        self.assertFalse(any(r.promotion_id.startswith(("AI03_CLEARANCE", "KM_TEST_")) for r in evals))
 
     def test_case_38_mongodb_read_only_code_inspection(self):
         """AUDIT-04: Inspect AI-05 source files ensuring ZERO database write operations."""
@@ -702,11 +692,36 @@ class TestAI05PromotionAnalytics(unittest.TestCase):
 
     def test_case_40_zero_baseline_insufficient_baseline_regression(self):
         """Regression test: When baseline is zero, status MUST be INSUFFICIENT_BASELINE and never effective/ineffective."""
-        from promotion_analytics.runner import run_promotion_evaluations
-        evals = run_promotion_evaluations()
-
-        zb = next((r for r in evals if r.promotion_id == "KM_TEST_ZERO_BASELINE"), None)
-        self.assertIsNotNone(zb)
+        provider = MockSalesHistoryProvider(seed=42)
+        promo = {
+            "maKhuyenMai": "KM_TEST_ZERO_BASELINE",
+            "tenKhuyenMai": "Kiểm thử sản phẩm mới (Baseline = 0)",
+            "loaiKhuyenMai": "GIAM_PHAN_TRAM_THEO_DONG_HANG",
+            "phanTramGiam": 10.0,
+            "soTienGiamCoDinh": 0.0,
+            "giamToiDaMoiDong": 25000.0,
+            "soLuongToiThieuMoiDong": 1.0,
+            "ngayBatDau": date(2025, 6, 1),
+            "ngayKetThuc": date(2025, 6, 7),
+        }
+        _, lines, _ = provider.generate_promotion_transactions(
+            promo=promo, target_skus=["SP_02"], products_map={}, deliberate_scenario="ZERO_BASELINE",
+        )
+        zb = analyze_promotion_effectiveness(
+            promo=promo,
+            before_lines=[],
+            during_lines=[l for l in lines if date(2025, 6, 1) <= l.sale_date <= date(2025, 6, 7)],
+            after_lines=[l for l in lines if l.sale_date > date(2025, 6, 7)],
+            target_skus=["SP_02"],
+            before_start=date(2025, 5, 18),
+            before_end=date(2025, 5, 31),
+            during_start=date(2025, 6, 1),
+            during_end=date(2025, 6, 7),
+            after_start=date(2025, 6, 8),
+            after_end=date(2025, 6, 21),
+            scope=PromotionScope.SAN_PHAM,
+            scenario_type="SYNTHETIC_EDGE_TEST",
+        )
         self.assertEqual(zb.baseline_metrics.units_sold, 0.0)
         self.assertIsNone(zb.sales_uplift_pct)
         self.assertIsNone(zb.gp_uplift_pct)

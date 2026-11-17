@@ -17,7 +17,8 @@ import type {
   ListMeta,
 } from '../../api/types.ts'
 import { matchesQuery } from '../../domain/text.ts'
-import { collection } from '../db.ts'
+import { addDays, diffDays } from '../../domain/date.ts'
+import { collection, find } from '../db.ts'
 import { AI_FILES, type AiModule, type RawEnvelope, loadAi01History, loadEnvelope } from '../extraData.ts'
 import {
   AI_DUYET_COLLECTIONS,
@@ -123,6 +124,40 @@ export async function aiTongQuan(session: MockSession): Promise<AiTongQuan> {
   }
 }
 
+/**
+ * Lịch sử bán hiển thị cạnh dự báo AI-01. Phase 6 · S2: AI-01 chạy trên hóa đơn thật (summary.salesHistory) → 28 ngày
+ * tới ngày dữ liệu cuối của AI-01, cộng từ hóa đơn hoàn thành (đọc theo ngày — có index); chưa có hóa đơn → lịch sử mô
+ * phỏng mà mô hình dùng để huấn luyện.
+ */
+async function ai01History(env: RawEnvelope): Promise<{
+  nguonLichSu: 'HOA_DON' | 'MO_PHONG'
+  hist: { tuNgay: string; soNgay: number; sku: Record<string, number[]> } | null
+}> {
+  const real = (env.summary.salesHistory as { source?: string } | undefined)?.source === 'RSMART_HOA_DON'
+  if (real && env.dataAsOf) {
+    const tuNgay = addDays(env.dataAsOf, -27)
+    const sku: Record<string, number[]> = {}
+    for (const h of await find('Hoa_don', {
+      trangThai: 'HOAN_THANH',
+      ngayNghiepVu: { gte: tuNgay, lte: env.dataAsOf },
+    })) {
+      const i = diffDays(h.ngayNghiepVu, tuNgay)
+      for (const l of h.chiTiet) {
+        const arr = (sku[l.maSKU] ??= Array.from({ length: 28 }, () => 0))
+        arr[i] = Math.round(((arr[i] ?? 0) + Number(l.soLuongQuyDoi)) * 100) / 100
+      }
+    }
+    return { nguonLichSu: 'HOA_DON', hist: { tuNgay, soNgay: 28, sku } }
+  }
+  const h = await loadAi01History()
+  return {
+    nguonLichSu: 'MO_PHONG',
+    hist: h
+      ? { tuNgay: h.tuNgay, soNgay: h.sku[Object.keys(h.sku)[0] ?? '']?.length ?? 0, sku: h.sku }
+      : null,
+  }
+}
+
 export const aiHandlers = [
   http.get<PathParams, DefaultBodyType, ItemResponse<AiTongQuan> | ApiErrorBody>(
     apiPath('/ai/tong-quan'),
@@ -144,26 +179,33 @@ export const aiHandlers = [
       const env = await loadEnvelope('AI-01')
       if (!env) return noOutput('AI-01')
       const maSKU = new URL(request.url).searchParams.get('maSKU') || null
-      const [ref, hist] = await Promise.all([loadRef(), loadAi01History()])
+      const ref = await loadRef()
       const ix = refIndex(ref)
       const store = (env.summary.storeDailyExpectedUnits ?? {}) as Record<string, number>
-      const days = (from: string, n: number) =>
-        Array.from({ length: n }, (_, i) =>
-          new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
-        )
-      const histDays = hist ? days(hist.tuNgay, hist.sku[Object.keys(hist.sku)[0] ?? '']?.length ?? 0) : []
+      const days = (from: string, n: number) => Array.from({ length: n }, (_, i) => addDays(from, i))
+      const { nguonLichSu, hist } = await ai01History(env)
+      const histDays = hist ? days(hist.tuNgay, hist.soNgay) : []
       let sku: AiDuBao['sku'] = null
       if (maSKU) {
         const sp = ix.product.get(maSKU)
         if (!sp) return errorResponse(404, 'KHONG_TIM_THAY_SAN_PHAM', `Không có hàng ${maSKU}`)
-        const byDate = new Map<string, { expectedUnits: number; operationalUnits: number }>()
+        const byDate = new Map<
+          string,
+          { expectedUnits: number; operationalUnits: number; modelExpectedUnits: number | null }
+        >()
         for (const r of env.records) {
           if (ix.newCode(r.sku) !== maSKU) continue
           const d = String(r.forecastDate)
-          const cur = byDate.get(d) ?? { expectedUnits: 0, operationalUnits: 0 }
+          const cur = byDate.get(d) ?? { expectedUnits: 0, operationalUnits: 0, modelExpectedUnits: 0 }
+          const m = r.modelExpectedUnits
           byDate.set(d, {
             expectedUnits: Math.round((cur.expectedUnits + Number(r.expectedUnits)) * 100) / 100,
             operationalUnits: cur.operationalUnits + Number(r.operationalUnits),
+            // Chỉ có khi dự báo chính là baseline (mô hình chạy song song để so)
+            modelExpectedUnits:
+              typeof m === 'number' && cur.modelExpectedUnits !== null
+                ? Math.round((cur.modelExpectedUnits + m) * 100) / 100
+                : null,
           })
         }
         const series = hist?.sku[maSKU] ?? []
@@ -178,6 +220,8 @@ export const aiHandlers = [
       return HttpResponse.json<ItemResponse<AiDuBao>>({
         data: {
           meta: await metaOf(env),
+          nguonLichSu,
+          phuongPhap: typeof env.summary.forecastMethod === 'string' ? env.summary.forecastMethod : 'LGBM',
           cuaHang: Object.entries(store)
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([ngay, v]) => ({ ngay, expectedUnits: Math.round(v * 10) / 10 })),
@@ -402,14 +446,15 @@ export const aiHandlers = [
       await simulateLatency()
       const session = await authorize(request, { quyen: 'AI_XEM' })
       if (session instanceof Response) return session
-      const [ref, e1, e2, e3, e4, hist] = await Promise.all([
+      const [ref, e1, e2, e3, e4] = await Promise.all([
         loadRef(),
         loadEnvelope('AI-01'),
         loadEnvelope('AI-02'),
         loadEnvelope('AI-03'),
         loadEnvelope('AI-04'),
-        loadAi01History(),
       ])
+      const h1 = e1 ? await ai01History(e1) : null
+      const hist = h1?.hist ?? null
       const ix = refIndex(ref)
       if (!ix.product.has(params.maSKU))
         return errorResponse(404, 'KHONG_TIM_THAY_SAN_PHAM', `Không có hàng ${params.maSKU}`)
@@ -423,17 +468,19 @@ export const aiHandlers = [
             maSKU: params.maSKU,
             tenSanPham: ix.product.get(params.maSKU)?.tenSanPham ?? params.maSKU,
             donVi: ix.donVi(params.maSKU),
-            lichSu: from
-              ? series.map((soLuong, i) => ({
-                  ngay: new Date(Date.parse(`${from}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
-                  soLuong,
-                }))
-              : [],
+            lichSu:
+              from && hist
+                ? Array.from({ length: hist.soNgay }, (_, i) => ({
+                    ngay: addDays(from, i),
+                    soLuong: series[i] ?? 0,
+                  }))
+                : [],
             duBao: recs
               .map((r) => ({
                 ngay: String(r.forecastDate),
                 expectedUnits: Number(r.expectedUnits),
                 operationalUnits: Number(r.operationalUnits),
+                modelExpectedUnits: typeof r.modelExpectedUnits === 'number' ? r.modelExpectedUnits : null,
               }))
               .sort((a, b) => a.ngay.localeCompare(b.ngay)),
           }
@@ -444,6 +491,13 @@ export const aiHandlers = [
         data: {
           duBao,
           duBaoMeta: e1 ? await metaOf(e1) : null,
+          duBaoNguonLichSu: h1?.nguonLichSu ?? null,
+          duBaoPhuongPhap:
+            e1 && typeof e1.summary.forecastMethod === 'string'
+              ? e1.summary.forecastMethod
+              : e1
+                ? 'LGBM'
+                : null,
           canhBao: e2 ? (canhBaoRows(e2, ref).find((r) => r.maSKU === params.maSKU) ?? null) : null,
           canhBaoMeta: e2 ? await metaOf(e2) : null,
           deXuatNhap: e4

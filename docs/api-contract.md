@@ -1627,6 +1627,10 @@ export interface DuyetNhapBody {
 
 export interface AiDuBao {
   meta: AiEnvelopeMeta
+  /** Lịch sử 28 ngày: HOA_DON = hóa đơn trong DB (AI-01 chạy trên hóa đơn thật — Phase 6 · S2); MO_PHONG = dữ liệu huấn luyện mô phỏng. */
+  nguonLichSu: 'HOA_DON' | 'MO_PHONG'
+  /** BASELINE_MA14 = trung bình 14 ngày (mô hình chạy song song để so — chủ dự án chốt 17/11/2026); LGBM = mô hình. */
+  phuongPhap: string
   cuaHang: Array<{ ngay: LocalDate; expectedUnits: number }>
   lichSuCuaHang: Array<{ ngay: LocalDate; soLuong: number }>
   sku: {
@@ -1634,7 +1638,13 @@ export interface AiDuBao {
     tenSanPham: string
     donVi: DonViHienThi | null
     lichSu: Array<{ ngay: LocalDate; soLuong: number }>
-    duBao: Array<{ ngay: LocalDate; expectedUnits: number; operationalUnits: number }>
+    duBao: Array<{
+      ngay: LocalDate
+      expectedUnits: number
+      operationalUnits: number
+      /** Dự báo của mô hình LightGBM (chỉ để so) khi dự báo chính là baseline; null nếu không có. */
+      modelExpectedUnits: number | null
+    }>
   } | null
 }
 
@@ -1666,6 +1676,8 @@ export interface AiHieuQuaKm {
 export interface AiSanPham {
   duBao: AiDuBao['sku']
   duBaoMeta: AiEnvelopeMeta | null
+  duBaoNguonLichSu: AiDuBao['nguonLichSu'] | null
+  duBaoPhuongPhap: string | null
   canhBao: AiCanhBaoTonKho | null
   canhBaoMeta: AiEnvelopeMeta | null
   deXuatNhap: AiDeXuatNhap | null

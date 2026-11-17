@@ -9,6 +9,7 @@ Chủ dự án chốt 15/11/2026: không có chế độ demo dời ngày. Quy t
    - Ngày ngoài 7 ngày dự báo (AI-04 cần tới 21 ngày cho LT + R) → mẫu hình tuần của chính lần dự báo đó, đếm vào
      `profile_extended_days` để module gắn cảnh báo. Bỏ hẳn khi AI-01 dự báo 14–21 ngày (sprint S3, CLAUDE.md §12 AI-01.6).
 3. SKU không có trong dự báo (hàng mới, cold-start — F-03) → không có nhu cầu, lý do riêng.
+4. Lịch sử bán thật chưa đủ 28 ngày (Phase 6 · S2, chủ dự án chốt 17/11/2026) → không có nhu cầu, nêu số ngày đã có.
 """
 
 from __future__ import annotations
@@ -39,7 +40,11 @@ class AI01ForecastReader:
         self.data_as_of: Optional[date] = (
             date.fromisoformat(envelope["dataAsOf"][:10]) if envelope.get("dataAsOf") else None
         )
-        self.cold_start_skus: Set[str] = set((envelope.get("summary") or {}).get("coldStartSkus") or [])
+        summary = envelope.get("summary") or {}
+        self.cold_start_skus: Set[str] = set(summary.get("coldStartSkus") or [])
+        self.insufficient_history: Dict[str, int] = dict(summary.get("insufficientHistoryDays") or {})
+        self.min_history_days: int = int((summary.get("salesHistory") or {}).get("minHistoryDays") or 28)
+        self.censored_history: Set[str] = set(summary.get("censoredHistorySkus") or [])
         self._by_sku_date: Dict[str, Dict[date, float]] = defaultdict(dict)
         self._by_sku_weekday: Dict[str, Dict[int, float]] = defaultdict(dict)
         for rec in envelope["records"]:
@@ -82,6 +87,13 @@ class AI01ForecastReader:
                 f"Dự báo AI-01 dựa trên dữ liệu bán tới {asof}, cũ {self.gap_days(start_date)} ngày so với ngày đánh giá "
                 f"(tối đa {self.max_gap_days} ngày) — chưa đủ dữ liệu bán gần đây để tính (F-04)."
             )
+        if sku in self.insufficient_history:
+            return (
+                f"Mới có {self.insufficient_history[sku]} ngày lịch sử bán thật (cần ≥ {self.min_history_days} ngày) — "
+                "AI-01 chưa dự báo."
+            )
+        if sku in self.censored_history:
+            return "Mặt hàng gần như hết hàng suốt 28 ngày qua — không đo được nhu cầu, AI-01 chưa dự báo."
         if sku in self.cold_start_skus:
             return "Hàng mới chưa có lịch sử bán (cold-start) — AI-01 chưa dự báo được."
         if not self.has_sku(sku):
