@@ -171,7 +171,7 @@
 
 | Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
 |---|---|---|---|---|---|---|---|
-| GET | `/ai/canh-bao-ton-kho` | `AI_XEM` | — | `mucDo`, `q`, `pageSize`, `currentItem` | — | `ListResponse<AiCanhBaoTonKho, ListMeta & { envelope: AiEnvelopeMeta; tongHop: Record<string, number> }>` | 400 tham số, 404 `CHUA_CO_DAU_RA_AI` |
+| GET | `/ai/canh-bao-ton-kho` | `AI_XEM` | — | `mucDo`, `canhBaoPhu`, `q`, `pageSize`, `currentItem` | — | `ListResponse< AiCanhBaoTonKho, ListMeta & { envelope: AiEnvelopeMeta tongHop: Record<string, number> tongHopPhu: Record<string, number> } >` | 400 tham số, 404 `CHUA_CO_DAU_RA_AI` |
 | GET | `/ai/de-xuat-giam-gia` | `AI_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<AiDeXuatGiamGia[]> & { meta: { envelope: AiEnvelopeMeta } }` | 404 `CHUA_CO_DAU_RA_AI` |
 | GET | `/ai/de-xuat-nhap-hang` | `AI_XEM` | `GIA_VON_XEM` | `cheDo` | — | `ItemResponse<AiDeXuatNhapNhom[]> & { meta: { envelope: AiEnvelopeMeta } }` | 404 `CHUA_CO_DAU_RA_AI` |
 | POST | `/ai/de-xuat/:moduleId/tu-choi` | `AI_DUYET` | — | — | `TuChoiBody` | `ItemResponse<{ soDeXuat: number }>` | 400 tham số, 400 dữ liệu, 404 `CHUA_CO_DAU_RA_AI`, 404 `KHONG_TIM_THAY_DE_XUAT`, 409 `DE_XUAT_DA_CU`, 409 `DE_XUAT_DA_XU_LY` |
@@ -282,7 +282,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (125 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (127 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -1526,9 +1526,27 @@ export interface AiCanhBaoTonKho {
   recommendation: string
   /** Có thể bán HIỆN TẠI theo dữ liệu cửa hàng (để so với lúc AI chạy). */
   coTheBanHienTai: DecimalString | null
+  /**
+   * S4: PROBABILISTIC_AI01 = phân mức theo xác suất hết hàng (khoảng dự báo P50/P90 của AI-01); DETERMINISTIC_MEAN =
+   * theo nhu cầu trung bình (không có khoảng dự báo); KHONG_AP_DUNG = đã hết hàng / thiếu dữ liệu.
+   */
+  riskMethod: 'PROBABILISTIC_AI01' | 'DETERMINISTIC_MEAN' | 'KHONG_AP_DUNG'
+  /** Cửa sổ "trước khi kịp nhập" (ngày, ≥ lead time) và xác suất hết hàng trong cửa sổ / cửa sổ + chu kỳ 7 ngày (0–1). */
+  protectionDays: number | null
+  stockoutProbability: number | null
+  stockoutProbabilityCycle: number | null
+  canhBaoPhu: AiCanhBaoPhu[]
 }
 
 export type AiMucCanhBao = 'OUT_OF_STOCK' | 'STOCKOUT_RISK' | 'LOW_STOCK' | 'NORMAL' | 'INSUFFICIENT_DATA'
+
+export interface AiCanhBaoPhu {
+  loai: AiLoaiCanhBaoPhu
+  chiTiet: string
+}
+
+/** Cảnh báo phụ của AI-02 (Phase 6 · S4) — đi kèm mức chính, không loại trừ nhau. */
+export type AiLoaiCanhBaoPhu = 'NEAR_EXPIRY' | 'DEAD_STOCK' | 'LEDGER_MISMATCH'
 
 export interface AiDeXuatGiamGia {
   maBanGhi: string
@@ -1574,6 +1592,8 @@ export interface AiDeXuatNhapNhom {
   dangHopTac: boolean
   records: AiDeXuatNhap[]
   tongTien?: Vnd
+  /** Σ lãi gộp có thể mất của các dòng chờ duyệt (S4 — xếp NCC theo rủi ro × biên; chỉ khi có quyền GIA_VON_XEM). */
+  tongLaiGopCoTheMat?: Vnd
 }
 
 export interface AiDeXuatNhap {
@@ -1609,6 +1629,24 @@ export interface AiDeXuatNhap {
   tenNhaCungCap: string | null
   supplierSelectionReason: string | null
   reason: string
+  /**
+   * S4: QUANTILE_ORDER_UP_TO = nhập tới mức theo phân vị (α theo ABC-XYZ); NEWSVENDOR = hàng tươi (hàng thừa coi như
+   * hủy); BUFFER_DAYS = số ngày tồn an toàn (không có khoảng dự báo); KHONG_AP_DUNG = thiếu dữ liệu.
+   */
+  policy: 'QUANTILE_ORDER_UP_TO' | 'NEWSVENDOR' | 'BUFFER_DAYS' | 'KHONG_AP_DUNG'
+  /** Nhóm ABC-XYZ (AX … CZ), null = chưa phân loại; nguồn: RSMART_HOA_DON / FORECAST_AI01 / CHUA_PHAN_LOAI. */
+  abcXyz: string | null
+  abcXyzSource: string
+  /** Mức phục vụ α (nhập tới mức) hoặc tỷ lệ tới hạn CR (newsvendor), 0–1. */
+  serviceLevel: number | null
+  /** Chu kỳ đặt R (ngày): 7, hàng tươi 1, hoặc theo lịch giao của NCC. */
+  reviewPeriodDays: number
+  stockoutProbabilityBeforeArrival: number | null
+  /** Lãi gộp có thể mất nếu không nhập (thiếu kỳ vọng × biên) — chỉ có khi có quyền GIA_VON_XEM. */
+  priorityScoreVnd?: Vnd
+  /** Đơn vị NCC giao và số lượng theo đơn vị đó — chỉ khi khác đơn vị cơ bản. */
+  donViNhap: string | null
+  soLuongTheoDonViNhap: DecimalString | null
   /** Gộp từ 2 mã cũ của cùng một mặt hàng (seed đã gộp hàng trùng) → giữ đề xuất ưu tiên cao hơn. */
   gopTuMaCu: string[]
   phanHoi: AiPhanHoi | null

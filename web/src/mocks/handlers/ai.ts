@@ -305,7 +305,14 @@ export const aiHandlers = [
   http.get<
     PathParams,
     DefaultBodyType,
-    | ListResponse<AiCanhBaoTonKho, ListMeta & { envelope: AiEnvelopeMeta; tongHop: Record<string, number> }>
+    | ListResponse<
+        AiCanhBaoTonKho,
+        ListMeta & {
+          envelope: AiEnvelopeMeta
+          tongHop: Record<string, number>
+          tongHopPhu: Record<string, number>
+        }
+      >
     | ApiErrorBody
   >(apiPath('/ai/canh-bao-ton-kho'), async ({ request }) => {
     await simulateLatency()
@@ -317,13 +324,19 @@ export const aiHandlers = [
     const page = parseListParams(search)
     if ('error' in page) return badRequest(page.error)
     const muc = search.get('mucDo') || undefined
+    const phu = search.get('canhBaoPhu') || undefined
     const q = (search.get('q') ?? '').trim()
     const all = canhBaoRows(env, await loadRef())
     const tongHop: Record<string, number> = {}
-    for (const r of all) tongHop[r.alertLevel] = (tongHop[r.alertLevel] ?? 0) + 1
+    const tongHopPhu: Record<string, number> = {}
+    for (const r of all) {
+      tongHop[r.alertLevel] = (tongHop[r.alertLevel] ?? 0) + 1
+      for (const a of r.canhBaoPhu) tongHopPhu[a.loai] = (tongHopPhu[a.loai] ?? 0) + 1
+    }
     const rows = all.filter(
       (r) =>
         (!muc || r.alertLevel === muc) &&
+        (!phu || r.canhBaoPhu.some((a) => a.loai === phu)) &&
         (!q || matchesQuery(`${r.maSKU ?? ''} ${r.maBanGhi} ${r.tenSanPham}`, q)),
     )
     return HttpResponse.json({
@@ -334,6 +347,7 @@ export const aiHandlers = [
         currentItem: page.currentItem,
         envelope: await metaOf(env),
         tongHop,
+        tongHopPhu,
       },
     })
   }),
@@ -368,15 +382,20 @@ export const aiHandlers = [
         tenNhaCungCap: r.tenNhaCungCap ?? 'Chưa có nhà cung cấp',
         dangHopTac: ncc?.dangHopTac ?? false,
         records: [],
-        ...(withCost ? { tongTien: 0 } : {}),
+        ...(withCost ? { tongTien: 0, tongLaiGopCoTheMat: 0 } : {}),
       }
       g.records.push(r)
-      if (withCost && isAi04ActionableStatus(r.status) && !r.phanHoi)
+      if (withCost && isAi04ActionableStatus(r.status) && !r.phanHoi) {
         g.tongTien = (g.tongTien ?? 0) + (r.estimatedOrderCost ?? 0)
+        g.tongLaiGopCoTheMat = (g.tongLaiGopCoTheMat ?? 0) + (r.priorityScoreVnd ?? 0)
+      }
       groups.set(key, g)
     }
+    // Mức ưu tiên cao nhất của NCC → lãi gộp có thể mất (rủi ro × biên, S4 — không giới hạn ngân sách)
     const data = [...groups.values()].sort(
-      (a, b) => (a.records[0]?.priorityRank ?? 0) - (b.records[0]?.priorityRank ?? 0),
+      (a, b) =>
+        (a.records[0]?.priorityRank ?? 0) - (b.records[0]?.priorityRank ?? 0) ||
+        (b.tongLaiGopCoTheMat ?? 0) - (a.tongLaiGopCoTheMat ?? 0),
     )
     return HttpResponse.json({ data, meta: { envelope: await metaOf(env) } })
   }),

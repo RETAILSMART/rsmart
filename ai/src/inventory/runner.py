@@ -30,12 +30,16 @@ from inventory.stockout_analyzer import analyze_sku_stockout
 def run_inventory_audit(
     current_date: date = None,
     demand_provider = None,
+    days_since_last_sale=None,
 ) -> List[AlertResult]:
-    """Run full inventory audit across all SKUs in the store."""
+    """Run full inventory audit across all SKUs in the store.
+
+    S4: hàng chờ nhập theo ngày dự kiến giao của đơn đặt hàng nhập; `days_since_last_sale` (hóa đơn thật) → DEAD_STOCK.
+    """
     current_date = current_date or date.today()
     demand_provider = demand_provider or MockDemandProvider(seed=42)
 
-    sku_inventories = load_inventory_snapshot()
+    sku_inventories = load_inventory_snapshot(current_date=current_date, days_since_last_sale=days_since_last_sale)
     results: List[AlertResult] = []
 
     for sku_inv in sku_inventories:

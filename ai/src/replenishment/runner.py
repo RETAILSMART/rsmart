@@ -40,12 +40,29 @@ from replenishment.schemas import (
 )
 
 
+def classify_abc_xyz(contexts, demands, quantiles, eval_date: date, sales_history=None):
+    """ABC-XYZ theo hóa đơn thật (≥ 28 ngày) → theo dự báo AI-01 (khi chưa đủ hóa đơn) → chưa phân loại."""
+    from replenishment.abc_xyz import classify_from_forecast, classify_from_history
+    if sales_history is not None and sales_history.has_real_data:
+        real_days = (sales_history.data_end - sales_history.store_start).days + 1
+        if real_days >= cfg.ABC_XYZ_MIN_DAYS:
+            return classify_from_history(sales_history.frame, sales_history.data_end, sales_history.eligible_skus)
+    prices = {c.sku: c.selling_price for c in contexts}
+    with_q = {s: m for s, m in demands.items() if m and quantiles.get(s)}
+    return classify_from_forecast(with_q, quantiles, prices, eval_date)
+
+
 def run_replenishment_audit(
     current_date: Optional[date] = None,
     demand_provider: Optional[ReplenishmentDemandProvider] = None,
     target_sku: Optional[str] = None,
+    sales_history=None,
 ) -> Tuple[List[ReplenishmentRecommendation], bool]:
-    """Run full replenishment audit across all store SKUs."""
+    """Run full replenishment audit across all store SKUs.
+
+    S4: nguồn dự báo có P50/P90 (`get_quantiles`) → chính sách phân vị / newsvendor, α theo ABC-XYZ
+    (`sales_history` = lịch sử hóa đơn thật cho phân loại; không có → phân loại theo dự báo AI-01).
+    """
     today = date.today()
     eval_date = current_date or today
     is_historical = eval_date < today
@@ -56,6 +73,17 @@ def run_replenishment_audit(
     contexts, recon_errors = build_replenishment_contexts(raw_data, evaluation_date=eval_date)
     error_sku_map = {e.split(":")[0].replace("SKU ", "").strip(): e for e in recon_errors}
 
+    # 21-day demand forecast (covers LT + Review Period) + khoảng dự báo (S4)
+    demands = {
+        ctx.sku: demand_provider.get_forecast(
+            sku=ctx.sku, start_date=eval_date, horizon_days=cfg.MAX_SIMULATION_DAYS, category=ctx.category,
+        )
+        for ctx in contexts if not target_sku or ctx.sku == target_sku
+    }
+    get_q = getattr(demand_provider, "get_quantiles", None)
+    quantiles = {s: (get_q(s, eval_date, cfg.MAX_SIMULATION_DAYS) if get_q and d else {}) for s, d in demands.items()}
+    classes = classify_abc_xyz(contexts, demands, quantiles, eval_date, sales_history) if get_q else {}
+
     recommendations: List[ReplenishmentRecommendation] = []
 
     for ctx in contexts:
@@ -64,14 +92,13 @@ def run_replenishment_audit(
 
         has_err = ctx.sku in error_sku_map
         err_msg = error_sku_map.get(ctx.sku, "")
+        cls = classes.get(ctx.sku)
+        if cls is not None:
+            ctx.abc_xyz, ctx.abc_xyz_source, ctx.service_level = cls.code, cls.source, cls.service_level
+        else:
+            ctx.service_level = cfg.DEFAULT_SERVICE_LEVEL
 
-        # 21-day demand forecast (covers LT + Review Period)
-        daily_demands = demand_provider.get_forecast(
-            sku=ctx.sku,
-            start_date=eval_date,
-            horizon_days=cfg.MAX_SIMULATION_DAYS,
-            category=ctx.category,
-        )
+        daily_demands = demands[ctx.sku]
 
         if not daily_demands and not has_err:
             has_err = True
@@ -85,12 +112,13 @@ def run_replenishment_audit(
             is_historical_sim=is_historical,
             has_data_error=has_err,
             data_error_reason=err_msg,
+            daily_quantiles=quantiles.get(ctx.sku) or None,
         )
         recommendations.append(rec)
 
-    # Sort results by priority_rank (1 to 6), then runway_days ascending, then order_cost descending
+    # Mức ưu tiên → lãi gộp có thể mất nếu không nhập (rủi ro × biên — chủ dự án chốt 17/11) → runway → tiền nhập
     def sort_key(r: ReplenishmentRecommendation):
-        return (r.priority_rank, r.runway_days, -r.estimated_order_cost)
+        return (r.priority_rank, -r.priority_score_vnd, r.runway_days, -r.estimated_order_cost)
 
     recommendations.sort(key=sort_key)
     return recommendations, is_historical

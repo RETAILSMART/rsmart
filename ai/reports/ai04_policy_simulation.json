@@ -1,0 +1,275 @@
+{
+  "generatedAt": "2026-11-17T13:52:47.722Z",
+  "isSynthetic": true,
+  "dataSource": "synthetic_mini_store_v2 (MÔ PHỎNG) — chưa đủ 301 ngày hóa đơn thật",
+  "period": {
+    "simStart": "2026-02-03",
+    "measureStart": "2026-03-03",
+    "end": "2026-08-31",
+    "weeks": 26,
+    "warmupDays": 28,
+    "classificationEnd": "2026-02-02"
+  },
+  "forecast": "trung bình 14 ngày; σ = độ lệch chuẩn 28 ngày trước",
+  "reviewPeriodDays": 7,
+  "skuCount": 673,
+  "freshSkuCount": 26,
+  "classCounts": {
+    "A": 210,
+    "B": 166,
+    "C": 297
+  },
+  "policies": {
+    "CU": {
+      "skuCount": 673,
+      "demandUnits": 208296.5,
+      "soldUnits": 173171.3,
+      "fillRate": 0.8314,
+      "stockoutSkuDays": 10765,
+      "wasteUnits": 1970.4,
+      "wasteValueVnd": 57715634,
+      "avgInventoryValueVnd": 242070775,
+      "grossProfitAfterWasteVnd": 2714577851,
+      "orderLines": 11620
+    },
+    "MOI": {
+      "skuCount": 673,
+      "demandUnits": 208296.5,
+      "soldUnits": 198713.5,
+      "fillRate": 0.954,
+      "stockoutSkuDays": 3522,
+      "wasteUnits": 4404.5,
+      "wasteValueVnd": 134174553,
+      "avgInventoryValueVnd": 394589002,
+      "grossProfitAfterWasteVnd": 3039755334,
+      "orderLines": 19221
+    }
+  },
+  "byAbc": {
+    "A": {
+      "CU": {
+        "skuCount": 210,
+        "demandUnits": 131695.0,
+        "soldUnits": 108752.0,
+        "fillRate": 0.8258,
+        "stockoutSkuDays": 5489,
+        "wasteUnits": 881.0,
+        "wasteValueVnd": 33436150,
+        "avgInventoryValueVnd": 175242739,
+        "grossProfitAfterWasteVnd": 2178990607,
+        "orderLines": 4841
+      },
+      "MOI": {
+        "skuCount": 210,
+        "demandUnits": 131695.0,
+        "soldUnits": 126290.9,
+        "fillRate": 0.959,
+        "stockoutSkuDays": 1562,
+        "wasteUnits": 2216.9,
+        "wasteValueVnd": 83540900,
+        "avgInventoryValueVnd": 287960287,
+        "grossProfitAfterWasteVnd": 2455592807,
+        "orderLines": 9649
+      }
+    },
+    "B": {
+      "CU": {
+        "skuCount": 166,
+        "demandUnits": 55035.2,
+        "soldUnits": 46712.1,
+        "fillRate": 0.8488,
+        "stockoutSkuDays": 3166,
+        "wasteUnits": 581.2,
+        "wasteValueVnd": 14539040,
+        "avgInventoryValueVnd": 38876555,
+        "grossProfitAfterWasteVnd": 402414106,
+        "orderLines": 3470
+      },
+      "MOI": {
+        "skuCount": 166,
+        "demandUnits": 55035.2,
+        "soldUnits": 52419.5,
+        "fillRate": 0.9525,
+        "stockoutSkuDays": 1042,
+        "wasteUnits": 1288.6,
+        "wasteValueVnd": 34212410,
+        "avgInventoryValueVnd": 63252632,
+        "grossProfitAfterWasteVnd": 439567457,
+        "orderLines": 5509
+      }
+    },
+    "C": {
+      "CU": {
+        "skuCount": 297,
+        "demandUnits": 21566.3,
+        "soldUnits": 17707.2,
+        "fillRate": 0.8211,
+        "stockoutSkuDays": 2110,
+        "wasteUnits": 508.2,
+        "wasteValueVnd": 9740444,
+        "avgInventoryValueVnd": 27951481,
+        "grossProfitAfterWasteVnd": 133173139,
+        "orderLines": 3309
+      },
+      "MOI": {
+        "skuCount": 297,
+        "demandUnits": 21566.3,
+        "soldUnits": 20003.0,
+        "fillRate": 0.9275,
+        "stockoutSkuDays": 918,
+        "wasteUnits": 899.0,
+        "wasteValueVnd": 16421243,
+        "avgInventoryValueVnd": 43376082,
+        "grossProfitAfterWasteVnd": 144595070,
+        "orderLines": 4063
+      }
+    },
+    "A_HSD_7_TRO_LEN": {
+      "CU": {
+        "skuCount": 174,
+        "demandUnits": 106396.1,
+        "soldUnits": 98633.6,
+        "fillRate": 0.927,
+        "stockoutSkuDays": 2084,
+        "wasteUnits": 97.4,
+        "wasteValueVnd": 2787550,
+        "avgInventoryValueVnd": 171750752,
+        "grossProfitAfterWasteVnd": 2044350837,
+        "orderLines": 3905
+      },
+      "MOI": {
+        "skuCount": 174,
+        "demandUnits": 106396.1,
+        "soldUnits": 104364.5,
+        "fillRate": 0.9809,
+        "stockoutSkuDays": 489,
+        "wasteUnits": 117.4,
+        "wasteValueVnd": 3283550,
+        "avgInventoryValueVnd": 279591978,
+        "grossProfitAfterWasteVnd": 2181129837,
+        "orderLines": 3993
+      }
+    }
+  },
+  "fresh": {
+    "CU": {
+      "skuCount": 26,
+      "demandUnits": 14573.4,
+      "soldUnits": 6182.8,
+      "fillRate": 0.4243,
+      "stockoutSkuDays": 1972,
+      "wasteUnits": 541.4,
+      "wasteValueVnd": 15473180,
+      "avgInventoryValueVnd": 1453178,
+      "grossProfitAfterWasteVnd": 47804600,
+      "orderLines": 630
+    },
+    "MOI": {
+      "skuCount": 26,
+      "demandUnits": 14573.4,
+      "soldUnits": 9134.6,
+      "fillRate": 0.6268,
+      "stockoutSkuDays": 1597,
+      "wasteUnits": 698.7,
+      "wasteValueVnd": 19226690,
+      "avgInventoryValueVnd": 1632142,
+      "grossProfitAfterWasteVnd": 88436420,
+      "orderLines": 2358
+    }
+  },
+  "shortLife": {
+    "CU": {
+      "skuCount": 66,
+      "demandUnits": 25934.8,
+      "soldUnits": 12230.5,
+      "fillRate": 0.4716,
+      "stockoutSkuDays": 3933,
+      "wasteUnits": 1318.1,
+      "wasteValueVnd": 40171140,
+      "avgInventoryValueVnd": 4341528,
+      "grossProfitAfterWasteVnd": 132583390,
+      "orderLines": 1599
+    },
+    "MOI": {
+      "skuCount": 66,
+      "demandUnits": 25934.8,
+      "soldUnits": 24519.3,
+      "fillRate": 0.9454,
+      "stockoutSkuDays": 707,
+      "wasteUnits": 3526.8,
+      "wasteValueVnd": 111726270,
+      "avgInventoryValueVnd": 10392944,
+      "grossProfitAfterWasteVnd": 234569770,
+      "orderLines": 7348
+    }
+  },
+  "shortLifeSkuCount": 66,
+  "alphaSensitivity": [
+    {
+      "alphaShift": 0.0,
+      "fillRate": 0.954,
+      "fillRateA": 0.959,
+      "wasteValueVnd": 134174553,
+      "avgInventoryValueVnd": 394589002,
+      "grossProfitAfterWasteVnd": 3039755334,
+      "gatePassed": false
+    },
+    {
+      "alphaShift": -0.03,
+      "fillRate": 0.9449,
+      "fillRateA": 0.9507,
+      "wasteValueVnd": 120456933,
+      "avgInventoryValueVnd": 343081613,
+      "grossProfitAfterWasteVnd": 3020789324,
+      "gatePassed": false
+    },
+    {
+      "alphaShift": -0.05,
+      "fillRate": 0.9393,
+      "fillRateA": 0.9456,
+      "wasteValueVnd": 111923733,
+      "avgInventoryValueVnd": 321630077,
+      "grossProfitAfterWasteVnd": 3008877949,
+      "gatePassed": false
+    },
+    {
+      "alphaShift": -0.08,
+      "fillRate": 0.9309,
+      "fillRateA": 0.9381,
+      "wasteValueVnd": 100439094,
+      "avgInventoryValueVnd": 298195840,
+      "grossProfitAfterWasteVnd": 2990556999,
+      "gatePassed": false
+    }
+  ],
+  "gate": {
+    "passed": false,
+    "checks": [
+      {
+        "name": "Tỷ lệ đáp ứng nhóm A ≥ 97%",
+        "value": 0.959,
+        "threshold": 0.97,
+        "passed": false
+      },
+      {
+        "name": "Giá trị hủy ≤ chính sách cũ",
+        "value": 134174553,
+        "threshold": 57715634,
+        "passed": false
+      },
+      {
+        "name": "Tồn bình quân ≤ chính sách cũ + 5%",
+        "value": 394589002,
+        "threshold": 254174314,
+        "passed": false
+      }
+    ]
+  },
+  "assumptions": [
+    "Thiếu hàng = mất doanh số (không bán bù); nhu cầu = lượng bán trong dữ liệu (ngày hết hàng trong dữ liệu gốc đã bị kiểm duyệt nên nhu cầu thật có thể cao hơn).",
+    "Chính sách cũ đặt mỗi 7 ngày; chính sách mới đặt mỗi 7 ngày, riêng hàng HSD còn lại khi nhận < 7 ngày đặt mỗi ngày (FRESH_REVIEW_PERIOD_DAYS — NCC chưa khai lịch giao). Hàng về sau đúng lead time (ước lượng), không trễ.",
+    "Chưa mô phỏng MOQ / quy cách / lịch giao (chưa có dữ liệu NCC thật); đặt theo đơn vị nguyên.",
+    "Cùng dự báo trung bình 14 ngày cho cả hai chính sách — so sánh riêng chính sách, không so dự báo.",
+    "Bảng mức phục vụ theo ABC-XYZ và newsvendor (hàng thừa coi như hủy) là POC, chưa hiệu chỉnh."
+  ]
+}

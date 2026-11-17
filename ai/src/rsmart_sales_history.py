@@ -75,6 +75,17 @@ class SalesHistory:
         """Mặt hàng mới có < 28 ngày lịch sử → số ngày đã có."""
         return {s: n for s, n in sorted(self.history_days.items()) if n < MIN_HISTORY_DAYS}
 
+    def days_since_last_sale(self) -> Dict[str, int]:
+        """Số ngày liền tới ngày dữ liệu cuối mà mặt hàng không bán được (0 = có bán ngày cuối) — AI-02 DEAD_STOCK."""
+        if not self.has_real_data:
+            return {}
+        sold = self.frame[self.frame["sales_units"] > 0]
+        last = {s: pd.Timestamp(d).date() for s, d in sold.groupby("sku")["date"].max().items()}
+        return {
+            s: (self.data_end - last[s]).days if s in last else (self.data_end - start).days + 1
+            for s, start in self.sku_start.items()
+        }
+
     def forecast_frame(self) -> pd.DataFrame:
         """Dữ liệu cho AI-01: chỉ mặt hàng đủ 28 ngày; ngày bị kiểm duyệt → sales_units = NaN (bỏ khỏi thống kê trượt)."""
         df = self.frame[self.frame["sku"].isin(set(self.eligible_skus))].copy()

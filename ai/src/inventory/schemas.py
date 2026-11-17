@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import date
 from enum import Enum
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class AlertLevel(str, Enum):
@@ -52,6 +52,8 @@ class SKUInventory:
     batches: List[BatchInfo] = field(default_factory=list)
     incoming_shipments: List[IncomingShipment] = field(default_factory=list)
     lead_time: LeadTimeInfo = field(default_factory=lambda: LeadTimeInfo(None, "UNKNOWN"))
+    # S4: số ngày chưa bán được (None = chưa có lịch sử hóa đơn đủ dài để biết) — cảnh báo DEAD_STOCK
+    days_since_last_sale: Optional[int] = None
 
 
 @dataclass
@@ -60,6 +62,8 @@ class DemandForecast:
     sku: str
     daily_demands: Dict[date, float]
     provenance: str = "MO_PHONG_KIEM_THU_AI02"
+    # S4: (P50, P90) từng ngày từ AI-01 v4 — có thì cảnh báo theo XÁC SUẤT hết hàng, không có thì theo trung bình
+    daily_quantiles: Dict[date, Tuple[Optional[float], Optional[float]]] = field(default_factory=dict)
 
 
 @dataclass
@@ -81,3 +85,9 @@ class AlertResult:
     risk_reason: str
     recommendation: str
     data_provenance: str
+    # S4 (envelope 1.4)
+    risk_method: str = "KHONG_AP_DUNG"                   # DETERMINISTIC_MEAN / PROBABILISTIC_AI01; hết hàng, thiếu dữ liệu: KHONG_AP_DUNG
+    protection_days: Optional[int] = None                # cửa sổ "trước khi kịp nhập" (≥ lead time)
+    stockout_probability: Optional[float] = None         # P(hết hàng trong cửa sổ trên)
+    stockout_probability_cycle: Optional[float] = None   # P(hết hàng trong cửa sổ + chu kỳ đặt 7 ngày)
+    secondary_alerts: List[Dict[str, Any]] = field(default_factory=list)  # NEAR_EXPIRY / DEAD_STOCK / LEDGER_MISMATCH

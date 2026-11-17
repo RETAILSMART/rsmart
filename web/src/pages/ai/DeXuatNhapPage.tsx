@@ -33,7 +33,14 @@ import { isDecimalString } from '../../domain/decimal.ts'
 import { formatVnd, lineAmount } from '../../domain/money.ts'
 import { matchesQuery } from '../../domain/text.ts'
 import { AiEnvelopeBanner, ChungTuTaoLink, PhanHoiTag } from './AiShared.tsx'
-import { LEAD_TIME_STATUS, TRANG_THAI_NHAP, UU_TIEN_NHAP } from './aiLabels.ts'
+import {
+  CHINH_SACH_NHAP,
+  LEAD_TIME_STATUS,
+  NGUON_ABC_XYZ,
+  TRANG_THAI_NHAP,
+  UU_TIEN_NHAP,
+  pct,
+} from './aiLabels.ts'
 import { canAct, qtyError } from './aiRules.ts'
 
 const CHE_DO = ['can-nhap', 'da-xu-ly', 'tat-ca'] as const
@@ -316,6 +323,13 @@ export function DeXuatNhapPage() {
                       : `Chọn ${urgent.length} dòng nhập gấp`}
                   </Button>
                 ) : null}
+                {g.tongLaiGopCoTheMat ? (
+                  <Tooltip title="Tổng lãi gộp có thể mất nếu không nhập các dòng chờ duyệt (thiếu hàng kỳ vọng × biên lãi) — AI xếp NCC và mặt hàng theo số này">
+                    <Typography.Text type="secondary">
+                      Lãi có thể mất: <MoneyText value={g.tongLaiGopCoTheMat} />
+                    </Typography.Text>
+                  </Tooltip>
+                ) : null}
                 {g.tongTien !== undefined ? (
                   <span>
                     Chờ duyệt: <MoneyText value={g.tongTien} />
@@ -329,7 +343,7 @@ export function DeXuatNhapPage() {
               rowKey="maBanGhi"
               dataSource={g.records}
               pagination={g.records.length > 10 ? { pageSize: 10, size: 'small' } : false}
-              scroll={{ x: 1650 }}
+              scroll={{ x: 1890 }}
               rowSelection={
                 canApprove
                   ? {
@@ -375,6 +389,35 @@ export function DeXuatNhapPage() {
                   ),
                 },
                 {
+                  title: (
+                    <Tooltip title="Nhóm ABC (doanh thu) – XYZ (độ biến động) và mức phục vụ AI dùng để tính số lượng">
+                      Nhóm · mức phục vụ
+                    </Tooltip>
+                  ),
+                  dataIndex: 'abcXyz',
+                  width: 140,
+                  render: (v: string | null, r) => (
+                    <Tooltip
+                      title={`${CHINH_SACH_NHAP[r.policy].giaiThich} Nhóm ${NGUON_ABC_XYZ[r.abcXyzSource] ?? r.abcXyzSource}. Chu kỳ đặt ${r.reviewPeriodDays} ngày.`}
+                    >
+                      <Flex vertical align="flex-start">
+                        <span>
+                          {v ? <BrandTag tone={v.startsWith('A') ? 'green' : 'neutral'}>{v}</BrandTag> : '—'}
+                          {r.serviceLevel !== null ? (
+                            <span className="rs-num">
+                              {r.policy === 'NEWSVENDOR' ? ' tỷ lệ ' : ' '}
+                              {pct(r.serviceLevel)}
+                            </span>
+                          ) : null}
+                        </span>
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          {CHINH_SACH_NHAP[r.policy].label}
+                        </Typography.Text>
+                      </Flex>
+                    </Tooltip>
+                  ),
+                },
+                {
                   title: 'Tồn hiện tại',
                   dataIndex: 'currentAvailableStock',
                   width: 90,
@@ -394,7 +437,27 @@ export function DeXuatNhapPage() {
                 },
                 {
                   title: (
-                    <Tooltip title="Điểm đặt hàng lại (ROP) = cầu trong lead time + tồn an toàn">ROP</Tooltip>
+                    <Tooltip title="Khả năng hết hàng trước khi hàng về, từ khoảng dự báo P50/P90 của AI-01">
+                      Hết trước khi về
+                    </Tooltip>
+                  ),
+                  dataIndex: 'stockoutProbabilityBeforeArrival',
+                  width: 100,
+                  align: 'right',
+                  render: (v: number | null) =>
+                    v === null ? (
+                      '—'
+                    ) : (
+                      <span className="rs-num" style={{ color: v >= 0.3 ? BRAND.red : undefined }}>
+                        {pct(v)}
+                      </span>
+                    ),
+                },
+                {
+                  title: (
+                    <Tooltip title="Điểm đặt hàng lại (ROP): tồn cần để đủ bán trong thời gian giao hàng ở mức phục vụ đã chọn">
+                      ROP
+                    </Tooltip>
                   ),
                   dataIndex: 'reorderPoint',
                   width: 70,
@@ -419,12 +482,20 @@ export function DeXuatNhapPage() {
                   dataIndex: 'recommendedOrderQty',
                   width: 130,
                   render: (v: string, r) => {
+                    const theoDonViNhap = r.soLuongTheoDonViNhap ? (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        AI: {Number(r.soLuongTheoDonViNhap).toLocaleString('vi-VN')} {r.donViNhap}
+                      </Typography.Text>
+                    ) : null
                     if (!canApprove || !canAct(r))
                       return (
-                        <span className="rs-num">
-                          {Number(r.phanHoi?.giaTriCuoi?.soLuong ?? v).toLocaleString('vi-VN')}{' '}
-                          {r.donVi?.tenDonVi ?? ''}
-                        </span>
+                        <Flex vertical>
+                          <span className="rs-num">
+                            {Number(r.phanHoi?.giaTriCuoi?.soLuong ?? v).toLocaleString('vi-VN')}{' '}
+                            {r.donVi?.tenDonVi ?? ''}
+                          </span>
+                          {theoDonViNhap}
+                        </Flex>
                       )
                     const err = qtyError(r, qtyOf(r))
                     return (
@@ -436,7 +507,7 @@ export function DeXuatNhapPage() {
                             : undefined)
                         }
                       >
-                        <span>
+                        <Flex vertical>
                           <QtyInput
                             size="small"
                             value={qtyOf(r)}
@@ -445,7 +516,8 @@ export function DeXuatNhapPage() {
                             onChange={(x) => setEdits((e) => ({ ...e, [r.maBanGhi]: x ?? '' }))}
                             aria-label={`Số lượng đặt ${r.tenSanPham}`}
                           />
-                        </span>
+                          {theoDonViNhap}
+                        </Flex>
                       </Tooltip>
                     )
                   },
@@ -458,7 +530,18 @@ export function DeXuatNhapPage() {
                         align: 'right' as const,
                         render: (_v: unknown, r: AiDeXuatNhap) => {
                           const c = costOf(r)
-                          return c === null ? '—' : <MoneyText value={c} />
+                          return (
+                            <Flex vertical align="flex-end">
+                              {c === null ? '—' : <MoneyText value={c} />}
+                              {r.priorityScoreVnd ? (
+                                <Tooltip title="Lãi gộp có thể mất nếu không nhập (thiếu hàng kỳ vọng × biên lãi)">
+                                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                    mất lãi ~{formatVnd(r.priorityScoreVnd)}
+                                  </Typography.Text>
+                                </Tooltip>
+                              ) : null}
+                            </Flex>
+                          )
                         },
                       },
                     ]

@@ -248,7 +248,7 @@ class TestAI01OnInvoices(unittest.TestCase):
         self.assertFalse(self.env["isSynthetic"])  # dự báo chính tính hoàn toàn từ hóa đơn
         self.assertIn("RSMART_HOA_DON", self.env["provenance"])
         self.assertIn("SHADOW:TRAINED_ON_SYNTHETIC_RETAILSMART_DATA", self.env["provenance"])
-        self.assertEqual(self.env["contractVersion"], "1.3")
+        self.assertEqual(self.env["contractVersion"], "1.4")
         board = self.env["summary"]["methodScoreboard"]
         self.assertEqual(board["gate"]["minWeeks"], 8)
         self.assertEqual(board["eligibleMethods"], [])  # 35 ngày hóa đơn → mới chấm được 1 tuần

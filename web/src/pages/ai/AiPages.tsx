@@ -7,6 +7,7 @@ import {
   Input,
   Row,
   Segmented,
+  Select,
   Skeleton,
   Table,
   Tooltip,
@@ -14,7 +15,13 @@ import {
 } from 'antd'
 import { Link } from 'react-router'
 import { useAiCanhBao, useAiDuBao, useAiHieuQuaKm } from '../../api/hooks.ts'
-import type { AiBangDiem, AiCanhBaoTonKho, AiHieuQuaKm, AiMucCanhBao } from '../../api/types.ts'
+import {
+  AI_LOAI_CANH_BAO_PHU,
+  type AiBangDiem,
+  type AiCanhBaoTonKho,
+  type AiHieuQuaKm,
+  type AiMucCanhBao,
+} from '../../api/types.ts'
 import { BRAND } from '../../app/brand.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { DailyChart } from '../../components/charts/DailyChart.tsx'
@@ -30,6 +37,7 @@ import { formatVnd } from '../../domain/money.ts'
 import { AiEnvelopeBanner } from './AiShared.tsx'
 import {
   AN_TOAN_TAI_CHINH,
+  CANH_BAO_PHU,
   GIAI_THICH_BASELINE,
   KET_QUA_KM,
   LEAD_TIME_STATUS,
@@ -38,6 +46,7 @@ import {
   TANG_TRUONG,
   labelOr,
   nhanDuBao,
+  pct as tyLe,
 } from './aiLabels.ts'
 
 const units = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
@@ -265,15 +274,23 @@ const PAGE = 20
 export function CanhBaoTonKhoPage() {
   const [params, patch] = useSearchParamState()
   const mucDo = enumParam(params, 'mucDo', MUC)
+  const canhBaoPhu = enumParam(params, 'canhBaoPhu', AI_LOAI_CANH_BAO_PHU)
   const page = intParam(params, 'page', 1)
   const qText = params.get('q') ?? ''
-  const q = useAiCanhBao({ pageSize: PAGE, currentItem: (page - 1) * PAGE, mucDo, q: qText || undefined })
+  const q = useAiCanhBao({
+    pageSize: PAGE,
+    currentItem: (page - 1) * PAGE,
+    mucDo,
+    canhBaoPhu,
+    q: qText || undefined,
+  })
   const meta = q.data?.meta
   const counts = meta?.tongHop ?? {}
+  const countsPhu = meta?.tongHopPhu ?? {}
   return (
     <PageContainer
       title="Cảnh báo tồn kho (AI-02)"
-      description="Mô phỏng FEFO 7 ngày từ dự báo: hết hàng → nguy cơ hết hàng (≤ 5 ngày) → tồn thấp."
+      description="Theo xác suất hết hàng từ khoảng dự báo AI-01: nguy cơ hết hàng khi khả năng hết trước khi kịp nhập ≥ 30%, tồn thấp khi khả năng hết trong chu kỳ đặt tới ≥ 30%. Kèm cảnh báo lô sắp hết hạn, hàng không bán được, lệch sổ kho."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {meta ? <AiEnvelopeBanner meta={meta.envelope} /> : q.isPending ? <Skeleton active /> : null}
@@ -286,6 +303,18 @@ export function CanhBaoTonKhoPage() {
             ...MUC.map((m) => ({ value: m, label: `${MUC_CANH_BAO[m].label} (${counts[m] ?? 0})` })),
           ]}
           aria-label="Mức cảnh báo"
+        />
+        <Select
+          allowClear
+          value={canhBaoPhu}
+          placeholder="Cảnh báo phụ"
+          style={{ width: 230 }}
+          onChange={(v?: string) => patch({ canhBaoPhu: v || undefined, page: undefined })}
+          options={AI_LOAI_CANH_BAO_PHU.map((k) => ({
+            value: k,
+            label: `${CANH_BAO_PHU[k].label} (${countsPhu[k] ?? 0})`,
+          }))}
+          aria-label="Lọc cảnh báo phụ"
         />
         <Input.Search
           allowClear
@@ -314,12 +343,23 @@ export function CanhBaoTonKhoPage() {
             title: 'Mức',
             dataIndex: 'alertLevel',
             width: 150,
-            render: (m: AiMucCanhBao) => (
-              <Tooltip title={m}>
-                <span>
-                  <BrandTag tone={MUC_CANH_BAO[m]?.tone ?? 'neutral'}>{MUC_CANH_BAO[m]?.label ?? m}</BrandTag>
-                </span>
-              </Tooltip>
+            render: (m: AiMucCanhBao, r) => (
+              <Flex vertical gap={4} align="flex-start">
+                <Tooltip title={m}>
+                  <span>
+                    <BrandTag tone={MUC_CANH_BAO[m]?.tone ?? 'neutral'}>
+                      {MUC_CANH_BAO[m]?.label ?? m}
+                    </BrandTag>
+                  </span>
+                </Tooltip>
+                {r.canhBaoPhu.map((a) => (
+                  <Tooltip key={a.loai} title={a.chiTiet}>
+                    <span>
+                      <BrandTag tone={CANH_BAO_PHU[a.loai].tone}>{CANH_BAO_PHU[a.loai].label}</BrandTag>
+                    </span>
+                  </Tooltip>
+                ))}
+              </Flex>
             ),
           },
           {
@@ -368,6 +408,39 @@ export function CanhBaoTonKhoPage() {
             align: 'right',
             render: (v: number | null) =>
               v === null ? '—' : <span className="rs-num">{units(v)} ngày</span>,
+          },
+          {
+            title: (
+              <Tooltip title="Khả năng hết hàng trước khi kịp nhập (cửa sổ ≥ thời gian giao hàng) và trong chu kỳ đặt tới, tính từ khoảng dự báo P50/P90 của AI-01">
+                Khả năng hết hàng
+              </Tooltip>
+            ),
+            dataIndex: 'stockoutProbability',
+            width: 130,
+            align: 'right',
+            render: (v: number | null, r) =>
+              v === null ? (
+                <Tooltip
+                  title={
+                    r.riskMethod === 'DETERMINISTIC_MEAN'
+                      ? 'Dự báo không có khoảng tin cậy — phân mức theo nhu cầu trung bình'
+                      : undefined
+                  }
+                >
+                  <span>—</span>
+                </Tooltip>
+              ) : (
+                <Flex vertical align="flex-end">
+                  <span className="rs-num">
+                    {tyLe(v)} / {r.protectionDays} ngày
+                  </span>
+                  {r.stockoutProbabilityCycle !== null ? (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {tyLe(r.stockoutProbabilityCycle)} / {(r.protectionDays ?? 0) + 7} ngày
+                    </Typography.Text>
+                  ) : null}
+                </Flex>
+              ),
           },
           {
             title: 'Lead time',

@@ -186,6 +186,8 @@ export interface XuatNhapTonParams extends ListParams, BaoCaoKhoangNgay {
 }
 export interface AiCanhBaoParams extends ListParams {
   mucDo?: string
+  /** S4: lọc theo cảnh báo phụ (NEAR_EXPIRY / DEAD_STOCK / LEDGER_MISMATCH). */
+  canhBaoPhu?: string
   q?: string
 }
 export type AiEnvelopeResponse<T> = ItemResponse<T> & { meta: { envelope: AiEnvelopeMeta } }
@@ -1174,7 +1176,11 @@ export function useAiCanhBao(p: AiCanhBaoParams) {
       apiGet<
         ListResponse<
           AiCanhBaoTonKho,
-          ListMeta & { envelope: AiEnvelopeMeta; tongHop: Record<string, number> }
+          ListMeta & {
+            envelope: AiEnvelopeMeta
+            tongHop: Record<string, number>
+            tongHopPhu: Record<string, number>
+          }
         >
       >('/ai/canh-bao-ton-kho', { ...p }, signal),
     staleTime: AI_STALE,

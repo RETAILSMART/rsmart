@@ -7,14 +7,16 @@
  * tên hàng cũ (còn nhãn WinMart) → luôn lấy tên/đơn vị/NCC theo dữ liệu cửa hàng hiện tại. 18 cặp mã cũ đã gộp thành
  * một mặt hàng → giữ đề xuất ưu tiên cao hơn, ghi lại mã bị gộp.
  */
-import type {
-  AiCanhBaoTonKho,
-  AiDeXuatGiamGia,
-  AiDeXuatNhap,
-  AiEnvelopeMeta,
-  AiHieuQuaKm,
-  AiPhanHoi,
-  DonViHienThi,
+import {
+  AI_LOAI_CANH_BAO_PHU,
+  type AiCanhBaoTonKho,
+  type AiDeXuatGiamGia,
+  type AiDeXuatNhap,
+  type AiEnvelopeMeta,
+  type AiHieuQuaKm,
+  type AiLoaiCanhBaoPhu,
+  type AiPhanHoi,
+  type DonViHienThi,
 } from '../../api/types.ts'
 import { addDays, isOlderThanHours, isValidLocalDate } from '../../domain/date.ts'
 import {
@@ -204,6 +206,22 @@ function dedupe<T extends { maSKU: string | null; priorityRank: number; maBanGhi
 }
 
 // ---------------------------------------------------------------- AI-02
+/** Envelope cũ (< 1.4) không có riskMethod: mức đã đánh giá là theo trung bình. */
+function riskMethodOf(r: Record<string, unknown>): AiCanhBaoTonKho['riskMethod'] {
+  const m = str(r.riskMethod)
+  if (m === 'PROBABILISTIC_AI01' || m === 'DETERMINISTIC_MEAN' || m === 'KHONG_AP_DUNG') return m
+  return ['STOCKOUT_RISK', 'LOW_STOCK', 'NORMAL'].includes(str(r.alertLevel))
+    ? 'DETERMINISTIC_MEAN'
+    : 'KHONG_AP_DUNG'
+}
+
+const POLICIES = ['QUANTILE_ORDER_UP_TO', 'NEWSVENDOR', 'BUFFER_DAYS', 'KHONG_AP_DUNG'] as const
+function policyOf(r: Record<string, unknown>): AiDeXuatNhap['policy'] {
+  const p = str(r.policy) as AiDeXuatNhap['policy']
+  if (POLICIES.includes(p)) return p
+  return str(r.priority) === 'INSUFFICIENT_DATA' ? 'KHONG_AP_DUNG' : 'BUFFER_DAYS' // envelope cũ (< 1.4)
+}
+
 export function canhBaoRows(env: RawEnvelope, d: AiRefData): AiCanhBaoTonKho[] {
   const ix = refIndex(d)
   return dedupe(
@@ -227,6 +245,17 @@ export function canhBaoRows(env: RawEnvelope, d: AiRefData): AiCanhBaoTonKho[] {
         riskReason: str(r.riskReason),
         recommendation: str(r.recommendation),
         coTheBanHienTai: ix.coTheBan(maSKU),
+        riskMethod: riskMethodOf(r),
+        protectionDays: numOrNull(r.protectionDays),
+        stockoutProbability: numOrNull(r.stockoutProbability),
+        stockoutProbabilityCycle: numOrNull(r.stockoutProbabilityCycle),
+        canhBaoPhu: (Array.isArray(r.secondaryAlerts) ? (r.secondaryAlerts as unknown[]) : []).flatMap(
+          (a) => {
+            const x = (a ?? {}) as Record<string, unknown>
+            const loai = str(x.type) as AiLoaiCanhBaoPhu
+            return AI_LOAI_CANH_BAO_PHU.includes(loai) ? [{ loai, chiTiet: str(x.detail) }] : []
+          },
+        ),
       }
     }),
   ).map(({ gopTuMaCu: _g, ...rest }) => (void _g, rest))
@@ -270,10 +299,18 @@ export function deXuatNhapRows(env: RawEnvelope, d: AiRefData, withCost: boolean
         tenNhaCungCap: maNcc ? (ix.ncc.get(maNcc)?.tenNhaCungCap ?? maNcc) : null,
         supplierSelectionReason: strOrNull(r.supplierSelectionReason),
         reason: str(r.reason),
+        policy: policyOf(r),
+        abcXyz: strOrNull(r.abcXyz),
+        abcXyzSource: str(r.abcXyzSource) || 'CHUA_PHAN_LOAI',
+        serviceLevel: numOrNull(r.serviceLevel),
+        reviewPeriodDays: numOrNull(r.reviewPeriodDays) ?? 7,
+        stockoutProbabilityBeforeArrival: numOrNull(r.stockoutProbabilityBeforeArrival),
+        ...purchaseUnitOf(r, d),
         gopTuMaCu: [],
         phanHoi: feedbackView(fb.get(str(r.sku)), ix.users),
       }
       if (withCost) {
+        row.priorityScoreVnd = Math.round(num(r.priorityScoreVnd))
         const nccRow = d.nccSanPham.find((x) => x.maNhaCungCap === maNcc && x.maSKU === maSKU)
         row.donGiaDuKien = nccRow?.giaNhapGanNhat ?? sp?.giaVonThamKhao ?? null
         row.estimatedOrderCost = Math.round(num(r.estimatedOrderCost))
@@ -281,6 +318,15 @@ export function deXuatNhapRows(env: RawEnvelope, d: AiRefData, withCost: boolean
       return row
     }),
   )
+}
+
+/** Đơn vị NCC giao (NCC_San_pham.maDonViNhap) khi khác đơn vị cơ bản — để quản lý đối chiếu với báo giá NCC. */
+function purchaseUnitOf(r: Record<string, unknown>, d: AiRefData) {
+  const code = strOrNull(r.purchaseUnit)
+  const factor = numOrNull(r.purchaseUnitFactor) ?? 1
+  if (!code || factor === 1) return { donViNhap: null, soLuongTheoDonViNhap: null }
+  const unit = d.donVi.find((u) => u.maDonVi === code)
+  return { donViNhap: unit?.tenDonVi ?? code, soLuongTheoDonViNhap: qtyStr(r.purchaseQty) }
 }
 
 export const isActionable = (r: Pick<AiDeXuatNhap, 'status' | 'phanHoi' | 'maSKU'>) =>

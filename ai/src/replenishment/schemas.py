@@ -83,6 +83,15 @@ class SKUReplenishmentContext:
     near_expiry_warning: Optional[str] = None
     category_level1: Optional[str] = None       # Nhóm cấp 1 của Danh_muc (tồn an toàn theo nhóm — category_config)
     shelf_life_status: str = "DEFAULT"          # catalog_facts: MEASURED_FROM_LOTS / CATEGORY_MEDIAN_FROM_LOTS / …
+    # Phase 6 · S4 — ABC-XYZ, mức phục vụ, điều kiện mua của NCC (NCC_San_pham)
+    abc_xyz: Optional[str] = None               # AX … CZ; None = chưa phân loại
+    abc_xyz_source: str = "CHUA_PHAN_LOAI"      # RSMART_HOA_DON / FORECAST_AI01 / CHUA_PHAN_LOAI
+    service_level: float = 0.95                 # α của chính sách nhập tới mức theo phân vị
+    delivery_weekdays: Optional[List[int]] = None  # NCC_San_pham.lichGiao (1 = Thứ Hai … 7 = Chủ nhật)
+    purchase_unit: Optional[str] = None         # đơn vị NCC thường giao (maDonViNhap)
+    purchase_unit_factor: float = 1.0           # số đơn vị cơ bản / 1 đơn vị nhập
+    pack_source: str = "CHUA_BIET"              # NCC_SAN_PHAM (quyCachDongGoi) / DON_VI_NHAP (hệ số đơn vị nhập) / CHUA_BIET
+    moq_source: str = "CHUA_BIET"               # NCC_SAN_PHAM / CHUA_BIET
 
 
 @dataclass
@@ -122,3 +131,22 @@ class ReplenishmentRecommendation:
     date_provenance: str = "DANH_GIA_HIEN_TAI"
     cost_provenance: str = "GIA_VON_THAM_KHAO_TU_SAN_PHAM"
     approval_status: str = "CHO_PHE_DUYET"
+    # Phase 6 · S4 (envelope 1.4)
+    policy: str = "BUFFER_DAYS"                 # QUANTILE_ORDER_UP_TO / NEWSVENDOR / BUFFER_DAYS (không có P50/P90)
+    abc_xyz: Optional[str] = None
+    abc_xyz_source: str = "CHUA_PHAN_LOAI"
+    service_level: Optional[float] = None       # α (nhập tới mức) hoặc tỷ lệ tới hạn CR (newsvendor)
+    critical_ratio: Optional[float] = None      # CR = (p − c) / (p − s), s = 0 (hàng tươi thừa coi như hủy)
+    review_period_days: int = 7                 # R: 7 ngày hoặc khoảng giữa 2 ngày giao theo lịch NCC
+    demand_quantile: Optional[float] = None     # Q_α của nhu cầu trong LT + R (hoặc trong thời gian bán được của lô mới)
+    expected_expiry_in_window: Optional[float] = None
+    stockout_probability_before_arrival: Optional[float] = None
+    expected_shortage_units: Optional[float] = None   # thiếu kỳ vọng trong LT + R nếu KHÔNG nhập
+    priority_score_vnd: float = 0.0             # lãi gộp có thể mất nếu không nhập = thiếu kỳ vọng × (giá bán − giá vốn)
+    pack_size: int = 1
+    moq: float = 0.0
+    pack_source: str = "CHUA_BIET"
+    moq_source: str = "CHUA_BIET"
+    purchase_unit: Optional[str] = None
+    purchase_unit_factor: float = 1.0
+    purchase_qty: Optional[float] = None        # số lượng theo đơn vị nhập (= recommended_order_qty / hệ số)

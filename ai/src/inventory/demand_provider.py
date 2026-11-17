@@ -105,8 +105,11 @@ class AI01DemandAdapter(DemandForecastProvider):
     def get_forecast(
         self, sku: str, current_date: date, category: Optional[str] = None, base_mean: Optional[float] = None
     ) -> Optional[DemandForecast]:
-        daily = self.reader.daily_demands(sku, current_date, horizon_days=7)
+        import inventory.config as cfg
+        daily = self.reader.daily_demands(sku, current_date, horizon_days=cfg.FORECAST_DAYS)
         if not daily:
             return None  # -> INSUFFICIENT_DATA in stockout_analyzer
-        return DemandForecast(sku=sku, daily_demands=daily, provenance=self.get_provenance())
+        # S4: có P50/P90 (AI-01 v4) → AI-02 cảnh báo theo xác suất hết hàng
+        quantiles = self.reader.daily_quantiles(sku, current_date, horizon_days=cfg.FORECAST_DAYS)
+        return DemandForecast(sku=sku, daily_demands=daily, provenance=self.get_provenance(), daily_quantiles=quantiles)
 

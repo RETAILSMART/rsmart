@@ -18,7 +18,7 @@ from __future__ import annotations
 import statistics
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Dict, List, Optional, Tuple
 
 import category_config as cc
@@ -131,3 +131,45 @@ class LeadTimeBook:
 
 def safety_buffer_days(level1: Optional[str]) -> float:
     return float(cc.SAFETY_BUFFER_DAYS.get(level1 or "", cc.DEFAULT_SAFETY_BUFFER_DAYS))
+
+
+@dataclass(frozen=True)
+class PendingReceipt:
+    """Hàng chờ nhập của một dòng đơn đặt hàng nhập đã gửi NCC (đơn vị cơ bản)."""
+    order_code: str
+    supplier_id: Optional[str]
+    quantity: float
+    expected_date: date      # ngày dự kiến giao (giờ VN); đơn trễ hạn → ngày đánh giá
+    date_status: str         # ON_SCHEDULE | LATE (quá ngày dự kiến, chưa giao đủ) | ESTIMATED_FROM_LEAD_TIME (đơn không ghi ngày)
+
+
+def pending_receipts(snap: RsmartSnapshot, today: date, lead_times: Optional["LeadTimeBook"] = None) -> Dict[str, List[PendingReceipt]]:
+    """Hàng chờ nhập theo SKU từ Dat_hang_nhap đã gửi / nhận một phần: còn lại = soLuongQuyDoi − soLuongQuyDoiDaNhan.
+
+    Phase 6 · S4 (CLAUDE.md §12 AI-02/AI-04): trước đây AI bỏ qua (AI-02) hoặc coi mọi hàng chờ nhập về ngay hôm nay (AI-04).
+    """
+    from rsmart_data import num
+    lead_times = lead_times or LeadTimeBook(snap)
+    out: Dict[str, List[PendingReceipt]] = defaultdict(list)
+    for po in snap.coll("Dat_hang_nhap"):
+        if po.get("trangThai") not in ("DA_GUI", "NHAN_MOT_PHAN"):
+            continue
+        expected = po.get("ngayDuKienGiao")
+        status = "ON_SCHEDULE"
+        for line in po.get("chiTiet") or []:
+            sku = line.get("maSKU")
+            remaining = num(line.get("soLuongQuyDoi")) - num(line.get("soLuongQuyDoiDaNhan"))
+            if not sku or remaining <= 0:
+                continue
+            if expected:
+                d = date.fromisoformat(expected)
+            else:
+                ordered = vn_date(po.get("ngayDatHang"))
+                lt = lead_times.lead_time_for(sku, po.get("maNhaCungCap")).value or 0
+                d = (date.fromisoformat(ordered) if ordered else today) + timedelta(days=int(round(lt)))
+                status = "ESTIMATED_FROM_LEAD_TIME"
+            line_status = status
+            if d < today:
+                d, line_status = today, "LATE"
+            out[sku].append(PendingReceipt(po.get("maDatHangNhap"), po.get("maNhaCungCap"), remaining, d, line_status))
+    return dict(out)

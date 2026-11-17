@@ -6,8 +6,8 @@ Chủ dự án chốt 15/11/2026: không có chế độ demo dời ngày. Quy t
    Trước đây dự báo tuần 01–07/09 được "ánh xạ theo thứ" để dùng cho tháng 11 mà không báo.
 2. Dữ liệu đủ mới:
    - Ngày có trong dự báo → dùng đúng giá trị.
-   - Ngày ngoài 7 ngày dự báo (AI-04 cần tới 21 ngày cho LT + R) → mẫu hình tuần của chính lần dự báo đó, đếm vào
-     `profile_extended_days` để module gắn cảnh báo. Bỏ hẳn khi AI-01 dự báo 14–21 ngày (sprint S3, CLAUDE.md §12 AI-01.6).
+   - Ngày ngoài khoảng dự báo (AI-01 v4 dự báo 21 ngày từ ngày sau dataAsOf; ngày đánh giá trễ 1–2 ngày thì 1–2 ngày
+     cuối của cửa sổ 21 ngày nằm ngoài) → mẫu hình tuần của chính lần dự báo đó, đếm vào `profile_extended_days`.
 3. SKU không có trong dự báo (hàng mới, cold-start — F-03) → không có nhu cầu, lý do riêng.
 4. Lịch sử bán thật chưa đủ 28 ngày (Phase 6 · S2, chủ dự án chốt 17/11/2026) → không có nhu cầu, nêu số ngày đã có.
 """
@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Dict, Optional, Set
+from typing import Dict, Optional, Set, Tuple
 
 from ai_output_contract import read_envelope
 
@@ -47,11 +47,14 @@ class AI01ForecastReader:
         self.censored_history: Set[str] = set(summary.get("censoredHistorySkus") or [])
         self._by_sku_date: Dict[str, Dict[date, float]] = defaultdict(dict)
         self._by_sku_weekday: Dict[str, Dict[int, float]] = defaultdict(dict)
+        self._q_by_sku_date: Dict[str, Dict[date, Tuple[Optional[float], Optional[float]]]] = defaultdict(dict)
         for rec in envelope["records"]:
             d = date.fromisoformat(rec["forecastDate"])
             val = float(rec["expectedUnits"])
             self._by_sku_date[rec["sku"]][d] = val
             self._by_sku_weekday[rec["sku"]][d.weekday()] = val
+            if rec.get("p90") is not None:  # envelope ≥ 1.3 (S3): khoảng dự báo conformal
+                self._q_by_sku_date[rec["sku"]][d] = (rec.get("p50"), rec.get("p90"))
         self.profile_extended_days = 0
         self.stale_requests = 0
 
@@ -99,6 +102,20 @@ class AI01ForecastReader:
         if not self.has_sku(sku):
             return "SKU không có trong dự báo AI-01."
         return None
+
+    def daily_quantiles(
+        self, sku: str, start_date: date, horizon_days: int = 7
+    ) -> Dict[date, Tuple[Optional[float], Optional[float]]]:
+        """{ngày: (P50, P90)} trong khoảng có dự báo (S4 — AI-02 / AI-04); rỗng nếu dự báo cũ / không có khoảng."""
+        if self.is_stale(start_date):
+            return {}
+        q = self._q_by_sku_date.get(sku) or {}
+        out = {}
+        for i in range(horizon_days):
+            d = start_date + timedelta(days=i)
+            if d in q:
+                out[d] = q[d]
+        return out
 
     def daily_demands(self, sku: str, start_date: date, horizon_days: int = 7) -> Dict[date, float]:
         """{ngày: nhu cầu kỳ vọng} cho start_date .. start_date + horizon_days − 1; rỗng nếu dự báo cũ / không có SKU."""

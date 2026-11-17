@@ -6,6 +6,10 @@ Strictly implements:
 - No double-deduction of expired or sold items.
 - 5 non-overlapping alert levels with clear priority order:
   OUT_OF_STOCK > STOCKOUT_RISK > LOW_STOCK > NORMAL > INSUFFICIENT_DATA.
+- S4 (CLAUDE.md §12 AI-02): có P50/P90 từ AI-01 v4 → STOCKOUT_RISK khi P(hết hàng trước khi kịp nhập) ≥ 30%,
+  LOW_STOCK khi P(hết hàng trong cửa sổ + chu kỳ đặt) ≥ 30% (phân phối gamma của tổng nhu cầu — demand_distribution).
+  Không có khoảng dự báo → quy tắc theo trung bình như trước. Cảnh báo phụ (không loại trừ mức chính): NEAR_EXPIRY,
+  DEAD_STOCK, LEDGER_MISMATCH.
 - Protection against division by zero when demand is zero.
 - Provenance tracking and explicit labeling (ESTIMATED, UNKNOWN).
 """
@@ -15,6 +19,7 @@ from typing import Dict, List, Optional, Tuple
 import math
 
 import inventory.config as cfg
+from demand_distribution import prob_exceeds, window_moments
 from inventory.schemas import (
     AlertLevel,
     AlertResult,
@@ -87,6 +92,60 @@ def _forecast_total(forecast: Optional[DemandForecast], current_date: date) -> f
     return sum(values) if ok else 0.0
 
 
+def secondary_alerts(sku_inv: SKUInventory, current_date: date) -> List[Dict]:
+    """Cảnh báo phụ của một mặt hàng: lô sắp hết hạn (→ AI-03), hàng không bán được (DEAD_STOCK)."""
+    out: List[Dict] = []
+    near = [
+        b for b in sku_inv.batches
+        if b.status == "HOAT_DONG" and b.quantity > 0 and 1 <= (b.expiry_date - current_date).days <= cfg.NEAR_EXPIRY_DAYS
+    ]
+    if near:
+        qty = sum(b.quantity for b in near)
+        soonest = min(b.expiry_date for b in near)
+        out.append({
+            "type": "NEAR_EXPIRY",
+            "detail": f"{len(near)} lô còn ≤ {cfg.NEAR_EXPIRY_DAYS} ngày hạn dùng ({qty:g} SP, sớm nhất {soonest.isoformat()}) — "
+                      "xem đề xuất giảm giá (AI-03).",
+            "lots": sorted(b.batch_id for b in near),
+            "quantity": qty,
+        })
+    d = sku_inv.days_since_last_sale
+    if d is not None and d >= cfg.DEAD_STOCK_DAYS and sku_inv.physical_stock > 0:
+        out.append({
+            "type": "DEAD_STOCK",
+            "detail": f"Không bán được {d} ngày gần nhất, còn tồn {sku_inv.physical_stock:g} — cân nhắc giảm giá / ngừng nhập.",
+            "days": d,
+        })
+    return out
+
+
+def _expected_expiry(lots: List[Dict], means: Dict[date, float], incoming: List[IncomingShipment],
+                     current_date: date, days: int) -> float:
+    """Lượng hết hạn dự kiến trong `days` ngày khi bán FEFO theo nhu cầu trung bình."""
+    lots = sorted((dict(l) for l in lots), key=lambda x: x["expiry_date"])
+    expired = 0.0
+    for i in range(days):
+        day = current_date + timedelta(days=i)
+        keep = []
+        for l in lots:
+            if l["expiry_date"] <= day:
+                expired += l["quantity"]
+            else:
+                keep.append(l)
+        lots = keep
+        for s in incoming:
+            if s.is_verified and s.expected_date == day:
+                lots.append({"quantity": float(s.quantity), "expiry_date": day + timedelta(days=180)})
+                lots.sort(key=lambda x: x["expiry_date"])
+        need = max(0.0, float(means.get(day, 0.0)))
+        for l in lots:
+            take = min(l["quantity"], need)
+            l["quantity"] -= take
+            need -= take
+        lots = [l for l in lots if l["quantity"] > 0]
+    return expired
+
+
 def analyze_sku_stockout(
     sku_inv: SKUInventory,
     forecast: Optional[DemandForecast],
@@ -99,6 +158,7 @@ def analyze_sku_stockout(
     """
     current_date = current_date or date.today()
     provenance = forecast.provenance if forecast else "UNKNOWN"
+    secondary = secondary_alerts(sku_inv, current_date)
 
     # Step 1: Validate data consistency
     is_reconciled, recon_err = reconcile_inventory_data(sku_inv)
@@ -120,6 +180,7 @@ def analyze_sku_stockout(
             risk_reason=f"Lỗi dữ liệu: {recon_err}",
             recommendation="Kiểm tra đối chiếu lại dữ liệu Ton_kho và Lo_hang trong cơ sở dữ liệu.",
             data_provenance=provenance,
+            secondary_alerts=[{"type": "LEDGER_MISMATCH", "detail": recon_err}] + secondary,
         )
 
     # Step 3: Check initial sellable stock at t = 0
@@ -171,6 +232,7 @@ def analyze_sku_stockout(
             risk_reason=f"Đã hết hàng có thể bán ngay tại thời điểm hiện tại.{incoming_note}",
             recommendation="Cần ưu tiên kiểm tra kho và đặt hàng ngay lập tức.",
             data_provenance=provenance,
+            secondary_alerts=secondary,
         )
 
     # Step 2 (sau OUT_OF_STOCK — F-04): hết hàng xác định được từ tồn kho, không cần dự báo;
@@ -196,6 +258,7 @@ def analyze_sku_stockout(
             risk_reason=f"Chưa đủ dữ liệu dự báo: {forecast_unavailable_reason or fc_err}",
             recommendation="Cần nạp dữ liệu dự báo nhu cầu bán hàng đầy đủ 7 ngày trước khi tính toán cảnh báo.",
             data_provenance=provenance,
+            secondary_alerts=secondary,
         )
 
     # Step 4: Day-by-Day FEFO Simulation (Days 1 to 7)
@@ -208,6 +271,7 @@ def analyze_sku_stockout(
 
     # Sort initial active batches by expiry_date ASCENDING (FEFO)
     active_batches.sort(key=lambda x: x["expiry_date"])
+    initial_lots = [dict(ab) for ab in active_batches]  # cho tính xác suất (S4)
 
     for d_idx in range(cfg.HORIZON_DAYS):
         day_num = d_idx + 1
@@ -331,6 +395,50 @@ def analyze_sku_stockout(
             risk_reason = f"Tồn kho an toàn: Đáp ứng đủ trên 7 ngày (Runway: {runway_days:.1f} ngày)."
         recommendation = "Duy trì theo dõi định kỳ, chưa cần đặt hàng bổ sung."
 
+    # S4: có khoảng dự báo (P50/P90) → phân mức theo XÁC SUẤT hết hàng (thay quy tắc theo trung bình ở trên)
+    risk_method = "DETERMINISTIC_MEAN"
+    protection_days = p_window = p_cycle = None
+    if forecast is not None and forecast.daily_quantiles:
+        risk_method = "PROBABILISTIC_AI01"
+        lt = sku_inv.lead_time.days
+        protection_days = max(cfg.MIN_PROTECTION_DAYS, int(math.ceil(lt)) if lt is not None else 0)
+        cycle_days = protection_days + cfg.REVIEW_PERIOD_DAYS
+
+        def position(days: int) -> float:
+            inc = sum(s.quantity for s in sku_inv.incoming_shipments
+                      if s.is_verified and 0 <= (s.expected_date - current_date).days < days)
+            exp = _expected_expiry(initial_lots, forecast.daily_demands, sku_inv.incoming_shipments, current_date, days)
+            return initial_available_stock + inc - exp
+
+        mu1, var1 = window_moments(forecast.daily_demands, forecast.daily_quantiles, current_date, protection_days)
+        mu2, var2 = window_moments(forecast.daily_demands, forecast.daily_quantiles, current_date, cycle_days)
+        p_window = round(prob_exceeds(mu1, var1, position(protection_days)), 4)
+        p_cycle = round(prob_exceeds(mu2, var2, position(cycle_days)), 4)
+        threshold = cfg.STOCKOUT_RISK_PROBABILITY
+        mean_note = f" Theo trung bình: hết hàng ngày thứ {stockout_day}." if stockout_occurred else ""
+        if p_window >= threshold:
+            alert_level, priority_rank = AlertLevel.STOCKOUT_RISK, 2
+            risk_reason = (
+                f"Xác suất hết hàng trước khi kịp nhập (~{protection_days} ngày, gồm thời gian giao hàng): {p_window:.0%} "
+                f"(ngưỡng {threshold:.0%}). Tồn khả dụng {initial_available_stock:g}, nhu cầu kỳ vọng {mu1:.1f}.{mean_note}"
+                f"{incoming_late_note}"
+            )
+            recommendation = "Cần tạo yêu cầu đặt hàng bổ sung khẩn cấp trong vòng 24h."
+        elif p_cycle >= threshold:
+            alert_level, priority_rank = AlertLevel.LOW_STOCK, 3
+            risk_reason = (
+                f"Xác suất hết hàng trong {cycle_days} ngày (giao hàng + chu kỳ đặt {cfg.REVIEW_PERIOD_DAYS} ngày): "
+                f"{p_cycle:.0%} (ngưỡng {threshold:.0%}) — cần đặt hàng trong chu kỳ này.{mean_note}"
+            )
+            recommendation = "Đưa vào đơn đặt hàng của chu kỳ này."
+        else:
+            alert_level, priority_rank = AlertLevel.NORMAL, 4
+            risk_reason = (
+                f"Tồn kho an toàn: xác suất hết hàng trong {cycle_days} ngày {p_cycle:.0%} "
+                f"(dưới ngưỡng {threshold:.0%}; runway theo trung bình {runway_days:.1f} ngày)."
+            )
+            recommendation = "Duy trì theo dõi định kỳ, chưa cần đặt hàng bổ sung."
+
     return AlertResult(
         sku=sku_inv.sku,
         sku_name=sku_inv.sku_name,
@@ -348,4 +456,9 @@ def analyze_sku_stockout(
         risk_reason=risk_reason,
         recommendation=recommendation,
         data_provenance=provenance,
+        risk_method=risk_method,
+        protection_days=protection_days,
+        stockout_probability=p_window,
+        stockout_probability_cycle=p_cycle,
+        secondary_alerts=secondary,
     )

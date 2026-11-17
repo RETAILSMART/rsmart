@@ -84,6 +84,20 @@ def _snap():
     return load_snapshot()
 
 
+_HISTORY_CACHE: Dict[Any, Any] = {}
+
+
+def _sales_history(eval_date: date):
+    """Lịch sử bán từ hóa đơn thật (một lần cho mỗi snapshot × ngày đánh giá) — AI-02 DEAD_STOCK, AI-04 ABC-XYZ, AI-05."""
+    from rsmart_sales_history import build_sales_history
+    snap = _snap()
+    key = (id(snap), snap.read_at, eval_date)
+    if key not in _HISTORY_CACHE:
+        _HISTORY_CACHE.clear()
+        _HISTORY_CACHE[key] = build_sales_history(snap, as_of=eval_date)
+    return _HISTORY_CACHE[key]
+
+
 def _data_warnings() -> List[str]:
     """Cảnh báo về nguồn dữ liệu rsmart (cache, seed) + nhãn mô phỏng — sinh từ dữ liệu, không gõ tay (INV-13)."""
     snap = _snap()
@@ -110,7 +124,7 @@ def _stale_warning(reader: AI01ForecastReader, eval_date: date) -> List[str]:
             f"(tối đa {reader.max_gap_days}) → 'Thiếu dữ liệu' thay vì dùng dự báo cũ (F-04)."
         )
     if reader.profile_extended_days:
-        out.append(f"{reader.profile_extended_days} ngày-SKU ngoài 7 ngày dự báo dùng mẫu hình tuần của AI-01 (bỏ ở sprint S3).")
+        out.append(f"{reader.profile_extended_days} ngày-SKU ngoài khoảng dự báo của AI-01 dùng mẫu hình tuần của lần dự báo đó.")
     return out
 
 
@@ -126,20 +140,41 @@ def export_ai01(eval_date: date) -> Dict[str, Any]:
 def export_ai02(eval_date: date, reader: AI01ForecastReader) -> None:
     from inventory.demand_provider import AI01DemandAdapter
     from inventory.runner import run_inventory_audit
+    import inventory.config as icfg
     adapter = AI01DemandAdapter(reader=reader)
     reader.weekday_aligned_days = 0
-    results = run_inventory_audit(current_date=eval_date, demand_provider=adapter)
+    history = _sales_history(eval_date)
+    results = run_inventory_audit(
+        current_date=eval_date, demand_provider=adapter, days_since_last_sale=history.days_since_last_sale(),
+    )
     records = _records(results, adapter.get_provenance())
+    by_method = _count(records, "riskMethod")
+    secondary = dict(Counter(a["type"] for r in records for a in r.get("secondaryAlerts") or []))
     warnings = _data_warnings() + [
         "Cảnh báo là đề xuất; đánh dấu đã xem không xóa rủi ro thực tế.",
         "Hết hàng (OUT_OF_STOCK) xác định từ tồn kho, không cần dự báo; các mức khác cần dự báo còn hiệu lực.",
-    ] + _stale_warning(reader, eval_date)
+        f"Mức cảnh báo theo XÁC SUẤT hết hàng (P50/P90 của AI-01): STOCKOUT_RISK khi P(hết trước khi kịp nhập, "
+        f"≥ {icfg.MIN_PROTECTION_DAYS} ngày và ≥ thời gian giao hàng) ≥ {icfg.STOCKOUT_RISK_PROBABILITY:.0%}; LOW_STOCK khi "
+        f"P(hết trong cửa sổ đó + {icfg.REVIEW_PERIOD_DAYS} ngày) ≥ {icfg.STOCKOUT_RISK_PROBABILITY:.0%} — POC, chưa hiệu chỉnh "
+        f"trên dữ liệu thật. {by_method.get('PROBABILISTIC_AI01', 0)} mặt hàng theo xác suất, "
+        f"{by_method.get('DETERMINISTIC_MEAN', 0)} theo trung bình (không có khoảng dự báo), "
+        f"{by_method.get('KHONG_AP_DUNG', 0)} không áp dụng (đã hết hàng / thiếu dữ liệu).",
+        "Hàng chờ nhập tính theo ngày dự kiến giao của đơn đặt hàng nhập đã gửi; đơn trễ hạn coi như về hôm nay.",
+    ] + (
+        [] if history.has_real_data else
+        ["Chưa có hóa đơn thật → chưa xét 'hàng không bán được' (DEAD_STOCK)."]
+    ) + _stale_warning(reader, eval_date)
     write_envelope(build_envelope(
         "AI-02", records, evaluation_date=eval_date, data_as_of=reader.data_as_of or eval_date,  # ngày bán cuối mà dự báo dựa vào
         model_version=f"{RULE_ENGINE_VERSIONS['AI-02']}+{reader.model_version}",
         provenance=f"{_snap().provenance}+{reader.provenance}", is_synthetic=_synthetic_inputs(reader),
         warnings=warnings,
         summary={"byAlertLevel": _count(records, "alertLevel"), "byLeadTimeStatus": _count(records, "leadTimeStatus"),
+                 "byRiskMethod": by_method, "bySecondaryAlert": secondary,
+                 "riskPolicy": {"stockoutProbability": icfg.STOCKOUT_RISK_PROBABILITY,
+                                "minProtectionDays": icfg.MIN_PROTECTION_DAYS,
+                                "reviewPeriodDays": icfg.REVIEW_PERIOD_DAYS,
+                                "nearExpiryDays": icfg.NEAR_EXPIRY_DAYS, "deadStockDays": icfg.DEAD_STOCK_DAYS},
                  "dataSource": _snap().provenance, "inventoryReadAt": _snap().read_at},
     ))
 
@@ -195,16 +230,45 @@ def export_ai04(eval_date: date, reader: AI01ForecastReader) -> None:
     import replenishment.config as rcfg
     from replenishment.demand_provider import AI01ReplenishmentAdapter
     from replenishment.runner import run_replenishment_audit
+    from replenishment.policy_simulation import load_simulation_summary
     adapter = AI01ReplenishmentAdapter(reader=reader)
     reader.weekday_aligned_days = 0
-    results, is_historical = run_replenishment_audit(current_date=eval_date, demand_provider=adapter)
+    history = _sales_history(eval_date)
+    results, is_historical = run_replenishment_audit(
+        current_date=eval_date, demand_provider=adapter, sales_history=history,
+    )
     records = _records(results, adapter.get_provenance())
     lead = _count(records, "leadTimeStatus")
+    by_policy = _count(records, "policy")
+    by_class = _count([r for r in records if r.get("abcXyz")], "abcXyz")
+    class_src = _count(records, "abcXyzSource")
+    ordered = [r for r in records if r.get("status") in ("RECOMMENDED", "REQUIRES_MANAGER_REVIEW")]
+    by_ncc: Dict[str, Dict[str, Any]] = {}
+    for r in ordered:
+        g = by_ncc.setdefault(str(r.get("supplierId")), {"supplierName": r.get("supplierName"), "lines": 0,
+                                                         "estimatedOrderCostVnd": 0, "priorityScoreVnd": 0})
+        g["lines"] += 1
+        g["estimatedOrderCostVnd"] += round(float(r.get("estimatedOrderCost") or 0))
+        g["priorityScoreVnd"] += round(float(r.get("priorityScoreVnd") or 0))
+    pack_known = sum(1 for r in records if r.get("packSource") != "CHUA_BIET")
+    moq_known = sum(1 for r in records if r.get("moqSource") != "CHUA_BIET")
+    sim = load_simulation_summary()
     warnings = _data_warnings() + [
         "Đề xuất nhập ở trạng thái CHO_PHE_DUYET; tạo PO nháp cần quản lý duyệt trên backend.",
         "Lead time theo nguồn: " + ", ".join(f"{k} {v}" for k, v in sorted(lead.items()))
         + " (MEASURED cần ≥ 3 lần nhập theo đơn đặt hàng).",
-        "HSD dùng cho chốt chặn = HSD CÒN LẠI khi nhận, đo từ lô (F-02); MOQ/quy cách NCC chưa dùng (F-09, S4).",
+        "HSD dùng cho chốt chặn = HSD CÒN LẠI khi nhận, đo từ lô (F-02).",
+        f"Chính sách: {by_policy.get('QUANTILE_ORDER_UP_TO', 0)} mặt hàng nhập tới mức theo phân vị (α theo ABC-XYZ), "
+        f"{by_policy.get('NEWSVENDOR', 0)} hàng tươi theo newsvendor (hàng thừa coi như hủy), "
+        f"{by_policy.get('BUFFER_DAYS', 0)} theo số ngày tồn an toàn (không có khoảng dự báo), "
+        f"{by_policy.get('KHONG_AP_DUNG', 0)} chưa tính được (thiếu dữ liệu). Bảng α là POC — chưa hiệu chỉnh.",
+        "Phân loại ABC-XYZ theo " + (
+            "hóa đơn thật 13 tuần gần nhất." if class_src.get("RSMART_HOA_DON") else
+            "dự báo AI-01 (chưa đủ 28 ngày hóa đơn thật)."
+        ),
+        f"Điều kiện mua NCC (NCC_San_pham): quy cách biết {pack_known}/{len(records)}, MOQ biết {moq_known}/{len(records)} "
+        "mặt hàng — chưa biết thì đặt lẻ theo đơn vị cơ bản (F-09: cần cập nhật ở Đối tác › điều kiện mua).",
+        "Không giới hạn ngân sách: xếp hạng theo lãi gộp có thể mất nếu không nhập; quản lý bỏ bớt dòng khi duyệt.",
     ] + _stale_warning(reader, eval_date)
     if is_historical:
         warnings.append("Ngày đánh giá nằm trong quá khứ (mô phỏng lịch sử).")
@@ -215,6 +279,10 @@ def export_ai04(eval_date: date, reader: AI01ForecastReader) -> None:
         warnings=warnings,
         summary={"byPriority": _count(records, "priority"), "byStatus": _count(records, "status"),
                  "byLeadTimeStatus": lead, "byShelfLifeStatus": _count(records, "shelfLifeStatus"),
+                 "byPolicy": by_policy, "byAbcXyz": by_class, "abcXyzSource": class_src,
+                 "byNcc": dict(sorted(by_ncc.items(), key=lambda kv: -kv[1]["priorityScoreVnd"])),
+                 "serviceLevelByClass": rcfg.SERVICE_LEVEL_BY_CLASS, "defaultServiceLevel": rcfg.DEFAULT_SERVICE_LEVEL,
+                 "policySimulation": sim,
                  "horizonDays": rcfg.MAX_SIMULATION_DAYS,
                  "totalEstimatedOrderCostVnd": round(sum(float(r.get("estimatedOrderCost") or 0) for r in records)),
                  "dataSource": _snap().provenance, "inventoryReadAt": _snap().read_at},
@@ -224,8 +292,7 @@ def export_ai04(eval_date: date, reader: AI01ForecastReader) -> None:
 def export_ai05(eval_date: date) -> None:
     import promotion_analytics.config as acfg
     from promotion_analytics.runner import run_promotion_evaluations
-    from rsmart_sales_history import build_sales_history
-    history = build_sales_history(_snap(), as_of=eval_date)
+    history = _sales_history(eval_date)
     results = run_promotion_evaluations(snapshot=_snap(), as_of=eval_date)
     records = _records(results)
     rules = load_business_rules()

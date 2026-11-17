@@ -1,5 +1,40 @@
-import type { AiDeXuatNhap, AiMucCanhBao, PhuongPhapDuBao } from '../../api/types.ts'
+import type { AiDeXuatNhap, AiLoaiCanhBaoPhu, AiMucCanhBao, PhuongPhapDuBao } from '../../api/types.ts'
 import type { BrandTone } from '../../components/BrandTag.tsx'
+
+/** Tỷ lệ 0–1 → "30%". */
+export const pct = (v: number) => `${Math.round(v * 100)}%`
+
+/** Cảnh báo phụ AI-02 (Phase 6 · S4). */
+export const CANH_BAO_PHU: Record<AiLoaiCanhBaoPhu, { label: string; tone: BrandTone }> = {
+  NEAR_EXPIRY: { label: 'Lô sắp hết hạn', tone: 'orange' },
+  DEAD_STOCK: { label: 'Không bán được 30 ngày', tone: 'neutral' },
+  LEDGER_MISMATCH: { label: 'Lệch sổ kho', tone: 'red' },
+}
+
+/** Chính sách tính số lượng nhập AI-04 (Phase 6 · S4). */
+export const CHINH_SACH_NHAP: Record<AiDeXuatNhap['policy'], { label: string; giaiThich: string }> = {
+  QUANTILE_ORDER_UP_TO: {
+    label: 'Theo mức phục vụ',
+    giaiThich:
+      'Nhập tới mức đủ bán trong thời gian giao hàng + chu kỳ đặt với xác suất bằng mức phục vụ (theo nhóm ABC-XYZ), cộng phần dự kiến hết hạn.',
+  },
+  NEWSVENDOR: {
+    label: 'Hàng tươi',
+    giaiThich:
+      'Hạn dùng ngắn hơn thời gian giao hàng + chu kỳ đặt: cân bằng lãi mất khi thiếu với hàng hủy khi thừa (hàng thừa coi như hủy) — tỷ lệ = biên lãi / giá bán.',
+  },
+  BUFFER_DAYS: {
+    label: 'Số ngày tồn an toàn',
+    giaiThich: 'Dự báo không có khoảng tin cậy: tồn an toàn = nhu cầu trung bình × số ngày theo nhóm hàng.',
+  },
+  KHONG_AP_DUNG: { label: '—', giaiThich: 'Chưa tính được (thiếu dữ liệu).' },
+}
+
+export const NGUON_ABC_XYZ: Record<string, string> = {
+  RSMART_HOA_DON: 'theo hóa đơn 13 tuần gần nhất',
+  FORECAST_AI01: 'theo dự báo AI-01 (chưa đủ 28 ngày hóa đơn)',
+  CHUA_PHAN_LOAI: 'chưa phân loại (mặt hàng mới / thiếu dữ liệu)',
+}
 
 /** Nhãn tiếng Việt cho mã trạng thái trong envelope AI (giữ mã gốc ở tooltip/CSV để đối chiếu). */
 export const MUC_CANH_BAO: Record<AiMucCanhBao, { label: string; tone: BrandTone }> = {

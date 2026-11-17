@@ -84,10 +84,9 @@ class MockReplenishmentDemandProvider(ReplenishmentDemandProvider):
 
 
 class AI01ReplenishmentAdapter(ReplenishmentDemandProvider):
-    """AI-04 adapter backed by the AI-01 forecast envelope.
+    """AI-04 adapter backed by the AI-01 forecast envelope (v4: 21 ngày + P50/P90 → chính sách phân vị, S4).
 
-    AI-01 covers 7 days; days 8..horizon reuse the same-weekday AI-01 value
-    (weekly profile) and are counted in reader.weekday_aligned_days.
+    Ngày ngoài khoảng dự báo dùng mẫu hình tuần của lần dự báo đó (đếm ở reader.profile_extended_days).
     """
 
     def __init__(self, reader=None, output_dir=None):
@@ -110,3 +109,6 @@ class AI01ReplenishmentAdapter(ReplenishmentDemandProvider):
     ) -> Dict[date, float]:
         return self.reader.daily_demands(sku, start_date, horizon_days=horizon_days)
 
+    def get_quantiles(self, sku: str, start_date: date, horizon_days: int = cfg.MAX_SIMULATION_DAYS):
+        """{ngày: (P50, P90)} — rỗng nếu AI-01 không có khoảng dự báo (khi đó AI-04 dùng chính sách cũ)."""
+        return self.reader.daily_quantiles(sku, start_date, horizon_days=horizon_days)

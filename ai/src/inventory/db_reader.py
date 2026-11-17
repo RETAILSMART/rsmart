@@ -10,20 +10,30 @@ from __future__ import annotations
 from datetime import date
 from typing import Dict, List, Optional
 
-from catalog_facts import LeadTimeBook
+from catalog_facts import LeadTimeBook, pending_receipts
 from rsmart_adapter import legacy_lots, legacy_products, legacy_stock
 from rsmart_data import RsmartSnapshot, load_snapshot
 
-from inventory.schemas import BatchInfo, LeadTimeInfo, SKUInventory
+from inventory.schemas import BatchInfo, IncomingShipment, LeadTimeInfo, SKUInventory
 
 NO_EXPIRY = date(2099, 1, 1)
 
 
-def load_inventory_snapshot(snapshot: Optional[RsmartSnapshot] = None) -> List[SKUInventory]:
-    """Tồn kho đã đối chiếu theo SKU (Ton_kho + lô) cho mô phỏng FEFO của AI-02."""
+def load_inventory_snapshot(
+    snapshot: Optional[RsmartSnapshot] = None,
+    current_date: Optional[date] = None,
+    days_since_last_sale: Optional[Dict[str, int]] = None,
+) -> List[SKUInventory]:
+    """Tồn kho đã đối chiếu theo SKU (Ton_kho + lô) cho mô phỏng FEFO của AI-02.
+
+    S4: hàng chờ nhập = Dat_hang_nhap đã gửi / nhận một phần, về đúng ngày dự kiến giao (cần `current_date`);
+    `days_since_last_sale` (từ hóa đơn thật — rsmart_sales_history) → cảnh báo DEAD_STOCK.
+    """
     snap = snapshot or load_snapshot()
     products = {p["maSKU"]: p for p in legacy_products(snap)}
     lead_times = LeadTimeBook(snap)
+    pending = pending_receipts(snap, current_date, lead_times) if current_date else {}
+    idle = days_since_last_sale or {}
 
     batches_by_sku: Dict[str, List[BatchInfo]] = {}
     for lot in legacy_lots(snap):
@@ -47,8 +57,11 @@ def load_inventory_snapshot(snapshot: Optional[RsmartSnapshot] = None) -> List[S
             physical_stock=tk["soLuongTon"],
             reserved_stock=tk["soLuongDaGiuCho"],
             batches=batches_by_sku.get(sku, []),
-            # Hàng chờ nhập chưa có ngày về theo lô trong DB → chưa đưa vào mô phỏng (S4: đọc Dat_hang_nhap.ngayDuKienGiao)
-            incoming_shipments=[],
+            incoming_shipments=[
+                IncomingShipment(quantity=r.quantity, expected_date=r.expected_date, source_tag=f"DAT_HANG_NHAP:{r.order_code}")
+                for r in pending.get(sku, [])
+            ],
             lead_time=LeadTimeInfo(days=lt.value, status=lt.status),
+            days_since_last_sale=idle.get(sku),
         ))
     return out
