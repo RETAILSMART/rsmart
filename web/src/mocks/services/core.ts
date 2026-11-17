@@ -44,6 +44,18 @@ export function nextCounter(tx: Tx, prefix: string): { ma: string; so: number } 
   return { ma: prefix + String(so).padStart(counter.doDai, '0'), so }
 }
 
+/**
+ * Khóa tuần tự cho hai thao tác có thể "xung đột ngầm": cùng đọc một chứng từ nhưng ghi vào các document KHÁC nhau
+ * (VD hủy hóa đơn ghi Hoa_don, trả hàng ghi Tra_hang mới) — MongoDB chỉ phát hiện xung đột khi hai giao dịch ghi CÙNG
+ * document, nên cả hai có thể cùng thành công. Hai thao tác cùng tăng một bộ đếm dùng chung trong Bo_dem → luôn xung
+ * đột → MongoDB cho một bên chạy lại trên dữ liệu mới và kiểm lại quy tắc. Bản demo (một luồng) không bị ảnh hưởng.
+ */
+export function serialize(tx: Tx, khoa: string, moTa: string): void {
+  if (!tx.all('Bo_dem').some((c) => c._id === khoa))
+    tx.put('Bo_dem', { _id: khoa, giaTri: 0, doDai: 9, moTa })
+  nextCounter(tx, khoa)
+}
+
 export function audit(
   tx: Tx,
   ctx: ServiceContext,

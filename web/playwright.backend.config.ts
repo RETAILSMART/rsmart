@@ -11,7 +11,7 @@ const BACKEND_PORT = 3011
 export default defineConfig({
   // Spec riêng của backend + các spec của bản demo chạy lại nguyên vẹn trên backend (e2e/batDau.ts lo phần bắt đầu)
   testDir: '.',
-  testMatch: ['e2e-backend/**/*.spec.ts', 'e2e/ui1.spec.ts', 'e2e/ui3.spec.ts'],
+  testMatch: ['e2e-backend/**/*.spec.ts', 'e2e/ui1.spec.ts', 'e2e/ui2.spec.ts', 'e2e/ui3.spec.ts'],
   fullyParallel: false,
   retries: 0,
   workers: 1,
@@ -35,7 +35,11 @@ export default defineConfig({
     {
       command: 'node ../backend/scripts/may-chu-thu.ts',
       url: `http://127.0.0.1:${BACKEND_PORT}/healthz`,
-      env: { RSMART_BACKEND_PORT: String(BACKEND_PORT), RSMART_THU_CHO_KHOI_PHUC: 'true' },
+      env: {
+        RSMART_BACKEND_PORT: String(BACKEND_PORT),
+        RSMART_THU_CHO_KHOI_PHUC: 'true',
+        RSMART_THU_LOG: process.env.RSMART_THU_LOG ?? 'false',
+      },
       reuseExistingServer: false,
       timeout: 120_000,
     },

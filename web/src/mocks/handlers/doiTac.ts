@@ -15,7 +15,7 @@ import {
 } from '../../api/types.ts'
 import { matchesQuery } from '../../domain/text.ts'
 import { loadCatalog } from '../catalog.ts'
-import { collection } from '../db.ts'
+import { collection, find } from '../db.ts'
 import type { KhachHangRecord, NccSanPhamRecord, NhaCungCapRecord } from '../records.ts'
 import { promotionUsageOf } from '../services/banHang.ts'
 import {
@@ -27,7 +27,7 @@ import {
   updateKhachHang,
   updateNhaCungCap,
 } from '../services/doiTac.ts'
-import { MUA_HANG_COLLECTIONS, payNhaCungCap } from '../services/muaHang.ts'
+import { MUA_HANG_TX, payNhaCungCap } from '../services/muaHang.ts'
 import {
   parseKhachHangBody,
   parseNccSanPhamBody,
@@ -100,7 +100,7 @@ async function nccView(n: NhaCungCapRecord, session: MockSession, data?: NccView
 export async function congNoRows(maNhaCungCap: string): Promise<CongNoNccDong[]> {
   const [phieuNhap, soQuy, traHangNhap] = await Promise.all([
     collection('Phieu_nhap'),
-    collection('So_quy'),
+    find('So_quy', { nhomThuChi: 'TRA_NO_NCC', 'doiTac.ma': maNhaCungCap }), // sổ quỹ lớn dần: chỉ phiếu trả nợ NCC này
     collection('Tra_hang_nhap'),
   ])
   const raw: Array<Omit<CongNoNccDong, 'duNo'>> = [
@@ -187,7 +187,10 @@ async function nccSanPhamView(
 
 // ---------------------------------------------------------------- Khách hàng: hiển thị
 async function khachView(k: KhachHangRecord): Promise<KhachHang> {
-  const [hoaDon, nhom] = await Promise.all([collection('Hoa_don'), collection('Nhom_khach_hang')])
+  const [hoaDon, nhom] = await Promise.all([
+    find('Hoa_don', { maKhachHang: k.maKhachHang }),
+    collection('Nhom_khach_hang'),
+  ])
   const mine = hoaDon.filter((h) => h.maKhachHang === k.maKhachHang && h.trangThai === 'HOAN_THANH')
   return {
     maKhachHang: k.maKhachHang,
@@ -215,7 +218,9 @@ async function khachView(k: KhachHangRecord): Promise<KhachHang> {
 }
 
 async function khachDetail(k: KhachHangRecord): Promise<KhachHangChiTiet> {
-  const usage = await transaction(['Hoa_don'], (tx) => promotionUsageOf(tx, k.maKhachHang))
+  const usage = await transaction([{ name: 'Hoa_don', where: { maKhachHang: k.maKhachHang } }], (tx) =>
+    promotionUsageOf(tx, k.maKhachHang),
+  )
   return { ...(await khachView(k)), luotDaDungKhuyenMai: usage }
 }
 
@@ -358,7 +363,7 @@ export const doiTacHandlers = [
     const input = parseThanhToanNcc(body)
     if ('error' in input) return badRequest(input.error)
     // Chi tiền từ quỹ chung → cần quyền ghi sổ quỹ
-    const out = await runWrite(request, 'SO_QUY_GHI', MUA_HANG_COLLECTIONS, (tx, ctx) =>
+    const out = await runWrite(request, 'SO_QUY_GHI', MUA_HANG_TX, (tx, ctx) =>
       payNhaCungCap(tx, ctx, params.ma, input),
     )
     if (out instanceof Response) return out

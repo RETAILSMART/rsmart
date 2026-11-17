@@ -250,7 +250,7 @@ Chủ dự án duyệt 16/11/2026: **6 sprint B1–B6**; mật khẩu: chủ c�
 | **B1** | Nền tảng backend, đăng nhập/phân quyền, mật khẩu tạm, đọc danh mục hàng hóa | ✅ 16/11/2026 |
 | **B2** | Kho: lô, FEFO, kiểm kho, xuất hủy, sổ kho trên MongoDB, đối soát kho | ✅ 16/11/2026 |
 | **B3** | Mua hàng & đối tác: đặt hàng nhập, nhập hàng (giá vốn BQ), trả hàng nhập, NCC/KH, công nợ | ✅ 16/11/2026 |
-| B4 | POS: bán/trả hàng, `Idempotency-Key`, sổ quỹ, kết ca; **thay đọc cả collection Hoa_don/Tra_hang/So_quy trong giao dịch bằng truy vấn có điều kiện** | |
+| **B4** | POS: bán/trả hàng, `Idempotency-Key`, sổ quỹ, kết ca; **thay đọc cả collection Hoa_don/Tra_hang/So_quy trong giao dịch bằng truy vấn có điều kiện** | ✅ 17/11/2026 |
 | B5 | Khuyến mại, báo cáo, AI (đọc envelope + duyệt), thiết lập | |
 | B6 | POS offline (IndexedDB, đồng bộ lại), kịch bản Phụ lục C trên backend, đối soát ledger = tồn = lô | |
 
@@ -287,6 +287,17 @@ Chủ dự án duyệt báo cáo B2 (16/11): thao tác kho xếp hàng tuần t�
 - [x] **E2E bản demo chạy lại trên backend:** thêm `e2e/ui3.spec.ts` (nhập lô sữa có HSD + giá vốn BQ + công nợ; KM tự áp ở POS + chọn khách F4; màn NCC/KH/đặt hàng/sổ quỹ) → backend 9/9 (UI-1 5 + UI-3 3 + đăng nhập 1).
 - [x] **Kiểm chứng:** backend 135 test; web 334 test; e2e demo UI-3 3/3.
 - **Chờ quyết định:** DMC-20 — SĐT máy bàn 11 số (`02…`) bị từ chối ở NCC/cửa hàng/khách/nhân viên (luật 10 số ở cả schema) → [data-model-changes.md](docs/data-model-changes.md).
+
+#### B4 — POS, trả hàng, sổ quỹ, kết ca trên MongoDB — ✅ 17/11/2026
+Chủ dự án duyệt báo cáo B3 và DMC-20 theo đề xuất (17/11): SĐT máy bàn 11 số cho NCC / cửa hàng / nhân viên — đã áp (commit riêng, `rsmart-mongo.sh apply-schema` cho DB phát triển).
+- [x] **Giao dịch chỉ nạp document liên quan** (`TxScope` trong `web/src/mocks/db.ts`; `phamVi*` trong `services/banHang.ts`, `soQuy.ts`): bán = hóa đơn cùng `idempotencyKey` + hóa đơn của khách (giới hạn lượt KM) + ca đang mở; hủy / trả = chính hóa đơn, phiếu trả, phiếu thu của nó; sổ quỹ chỉ ghi thêm; mua hàng chỉ ghi thêm sổ quỹ. Bản demo lọc **y hệt** MongoDB → 342 test web xác nhận phạm vi đủ cho nghiệp vụ. Màn hình đọc theo mã / ngày / khách dùng `find` (index) — chi tiết hóa đơn, ca, khách, sổ quỹ (tồn đầu kỳ cộng bằng aggregation `sum`), công nợ NCC, phiếu nhập.
+- [x] **Đo với ~1 năm dữ liệu** (`backend/test/khoi-luong.test.ts`: 30.000 hóa đơn + 30.000 phiếu thu): **thanh toán 1.245 ms → 50 ms**, mở khách hàng 1.585 → 17 ms, hóa đơn theo mã 820 → 4 ms, ca hiện tại 704 → 3 ms; trả hàng 57 ms, hủy hóa đơn 52 ms, sổ quỹ trong ngày 29 ms. Ngưỡng của test: < 400 ms.
+- [x] **Đối chiếu chuỗi ghi demo ↔ backend** (`b4-ban-hang.test.ts`, 28 thao tác ghi + 24 lần đọc giống hệt): chưa mở ca, mở ca, bán tiền mặt có khách (tiền thừa), gửi lại cùng `idempotencyKey`, bán theo thùng + giảm giá dòng + thanh toán tách, giá POS cũ, sai tổng tiền, bia chưa xác nhận tuổi, vượt tồn, trả hàng (gửi lại, quá số đã mua), hủy hóa đơn (đã có trả / không quyền / thiếu lý do / đã hủy), thu chi tay, kết ca lệch tiền.
+- [x] **Đồng thời** (`b4-dong-thoi.test.ts`, chạy lặp ổn định): POS gửi lại một hóa đơn 4 lần cùng lúc → 1 hóa đơn, mọi phản hồi cùng mã (trùng khóa → giao dịch chạy lại một lần, thấy hóa đơn kia); hai quầy bán nốt hàng cuối → một hóa đơn; hai lần trả hết một dòng → một phiếu. **Lỗi tìm thấy & sửa:** hủy hóa đơn đúng lúc đang trả hàng của nó → cả hai cùng thành công (hoàn tiền hai lần) vì hai giao dịch ghi khác document; nay cả hai tăng bộ đếm dùng chung `Bo_dem._id = DC_HOA_DON` (tạo khi cần, như bộ đếm lô) → luôn xếp hàng tuần tự (`serialize` trong `services/core.ts`).
+- [x] **Kết ca lệch tiền: người duyệt nhập mật khẩu của chính họ tại quầy** (plan 2.10 hẹn Phase 5): `KetCaBody.matKhauNguoiDuyet`; sai 5 lần / 15 phút → tạm khóa xác thực người duyệt đó (429); người có quyền duyệt tự kết ca của mình không cần nhập lại; bản demo không có mật khẩu → bỏ qua. Giao diện: ô "Mật khẩu người duyệt" khi chạy với máy chủ (FB-22). Test `b4-ket-ca.test.ts` + e2e `e2e-backend/ket-ca.spec.ts`.
+- [x] **E2E:** thêm `e2e/ui2.spec.ts` (POS trọn vẹn, bia) chạy lại trên backend → backend 12/12. E2E bản demo cố định "hôm nay" 13/11/2026 (đồng hồ trình duyệt — trước đây chạy theo ngày thật nên từ 17/11 lô cận hạn trong bộ AI cố định hết hạn, 2 bài lỗi ở cả commit cũ) → 20/20.
+- [x] **Kiểm chứng:** backend 176 test; web 342 test; e2e demo 20/20; e2e backend 12/12.
+- **Giới hạn còn lại:** danh sách hóa đơn chọn "Tất cả" (không lọc ngày) vẫn đọc mọi hóa đơn; khách hàng, lô, hàng hóa nạp đầy đủ trong giao dịch (theo danh mục — lớn chậm); hóa đơn chỉ chuyển khoản ghi đúng lúc ca đang kết có thể vào ca vừa kết (tiền mặt không ảnh hưởng). Báo cáo còn đọc cả collection (B5).
 
 - Bắt buộc từ đầu (CLAUDE.md §3, §8): transaction Mongo cho bán/nhập/hủy, `Idempotency-Key` cho POS, ledger `The_kho`, ngày theo giờ VN, tiền VND nguyên.
 - **Gate Phase 5:** các module P0 chạy trên backend thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
@@ -349,7 +360,7 @@ Chủ dự án chốt 15/11: nối AI vào DB mới (mục 4.3 cũ) làm trong S
 - [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
-- [ ] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11/2026)
+- [ ] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11 · B4 ✅ POS, trả hàng, sổ quỹ, kết ca — 17/11/2026)
 - [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026)
 - [ ] Phase 7 — Pilot
 

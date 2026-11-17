@@ -2,26 +2,37 @@
  * Bộ điều khiển dữ liệu MongoDB cho tầng nghiệp vụ dùng chung (web/src/mocks/db.ts › DataDriver).
  *
  * - `collection(name)`: đọc toàn bộ collection (thứ tự tự nhiên = thứ tự nạp, giống dữ liệu demo), đổi BSON → thuần.
- * - `find(name, filter)`: đọc có điều kiện bằng (theo index) — cho collection lớn dần như sổ kho.
+ * - `find(name, where)` / `sum(name, where, field)`: đọc / cộng có điều kiện (theo index) — cho collection lớn dần.
  * - `transaction(names, fn)`: MỘT giao dịch MongoDB (session.withTransaction, readConcern snapshot, writeConcern majority —
  *   CLAUDE.md INV-07). Nạp bản chụp các collection khai báo, chạy hàm nghiệp vụ ĐỒNG BỘ, ghi lại mọi document đã đổi
  *   (replaceOne theo _id). Xung đột ghi đồng thời → MongoDB báo TransientTransactionError → withTransaction chạy lại hàm
  *   trên dữ liệu mới. Lỗi nghiệp vụ → hủy giao dịch, không ghi gì.
- * - Sổ kho và nhật ký (`The_kho`, `Audit_log`) chỉ GHI THÊM: không nạp vào giao dịch (lớn dần theo thời gian); hàm nào
- *   đọc toàn bộ hai collection này trong giao dịch sẽ báo lỗi ngay thay vì âm thầm chậm.
- *
- * Giới hạn đã biết (tối ưu ở sprint B4): giao dịch bán hàng còn nạp toàn bộ Hoa_don/Tra_hang/So_quy để chống ghi trùng và
- * tra hóa đơn gốc — chấp nhận ở quy mô demo, phải thay bằng truy vấn có điều kiện trước pilot.
+ * - Giao dịch có PHẠM VI (Phase 5 · B4): collection khai báo kèm `where` chỉ nạp document thỏa điều kiện (hóa đơn theo
+ *   idempotencyKey / khách, phiếu trả theo hóa đơn gốc…) → thời gian thanh toán không tăng theo số hóa đơn đã có. An toàn
+ *   đồng thời vẫn giữ: document bị hai giao dịch cùng sửa → xung đột → chạy lại; trùng khóa duy nhất (VD hai lần gửi cùng
+ *   idempotencyKey) → chạy lại MỘT lần, lần sau dịch vụ thấy bản ghi kia.
+ * - Sổ kho và nhật ký (`The_kho`, `Audit_log`) chỉ GHI THÊM: không nạp cả collection vào giao dịch (lớn dần theo thời
+ *   gian); đọc toàn bộ hai collection này trong giao dịch báo lỗi ngay thay vì âm thầm chậm (khai báo phạm vi để đọc).
  */
 import {
   type AnyBulkWriteOperation,
   type ClientSession,
   type Db,
+  type Document,
+  type Filter,
   type MongoClient,
   MongoServerError,
   type ObjectId,
 } from 'mongodb'
-import { type DataDriver, type Doc, type Tx, stageTx } from '../../web/src/mocks/db.ts'
+import {
+  type DataDriver,
+  type Doc,
+  type ScopeFilter,
+  type ScopeWhere,
+  type Tx,
+  normalizeScopes,
+  stageTx,
+} from '../../web/src/mocks/db.ts'
 import type { CollectionName } from '../../web/src/mocks/records.ts'
 import { BusinessError } from '../../web/src/mocks/services/core.ts'
 import { fromBson, loadSchemas, toBson } from './bson.ts'
@@ -30,13 +41,41 @@ export const APPEND_ONLY: ReadonlySet<CollectionName> = new Set(['The_kho', 'Aud
 
 const NO_DOCS: Doc[] = []
 
+/** Điều kiện của tầng nghiệp vụ → bộ lọc MongoDB (giá trị là chuỗi → khớp BSON string, dùng được index). */
+function toMongoFilter(f: ScopeFilter): Filter<Document> {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(f)) {
+    if (v === null || typeof v === 'string') out[k] = v
+    else if (Array.isArray(v)) out[k] = { $in: v }
+    else {
+      const r = v as { gte?: string; lte?: string }
+      const range: Record<string, string> = {}
+      if (r.gte !== undefined) range.$gte = r.gte
+      if (r.lte !== undefined) range.$lte = r.lte
+      out[k] = range
+    }
+  }
+  return out
+}
+
+/** null = không khớp document nào (OR rỗng — collection chỉ ghi thêm trong giao dịch). */
+export function toMongoWhere(where: ScopeWhere): Filter<Document> | null {
+  const list = (Array.isArray(where) ? where : [where]) as readonly ScopeFilter[]
+  if (!list.length) return null
+  return list.length === 1 ? toMongoFilter(list[0] as ScopeFilter) : { $or: list.map(toMongoFilter) }
+}
+
+const isDuplicateKey = (e: unknown) => e instanceof MongoServerError && e.code === 11000
+
 export function createMongoDriver(client: MongoClient, db: Db): DataDriver {
   const schemas = loadSchemas()
 
-  async function load(name: CollectionName, session?: ClientSession): Promise<Doc[]> {
+  async function load(name: CollectionName, session?: ClientSession, where?: ScopeWhere): Promise<Doc[]> {
+    const filter = where === undefined ? {} : toMongoWhere(where)
+    if (filter === null) return []
     const docs = await db
       .collection(name)
-      .find({}, session ? { session } : {})
+      .find(filter, session ? { session } : {})
       .toArray()
     return docs.map((d) => fromBson(d) as Doc)
   }
@@ -59,48 +98,74 @@ export function createMongoDriver(client: MongoClient, db: Db): DataDriver {
       return (await load(name)) as never
     },
 
-    async find(name, filter) {
-      // Điều kiện bằng trên field chuỗi cấp 1 → giữ nguyên giá trị (khớp BSON string, dùng được index)
-      const docs = await db
+    async find(name, where) {
+      return (await load(name, undefined, where)) as never
+    },
+
+    async sum(name, where, field) {
+      const filter = toMongoWhere(where)
+      if (filter === null) return 0
+      const [row] = await db
         .collection(name)
-        .find({ ...filter })
+        .aggregate<{ t: unknown }>([{ $match: filter }, { $group: { _id: null, t: { $sum: '$' + field } } }])
         .toArray()
-      return docs.map((d) => fromBson(d) as Doc) as never
+      return Number(row?.t ?? 0)
     },
 
     async transaction(names, fn) {
-      const session = client.startSession()
+      const scopes = normalizeScopes(names)
+      const once = async () => {
+        const session = client.startSession()
+        try {
+          let result: unknown
+          await session.withTransaction(
+            async () => {
+              const arrays = new Map<CollectionName, Doc[]>()
+              for (const [name, where] of scopes) {
+                if (where === null && APPEND_ONLY.has(name)) arrays.set(name, NO_DOCS)
+                else arrays.set(name, await load(name, session, where ?? undefined))
+              }
+              const { tx: inner, staged } = stageTx((name) => {
+                const docs = arrays.get(name)
+                if (!docs) throw new Error(`Giao dịch chưa khai báo collection ${name}`)
+                return docs
+              })
+              const tx: Tx = {
+                all(name) {
+                  if (APPEND_ONLY.has(name) && scopes.get(name) === null)
+                    throw new Error(
+                      `${name} chỉ ghi thêm — không đọc toàn bộ trong giao dịch (khai báo phạm vi để đọc có điều kiện)`,
+                    )
+                  return inner.all(name)
+                },
+                put: inner.put,
+              }
+              result = fn(tx)
+              if (result instanceof Promise) throw new Error('Hàm giao dịch phải đồng bộ')
+              await writeBack(staged, session)
+            },
+            {
+              readConcern: { level: 'snapshot' },
+              writeConcern: { w: 'majority' },
+              readPreference: 'primary',
+            },
+          )
+          return result as never
+        } finally {
+          await session.endSession()
+        }
+      }
       try {
-        let result: unknown
-        await session.withTransaction(
-          async () => {
-            const arrays = new Map<CollectionName, Doc[]>()
-            for (const name of names)
-              arrays.set(name, APPEND_ONLY.has(name) ? NO_DOCS : await load(name, session))
-            const { tx: inner, staged } = stageTx((name) => {
-              const docs = arrays.get(name)
-              if (!docs) throw new Error(`Giao dịch chưa khai báo collection ${name}`)
-              return docs
-            })
-            const tx: Tx = {
-              all(name) {
-                if (APPEND_ONLY.has(name))
-                  throw new Error(
-                    `${name} chỉ ghi thêm — không đọc toàn bộ trong giao dịch (dùng truy vấn có điều kiện)`,
-                  )
-                return inner.all(name)
-              },
-              put: inner.put,
-            }
-            result = fn(tx)
-            if (result instanceof Promise) throw new Error('Hàm giao dịch phải đồng bộ')
-            await writeBack(staged, session)
-          },
-          { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, readPreference: 'primary' },
-        )
-        return result as never
+        return await once()
       } catch (e) {
-        if (e instanceof MongoServerError && e.code === 11000) {
+        if (!isDuplicateKey(e)) throw e
+      }
+      // Trùng khóa duy nhất: thường do 2 yêu cầu cùng lúc (VD POS gửi lại cùng idempotencyKey) — chạy lại MỘT lần trên dữ
+      // liệu mới: lần này dịch vụ thấy bản ghi kia (trả chứng từ cũ / báo lỗi nghiệp vụ rõ ràng)
+      try {
+        return await once()
+      } catch (e) {
+        if (isDuplicateKey(e)) {
           throw new BusinessError(
             409,
             'DU_LIEU_TRUNG',
@@ -108,8 +173,6 @@ export function createMongoDriver(client: MongoClient, db: Db): DataDriver {
           )
         }
         throw e
-      } finally {
-        await session.endSession()
       }
     },
   }

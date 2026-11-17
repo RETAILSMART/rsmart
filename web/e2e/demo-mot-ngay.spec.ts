@@ -4,6 +4,7 @@
  * Ảnh chụp từng bước: screenshots/demo-XX-*.png (bộ ảnh cho docs/screens/).
  */
 import { type Page, expect, test } from '@playwright/test'
+import { batDauTuDuLieuGoc } from './batDau.ts'
 
 const SHOTS = 'screenshots'
 test.setTimeout(420_000)
@@ -77,9 +78,9 @@ async function sell(
   return { ma, tong }
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => window.localStorage.clear())
+/** Dữ liệu demo gốc, "hôm nay" cố định 13/11/2026 (e2e/batDau.ts). */
+test.beforeEach(async ({ page }, testInfo) => {
+  await batDauTuDuLieuGoc(page, testInfo)
 })
 
 test('Phụ lục C — Một ngày ở cửa hàng: 11 bước, số liệu các màn hình không mâu thuẫn', async ({ page }) => {

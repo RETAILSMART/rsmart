@@ -85,7 +85,7 @@
 |---|---|---|---|---|---|---|---|
 | POST | `/ca-lam-viec` | `KET_CA` | — | — | `MoCaBody` | `ItemResponse<CaLamViec>` | 400 tham số, 400 dữ liệu, 409 `DA_CO_CA_DANG_MO` |
 | GET | `/ca-lam-viec/:ma` | `KET_CA` | `KET_CA_DUYET` | — | — | `ItemResponse<CaLamViec>` | 403 `KHONG_CO_QUYEN`, 404 `KHONG_TIM_THAY_CA` |
-| POST | `/ca-lam-viec/:ma/ket-ca` | `KET_CA` | — | — | `KetCaBody` | `ItemResponse<CaLamViec>` | 400 tham số, 400 dữ liệu, 403 `CAN_NGUOI_DUYET`, 403 `KHONG_PHAI_CA_CUA_BAN`, 403 `NGUOI_DUYET_KHONG_HOP_LE`, 404 `KHONG_TIM_THAY_CA`, 409 `CA_DA_DONG` |
+| POST | `/ca-lam-viec/:ma/ket-ca` | `KET_CA` | — | — | `KetCaBody` | `ItemResponse<CaLamViec>` | 400 tham số, 400 dữ liệu, 403 `CAN_MAT_KHAU_NGUOI_DUYET`, 403 `CAN_NGUOI_DUYET`, 403 `KHONG_PHAI_CA_CUA_BAN`, 403 `NGUOI_DUYET_KHONG_HOP_LE`, 403 `SAI_MAT_KHAU_NGUOI_DUYET`, 404 `KHONG_TIM_THAY_CA`, 409 `CA_DA_DONG`, 429 `XAC_THUC_TAM_KHOA` |
 | GET | `/ca-lam-viec/hien-tai` | `KET_CA` | — | — | — | `ItemResponse<CaLamViec \| null>` | — |
 | GET | `/hoa-don` | `BAN_HANG` | — | `tuNgay`, `denNgay`, `maNguoiBan`, `maKhachHang`, `q`, `trangThai`, `phuongThuc`, `pageSize`, `currentItem` | — | `ListResponse<HoaDonTomTat, HoaDonListMeta>` | 400 tham số |
 | POST | `/hoa-don` | `BAN_HANG` | `GIA_VON_XEM` | — | `HoaDonBody` | `ItemResponse<HoaDon>` | 400 tham số, 400 dữ liệu, 400 `CAN_XAC_NHAN_DO_TUOI`, 400 `LO_KHONG_THUOC_SAN_PHAM`, 400 `SAI_SO_TIEN_THANH_TOAN`, 404 `KHONG_TIM_THAY_LO`, 409 `CHUA_MO_CA`, 409 `GIA_DA_THAY_DOI`, 409 `LO_KHONG_BAN_DUOC`, 409 `TONG_TIEN_DA_THAY_DOI`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
@@ -227,9 +227,11 @@
 | 400 | `SAI_SO_TIEN_THANH_TOAN` | Tổng thanh toán … ≠ khách cần trả … | `services/banHang.ts` |
 | 400 | `VI_PHAM_SAN_BIEN` | … hàng hóa sẽ có biên lãi gộp dưới …% — giảm mức ưu đãi hoặc loại trừ các nhóm: … | `services/khuyenMai.ts` |
 | 401 | `SAI_THONG_TIN_DANG_NHAP` | Tên đăng nhập hoặc mật khẩu không đúng. | `backend/src/auth/phien.ts` |
+| 403 | `CAN_MAT_KHAU_NGUOI_DUYET` | Người duyệt phải nhập mật khẩu của mình tại quầy để duyệt kết ca lệch tiền | `services/banHang.ts` |
 | 403 | `CAN_NGUOI_DUYET` | Lệch tiền mặt — cần quản lý duyệt kết ca | `services/banHang.ts` |
 | 403 | `KHONG_PHAI_CA_CUA_BAN` | Chỉ người mở ca mới kết được ca | `services/banHang.ts` |
 | 403 | `NGUOI_DUYET_KHONG_HOP_LE` | … không có quyền duyệt kết ca | `services/banHang.ts` |
+| 403 | `SAI_MAT_KHAU_NGUOI_DUYET` | Mật khẩu người duyệt không đúng. | `handlers/banHang.ts` |
 | 403 | `TAI_KHOAN_KHONG_HOAT_DONG` | Tài khoản chưa được gán vai trò hợp lệ. | `backend/src/auth/phien.ts` |
 | 404 | `CHUA_CO_DAU_RA_AI` | Chưa có đầu ra … — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file …) | `handlers/ai.ts` |
 | 404 | `KHONG_TIM_THAY` | Chưa có thông tin cửa hàng | `handlers/heThong.ts` |
@@ -275,6 +277,7 @@
 | 409 | `VUOT_SO_LUONG_NHAP_CUA_LO` | Lô … sẽ có …, vượt số đã nhập … | `services/inventory.ts` |
 | 409 | `XUNG_DOT_PHIEN_BAN` | Hàng hóa vừa được người khác sửa — tải lại để xem bản mới nhất | `services/sanPham.ts` |
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
+| 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
 ## Phụ lục — kiểu dữ liệu (122 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
@@ -780,8 +783,13 @@ export interface MoCaBody {
 export interface KetCaBody {
   tienCuoiCaThucTe: Vnd
   ghiChu: string | null
-  /** Người duyệt chênh lệch (có quyền KET_CA_DUYET). Phase 5: xác thực bằng mật khẩu/PIN của người duyệt. */
+  /** Người duyệt chênh lệch (có quyền KET_CA_DUYET). */
   maNguoiDuyet: string | null
+  /**
+   * Mật khẩu đăng nhập của người duyệt, nhập tại quầy (Phase 5 · B4). Backend bắt buộc khi người kết ca nhờ người khác
+   * duyệt; bản demo không có mật khẩu → bỏ qua. Không lưu, không log.
+   */
+  matKhauNguoiDuyet: string | null
 }
 
 export interface HoaDonTomTat {

@@ -11,10 +11,11 @@ import type {
   TraHangNhap,
 } from '../../api/types.ts'
 import { type CatalogContext, loadCatalog } from '../catalog.ts'
-import { collection } from '../db.ts'
+import { collection, find } from '../db.ts'
 import type { DatHangNhapRecord, PhieuNhapRecord, TraHangNhapRecord } from '../records.ts'
 import {
   MUA_HANG_COLLECTIONS,
+  MUA_HANG_TX,
   cancelDatHangNhap,
   cancelPhieuNhap,
   createDatHangNhap,
@@ -135,7 +136,10 @@ function pnSummary(p: PhieuNhapRecord, ctx: CatalogContext, s: MockSession): Phi
 }
 
 async function pnDetail(p: PhieuNhapRecord, s: MockSession): Promise<PhieuNhap> {
-  const [ctx, soQuy] = await Promise.all([loadCatalog(serverToday()), collection('So_quy')])
+  const [ctx, soQuy] = await Promise.all([
+    loadCatalog(serverToday()),
+    find('So_quy', { maChungTuLienQuan: p.maPhieuNhap }),
+  ])
   const products = new Map(ctx.sanPham.map((x) => [x.maSKU, x]))
   const withCost = s.can('GIA_VON_XEM')
   const out: PhieuNhap = {
@@ -349,7 +353,7 @@ export const muaHangHandlers = [
         if (!body) return badRequest('Body phải là JSON object')
         const input = parsePhieuNhapBody(body)
         if ('error' in input) return badRequest(input.error)
-        const out = await runWrite(request, 'NHAP_HANG', MUA_HANG_COLLECTIONS, (tx, ctx) =>
+        const out = await runWrite(request, 'NHAP_HANG', MUA_HANG_TX, (tx, ctx) =>
           savePhieuNhap(tx, ctx, params.ma ?? null, input),
         )
         if (out instanceof Response) return out
@@ -366,7 +370,7 @@ export const muaHangHandlers = [
       await simulateLatency()
       const body = await readJsonBody(request)
       const lyDo = typeof body?.lyDo === 'string' ? body.lyDo : ''
-      const out = await runWrite(request, 'NHAP_HANG', MUA_HANG_COLLECTIONS, (tx, ctx) =>
+      const out = await runWrite(request, 'NHAP_HANG', MUA_HANG_TX, (tx, ctx) =>
         cancelPhieuNhap(tx, ctx, params.ma, lyDo),
       )
       if (out instanceof Response) return out
@@ -419,7 +423,7 @@ export const muaHangHandlers = [
       if (!body) return badRequest('Body phải là JSON object')
       const input = parseTraHangNhapBody(body)
       if ('error' in input) return badRequest(input.error)
-      const out = await runWrite(request, 'TRA_HANG_NHAP', MUA_HANG_COLLECTIONS, (tx, ctx) =>
+      const out = await runWrite(request, 'TRA_HANG_NHAP', MUA_HANG_TX, (tx, ctx) =>
         createTraHangNhap(tx, ctx, input),
       )
       if (out instanceof Response) return out

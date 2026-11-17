@@ -21,6 +21,7 @@ import { BRAND } from '../../app/brand.ts'
 import { PHUONG_THUC_LABEL } from '../../app/labels.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
 import { CtaButton } from '../../components/CtaButton.tsx'
+import { ENV } from '../../config/env.ts'
 import { MoneyInput } from '../../components/form/MoneyInput.tsx'
 import { DateText, MoneyText } from '../../components/format.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
@@ -110,6 +111,9 @@ export function KetCaPage() {
   const [thucTe, setThucTe] = useState<number | null>(null)
   const [ghiChu, setGhiChu] = useState('')
   const [nguoiDuyet, setNguoiDuyet] = useState<string>()
+  // Mật khẩu người duyệt chỉ giữ trong bộ nhớ của trang, gửi một lần khi kết ca (không lưu, không log)
+  const [matKhauDuyet, setMatKhauDuyet] = useState('')
+  const canMatKhau = !ENV.useMock
   const [closed, setClosed] = useState<CaLamViec | null>(null)
 
   if (closed) {
@@ -148,7 +152,9 @@ export function KetCaPage() {
   }
   const chenhLech = thucTe === null ? null : thucTe - ca.tienCuoiCaDuKien
   const needApprover = chenhLech !== null && chenhLech !== 0 && !can('KET_CA_DUYET')
-  const canSubmit = thucTe !== null && (!chenhLech || (ghiChu.trim() && (!needApprover || nguoiDuyet)))
+  const canSubmit =
+    thucTe !== null &&
+    (!chenhLech || (ghiChu.trim() && (!needApprover || (nguoiDuyet && (!canMatKhau || matKhauDuyet)))))
 
   const submit = () =>
     modal.confirm({
@@ -167,11 +173,13 @@ export function KetCaPage() {
               tienCuoiCaThucTe: thucTe ?? 0,
               ghiChu: ghiChu.trim() || null,
               maNguoiDuyet: needApprover ? (nguoiDuyet ?? null) : null,
+              matKhauNguoiDuyet: needApprover && canMatKhau ? matKhauDuyet : null,
             },
           })
           setClosed(r)
           message.success(`Đã kết ca ${r.maCa}`)
         } catch (e) {
+          setMatKhauDuyet('')
           message.error(e instanceof ApiError ? e.message : String(e))
         }
       },
@@ -229,9 +237,20 @@ export function KetCaPage() {
                     }))}
                     aria-label="Người duyệt"
                   />
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    Bản demo chọn người duyệt; Phase 5 yêu cầu quản lý nhập mật khẩu/PIN tại chỗ.
-                  </Typography.Text>
+                  {canMatKhau ? (
+                    <Input.Password
+                      value={matKhauDuyet}
+                      onChange={(e) => setMatKhauDuyet(e.target.value)}
+                      placeholder="Người duyệt nhập mật khẩu của mình"
+                      autoComplete="off"
+                      aria-label="Mật khẩu người duyệt"
+                    />
+                  ) : (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      Khi chạy với máy chủ, người duyệt nhập mật khẩu của mình tại quầy (bản demo không có mật
+                      khẩu).
+                    </Typography.Text>
+                  )}
                 </>
               ) : null}
             </>

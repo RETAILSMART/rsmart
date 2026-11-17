@@ -41,6 +41,10 @@ export function authOptions(cfg: BackendConfig): AuthOptions {
 export function installBackend(client: MongoClient, db: Db, cfg: BackendConfig): void {
   setDataDriver(createMongoDriver(client, db))
   setExtraDataSource(createExtraSource(cfg.aiOutputDir, process.env.RSMART_DEMO_HISTORY !== 'false'))
-  setAuthConfig({ resolve: createSessionResolver(authOptions(cfg)), allowDemoErrorHeader: false })
+  setAuthConfig({
+    resolve: createSessionResolver(authOptions(cfg)),
+    allowDemoErrorHeader: false,
+    xacThucNguoiDuyet: true, // người duyệt kết ca lệch tiền nhập mật khẩu tại quầy
+  })
   setPasswordHasher(argon2Hasher)
 }

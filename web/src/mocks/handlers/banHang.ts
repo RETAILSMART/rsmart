@@ -13,44 +13,95 @@ import {
 } from '../../api/types.ts'
 import { isValidLocalDate } from '../../domain/date.ts'
 import { addDecimal } from '../../domain/decimal.ts'
-import { collection } from '../db.ts'
+import { collection, find } from '../db.ts'
 import type { CaLamViecRecord, HoaDonRecord, TraHangRecord } from '../records.ts'
 import {
-  BAN_HANG_COLLECTIONS,
   cancelHoaDon,
   closeShift,
   createHoaDon,
   createTraHang,
   openShift,
+  phamViBan,
+  phamViHuyHoaDon,
+  phamViKetCa,
+  phamViMoCa,
+  phamViTraHang,
 } from '../services/banHang.ts'
+import { passwordHasher } from '../services/password.ts'
+import { createThrottle } from '../services/throttle.ts'
 import { parseHoaDonBody, parseKetCa, parseMoCa, parseTraHangBody } from './bodies.ts'
 import {
   type MockSession,
   apiPath,
   authorize,
   badRequest,
+  clientIp,
   errorResponse,
   isParamError,
   parseEnumParam,
   parseListParams,
   readJsonBody,
+  requiresApproverPassword,
   runWrite,
   simulateLatency,
 } from './http.ts'
+
+/** Sai mật khẩu người duyệt 5 lần / 15 phút (theo người duyệt + IP) → tạm khóa xác thực (chống dò mật khẩu). */
+const approverThrottle = createThrottle()
+export const resetApproverThrottleForTest = () => approverThrottle.reset()
+
+/**
+ * Người duyệt kết ca nhập mật khẩu của mình tại quầy (Phase 5 · B4). Chỉ kiểm khi người đó có quyền duyệt và đang
+ * hoạt động (thiếu quyền → dịch vụ báo NGUOI_DUYET_KHONG_HOP_LE như cũ). Bản demo không có mật khẩu → coi như đã xác thực.
+ * Trả true/false (đã xác thực chưa) hoặc Response lỗi (sai mật khẩu / tạm khóa).
+ */
+async function verifyApprover(
+  request: Request,
+  maNguoiDuyet: string | null,
+  matKhau: string | null,
+): Promise<boolean | Response> {
+  if (!requiresApproverPassword()) return true
+  if (!maNguoiDuyet) return false
+  const [[user], roles] = await Promise.all([
+    find('Nguoi_dung', { maNguoiDung: maNguoiDuyet }),
+    collection('Vai_tro'),
+  ])
+  const coQuyen = roles.find((r) => r.maVaiTro === user?.maVaiTro)?.quyen.includes('KET_CA_DUYET')
+  if (!user || user.trangThai !== 'HOAT_DONG' || !coQuyen || !matKhau) return false
+  const key = `${maNguoiDuyet}|${clientIp(request) ?? '?'}`
+  const phut = approverThrottle.lockedMinutes(key)
+  if (phut)
+    return errorResponse(
+      429,
+      'XAC_THUC_TAM_KHOA',
+      `Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau ${phut} phút.`,
+    )
+  const ok = user.matKhauHash !== null && (await passwordHasher().verify(user.matKhauHash, matKhau))
+  if (!ok) {
+    approverThrottle.fail(key)
+    return errorResponse(403, 'SAI_MAT_KHAU_NGUOI_DUYET', 'Mật khẩu người duyệt không đúng.')
+  }
+  approverThrottle.success(key)
+  return true
+}
 
 async function names() {
   return new Map((await collection('Nguoi_dung')).map((u) => [u.maNguoiDung, u.hoTen]))
 }
 
 async function shiftView(ca: CaLamViecRecord): Promise<CaLamViec> {
-  const [hoaDon, traHang, ten] = await Promise.all([collection('Hoa_don'), collection('Tra_hang'), names()])
-  const mine = hoaDon.filter((h) => h.maCa === ca.maCa && h.trangThai === 'HOAN_THANH')
+  const [hoaDon, traHang, ten] = await Promise.all([
+    find('Hoa_don', { maCa: ca.maCa }),
+    find('Tra_hang', { maCa: ca.maCa }),
+    names(),
+  ])
+  const mine = hoaDon.filter((h) => h.trangThai === 'HOAN_THANH')
   const theoPhuongThuc = Object.fromEntries(PHUONG_THUC_THANH_TOAN.map((p) => [p, 0])) as Record<
     PhuongThucThanhToan,
     number
   >
   for (const h of mine) for (const t of h.thanhToan) theoPhuongThuc[t.phuongThuc] += t.soTien
-  const returns = traHang.filter((t) => t.maCa === ca.maCa && t.trangThai === 'HOAN_THANH')
+  const returns = traHang.filter((t) => t.trangThai === 'HOAN_THANH')
   return {
     maCa: ca.maCa,
     maNguoiDung: ca.maNguoiDung,
@@ -74,8 +125,11 @@ async function shiftView(ca: CaLamViecRecord): Promise<CaLamViec> {
   }
 }
 
-async function customerNames() {
-  return new Map((await collection('Khach_hang')).map((k) => [k.maKhachHang, k.tenKhachHang]))
+/** Tên khách của các mã cần hiển thị (khách hàng lớn dần — không tải cả danh sách). */
+async function customerNames(codes: ReadonlyArray<string | null>) {
+  const wanted = [...new Set(codes.filter((c): c is string => c !== null))]
+  const rows = wanted.length ? await find('Khach_hang', { maKhachHang: wanted }) : []
+  return new Map(rows.map((k) => [k.maKhachHang, k.tenKhachHang]))
 }
 
 function hoaDonSummary(
@@ -104,12 +158,13 @@ function hoaDonSummary(
 }
 
 async function hoaDonDetail(h: HoaDonRecord, session: MockSession): Promise<HoaDon> {
+  const lotCodes = [...new Set(h.chiTiet.flatMap((l) => l.lo.map((x) => x.maLoHang)))]
   const [ten, traHang, donVi, lots, khach, kmList] = await Promise.all([
     names(),
-    collection('Tra_hang'),
+    find('Tra_hang', { maHoaDonGoc: h.maHoaDon }),
     collection('Don_vi_tinh'),
-    collection('Lo_hang'),
-    customerNames(),
+    lotCodes.length ? find('Lo_hang', { maLoHang: lotCodes }) : Promise.resolve([]),
+    customerNames([h.maKhachHang]),
     collection('Khuyen_mai'),
   ])
   const km = new Map(kmList.map((k) => [k.maKhuyenMai, k]))
@@ -159,10 +214,21 @@ async function hoaDonDetail(h: HoaDonRecord, session: MockSession): Promise<HoaD
   }
 }
 
-async function traHangView(t: TraHangRecord): Promise<TraHang> {
+async function loadTraHangRef() {
   const [ten, sp, donVi] = await Promise.all([names(), collection('San_pham'), collection('Don_vi_tinh')])
-  const tenSp = new Map(sp.map((s) => [s.maSKU, s.tenSanPham]))
-  const tenDonVi = new Map(donVi.map((d) => [d.maDonVi, d.tenDonVi]))
+  return {
+    ten,
+    tenSp: new Map(sp.map((s) => [s.maSKU, s.tenSanPham])),
+    tenDonVi: new Map(donVi.map((d) => [d.maDonVi, d.tenDonVi])),
+  }
+}
+
+/** `ref`: nạp sẵn một lần cho cả trang danh sách (tránh đọc lại hàng hóa / đơn vị cho từng phiếu). */
+async function traHangView(
+  t: TraHangRecord,
+  ref?: Awaited<ReturnType<typeof loadTraHangRef>>,
+): Promise<TraHang> {
+  const { ten, tenSp, tenDonVi } = ref ?? (await loadTraHangRef())
   return {
     maTraHang: t.maTraHang,
     maHoaDonGoc: t.maHoaDonGoc,
@@ -198,9 +264,10 @@ export const banHangHandlers = [
       await simulateLatency()
       const session = await authorize(request, { quyen: 'KET_CA' })
       if (session instanceof Response) return session
-      const ca = (await collection('Ca_lam_viec')).find(
-        (c) => c.maNguoiDung === session.nguoiDung.maNguoiDung && c.trangThai === 'DANG_MO',
-      )
+      const [ca] = await find('Ca_lam_viec', {
+        maNguoiDung: session.nguoiDung.maNguoiDung,
+        trangThai: 'DANG_MO',
+      })
       return HttpResponse.json<ItemResponse<CaLamViec | null>>({ data: ca ? await shiftView(ca) : null })
     },
   ),
@@ -210,7 +277,7 @@ export const banHangHandlers = [
       await simulateLatency()
       const session = await authorize(request, { quyen: 'KET_CA' })
       if (session instanceof Response) return session
-      const ca = (await collection('Ca_lam_viec')).find((c) => c.maCa === params.ma)
+      const [ca] = await find('Ca_lam_viec', { maCa: params.ma })
       if (!ca) return errorResponse(404, 'KHONG_TIM_THAY_CA', `Không tìm thấy ca ${params.ma}`)
       if (ca.maNguoiDung !== session.nguoiDung.maNguoiDung && !session.can('KET_CA_DUYET')) {
         return errorResponse(403, 'KHONG_CO_QUYEN', 'Chỉ xem được ca của mình')
@@ -226,7 +293,7 @@ export const banHangHandlers = [
       if (!body) return badRequest('Body phải là JSON object')
       const input = parseMoCa(body)
       if ('error' in input) return badRequest(input.error)
-      const out = await runWrite(request, 'KET_CA', BAN_HANG_COLLECTIONS, (tx, ctx) =>
+      const out = await runWrite(request, 'KET_CA', phamViMoCa(), (tx, ctx) =>
         openShift(tx, ctx, input.tienDauCa, input.ghiChu),
       )
       if (out instanceof Response) return out
@@ -244,8 +311,10 @@ export const banHangHandlers = [
       if (!body) return badRequest('Body phải là JSON object')
       const input = parseKetCa(body)
       if ('error' in input) return badRequest(input.error)
-      const out = await runWrite(request, 'KET_CA', BAN_HANG_COLLECTIONS, (tx, ctx) =>
-        closeShift(tx, ctx, params.ma, input),
+      const xacThuc = await verifyApprover(request, input.maNguoiDuyet, input.matKhauNguoiDuyet)
+      if (xacThuc instanceof Response) return xacThuc
+      const out = await runWrite(request, 'KET_CA', phamViKetCa(params.ma), (tx, ctx) =>
+        closeShift(tx, ctx, params.ma, { ...input, nguoiDuyetDaXacThuc: xacThuc }),
       )
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<CaLamViec>>({ data: await shiftView(out.result) })
@@ -278,7 +347,7 @@ export const banHangHandlers = [
       if (!body) return badRequest('Body phải là JSON object')
       const input = parseHoaDonBody(body)
       if ('error' in input) return badRequest(input.error)
-      const out = await runWrite(request, 'BAN_HANG', BAN_HANG_COLLECTIONS, (tx, ctx) =>
+      const out = await runWrite(request, 'BAN_HANG', phamViBan(input), (tx, ctx) =>
         createHoaDon(tx, ctx, input),
       )
       if (out instanceof Response) return out
@@ -311,29 +380,35 @@ export const banHangHandlers = [
       const maNguoiBan = search.get('maNguoiBan') || undefined
       const maKhachHang = search.get('maKhachHang') || undefined
       const q = (search.get('q') ?? '').trim().toUpperCase()
-      const [hoaDon, traHang, ten, khach] = await Promise.all([
-        collection('Hoa_don'),
-        collection('Tra_hang'),
+      // Lọc ở MongoDB theo index (ngày, trạng thái, khách…) — hóa đơn lớn dần theo thời gian
+      const [hoaDon, ten] = await Promise.all([
+        find('Hoa_don', {
+          ...(tuNgay || denNgay
+            ? { ngayNghiepVu: { ...(tuNgay ? { gte: tuNgay } : {}), ...(denNgay ? { lte: denNgay } : {}) } }
+            : {}),
+          ...(trangThai ? { trangThai } : {}),
+          ...(maNguoiBan ? { maNguoiBan } : {}),
+          ...(maKhachHang ? { maKhachHang } : {}),
+        }),
         names(),
-        customerNames(),
       ])
       const rows = hoaDon
         .filter(
           (h) =>
-            (!trangThai || h.trangThai === trangThai) &&
             (!phuongThuc || h.thanhToan.some((t) => t.phuongThuc === phuongThuc)) &&
-            (!tuNgay || h.ngayNghiepVu >= tuNgay) &&
-            (!denNgay || h.ngayNghiepVu <= denNgay) &&
-            (!maNguoiBan || h.maNguoiBan === maNguoiBan) &&
-            (!maKhachHang || h.maKhachHang === maKhachHang) &&
             (!q || h.maHoaDon.includes(q)),
         )
         .sort((a, b) => b.thoiDiemBan.localeCompare(a.thoiDiemBan) || b.maHoaDon.localeCompare(a.maHoaDon))
       const done = rows.filter((h) => h.trangThai === 'HOAN_THANH')
+      const pageRows = rows.slice(page.currentItem, page.currentItem + page.pageSize)
+      const [traHang, khach] = await Promise.all([
+        pageRows.length
+          ? find('Tra_hang', { maHoaDonGoc: pageRows.map((h) => h.maHoaDon) })
+          : Promise.resolve([]),
+        customerNames(pageRows.map((h) => h.maKhachHang)),
+      ])
       return HttpResponse.json<ListResponse<HoaDonTomTat, HoaDonListMeta>>({
-        data: rows
-          .slice(page.currentItem, page.currentItem + page.pageSize)
-          .map((h) => hoaDonSummary(h, ten, traHang, khach)),
+        data: pageRows.map((h) => hoaDonSummary(h, ten, traHang, khach)),
         meta: {
           total: rows.length,
           pageSize: page.pageSize,
@@ -356,7 +431,7 @@ export const banHangHandlers = [
       await simulateLatency()
       const session = await authorize(request, { quyen: 'BAN_HANG' })
       if (session instanceof Response) return session
-      const h = (await collection('Hoa_don')).find((x) => x.maHoaDon === params.ma)
+      const [h] = await find('Hoa_don', { maHoaDon: params.ma })
       if (!h) return errorResponse(404, 'KHONG_TIM_THAY_HOA_DON', `Không tìm thấy hóa đơn ${params.ma}`)
       return HttpResponse.json<ItemResponse<HoaDon>>({ data: await hoaDonDetail(h, session) })
     },
@@ -368,8 +443,13 @@ export const banHangHandlers = [
       const body = await readJsonBody(request)
       if (!body || typeof body.lyDo !== 'string') return badRequest('Thiếu "lyDo"')
       const lyDo = body.lyDo
-      const out = await runWrite(request, 'HOA_DON_HUY', BAN_HANG_COLLECTIONS, (tx, ctx) =>
-        cancelHoaDon(tx, ctx, params.ma, lyDo),
+      // Mã khách của hóa đơn không bao giờ đổi → đọc trước để giao dịch chỉ nạp đúng khách đó
+      const [goc] = await find('Hoa_don', { maHoaDon: params.ma })
+      const out = await runWrite(
+        request,
+        'HOA_DON_HUY',
+        phamViHuyHoaDon(params.ma, goc?.maKhachHang ?? null),
+        (tx, ctx) => cancelHoaDon(tx, ctx, params.ma, lyDo),
       )
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<HoaDon>>({ data: await hoaDonDetail(out.result, out.session) })
@@ -385,8 +465,12 @@ export const banHangHandlers = [
       if (!body) return badRequest('Body phải là JSON object')
       const input = parseTraHangBody(body)
       if ('error' in input) return badRequest(input.error)
-      const out = await runWrite(request, 'TRA_HANG', BAN_HANG_COLLECTIONS, (tx, ctx) =>
-        createTraHang(tx, ctx, input),
+      const [goc] = await find('Hoa_don', { maHoaDon: input.maHoaDonGoc })
+      const out = await runWrite(
+        request,
+        'TRA_HANG',
+        phamViTraHang(input, goc?.maKhachHang ?? null),
+        (tx, ctx) => createTraHang(tx, ctx, input),
       )
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<TraHang>>(
@@ -408,8 +492,9 @@ export const banHangHandlers = [
       const rows = (await collection('Tra_hang'))
         .filter((t) => !q || t.maTraHang.includes(q) || (t.maHoaDonGoc ?? '').includes(q))
         .sort((a, b) => b.thoiDiem.localeCompare(a.thoiDiem))
+      const ref = await loadTraHangRef()
       const data = await Promise.all(
-        rows.slice(page.currentItem, page.currentItem + page.pageSize).map(traHangView),
+        rows.slice(page.currentItem, page.currentItem + page.pageSize).map((t) => traHangView(t, ref)),
       )
       return HttpResponse.json<ListResponse<TraHang>>({
         data,
@@ -423,7 +508,7 @@ export const banHangHandlers = [
       await simulateLatency()
       const session = await authorize(request, { quyen: 'TRA_HANG' })
       if (session instanceof Response) return session
-      const t = (await collection('Tra_hang')).find((x) => x.maTraHang === params.ma)
+      const [t] = await find('Tra_hang', { maTraHang: params.ma })
       if (!t) return errorResponse(404, 'KHONG_TIM_THAY_PHIEU', `Không tìm thấy phiếu trả ${params.ma}`)
       return HttpResponse.json<ItemResponse<TraHang>>({ data: await traHangView(t) })
     },

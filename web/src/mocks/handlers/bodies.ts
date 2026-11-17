@@ -183,10 +183,12 @@ export function parseKetCa(b: Obj): Parsed<KetCaBody> {
     need(int(b.tienCuoiCaThucTe), 'tienCuoiCaThucTe')
     need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
     need(b.maNguoiDuyet === undefined || strOrNull(b.maNguoiDuyet), 'maNguoiDuyet')
+    need(b.matKhauNguoiDuyet === undefined || strOrNull(b.matKhauNguoiDuyet), 'matKhauNguoiDuyet')
     return {
       tienCuoiCaThucTe: b.tienCuoiCaThucTe as number,
       ghiChu: (b.ghiChu as string | null | undefined) ?? null,
       maNguoiDuyet: (b.maNguoiDuyet as string | null | undefined) ?? null,
+      matKhauNguoiDuyet: (b.matKhauNguoiDuyet as string | null | undefined) ?? null,
     }
   })
 }

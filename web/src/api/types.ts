@@ -592,8 +592,13 @@ export interface MoCaBody {
 export interface KetCaBody {
   tienCuoiCaThucTe: Vnd
   ghiChu: string | null
-  /** Người duyệt chênh lệch (có quyền KET_CA_DUYET). Phase 5: xác thực bằng mật khẩu/PIN của người duyệt. */
+  /** Người duyệt chênh lệch (có quyền KET_CA_DUYET). */
   maNguoiDuyet: string | null
+  /**
+   * Mật khẩu đăng nhập của người duyệt, nhập tại quầy (Phase 5 · B4). Backend bắt buộc khi người kết ca nhờ người khác
+   * duyệt; bản demo không có mật khẩu → bỏ qua. Không lưu, không log.
+   */
+  matKhauNguoiDuyet: string | null
 }
 
 export interface DongLoBody {

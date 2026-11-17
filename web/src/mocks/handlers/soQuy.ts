@@ -7,11 +7,17 @@ import type {
   PhieuThuChi,
   SoQuyListMeta,
 } from '../../api/types.ts'
-import { isValidLocalDate } from '../../domain/date.ts'
+import { addDays, isValidLocalDate } from '../../domain/date.ts'
 import { matchesQuery } from '../../domain/text.ts'
-import { collection } from '../db.ts'
+import { type ScopeFilter, collection, find, sum } from '../db.ts'
 import type { SoQuyRecord } from '../records.ts'
-import { SO_QUY_COLLECTIONS, cancelPhieuThuChi, createPhieuThuChi, isManual } from '../services/soQuy.ts'
+import {
+  cancelPhieuThuChi,
+  createPhieuThuChi,
+  isManual,
+  phamViHuyPhieu,
+  phamViLapPhieu,
+} from '../services/soQuy.ts'
 import { parsePhieuThuChiBody } from './bodies.ts'
 import {
   apiPath,
@@ -40,7 +46,10 @@ const NHOM: readonly NhomThuChi[] = [
 
 const inFund = (p: SoQuyRecord, loaiQuy: 'TIEN_MAT' | 'NGAN_HANG' | undefined) =>
   !loaiQuy || (loaiQuy === 'TIEN_MAT' ? p.phuongThuc === 'TIEN_MAT' : p.phuongThuc !== 'TIEN_MAT')
-const signed = (p: SoQuyRecord) => (p.loaiPhieu === 'THU' ? p.soTien : -p.soTien)
+const KHONG_TIEN_MAT = ['CHUYEN_KHOAN', 'THE', 'VI_DIEN_TU']
+/** Điều kiện quỹ cho truy vấn (sổ quỹ lớn dần → lọc ở MongoDB theo index ngày). */
+const fundWhere = (loaiQuy: 'TIEN_MAT' | 'NGAN_HANG' | undefined): ScopeFilter =>
+  !loaiQuy ? {} : { phuongThuc: loaiQuy === 'TIEN_MAT' ? 'TIEN_MAT' : KHONG_TIEN_MAT }
 
 async function view(p: SoQuyRecord): Promise<PhieuThuChi> {
   const users = await collection('Nguoi_dung')
@@ -77,13 +86,15 @@ export const soQuyHandlers = [
       for (const d of [tuNgay, denNgay])
         if (d && !isValidLocalDate(d)) return badRequest(`Ngày không hợp lệ: ${d}`)
       const q = (search.get('q') ?? '').trim()
-      const all = await collection('So_quy')
-      const inRange = (p: SoQuyRecord) =>
-        (!tuNgay || p.ngayNghiepVu >= tuNgay) && (!denNgay || p.ngayNghiepVu <= denNgay)
+      // Chỉ đọc phiếu trong kỳ (index ngayNghiepVu); tồn đầu kỳ = tổng có điều kiện, không tải từng phiếu cũ
+      const range: ScopeFilter =
+        tuNgay || denNgay
+          ? { ngayNghiepVu: { ...(tuNgay ? { gte: tuNgay } : {}), ...(denNgay ? { lte: denNgay } : {}) } }
+          : {}
+      const all = await find('So_quy', range)
       const rows = all
         .filter(
           (p) =>
-            inRange(p) &&
             inFund(p, loaiQuy) &&
             (!loaiPhieu || p.loaiPhieu === loaiPhieu) &&
             (!nhomThuChi || p.nhomThuChi === nhomThuChi) &&
@@ -96,11 +107,19 @@ export const soQuyHandlers = [
         )
         .sort((a, b) => b.thoiDiem.localeCompare(a.thoiDiem) || b.maPhieu.localeCompare(a.maPhieu))
       // Tồn quỹ: chỉ phiếu hoàn thành của quỹ đang xem; không phụ thuộc bộ lọc loại/nhóm phiếu
-      const fund = all.filter((p) => p.trangThai === 'HOAN_THANH' && inFund(p, loaiQuy))
-      const quyDauKy = fund
-        .filter((p) => tuNgay && p.ngayNghiepVu < tuNgay)
-        .reduce((s, p) => s + signed(p), 0)
-      const period = fund.filter(inRange)
+      const period = all.filter((p) => p.trangThai === 'HOAN_THANH' && inFund(p, loaiQuy))
+      const before = (loaiPhieu: 'THU' | 'CHI') =>
+        sum(
+          'So_quy',
+          {
+            ...fundWhere(loaiQuy),
+            trangThai: 'HOAN_THANH',
+            loaiPhieu,
+            ngayNghiepVu: { lte: addDays(tuNgay as string, -1) },
+          },
+          'soTien',
+        )
+      const quyDauKy = tuNgay ? (await before('THU')) - (await before('CHI')) : 0
       const tongThu = period.filter((p) => p.loaiPhieu === 'THU').reduce((s, p) => s + p.soTien, 0)
       const tongChi = period.filter((p) => p.loaiPhieu === 'CHI').reduce((s, p) => s + p.soTien, 0)
       return HttpResponse.json<ListResponse<PhieuThuChi, SoQuyListMeta>>({
@@ -122,7 +141,7 @@ export const soQuyHandlers = [
       if (!body) return badRequest('Body phải là JSON object')
       const input = parsePhieuThuChiBody(body)
       if ('error' in input) return badRequest(input.error)
-      const out = await runWrite(request, 'SO_QUY_GHI', SO_QUY_COLLECTIONS, (tx, ctx) =>
+      const out = await runWrite(request, 'SO_QUY_GHI', phamViLapPhieu(input.doiTac), (tx, ctx) =>
         createPhieuThuChi(tx, ctx, input),
       )
       if (out instanceof Response) return out
@@ -135,7 +154,7 @@ export const soQuyHandlers = [
       await simulateLatency()
       const session = await authorize(request, { quyen: 'SO_QUY_XEM' })
       if (session instanceof Response) return session
-      const p = (await collection('So_quy')).find((x) => x.maPhieu === params.ma)
+      const [p] = await find('So_quy', { maPhieu: params.ma })
       if (!p) return errorResponse(404, 'KHONG_TIM_THAY_PHIEU', `Không tìm thấy phiếu ${params.ma}`)
       return HttpResponse.json<ItemResponse<PhieuThuChi>>({ data: await view(p) })
     },
@@ -147,7 +166,7 @@ export const soQuyHandlers = [
       const body = await readJsonBody(request)
       if (!body || typeof body.lyDo !== 'string') return badRequest('Thiếu "lyDo"')
       const lyDo = body.lyDo
-      const out = await runWrite(request, 'SO_QUY_GHI', SO_QUY_COLLECTIONS, (tx, ctx) =>
+      const out = await runWrite(request, 'SO_QUY_GHI', phamViHuyPhieu(params.ma), (tx, ctx) =>
         cancelPhieuThuChi(tx, ctx, params.ma, lyDo),
       )
       if (out instanceof Response) return out

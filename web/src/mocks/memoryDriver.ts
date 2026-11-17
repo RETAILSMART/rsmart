@@ -9,7 +9,14 @@
  * - Lưu: bản mới nhất của mọi document đã đổi được lưu trong localStorage → tải lại trang vẫn còn.
  *   Seed thay đổi (sha khác) thì bỏ thay đổi cũ. Không lưu được (hết dung lượng, chế độ ẩn danh) → vẫn chạy trong phiên.
  */
-import { type DataDriver, type Doc, stageTx } from './db.ts'
+import {
+  type DataDriver,
+  type Doc,
+  type TxCollections,
+  matchesScope,
+  normalizeScopes,
+  stageTx,
+} from './db.ts'
 import { COLLECTIONS_KHONG_CO_SEED, type CollectionMap, type CollectionName } from './records.ts'
 
 type Changes = Partial<Record<CollectionName, Record<string, Doc>>>
@@ -86,14 +93,20 @@ function collection<N extends CollectionName>(name: N): Promise<Array<Collection
 }
 
 async function transaction<T>(
-  names: readonly CollectionName[],
+  names: TxCollections,
   fn: Parameters<DataDriver['transaction']>[1],
 ): Promise<T> {
+  // arrays: dữ liệu đầy đủ (để commit); views: phần giao dịch được thấy — lọc theo phạm vi ĐÚNG như MongoDB
   const arrays = new Map<CollectionName, Doc[]>()
-  for (const name of names) arrays.set(name, (await collection(name)) as unknown as Doc[])
+  const views = new Map<CollectionName, Doc[]>()
+  for (const [name, where] of normalizeScopes(names)) {
+    const docs = (await collection(name)) as unknown as Doc[]
+    arrays.set(name, docs)
+    views.set(name, where === null ? docs : docs.filter((d) => matchesScope(d, where)))
+  }
   await loadChanges()
   const { tx, staged } = stageTx((name) => {
-    const docs = arrays.get(name)
+    const docs = views.get(name)
     if (!docs) throw new Error(`Giao dịch chưa khai báo collection ${name}`)
     return docs
   })

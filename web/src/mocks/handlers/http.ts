@@ -4,8 +4,8 @@ import type { ApiErrorBody, ListParams, Quyen } from '../../api/types.ts'
 import { MAX_PAGE_SIZE } from '../../api/types.ts'
 import { ENV } from '../../config/env.ts'
 import { type IsoInstant, type LocalDate, businessDate, businessNow, todayVN } from '../../domain/date.ts'
-import { type Tx, collection, transaction } from '../db.ts'
-import type { CollectionName, NguoiDungRecord, VaiTroRecord } from '../records.ts'
+import { type Tx, type TxCollections, collection, transaction } from '../db.ts'
+import type { NguoiDungRecord, VaiTroRecord } from '../records.ts'
 import { BusinessError, type ServiceContext } from '../services/core.ts'
 
 export const apiPath = (path: string) => `*/api/v1${path}`
@@ -88,6 +88,11 @@ export interface AuthConfig {
   resolve: (request: Request) => Promise<SessionIdentity | null>
   /** Chỉ bản demo: header giả lập lỗi máy chủ để kiểm tra trạng thái lỗi của giao diện. */
   allowDemoErrorHeader: boolean
+  /**
+   * Đăng nhập thật: người duyệt (kết ca lệch tiền…) phải nhập mật khẩu của chính họ tại quầy. Bản demo không có mật
+   * khẩu → false.
+   */
+  xacThucNguoiDuyet?: boolean
 }
 
 /** Phiên demo: người dùng đầu tiên chưa bị khóa của vai trò đang đóng (header X-Demo-Vai-Tro). */
@@ -107,6 +112,9 @@ let auth: AuthConfig = DEMO_AUTH
 export function setAuthConfig(config: AuthConfig): void {
   auth = config
 }
+
+/** Có bắt người duyệt nhập mật khẩu không (backend: có; bản demo: không). */
+export const requiresApproverPassword = (): boolean => auth.xacThucNguoiDuyet === true
 
 /**
  * "Middleware" xác thực & phân quyền — chạy y hệt ở bản demo (MSW) và backend (CLAUDE.md §9: phân quyền kiểm ở
@@ -197,7 +205,7 @@ export function businessErrorResponse(e: unknown) {
 export async function runWrite<T>(
   request: Request,
   quyen: Quyen,
-  collections: readonly CollectionName[],
+  collections: TxCollections,
   fn: (tx: Tx, ctx: ServiceContext) => T,
 ): Promise<{ session: MockSession; result: T } | Response> {
   const session = await authorize(request, { quyen })

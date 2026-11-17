@@ -20,7 +20,7 @@ import { isVnd, lineAmount } from '../../domain/money.ts'
 import { type PromotionResult, evaluatePromotions } from '../../domain/promotion.ts'
 import { parseDecimal } from '../../domain/decimal.ts'
 import { isQuantityValidForUnit } from '../../domain/uom.ts'
-import { type Tx, newObjectId } from '../db.ts'
+import { type Tx, type TxCollections, type TxScope, chiGhi, newObjectId } from '../db.ts'
 import type {
   CaLamViecRecord,
   CollectionName,
@@ -30,24 +30,77 @@ import type {
   PhuongThucThanhToan,
   TraHangRecord,
 } from '../records.ts'
-import { BusinessError, type ServiceContext, audit, edit, invalid, nextCounter } from './core.ts'
+import { BusinessError, type ServiceContext, audit, edit, invalid, nextCounter, serialize } from './core.ts'
 import { INVENTORY_COLLECTIONS, type StockMovement, postMovements } from './inventory.ts'
 import { type DoiTacSoQuy, addCashbook } from './soQuy.ts'
 
-export const BAN_HANG_COLLECTIONS: readonly CollectionName[] = [
+/**
+ * Collection nhỏ (theo danh mục hàng / cấu hình) — nạp đầy đủ. Hóa đơn, phiếu trả, sổ quỹ, ca, khách hàng lớn dần theo
+ * thời gian → mỗi thao tác chỉ nạp document liên quan (phamVi* dưới đây; Phase 5 · B4): thời gian thanh toán không tăng
+ * theo số hóa đơn đã có.
+ */
+const BAN_HANG_DANH_MUC: readonly CollectionName[] = [
   ...INVENTORY_COLLECTIONS,
   'San_pham',
   'Don_vi_tinh',
-  'Hoa_don',
-  'Tra_hang',
-  'Ca_lam_viec',
-  'So_quy',
   'Vai_tro',
   'Nguoi_dung',
   'Audit_log',
-  'Khach_hang',
   'Khuyen_mai',
   'Danh_muc',
+]
+
+/** Ca đang mở (mọi thu ngân) — đủ cho mở ca, bán, trả, hủy hóa đơn (chỉ hủy được khi ca còn mở). */
+const CA_DANG_MO: TxScope = { name: 'Ca_lam_viec', where: { trangThai: 'DANG_MO' } }
+const khachScope = (maKhachHang: string | null | undefined): TxScope => ({
+  name: 'Khach_hang',
+  where: maKhachHang ? { maKhachHang } : [],
+})
+
+export const phamViMoCa = (): TxCollections => [...BAN_HANG_DANH_MUC, CA_DANG_MO]
+
+export const phamViKetCa = (maCa: string): TxCollections => [
+  ...BAN_HANG_DANH_MUC,
+  { name: 'Ca_lam_viec', where: { maCa } },
+  chiGhi('So_quy'),
+]
+
+/** Bán: hóa đơn cùng idempotencyKey (gửi lại) + hóa đơn của khách (giới hạn lượt KM / khách). */
+export const phamViBan = (input: Pick<HoaDonInput, 'idempotencyKey' | 'maKhachHang'>): TxCollections => [
+  ...BAN_HANG_DANH_MUC,
+  {
+    name: 'Hoa_don',
+    where: [
+      { idempotencyKey: input.idempotencyKey },
+      ...(input.maKhachHang ? [{ maKhachHang: input.maKhachHang }] : []),
+    ],
+  },
+  khachScope(input.maKhachHang),
+  chiGhi('So_quy'),
+  CA_DANG_MO,
+]
+
+/** Hủy hóa đơn: chính nó, phiếu trả của nó, phiếu thu của nó; `maKhachHang` đọc trước từ hóa đơn (không đổi được). */
+export const phamViHuyHoaDon = (maHoaDon: string, maKhachHang: string | null): TxCollections => [
+  ...BAN_HANG_DANH_MUC,
+  { name: 'Hoa_don', where: { maHoaDon } },
+  { name: 'Tra_hang', where: { maHoaDonGoc: maHoaDon } },
+  { name: 'So_quy', where: { maChungTuLienQuan: maHoaDon } },
+  khachScope(maKhachHang),
+  CA_DANG_MO,
+]
+
+/** Trả hàng: phiếu cùng idempotencyKey + các phiếu trả trước của hóa đơn gốc; hóa đơn gốc. */
+export const phamViTraHang = (
+  input: Pick<TraHangInput, 'idempotencyKey' | 'maHoaDonGoc'>,
+  maKhachHang: string | null,
+): TxCollections => [
+  ...BAN_HANG_DANH_MUC,
+  { name: 'Tra_hang', where: [{ idempotencyKey: input.idempotencyKey }, { maHoaDonGoc: input.maHoaDonGoc }] },
+  { name: 'Hoa_don', where: { maHoaDon: input.maHoaDonGoc } },
+  khachScope(maKhachHang),
+  chiGhi('So_quy'),
+  CA_DANG_MO,
 ]
 
 export const PHUONG_THUC: readonly PhuongThucThanhToan[] = ['TIEN_MAT', 'CHUYEN_KHOAN', 'THE', 'VI_DIEN_TU']
@@ -118,7 +171,13 @@ export function closeShift(
   tx: Tx,
   ctx: ServiceContext,
   maCa: string,
-  input: { tienCuoiCaThucTe: number; ghiChu: string | null; maNguoiDuyet: string | null },
+  input: {
+    tienCuoiCaThucTe: number
+    ghiChu: string | null
+    maNguoiDuyet: string | null
+    /** Người duyệt (khác người kết ca) đã nhập đúng mật khẩu tại quầy — handler kiểm trước giao dịch. */
+    nguoiDuyetDaXacThuc: boolean
+  },
 ): CaLamViecRecord {
   const ca = tx.all('Ca_lam_viec').find((c) => c.maCa === maCa)
   if (!ca) throw new BusinessError(404, 'KHONG_TIM_THAY_CA', `Không tìm thấy ca ${maCa}`)
@@ -140,6 +199,13 @@ export function closeShift(
     }
     if (!userCan(tx, nguoiDuyet, 'KET_CA_DUYET')) {
       throw new BusinessError(403, 'NGUOI_DUYET_KHONG_HOP_LE', `${nguoiDuyet} không có quyền duyệt kết ca`)
+    }
+    if (nguoiDuyet !== ctx.maNguoiDung && !input.nguoiDuyetDaXacThuc) {
+      throw new BusinessError(
+        403,
+        'CAN_MAT_KHAU_NGUOI_DUYET',
+        'Người duyệt phải nhập mật khẩu của mình tại quầy để duyệt kết ca lệch tiền',
+      )
     }
     if (!input.ghiChu?.trim())
       throw invalid('Lệch tiền mặt — ghi chú lý do', { truongLoi: { ghiChu: 'Ghi lý do chênh lệch' } })
@@ -648,9 +714,14 @@ export function createHoaDon(
 }
 
 /** Hủy hóa đơn: bút toán đảo HUY_HOA_DON đúng các lô đã trừ, phiếu thu → DA_HUY, trả lại tiền mặt từ ca đang mở. */
+/** Hủy hóa đơn và trả hàng xếp hàng tuần tự (xem `serialize`): không thể vừa hủy vừa trả cùng một hóa đơn. */
+const KHOA_DIEU_CHINH_HOA_DON = 'DC_HOA_DON'
+const MO_TA_KHOA_DIEU_CHINH = 'Khóa tuần tự hủy hóa đơn / trả hàng (số lần điều chỉnh hóa đơn)'
+
 export function cancelHoaDon(tx: Tx, ctx: ServiceContext, maHoaDon: string, lyDo: string): HoaDonRecord {
   const doc = tx.all('Hoa_don').find((h) => h.maHoaDon === maHoaDon)
   if (!doc) throw new BusinessError(404, 'KHONG_TIM_THAY_HOA_DON', `Không tìm thấy hóa đơn ${maHoaDon}`)
+  serialize(tx, KHOA_DIEU_CHINH_HOA_DON, MO_TA_KHOA_DIEU_CHINH)
   if (doc.trangThai === 'DA_HUY') throw new BusinessError(409, 'HOA_DON_DA_HUY', `Hóa đơn ${maHoaDon} đã hủy`)
   if (!lyDo.trim()) throw invalid('Nhập lý do hủy', { truongLoi: { lyDo: 'Bắt buộc' } })
   if (tx.all('Tra_hang').some((t) => t.maHoaDonGoc === maHoaDon && t.trangThai === 'HOAN_THANH')) {
@@ -731,6 +802,7 @@ export function createTraHang(
   if (input.idempotencyKey.length < 8) throw invalid('idempotencyKey tối thiểu 8 ký tự')
   const existing = tx.all('Tra_hang').find((t) => t.idempotencyKey === input.idempotencyKey)
   if (existing) return { doc: existing, trung: true }
+  serialize(tx, KHOA_DIEU_CHINH_HOA_DON, MO_TA_KHOA_DIEU_CHINH)
   const ca = requireShift(tx, ctx)
   const hd = tx.all('Hoa_don').find((h) => h.maHoaDon === input.maHoaDonGoc)
   if (!hd)

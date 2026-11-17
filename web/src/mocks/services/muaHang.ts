@@ -17,7 +17,7 @@ import {
 import { lineAmount, isVnd } from '../../domain/money.ts'
 import { PurchaseError, computePhieuNhap, movingAverageCost } from '../../domain/purchase.ts'
 import { isQuantityValidForUnit } from '../../domain/uom.ts'
-import { type Tx, newObjectId } from '../db.ts'
+import { type Tx, type TxCollections, chiGhi, newObjectId } from '../db.ts'
 import type {
   CollectionName,
   DatHangNhapRecord,
@@ -41,9 +41,11 @@ export const MUA_HANG_COLLECTIONS: readonly CollectionName[] = [
   'Dat_hang_nhap',
   'Phieu_nhap',
   'Tra_hang_nhap',
-  'So_quy',
   'Audit_log',
 ]
+
+/** Thao tác mua hàng: sổ quỹ chỉ ghi thêm (phiếu chi trả NCC, phiếu thu NCC hoàn tiền) — không nạp sổ quỹ cũ. */
+export const MUA_HANG_TX: TxCollections = [...MUA_HANG_COLLECTIONS, chiGhi('So_quy')]
 
 const MAX_DONG = 500
 const PHUONG_THUC_TRA = ['TIEN_MAT', 'CHUYEN_KHOAN'] as const

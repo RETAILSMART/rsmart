@@ -9,12 +9,25 @@ import { TEST_PASSWORDS } from '../../backend/src/testAccounts.ts'
 
 export const isBackend = (testInfo: TestInfo) => testInfo.project.metadata.backend === true
 
+/**
+ * "Hôm nay" của e2e bản demo — CỐ ĐỊNH như bộ unit test (VITE_DEMO_TODAY = 13/11/2026) để kết quả không đổi theo ngày
+ * chạy (HSD lô, bộ đề xuất AI cố định 12/11). Đồng hồ trình duyệt bắt đầu từ mốc này rồi chạy bình thường; API giả lập
+ * chạy trong trang nên dùng cùng đồng hồ.
+ */
+export const NGAY_GIO_DEMO_E2E = '2026-11-13T08:00:00+07:00'
+
+export async function coDinhNgayDemo(page: Page): Promise<void> {
+  await page.clock.install({ time: new Date(NGAY_GIO_DEMO_E2E) })
+  await page.clock.resume()
+}
+
 export async function batDauTuDuLieuGoc(
   page: Page,
   testInfo: TestInfo,
   options: { tenDangNhap?: string | null } = {},
 ): Promise<void> {
   if (!isBackend(testInfo)) {
+    await coDinhNgayDemo(page)
     await page.goto('/')
     await page.evaluate(() => window.localStorage.clear())
     return

@@ -16,16 +16,84 @@ export interface Tx {
   put<N extends CollectionName>(name: N, doc: CollectionMap[N]): void
 }
 
-/** Điều kiện bằng trên field cấp 1 (VD `{ maCuaHang, maSKU }`) — MongoDB dùng được index. */
-export type EqualityFilter = Readonly<Record<string, string>>
+/**
+ * Điều kiện đọc trên field CHUỖI (cấp 1 hoặc đường dẫn "a.b") — MongoDB dùng được index:
+ * chuỗi/null = bằng · mảng = thuộc tập · `{ gte, lte }` = khoảng (ngày `YYYY-MM-DD` so sánh như chuỗi).
+ * Mọi điều kiện trong một ScopeFilter cùng thỏa (AND); mảng ScopeFilter = thỏa một trong số đó (OR).
+ */
+export type ScopeValue = string | null | readonly string[] | { readonly gte?: string; readonly lte?: string }
+export type ScopeFilter = Readonly<Record<string, ScopeValue>>
+export type ScopeWhere = ScopeFilter | readonly ScopeFilter[]
+
+/**
+ * Phạm vi nạp của một collection trong giao dịch — dùng cho collection lớn dần (hóa đơn, phiếu trả, sổ quỹ, ca):
+ * giao dịch chỉ thấy document thỏa `where` (+ document chính nó vừa ghi). `where: []` = không nạp gì, chỉ ghi thêm.
+ * Bộ nhớ (bản demo) lọc ĐÚNG như MongoDB → bộ test của web bắt được dịch vụ đọc ngoài phạm vi đã khai báo.
+ */
+export interface TxScope {
+  name: CollectionName
+  where: ScopeWhere
+}
+export type TxCollections = ReadonlyArray<CollectionName | TxScope>
+
+/** Chỉ ghi thêm vào collection (không đọc document cũ nào) — VD phiếu thu sinh kèm hóa đơn. */
+export const chiGhi = (name: CollectionName): TxScope => ({ name, where: [] })
+
+function fieldValue(doc: unknown, path: string): unknown {
+  let cur: unknown = doc
+  for (const k of path.split('.')) {
+    if (cur === null || typeof cur !== 'object') return undefined
+    cur = (cur as Record<string, unknown>)[k]
+  }
+  return cur
+}
+
+export function matchesFilter(doc: unknown, filter: ScopeFilter): boolean {
+  return Object.entries(filter).every(([k, cond]) => {
+    const v = fieldValue(doc, k)
+    if (cond === null || typeof cond === 'string') return (v ?? null) === cond
+    if (Array.isArray(cond)) return typeof v === 'string' && cond.includes(v)
+    const range = cond as { gte?: string; lte?: string }
+    return (
+      typeof v === 'string' &&
+      (range.gte === undefined || v >= range.gte) &&
+      (range.lte === undefined || v <= range.lte)
+    )
+  })
+}
+
+export function matchesScope(doc: unknown, where: ScopeWhere): boolean {
+  return Array.isArray(where)
+    ? (where as readonly ScopeFilter[]).some((f) => matchesFilter(doc, f))
+    : matchesFilter(doc, where as ScopeFilter)
+}
+
+/** Gộp khai báo (một collection khai báo nhiều lần → OR; có khai báo không phạm vi → nạp cả collection). */
+export function normalizeScopes(names: TxCollections): Map<CollectionName, ScopeFilter[] | null> {
+  const out = new Map<CollectionName, ScopeFilter[] | null>()
+  for (const entry of names) {
+    const name = typeof entry === 'string' ? entry : entry.name
+    if (typeof entry === 'string' || out.get(name) === null) {
+      out.set(name, null)
+      continue
+    }
+    const list = Array.isArray(entry.where)
+      ? [...(entry.where as ScopeFilter[])]
+      : [entry.where as ScopeFilter]
+    out.set(name, [...(out.get(name) ?? []), ...list])
+  }
+  return out
+}
 
 export interface DataDriver {
   /** Dữ liệu hiện tại của một collection (CHỈ ĐỌC — mọi thay đổi phải qua transaction). */
   collection<N extends CollectionName>(name: N): Promise<Array<CollectionMap[N]>>
-  /** Document thỏa điều kiện (CHỈ ĐỌC). Vắng → lọc trên `collection()`. Dùng cho collection lớn dần (The_kho). */
-  find?<N extends CollectionName>(name: N, filter: EqualityFilter): Promise<Array<CollectionMap[N]>>
-  /** `names`: các collection giao dịch sẽ đọc/ghi (được nạp trước). `fn` phải ĐỒNG BỘ. */
-  transaction<T>(names: readonly CollectionName[], fn: (tx: Tx) => T): Promise<T>
+  /** Document thỏa điều kiện (CHỈ ĐỌC). Vắng → lọc trên `collection()`. Dùng cho collection lớn dần. */
+  find?<N extends CollectionName>(name: N, where: ScopeWhere): Promise<Array<CollectionMap[N]>>
+  /** Tổng một field số nguyên của các document thỏa điều kiện (VD tồn quỹ đầu kỳ). Vắng → cộng trên `find()`. */
+  sum?(name: CollectionName, where: ScopeWhere, field: string): Promise<number>
+  /** `names`: các collection (hoặc phạm vi) giao dịch sẽ đọc/ghi — được nạp trước. `fn` phải ĐỒNG BỘ. */
+  transaction<T>(names: TxCollections, fn: (tx: Tx) => T): Promise<T>
   /** Bản demo: bỏ mọi thay đổi, quay về dữ liệu gốc. */
   reset?(): void
   /** Test: bỏ dữ liệu trong bộ nhớ, giữ thay đổi đã lưu (mô phỏng tải lại trang). */
@@ -50,20 +118,24 @@ export async function collection<N extends CollectionName>(name: N): Promise<Arr
   return (await current()).collection(name)
 }
 
-/** Đọc có điều kiện bằng — dùng cho collection lớn dần (sổ kho): backend truy vấn theo index thay vì đọc cả collection. */
+/** Đọc có điều kiện — dùng cho collection lớn dần: backend truy vấn theo index thay vì đọc cả collection. */
 export async function find<N extends CollectionName>(
   name: N,
-  filter: EqualityFilter,
+  where: ScopeWhere,
 ): Promise<Array<CollectionMap[N]>> {
   const d = await current()
-  if (d.find) return d.find(name, filter)
-  const entries = Object.entries(filter)
-  return (await d.collection(name)).filter((doc) =>
-    entries.every(([k, v]) => (doc as unknown as Record<string, unknown>)[k] === v),
-  )
+  if (d.find) return d.find(name, where)
+  return (await d.collection(name)).filter((doc) => matchesScope(doc, where))
 }
 
-export async function transaction<T>(names: readonly CollectionName[], fn: (tx: Tx) => T): Promise<T> {
+/** Tổng field số nguyên (tiền VND) trên các document thỏa điều kiện — backend cộng bằng aggregation. */
+export async function sum(name: CollectionName, where: ScopeWhere, field: string): Promise<number> {
+  const d = await current()
+  if (d.sum) return d.sum(name, where, field)
+  return (await find(name, where)).reduce((s, doc) => s + Number(fieldValue(doc, field) ?? 0), 0)
+}
+
+export async function transaction<T>(names: TxCollections, fn: (tx: Tx) => T): Promise<T> {
   return (await current()).transaction(names, fn)
 }
 

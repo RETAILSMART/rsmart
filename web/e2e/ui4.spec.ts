@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test'
+import { batDauTuDuLieuGoc } from './batDau.ts'
 
 const SHOTS = 'screenshots'
 test.setTimeout(150_000)
@@ -26,9 +27,9 @@ async function pay(page: Page, cash: string, ma: string) {
   await expect(page.getByText(`Đã thanh toán ${ma}`)).toBeVisible()
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => window.localStorage.clear())
+/** Dữ liệu demo gốc, "hôm nay" cố định 13/11/2026 (e2e/batDau.ts). */
+test.beforeEach(async ({ page }, testInfo) => {
+  await batDauTuDuLieuGoc(page, testInfo)
 })
 
 test('DoD 3 — Tổng quan khớp số liệu Báo cáo cuối ngày', async ({ page }) => {

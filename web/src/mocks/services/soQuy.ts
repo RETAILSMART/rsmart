@@ -4,17 +4,23 @@
  * - Phiếu gắn `maCa` = tiền trong KÉT QUẦY của ca đó (bán hàng, hoàn tiền khách, chênh lệch kết ca).
  * - Phiếu `maCa = null` = QUỸ CHUNG của cửa hàng (trả NCC, NCC hoàn tiền, thu/chi khác) — không ảnh hưởng ca thu ngân.
  */
-import { type Tx, newObjectId } from '../db.ts'
+import { type Tx, type TxCollections, chiGhi, newObjectId } from '../db.ts'
 import type { CollectionName, PhuongThucThanhToan, SoQuyRecord } from '../records.ts'
 import { BusinessError, type ServiceContext, audit, invalid, nextCounter } from './core.ts'
 import { isVnd } from '../../domain/money.ts'
 
-export const SO_QUY_COLLECTIONS: readonly CollectionName[] = [
-  'So_quy',
-  'Bo_dem',
-  'Nha_cung_cap',
-  'Khach_hang',
-  'Audit_log',
+const SO_QUY_DANH_MUC: readonly CollectionName[] = ['Bo_dem', 'Nha_cung_cap', 'Audit_log']
+
+/** Lập phiếu thu/chi tay: chỉ ghi thêm vào sổ quỹ; đọc khách hàng nếu đối tác là khách (Phase 5 · B4). */
+export const phamViLapPhieu = (doiTac: { loai: string; ma: string | null } | null): TxCollections => [
+  ...SO_QUY_DANH_MUC,
+  chiGhi('So_quy'),
+  { name: 'Khach_hang', where: doiTac?.loai === 'KHACH_HANG' && doiTac.ma ? { maKhachHang: doiTac.ma } : [] },
+]
+
+export const phamViHuyPhieu = (maPhieu: string): TxCollections => [
+  ...SO_QUY_DANH_MUC,
+  { name: 'So_quy', where: { maPhieu } },
 ]
 
 export type DoiTacSoQuy = NonNullable<SoQuyRecord['doiTac']>

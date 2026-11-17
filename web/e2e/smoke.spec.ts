@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { type Page, expect, test } from '@playwright/test'
+import { coDinhNgayDemo } from './batDau.ts'
 
 const SHOTS = 'screenshots'
 
@@ -14,6 +15,11 @@ function watchConsole(page: Page) {
   })
   return { errors, warnings }
 }
+
+/** "Hôm nay" cố định 13/11/2026 như các spec khác của bản demo (e2e/batDau.ts). */
+test.beforeEach(async ({ page }) => {
+  await coDinhNgayDemo(page)
+})
 
 test('khung ứng dụng: header, cửa hàng từ API, menu, điều hướng', async ({ page }) => {
   const log = watchConsole(page)
