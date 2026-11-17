@@ -38,7 +38,9 @@ P_ND = r"^ND\d{3}$"
 P_KH = r"^KH\d{6}$"
 P_EAN13 = r"^\d{13}$"
 P_BARCODE = r"^\d{8,14}$"
-P_PHONE = r"^0\d{9}$"
+P_PHONE = r"^0\d{9}$"  # khách hàng: di động 10 số (SĐT là khóa tìm khách ở POS)
+# NCC, cửa hàng, nhân viên: thêm số máy bàn 11 số bắt đầu 02 (DMC-20, chủ dự án duyệt 17/11/2026)
+P_PHONE_LIEN_HE = r"^(0\d{9}|02\d{9})$"
 P_DOC = r"^(HD|PN|TH|DH|DHN|THN|KK|XH|PT|PC|CA)\d{6}$"
 P_BIN = r"^\d{6}$"
 
@@ -176,7 +178,7 @@ coll("Cua_hang", "Hệ thống", "Thông tin cửa hàng (hệ thống 1 cửa h
     "tenCuaHang": F(STR, "Tên hiển thị trên hóa đơn.", minLength=2, maxLength=100),
     "diaChi": F(STR, "Địa chỉ chi tiết.", null=True),
     "tinhThanh": F(STR, "Tỉnh/thành (dùng cho dữ liệu thời tiết của AI).", null=True),
-    "soDienThoai": F(STR, "Số điện thoại cửa hàng.", null=True, pattern=P_PHONE),
+    "soDienThoai": F(STR, "Số điện thoại cửa hàng.", null=True, pattern=P_PHONE_LIEN_HE),
     "maSoThue": F(STR, "Mã số thuế.", null=True, pattern=r"^\d{10}(-\d{3})?$"),
     "muiGio": F(STR, "Múi giờ nghiệp vụ.", enum=["Asia/Ho_Chi_Minh"]),
     "tienTe": F(STR, "Đơn vị tiền.", enum=["VND"]),
@@ -253,7 +255,7 @@ coll("Nguoi_dung", "Hệ thống", "Tài khoản đăng nhập. Mật khẩu ch�
     "maVaiTro": F(STR, "Vai trò.", pattern=r"^[A-Z_]{3,30}$"),
     "matKhauHash": F(STR, "Hash mật khẩu; null = chưa kích hoạt (phải đặt mật khẩu lần đầu).", null=True),
     "batBuocDoiMatKhau": F(BOOL, "Bắt đổi mật khẩu ở lần đăng nhập tới."),
-    "soDienThoai": F(STR, "SĐT nhân viên.", null=True, pattern=P_PHONE),
+    "soDienThoai": F(STR, "SĐT nhân viên.", null=True, pattern=P_PHONE_LIEN_HE),
     "trangThai": F(STR, "Trạng thái tài khoản.", enum=["CHO_KICH_HOAT", "HOAT_DONG", "KHOA"]),
     "lanDangNhapCuoi": F(DATE, "Lần đăng nhập gần nhất.", null=True),
     "ngayTao": NGAY_TAO,
@@ -380,7 +382,7 @@ coll("Nha_cung_cap", "Đối tác", "Nhà cung cấp.", {
     "_id": ID,
     "maNhaCungCap": ma(P_NCC, "Mã NCC."),
     "tenNhaCungCap": F(STR, "Tên NCC.", minLength=2, maxLength=150),
-    "soDienThoai": F(STR, "SĐT.", null=True, pattern=P_PHONE),
+    "soDienThoai": F(STR, "SĐT.", null=True, pattern=P_PHONE_LIEN_HE),
     "email": F(STR, "Email.", null=True, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
     "diaChi": F(STR, "Địa chỉ.", null=True),
     "maSoThue": F(STR, "MST.", null=True, pattern=r"^\d{10}(-\d{3})?$"),

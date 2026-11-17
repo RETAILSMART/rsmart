@@ -6,6 +6,7 @@ import { type LocalDate, isValidLocalDate } from '../../domain/date.ts'
 import { isDecimalString, isPositiveDecimal, compareDecimal, normalizeDecimal } from '../../domain/decimal.ts'
 import { isVnd } from '../../domain/money.ts'
 import { normalizeVi } from '../../domain/text.ts'
+import { normalizePhone, phoneError } from '../../domain/phone.ts'
 import { type Tx, newObjectId } from '../db.ts'
 import type {
   CollectionName,
@@ -26,7 +27,6 @@ export const DOI_TAC_COLLECTIONS: readonly CollectionName[] = [
   'Audit_log',
 ]
 
-const PHONE = /^0\d{9}$/
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const MST = /^\d{10}(-\d{3})?$/
 const nul = (s: string | null | undefined) => (s && s.trim() ? s.trim() : null)
@@ -45,7 +45,7 @@ export interface NhaCungCapInput {
 function checkNcc(tx: Tx, input: NhaCungCapInput, self: string | null): NhaCungCapInput {
   const v: NhaCungCapInput = {
     tenNhaCungCap: input.tenNhaCungCap.trim().replace(/\s+/g, ' '),
-    soDienThoai: nul(input.soDienThoai)?.replace(/[\s.]/g, '') ?? null,
+    soDienThoai: normalizePhone(input.soDienThoai),
     email: nul(input.email),
     diaChi: nul(input.diaChi),
     maSoThue: nul(input.maSoThue),
@@ -60,7 +60,8 @@ function checkNcc(tx: Tx, input: NhaCungCapInput, self: string | null): NhaCungC
       .some((n) => n.maNhaCungCap !== self && normalizeVi(n.tenNhaCungCap) === normalizeVi(v.tenNhaCungCap))
   )
     e.tenNhaCungCap = 'Đã có nhà cung cấp cùng tên'
-  if (v.soDienThoai && !PHONE.test(v.soDienThoai)) e.soDienThoai = 'SĐT gồm 10 chữ số, bắt đầu bằng 0'
+  const sdtErr = v.soDienThoai ? phoneError(v.soDienThoai, 'LIEN_HE') : null
+  if (sdtErr) e.soDienThoai = sdtErr
   if (v.email && !EMAIL.test(v.email)) e.email = 'Email không hợp lệ'
   if (v.maSoThue && !MST.test(v.maSoThue)) e.maSoThue = 'MST gồm 10 số (chi nhánh: thêm -xxx)'
   if (v.ghiChu && v.ghiChu.length > 500) e.ghiChu = 'Tối đa 500 ký tự'
@@ -215,7 +216,7 @@ export interface KhachHangInput {
 function checkKhach(tx: Tx, ctx: ServiceContext, input: KhachHangInput, self: string | null): KhachHangInput {
   const v: KhachHangInput = {
     tenKhachHang: input.tenKhachHang.trim().replace(/\s+/g, ' '),
-    soDienThoai: nul(input.soDienThoai)?.replace(/[\s.]/g, '') ?? null,
+    soDienThoai: normalizePhone(input.soDienThoai),
     maNhom: nul(input.maNhom),
     gioiTinh: input.gioiTinh,
     ngaySinh: nul(input.ngaySinh),
@@ -227,7 +228,8 @@ function checkKhach(tx: Tx, ctx: ServiceContext, input: KhachHangInput, self: st
   const e: Record<string, string> = {}
   if (!v.tenKhachHang || v.tenKhachHang.length > 100) e.tenKhachHang = 'Tên dài 1–100 ký tự'
   if (v.soDienThoai) {
-    if (!PHONE.test(v.soDienThoai)) e.soDienThoai = 'SĐT gồm 10 chữ số, bắt đầu bằng 0'
+    const sdtErr = phoneError(v.soDienThoai, 'DI_DONG')
+    if (sdtErr) e.soDienThoai = sdtErr
     else {
       const dup = tx.all('Khach_hang').find((k) => k.soDienThoai === v.soDienThoai && k.maKhachHang !== self)
       if (dup) e.soDienThoai = `SĐT đã dùng cho ${dup.maKhachHang} — ${dup.tenKhachHang}`

@@ -642,7 +642,7 @@ Thông tin cửa hàng (hệ thống 1 cửa hàng; giữ mã để mở rộng 
 | `tenCuaHang` | string | ✓ |  | dài 2–100 | Tên hiển thị trên hóa đơn. |
 | `diaChi` | string | ✓ | ✓ |  | Địa chỉ chi tiết. |
 | `tinhThanh` | string | ✓ | ✓ |  | Tỉnh/thành (dùng cho dữ liệu thời tiết của AI). |
-| `soDienThoai` | string | ✓ | ✓ | `^0\d{9}$` | Số điện thoại cửa hàng. |
+| `soDienThoai` | string | ✓ | ✓ | `^(0\d{9}|02\d{9})$` | Số điện thoại cửa hàng. |
 | `maSoThue` | string | ✓ | ✓ | `^\d{10}(-\d{3})?$` | Mã số thuế. |
 | `muiGio` | string | ✓ |  | ∈ {Asia/Ho_Chi_Minh} | Múi giờ nghiệp vụ. |
 | `tienTe` | string | ✓ |  | ∈ {VND} | Đơn vị tiền. |
@@ -730,7 +730,7 @@ Tài khoản đăng nhập. Mật khẩu chỉ lưu hash (argon2id/bcrypt).
 | `maVaiTro` | string | ✓ |  | `^[A-Z_]{3,30}$` | Vai trò. |
 | `matKhauHash` | string | ✓ | ✓ |  | Hash mật khẩu; null = chưa kích hoạt (phải đặt mật khẩu lần đầu). |
 | `batBuocDoiMatKhau` | bool | ✓ |  |  | Bắt đổi mật khẩu ở lần đăng nhập tới. |
-| `soDienThoai` | string | ✓ | ✓ | `^0\d{9}$` | SĐT nhân viên. |
+| `soDienThoai` | string | ✓ | ✓ | `^(0\d{9}|02\d{9})$` | SĐT nhân viên. |
 | `trangThai` | string | ✓ |  | ∈ {CHO_KICH_HOAT, HOAT_DONG, KHOA} | Trạng thái tài khoản. |
 | `lanDangNhapCuoi` | Date | ✓ | ✓ |  | Lần đăng nhập gần nhất. |
 | `ngayTao` | Date | ✓ |  |  | Thời điểm tạo (UTC). |
@@ -893,7 +893,7 @@ Nhà cung cấp.
 | `_id` | ObjectId | ✓ |  |  | Khóa nội bộ MongoDB (ObjectId). |
 | `maNhaCungCap` | string | ✓ |  | `^NCC\d{3}$` | Mã NCC. |
 | `tenNhaCungCap` | string | ✓ |  | dài 2–150 | Tên NCC. |
-| `soDienThoai` | string | ✓ | ✓ | `^0\d{9}$` | SĐT. |
+| `soDienThoai` | string | ✓ | ✓ | `^(0\d{9}|02\d{9})$` | SĐT. |
 | `email` | string | ✓ | ✓ | `^[^@\s]+@[^@\s]+\.[^@\s]+$` | Email. |
 | `diaChi` | string | ✓ | ✓ |  | Địa chỉ. |
 | `maSoThue` | string | ✓ | ✓ | `^\d{10}(-\d{3})?$` | MST. |

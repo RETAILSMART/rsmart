@@ -50,12 +50,22 @@ import { BRAND } from '../../app/brand.ts'
 import { QUYEN_NHOM } from '../../app/labels.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
 import { generateTemporaryPassword, passwordError } from '../../domain/password.ts'
+import { normalizePhone, phoneError } from '../../domain/phone.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { DateText } from '../../components/format.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
 import { HoaDonIn } from '../pos/HoaDonIn.tsx'
 import { MAU_IN_MAC_DINH, type MauIn, useMauIn } from '../pos/printSettings.ts'
+
+/** SĐT cửa hàng / nhân viên: di động 10 số hoặc máy bàn 11 số (DMC-20) — cùng luật với máy chủ. */
+const phoneRule = {
+  validator: (_: unknown, v: string | undefined) => {
+    const sdt = normalizePhone(v)
+    const err = sdt ? phoneError(sdt, 'LIEN_HE') : null
+    return err ? Promise.reject(new Error(err)) : Promise.resolve()
+  },
+}
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 /** Lỗi theo trường từ API → ô nhập tương ứng ("a.b" → ["a", "b"]). */
@@ -131,12 +141,8 @@ export function CuaHangPage() {
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
-                <Form.Item
-                  name="soDienThoai"
-                  label="Số điện thoại"
-                  rules={[{ pattern: /^0\d{9}$/, message: 'SĐT gồm 10 chữ số, bắt đầu bằng 0' }]}
-                >
-                  <Input maxLength={10} inputMode="tel" />
+                <Form.Item name="soDienThoai" label="Số điện thoại" rules={[phoneRule]}>
+                  <Input maxLength={15} inputMode="tel" placeholder="0905 123 456 hoặc 0236 3888 999" />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
@@ -490,12 +496,8 @@ function NguoiDungDrawer({
             options={(roles.data ?? []).map((r) => ({ value: r.maVaiTro, label: r.tenVaiTro }))}
           />
         </Form.Item>
-        <Form.Item
-          name="soDienThoai"
-          label="Số điện thoại"
-          rules={[{ pattern: /^0\d{9}$/, message: 'SĐT gồm 10 chữ số, bắt đầu bằng 0' }]}
-        >
-          <Input maxLength={10} inputMode="tel" />
+        <Form.Item name="soDienThoai" label="Số điện thoại" rules={[phoneRule]}>
+          <Input maxLength={15} inputMode="tel" />
         </Form.Item>
         <Form.Item
           name="trangThai"

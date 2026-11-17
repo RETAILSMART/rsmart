@@ -58,7 +58,7 @@
     "null"
    ],
    "description": "SĐT nhân viên.",
-   "pattern": "^0\\d{9}$"
+   "pattern": "^(0\\d{9}|02\\d{9})$"
   },
   "trangThai": {
    "bsonType": "string",

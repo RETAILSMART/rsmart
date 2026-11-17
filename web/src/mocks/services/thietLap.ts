@@ -16,6 +16,7 @@ import type {
 import { BusinessError, type ServiceContext, audit, invalid, nextCounter } from './core.ts'
 import { dataFromTx, previewKhuyenMai } from './khuyenMai.ts'
 import { businessDate } from '../../domain/date.ts'
+import { normalizePhone, phoneError } from '../../domain/phone.ts'
 
 export const THIET_LAP_COLLECTIONS: readonly CollectionName[] = [
   'Cua_hang',
@@ -33,7 +34,6 @@ export const THIET_LAP_COLLECTIONS: readonly CollectionName[] = [
   'Audit_log',
 ]
 
-const PHONE = /^0\d{9}$/
 const MST = /^\d{10}(-\d{3})?$/
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
 const nul = (s: string | null | undefined) => (s && s.trim() ? s.trim() : null)
@@ -44,8 +44,9 @@ export function updateCuaHang(tx: Tx, ctx: ServiceContext, input: CuaHangBody): 
   const e: Record<string, string> = {}
   const ten = input.tenCuaHang.trim().replace(/\s+/g, ' ')
   if (ten.length < 2 || ten.length > 100) e.tenCuaHang = 'Tên dài 2–100 ký tự'
-  const sdt = nul(input.soDienThoai)?.replace(/[\s.]/g, '') ?? null
-  if (sdt && !PHONE.test(sdt)) e.soDienThoai = 'SĐT gồm 10 chữ số, bắt đầu bằng 0'
+  const sdt = normalizePhone(input.soDienThoai)
+  const sdtErr = sdt ? phoneError(sdt, 'LIEN_HE') : null
+  if (sdtErr) e.soDienThoai = sdtErr
   const mst = nul(input.maSoThue)
   if (mst && !MST.test(mst)) e.maSoThue = 'MST gồm 10 số (chi nhánh: thêm -xxx)'
   if (!input.hoatDong24h) {
@@ -205,8 +206,9 @@ export function saveNguoiDung(
   const hoTen = input.hoTen.trim().replace(/\s+/g, ' ')
   if (hoTen.length < 2 || hoTen.length > 100) e.hoTen = 'Họ tên dài 2–100 ký tự'
   if (!tx.all('Vai_tro').some((v) => v.maVaiTro === input.maVaiTro)) e.maVaiTro = 'Chọn vai trò'
-  const sdt = nul(input.soDienThoai)?.replace(/[\s.]/g, '') ?? null
-  if (sdt && !PHONE.test(sdt)) e.soDienThoai = 'SĐT gồm 10 chữ số, bắt đầu bằng 0'
+  const sdt = normalizePhone(input.soDienThoai)
+  const sdtErr = sdt ? phoneError(sdt, 'LIEN_HE') : null
+  if (sdtErr) e.soDienThoai = sdtErr
   if (!['CHO_KICH_HOAT', 'HOAT_DONG', 'KHOA'].includes(input.trangThai))
     e.trangThai = 'Trạng thái không hợp lệ'
   if (

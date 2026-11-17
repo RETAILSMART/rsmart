@@ -187,7 +187,7 @@ describe('B3 — đối tác: nhà cung cấp, điều kiện mua, khách hàng,
   it('nhà cung cấp: thêm → sửa → điều kiện mua theo SKU; lỗi', async () => {
     const ncc = await t.same('POST', '/nha-cung-cap', CHU, {
       tenNhaCungCap: 'Công ty TNHH Thực phẩm Sông Hàn',
-      soDienThoai: '0905 888 999', // máy bàn 11 số (0236…) chưa nhận được — đề xuất DMC-20
+      soDienThoai: '0236 3888 999', // máy bàn Đà Nẵng 11 số (DMC-20)
       email: 'lienhe@songhan.example',
       diaChi: '12 Bạch Đằng, Đà Nẵng',
       maSoThue: '0401234567',
@@ -198,7 +198,7 @@ describe('B3 — đối tác: nhà cung cấp, điều kiện mua, khách hàng,
     const ma = (ncc.body as { data: { maNhaCungCap: string } }).data.maNhaCungCap
     await t.same('PUT', `/nha-cung-cap/${ma}`, CHU, {
       tenNhaCungCap: 'Công ty TNHH Thực phẩm Sông Hàn',
-      soDienThoai: '0905 888 999',
+      soDienThoai: '0236 3888 999',
       email: null,
       diaChi: '12 Bạch Đằng, Đà Nẵng',
       maSoThue: '0401234567',
@@ -249,6 +249,7 @@ describe('B3 — đối tác: nhà cung cấp, điều kiện mua, khách hàng,
     expect(kh).toMatchObject({ status: 201, body: { data: { maKhachHang: 'KH000301' } } })
     await t.same('PUT', '/khach-hang/KH000301', 'THU_NGAN', { ...body, diaChi: '5 Lê Duẩn' })
     await t.same('POST', '/khach-hang', 'THU_NGAN', { ...body, tenKhachHang: 'Người khác' }) // trùng SĐT
+    await t.same('POST', '/khach-hang', 'THU_NGAN', { ...body, soDienThoai: '0236 3888 111' }) // khách: chỉ 10 số
   })
 })
 
@@ -321,6 +322,7 @@ describe('B3 — sau chuỗi ghi: đọc giống hệt, dữ liệu nhất quán
       '201 POST /khach-hang',
       '200 PUT /khach-hang/KH000301',
       '400 POST /khach-hang', // trùng SĐT
+      '400 POST /khach-hang', // máy bàn 11 số không dùng cho khách
     ])
   })
 

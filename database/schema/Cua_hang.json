@@ -55,7 +55,7 @@
     "null"
    ],
    "description": "Số điện thoại cửa hàng.",
-   "pattern": "^0\\d{9}$"
+   "pattern": "^(0\\d{9}|02\\d{9})$"
   },
   "maSoThue": {
    "bsonType": [

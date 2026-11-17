@@ -5,6 +5,7 @@
 #
 #   ./database/local/rsmart-mongo.sh setup          # lần đầu: tạo server + 3 tài khoản + file mật khẩu
 #   ./database/local/rsmart-mongo.sh init-db        # tạo database 'rsmart' + nạp dữ liệu (thêm --force để làm lại)
+#   ./database/local/rsmart-mongo.sh apply-schema   # cập nhật validator + index theo database/schema (giữ nguyên dữ liệu)
 #   ./database/local/rsmart-mongo.sh start|stop|status
 #   ./database/local/rsmart-mongo.sh shell [admin|app|ai]
 #   ./database/local/rsmart-mongo.sh uri            # in chuỗi kết nối (dùng cho MongoDB Compass / backend)
@@ -183,6 +184,15 @@ cmd_init_db() {
   say "Xem dữ liệu: ./database/local/rsmart-mongo.sh shell   hoặc mở MongoDB Compass với chuỗi kết nối từ lệnh 'uri'."
 }
 
+cmd_apply_schema() {
+  load_env
+  is_running || start_mongod
+  say "Cập nhật validator + index của database '$DB_NAME' theo database/schema (không đổi dữ liệu)..."
+  DB_NAME="$DB_NAME" SCHEMA_DIR="$ROOT/database/schema" mongosh "$MONGODB_URI_ADMIN" --quiet \
+    --file "$ROOT/database/scripts/apply_schema.js"
+  say "Xong. Kiểm tra dữ liệu vẫn hợp lệ: cd backend && npm run doi-soat"
+}
+
 cmd_start() { load_env; start_mongod; }
 
 cmd_stop() {
@@ -246,11 +256,12 @@ cmd_destroy() {
 case "${1:-}" in
   setup)   cmd_setup ;;
   init-db) shift; cmd_init_db "$@" ;;
+  apply-schema) cmd_apply_schema ;;
   start)   cmd_start ;;
   stop)    cmd_stop ;;
   status)  cmd_status ;;
   shell)   shift; cmd_shell "${1:-admin}" ;;
   uri)     cmd_uri ;;
   destroy) cmd_destroy ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,12p' "$0"; exit 1 ;;
 esac
