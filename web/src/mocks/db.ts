@@ -5,6 +5,7 @@
  * Hàm nghiệp vụ không biết mình chạy ở đâu: chỉ gọi `collection()` / `find()` (đọc) và `transaction()` (ghi, hàm ĐỒNG BỘ
  * trên một bản chụp — lỗi thì không ghi gì, như session.withTransaction của MongoDB).
  */
+import { addDecimal, compareDecimal } from '../domain/decimal.ts'
 import type { CollectionMap, CollectionName } from './records.ts'
 
 export type Doc = { _id: string }
@@ -18,10 +19,16 @@ export interface Tx {
 
 /**
  * Điều kiện đọc trên field CHUỖI (cấp 1 hoặc đường dẫn "a.b") — MongoDB dùng được index:
- * chuỗi/null = bằng · mảng = thuộc tập · `{ gte, lte }` = khoảng (ngày `YYYY-MM-DD` so sánh như chuỗi).
+ * chuỗi/null = bằng · mảng = thuộc tập · `{ gte, lte }` = khoảng (ngày `YYYY-MM-DD` so sánh như chuỗi) ·
+ * `{ sign: '+' | '-' }` = field số (số nguyên / số thập phân) dương / âm.
  * Mọi điều kiện trong một ScopeFilter cùng thỏa (AND); mảng ScopeFilter = thỏa một trong số đó (OR).
  */
-export type ScopeValue = string | null | readonly string[] | { readonly gte?: string; readonly lte?: string }
+export type ScopeValue =
+  | string
+  | null
+  | readonly string[]
+  | { readonly gte?: string; readonly lte?: string }
+  | { readonly sign: '+' | '-' }
 export type ScopeFilter = Readonly<Record<string, ScopeValue>>
 export type ScopeWhere = ScopeFilter | readonly ScopeFilter[]
 
@@ -30,6 +37,12 @@ export type ScopeWhere = ScopeFilter | readonly ScopeFilter[]
  * giao dịch chỉ thấy document thỏa `where` (+ document chính nó vừa ghi). `where: []` = không nạp gì, chỉ ghi thêm.
  * Bộ nhớ (bản demo) lọc ĐÚNG như MongoDB → bộ test của web bắt được dịch vụ đọc ngoài phạm vi đã khai báo.
  */
+/** Một nhóm của groupSum: khóa nhóm (giá trị chuỗi) + tổng từng field dạng chuỗi thập phân CHÍNH XÁC. */
+export interface GroupRow {
+  key: Record<string, string | null>
+  sums: Record<string, string>
+}
+
 export interface TxScope {
   name: CollectionName
   where: ScopeWhere
@@ -53,6 +66,10 @@ export function matchesFilter(doc: unknown, filter: ScopeFilter): boolean {
     const v = fieldValue(doc, k)
     if (cond === null || typeof cond === 'string') return (v ?? null) === cond
     if (Array.isArray(cond)) return typeof v === 'string' && cond.includes(v)
+    if ('sign' in cond) {
+      const s = typeof v === 'number' ? Math.sign(v) : typeof v === 'string' ? compareDecimal(v, '0') : 0
+      return cond.sign === '+' ? s > 0 : s < 0
+    }
     const range = cond as { gte?: string; lte?: string }
     return (
       typeof v === 'string' &&
@@ -90,6 +107,13 @@ export interface DataDriver {
   collection<N extends CollectionName>(name: N): Promise<Array<CollectionMap[N]>>
   /** Document thỏa điều kiện (CHỈ ĐỌC). Vắng → lọc trên `collection()`. Dùng cho collection lớn dần. */
   find?<N extends CollectionName>(name: N, where: ScopeWhere): Promise<Array<CollectionMap[N]>>
+  /** Cộng theo nhóm (VD xuất nhập tồn theo mặt hàng × loại giao dịch). Vắng → cộng trên `find()`. */
+  groupSum?(
+    name: CollectionName,
+    where: ScopeWhere,
+    by: readonly string[],
+    fields: readonly string[],
+  ): Promise<GroupRow[]>
   /** Tổng một field số nguyên của các document thỏa điều kiện (VD tồn quỹ đầu kỳ). Vắng → cộng trên `find()`. */
   sum?(name: CollectionName, where: ScopeWhere, field: string): Promise<number>
   /** `names`: các collection (hoặc phạm vi) giao dịch sẽ đọc/ghi — được nạp trước. `fn` phải ĐỒNG BỘ. */
@@ -133,6 +157,31 @@ export async function sum(name: CollectionName, where: ScopeWhere, field: string
   const d = await current()
   if (d.sum) return d.sum(name, where, field)
   return (await find(name, where)).reduce((s, doc) => s + Number(fieldValue(doc, field) ?? 0), 0)
+}
+
+/**
+ * Cộng theo nhóm trên các document thỏa điều kiện — backend: aggregation MongoDB (Decimal128 cộng chính xác), bản demo:
+ * cộng chuỗi thập phân. Tổng trả về dạng chuỗi (số nguyên tiền: `Number(...)`).
+ */
+export async function groupSum(
+  name: CollectionName,
+  where: ScopeWhere,
+  by: readonly string[],
+  fields: readonly string[],
+): Promise<GroupRow[]> {
+  const d = await current()
+  if (d.groupSum) return d.groupSum(name, where, by, fields)
+  const groups = new Map<string, GroupRow>()
+  for (const doc of await find(name, where)) {
+    const key = Object.fromEntries(
+      by.map((k) => [k, (fieldValue(doc, k) as string | null | undefined) ?? null]),
+    )
+    const id = JSON.stringify(by.map((k) => key[k]))
+    const g = groups.get(id) ?? { key, sums: Object.fromEntries(fields.map((f) => [f, '0'])) }
+    for (const f of fields) g.sums[f] = addDecimal(g.sums[f] as string, String(fieldValue(doc, f) ?? 0))
+    groups.set(id, g)
+  }
+  return [...groups.values()]
 }
 
 export async function transaction<T>(names: TxCollections, fn: (tx: Tx) => T): Promise<T> {

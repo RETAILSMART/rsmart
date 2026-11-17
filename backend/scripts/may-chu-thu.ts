@@ -7,11 +7,14 @@
  *   RSMART_BACKEND_PORT=3011 npm run thu          # cổng khác
  *   RSMART_THU_BAT_BUOC_DOI=thu_ngan_1 npm run thu   # tài khoản phải đổi mật khẩu khi đăng nhập (cách nhau bởi dấu phẩy)
  *   RSMART_THU_CHO_KHOI_PHUC=true npm run thu        # bật POST /api/thu/khoi-phuc: dựng lại DB tạm từ seed (cho e2e)
+ *   RSMART_THU_AI=frozen npm run thu                 # đọc bộ đầu ra AI cố định 12/11 (có đề xuất để thử duyệt)
+ *   VITE_DEMO_TODAY=2026-11-13 npm run thu           # cố định "hôm nay" của máy chủ (khớp bộ AI cố định)
  *
  * Lệnh khôi phục CHỈ có ở máy chủ thử (database tạm trong RAM) — backend thật (src/server.ts) không có.
  */
 import '../src/envDefaults.ts'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core'
 import { buildApp } from '../src/app.ts'
@@ -21,6 +24,7 @@ import {
   TEST_PASSWORDS,
   createSchemaAndSeed,
   loadDemoCustomers,
+  prepareFrozenAiOutputs,
   setTestPasswords,
 } from '../src/devDatabase.ts'
 import { connectMongo, installBackend } from '../src/install.ts'
@@ -43,9 +47,13 @@ const cfg: BackendConfig = {
   // Khóa ký phiên ngẫu nhiên mỗi lần chạy (máy chủ thử — phiên mất khi tắt là đúng)
   sessionSecret: crypto.randomUUID() + crypto.randomUUID(),
   cookieSecure: false,
-  aiOutputDir: process.env.RSMART_AI_OUTPUT_DIR ?? path.join(ROOT_DIR, 'ai', 'outputs'),
+  aiOutputDir:
+    process.env.RSMART_THU_AI === 'frozen'
+      ? mkdtempSync(path.join(tmpdir(), 'rsmart-thu-ai-'))
+      : (process.env.RSMART_AI_OUTPUT_DIR ?? path.join(ROOT_DIR, 'ai', 'outputs')),
   sessionHours: 12,
 }
+if (process.env.RSMART_THU_AI === 'frozen') prepareFrozenAiOutputs(cfg.aiOutputDir)
 const { client, db } = await connectMongo(cfg)
 await createSchemaAndSeed(db)
 await loadDemoCustomers(db) // giống dữ liệu demo của web: 300 khách mô phỏng

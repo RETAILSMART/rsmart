@@ -138,6 +138,13 @@ export function envelopeMeta(env: RawEnvelope, soGio: number, now: string): AiEn
   }
 }
 
+/**
+ * Thời điểm chạy AI ở dạng chuẩn (ISO UTC, mili giây). Envelope ghi `…05:33:19.418385+00:00` (micro giây, +00:00);
+ * MongoDB lưu kiểu Date (mili giây) → so sánh / lưu phản hồi luôn theo dạng chuẩn, nếu không phản hồi đã duyệt sẽ không
+ * khớp lại với lần chạy khi đọc từ MongoDB (Phase 5 · B5).
+ */
+export const canonicalRun = (generatedAt: string): string => new Date(generatedAt).toISOString()
+
 /** Phản hồi mới nhất cho (module, bản ghi, lần chạy). */
 export function latestFeedback(
   d: Pick<AiRefData, 'phanHoi'>,
@@ -145,8 +152,9 @@ export function latestFeedback(
   generatedAt: string,
 ): Map<string, AiPhanHoiRecord> {
   const out = new Map<string, AiPhanHoiRecord>()
+  const run = canonicalRun(generatedAt)
   for (const p of d.phanHoi) {
-    if (p.moduleId !== moduleId || p.generatedAt !== generatedAt) continue
+    if (p.moduleId !== moduleId || canonicalRun(p.generatedAt) !== run) continue
     const cur = out.get(p.maBanGhi)
     if (!cur || cur.thoiDiem <= p.thoiDiem) out.set(p.maBanGhi, p)
   }
@@ -367,7 +375,7 @@ function refFromTx(tx: Tx, ctx: ServiceContext): AiRefData {
 }
 
 function assertSameRun(env: RawEnvelope, generatedAt: string) {
-  if (env.generatedAt !== generatedAt) {
+  if (canonicalRun(env.generatedAt) !== canonicalRun(generatedAt)) {
     throw new BusinessError(
       409,
       'DE_XUAT_DA_CU',
@@ -385,7 +393,7 @@ function feedback(
   tx.put('AI_phan_hoi', {
     _id: newObjectId(new Date(ctx.now)),
     moduleId: env.moduleId,
-    generatedAt: env.generatedAt,
+    generatedAt: canonicalRun(env.generatedAt),
     modelVersion: env.modelVersion,
     maNguoiDung: ctx.maNguoiDung,
     thoiDiem: ctx.now,
@@ -480,7 +488,7 @@ export function duyetDeXuatNhap(
     donNhap.push({ maDatHangNhap: po.maDatHangNhap, maNhaCungCap, soDong: items.length })
   }
   audit(tx, ctx, {
-    hanhDong: 'DUYET_DE_XUAT_AI04',
+    hanhDong: 'DUYET_DE_XUAT_NHAP_HANG', // AI-04 (mã hành động chỉ chữ hoa + _ theo schema Audit_log)
     collection: 'AI_phan_hoi',
     ma: env.generatedAt,
     sau: { soDeXuat: input.chiTiet.length, donNhap: donNhap.map((x) => x.maDatHangNhap) },
@@ -571,7 +579,7 @@ export function duyetDeXuatGiamGia(
     maChungTuTao: doc.maKhuyenMai,
   })
   audit(tx, ctx, {
-    hanhDong: 'DUYET_DE_XUAT_AI03',
+    hanhDong: 'DUYET_DE_XUAT_GIAM_GIA', // AI-03
     collection: 'Khuyen_mai',
     ma: doc.maKhuyenMai,
     sau: { maLoHang: row.maLoHang, phanTramGiam: p },
@@ -613,9 +621,10 @@ export function tuChoiDeXuat(
     })
   }
   audit(tx, ctx, {
-    hanhDong: `TU_CHOI_DE_XUAT_${env.moduleId.replace('-', '')}`,
+    // Mã hành động chỉ chữ hoa + _ (schema Audit_log) — module ghi trong `sau`
+    hanhDong: env.moduleId === 'AI-03' ? 'TU_CHOI_DE_XUAT_GIAM_GIA' : 'TU_CHOI_DE_XUAT_NHAP_HANG',
     collection: 'AI_phan_hoi',
     ma: env.generatedAt,
-    sau: { soDeXuat: input.maBanGhi.length, lyDo },
+    sau: { moduleId: env.moduleId, soDeXuat: input.maBanGhi.length, lyDo },
   })
 }

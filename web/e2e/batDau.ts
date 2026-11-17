@@ -32,6 +32,7 @@ export async function batDauTuDuLieuGoc(
     await page.evaluate(() => window.localStorage.clear())
     return
   }
+  await coDinhNgayDemo(page) // máy chủ thử cũng cố định "hôm nay" 13/11 (VITE_DEMO_TODAY)
   const reset = await page.request.post('/api/thu/khoi-phuc')
   expect(reset.ok(), 'máy chủ thử phải bật RSMART_THU_CHO_KHOI_PHUC').toBe(true)
   const tenDangNhap = options.tenDangNhap === undefined ? 'chu_cua_hang' : options.tenDangNhap

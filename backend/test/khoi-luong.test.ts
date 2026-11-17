@@ -69,10 +69,12 @@ describe(`Bán hàng khi đã có ${SO_HOA_DON.toLocaleString('vi-VN')} hóa đ�
     expect(first.statusCode, first.body).toBe(201)
     const tpl = await be.db.collection('Hoa_don').findOne({})
     const thu = await be.db.collection('So_quy').findOne({ maChungTuLienQuan: tpl?.maHoaDon })
-    if (!tpl || !thu) throw new Error('thiếu mẫu')
+    const butToan = await be.db.collection('The_kho').findOne({ maChungTu: tpl?.maHoaDon })
+    if (!tpl || !thu || !butToan) throw new Error('thiếu mẫu')
     today = String(tpl.ngayNghiepVu)
     const hoaDon: Array<Record<string, unknown>> = []
     const soQuy: Array<Record<string, unknown>> = []
+    const theKho: Array<Record<string, unknown>> = []
     for (let i = 0; i < SO_HOA_DON; i++) {
       const day = 1 + (i % SO_NGAY) // không đụng "hôm nay"
       const ma = `HD${pad6(100_000 + i)}`
@@ -97,10 +99,20 @@ describe(`Bán hàng khi đã có ${SO_HOA_DON.toLocaleString('vi-VN')} hóa đ�
         ngayNghiepVu: ngay,
         maCa: `CA${pad6(500_000 + day)}`,
       })
+      theKho.push({
+        ...butToan,
+        _id: new ObjectId(),
+        maChungTu: ma,
+        thuTu: 10_000_000 + i,
+        idempotencyKey: `nhan-ban-${i}`,
+        thoiDiem: t,
+        ngayNghiepVu: ngay,
+      })
     }
     for (let i = 0; i < hoaDon.length; i += 5_000) {
       await be.db.collection('Hoa_don').insertMany(hoaDon.slice(i, i + 5_000), { ordered: false })
       await be.db.collection('So_quy').insertMany(soQuy.slice(i, i + 5_000), { ordered: false })
+      await be.db.collection('The_kho').insertMany(theKho.slice(i, i + 5_000), { ordered: false })
     }
     expect(await be.db.collection('Hoa_don').countDocuments()).toBe(SO_HOA_DON + 1)
   })
@@ -121,6 +133,17 @@ describe(`Bán hàng khi đã có ${SO_HOA_DON.toLocaleString('vi-VN')} hóa đ�
     kq['GET /hoa-don/:ma'] = await median(5, () => send('GET', '/hoa-don/HD100123'), [200])
     kq['GET /khach-hang/:ma'] = await median(5, () => send('GET', '/khach-hang/KH000001'), [200])
     kq['GET /tra-hang'] = await median(5, () => send('GET', '/tra-hang'), [200])
+    // Báo cáo (B5): theo khoảng ngày — không phụ thuộc số hóa đơn ngoài khoảng
+    kq['GET /bao-cao/tong-quan'] = await median(3, () => send('GET', '/bao-cao/tong-quan'), [200])
+    kq['GET /bao-cao/cuoi-ngay'] = await median(3, () => send('GET', '/bao-cao/cuoi-ngay'), [200])
+    kq['GET /bao-cao/ban-hang (30 ngày)'] = await median(3, () => send('GET', '/bao-cao/ban-hang'), [200])
+    kq['GET /bao-cao/hang-hoa (30 ngày)'] = await median(3, () => send('GET', '/bao-cao/hang-hoa'), [200])
+    kq['GET /bao-cao/xuat-nhap-ton (từ ngày khởi tạo)'] = await median(
+      3,
+      () => send('GET', '/bao-cao/xuat-nhap-ton'),
+      [200],
+    )
+    kq['GET /bao-cao/han-su-dung'] = await median(3, () => send('GET', '/bao-cao/han-su-dung'), [200])
     kq['GET /so-quy (hôm nay, tồn đầu kỳ cộng ở MongoDB)'] = await median(
       5,
       () => send('GET', `/so-quy?tuNgay=${today}&denNgay=${today}`),

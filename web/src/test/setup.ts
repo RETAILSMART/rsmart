@@ -1,8 +1,13 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
-import { resetDemoData } from '../mocks/db.ts'
+import { resetDemoData, setDataDriver } from '../mocks/db.ts'
+import { memoryDriver } from '../mocks/memoryDriver.ts'
 import { server } from '../mocks/server.ts'
+import { schemaCheckedDriver } from './schemaValidator.ts'
+
+// Mọi document bản demo ghi phải qua được $jsonSchema của MongoDB (database/schema) — như khi chạy với backend thật
+setDataDriver(schemaCheckedDriver(memoryDriver))
 
 // Nhiều file test chạy song song → máy chậm hơn; chờ tối đa 5 s thay vì 1 s mặc định (test qua nhanh vẫn kết thúc ngay)
 configure({ asyncUtilTimeout: 5000 })

@@ -19,7 +19,7 @@ Kiểu dữ liệu BSON (Decimal128 cho số lượng, Date cho thời điểm, 
 
 ### Giao dịch chỉ nạp dữ liệu liên quan (Phase 5 · B4)
 
-Collection nhỏ (hàng hóa, lô, tồn kho, cấu hình, vai trò…) nạp đầy đủ vào giao dịch. Collection **lớn dần theo thời gian** (hóa đơn, phiếu trả, sổ quỹ, ca, khách hàng, sổ kho, nhật ký) chỉ nạp phần liên quan: thao tác khai báo **phạm vi** (`TxScope` — `{ name, where }` trong `web/src/mocks/db.ts`), VD bán hàng nạp hóa đơn cùng `idempotencyKey` + hóa đơn của khách; `where: []` = chỉ ghi thêm. Bản demo lọc **y hệt** nên bộ test của web bắt được dịch vụ đọc ngoài phạm vi. Màn hình đọc dùng `find(name, where)` / `sum(name, where, field)` (điều kiện bằng, thuộc tập, khoảng ngày `YYYY-MM-DD`, đường dẫn `a.b`) → MongoDB dùng index. Kết quả với 30.000 hóa đơn: thanh toán ~50 ms (trước 1,2 s).
+Collection nhỏ (hàng hóa, lô, tồn kho, cấu hình, vai trò…) nạp đầy đủ vào giao dịch. Collection **lớn dần theo thời gian** (hóa đơn, phiếu trả, sổ quỹ, ca, khách hàng, sổ kho, nhật ký) chỉ nạp phần liên quan: thao tác khai báo **phạm vi** (`TxScope` — `{ name, where }` trong `web/src/mocks/db.ts`), VD bán hàng nạp hóa đơn cùng `idempotencyKey` + hóa đơn của khách; `where: []` = chỉ ghi thêm. Bản demo lọc **y hệt** nên bộ test của web bắt được dịch vụ đọc ngoài phạm vi. Màn hình đọc dùng `find(name, where)` / `sum(name, where, field)` / `groupSum(name, where, by, fields)` (điều kiện bằng, thuộc tập, khoảng ngày `YYYY-MM-DD`, dấu `{ sign: '+' }`, đường dẫn `a.b`) → MongoDB dùng index / aggregation. Báo cáo chỉ nạp giao dịch trong khoảng ngày; xuất nhập tồn và doanh thu theo ngày cộng ở MongoDB. Kết quả với 30.000 hóa đơn: thanh toán ~50 ms (trước 1,2 s).
 
 An toàn đồng thời: hai giao dịch ghi cùng document → MongoDB báo xung đột, một bên chạy lại trên dữ liệu mới; trùng khóa duy nhất (VD POS gửi lại cùng `idempotencyKey` cùng lúc) → chạy lại một lần, lần sau dịch vụ thấy bản ghi kia và trả chứng từ cũ. Hai thao tác đọc chung nhưng ghi khác document (hủy hóa đơn ↔ trả hàng của nó) phải "chạm" cùng một document để MongoDB thấy xung đột: `serialize(tx, khoa)` trong `services/core.ts` tăng một bộ đếm dùng chung trong `Bo_dem`.
 
@@ -42,6 +42,7 @@ Sau khi đăng nhập, chủ cửa hàng vào **Thiết lập › Người dùng
 npm run thu                                       # cổng 3001; RSMART_BACKEND_PORT=... để đổi
 RSMART_THU_BAT_BUOC_DOI=thu_ngan_1 npm run thu    # tài khoản phải đổi mật khẩu khi đăng nhập
 RSMART_THU_CHO_KHOI_PHUC=true npm run thu         # bật POST /api/thu/khoi-phuc (dựng lại DB tạm từ seed — dùng cho e2e)
+RSMART_THU_AI=frozen VITE_DEMO_TODAY=2026-11-13 npm run thu   # bộ đầu ra AI cố định 12/11 + "hôm nay" cố định
 ```
 
 Công cụ đặt mật khẩu:
@@ -88,7 +89,7 @@ Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = 
 ## Kiểm thử
 
 ```bash
-npm run check     # typecheck + prettier + vitest (176 test, ~2 phút)
+npm run check     # typecheck + prettier + vitest (216 test, ~2 phút)
 ```
 
 Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài trên máy — `MONGOMS_SYSTEM_BINARY`, mặc định Homebrew), mỗi file một database dựng từ `database/schema` (validator + index) và `database/seed`:
@@ -104,15 +105,16 @@ Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài
 - `hieu-nang.test.ts` — thời gian của MỌI API đọc (danh sách lấy từ bộ sinh hợp đồng), ngưỡng 200 ms — bắt lỗi đọc lại cả collection cho từng dòng.
 - `b4-ban-hang.test.ts` / `b4-dong-thoi.test.ts` — chuỗi ghi POS song sinh (bán, gửi lại, trả, hủy, thu chi, kết ca); đồng thời: gửi lại 4 lần cùng lúc, bán nốt hàng cuối, trả trùng, hủy ↔ trả cùng hóa đơn.
 - `b4-ket-ca.test.ts` — xác thực mật khẩu người duyệt kết ca (thiếu, sai, tạm khóa, tự duyệt).
-- `khoi-luong.test.ts` — chèn ~1 năm dữ liệu (30.000 hóa đơn + 30.000 phiếu thu) rồi đo thanh toán, trả, hủy, ca, khách, sổ quỹ (ngưỡng 400 ms).
+- `khoi-luong.test.ts` — chèn ~1 năm dữ liệu (30.000 hóa đơn + 30.000 phiếu thu + 30.000 bút toán sổ kho) rồi đo thanh toán, trả, hủy, ca, khách, sổ quỹ và 6 báo cáo (ngưỡng 400 ms).
+- `b5-km-ai-thiet-lap.test.ts` — chuỗi ghi KM, duyệt / từ chối AI (bộ đầu ra AI cố định), thiết lập; 13 biến thể báo cáo; song sinh.
 
-E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `web/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho, `e2e/ui2.spec.ts` — POS, `e2e/ui3.spec.ts` — mua hàng, đối tác, KM ở POS, sổ quỹ; mỗi test dựng lại DB tạm từ seed qua `web/e2e/batDau.ts`).
+E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `web/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho, `e2e/ui2.spec.ts` — POS, `e2e/ui3.spec.ts` — mua hàng, đối tác, KM ở POS, sổ quỹ, `e2e/ui4.spec.ts` — báo cáo, duyệt AI, thiết lập; mỗi test dựng lại DB tạm từ seed qua `web/e2e/batDau.ts`).
 
 ## Giới hạn đã biết
 
 - Phiên không lưu ở máy chủ: đăng xuất xóa cookie ở trình duyệt; cookie bị đánh cắp vẫn dùng được tới khi hết hạn, đổi mật khẩu hoặc khóa tài khoản.
 - Bộ đếm tạm khóa đăng nhập nằm trong bộ nhớ của tiến trình (đủ cho 1 máy chủ; khởi động lại là mất).
-- Báo cáo / tổng quan còn đọc cả `Hoa_don`, `Tra_hang`, `So_quy`, `The_kho` (sửa ở B5). Danh sách hóa đơn chọn "Tất cả" (không lọc ngày) đọc mọi hóa đơn.
+- Báo cáo Bán hàng / Hàng hóa nạp hóa đơn trong khoảng ngày (khoảng 1 năm ~2–3 s). Danh sách hóa đơn chọn "Tất cả" (không lọc ngày) đọc mọi hóa đơn.
 - Giao dịch còn nạp đầy đủ khách hàng (thêm/sửa khách), lô, hàng hóa, tồn kho — theo kích thước danh mục, lớn chậm.
 - Mỗi giao dịch kho cấp số thứ tự sổ kho từ một bộ đếm chung nên các thao tác kho xếp hàng tuần tự (đúng ý đồ: `thuTu` liền mạch; ~50–100 ms/thao tác trên máy dev).
 - Hóa đơn chỉ thanh toán không tiền mặt ghi đúng lúc ca đang kết có thể vào ca vừa kết (tiền mặt trong ca không ảnh hưởng).

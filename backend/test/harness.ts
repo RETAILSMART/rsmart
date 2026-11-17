@@ -1,5 +1,7 @@
 /** Dựng backend thật trên một database MongoDB riêng cho từng file test (schema + seed + mật khẩu thử — src/devDatabase.ts). */
 import '../src/envDefaults.ts'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { FastifyInstance } from 'fastify'
 import type { Db, MongoClient } from 'mongodb'
@@ -10,6 +12,7 @@ import {
   TEST_PASSWORDS,
   createSchemaAndSeed,
   loadDemoCustomers,
+  prepareFrozenAiOutputs,
   setTestPasswords,
 } from '../src/devDatabase.ts'
 import { connectMongo, installBackend } from '../src/install.ts'
@@ -27,9 +30,14 @@ export interface TestBackend {
 /** `demoCustomers`: nạp thêm 300 khách mô phỏng như dữ liệu demo của web (cho test đối chiếu khách hàng / POS). */
 export async function startBackend(
   dbName: string,
-  options: { aiOutputDir?: string; demoCustomers?: boolean } = {},
+  options: { aiOutputDir?: string; demoCustomers?: boolean; frozenAi?: boolean } = {},
 ): Promise<TestBackend> {
-  const aiOutputDir = options.aiOutputDir
+  // frozenAi: đọc bộ đầu ra AI cố định 12/11 (giống bộ test của web) thay cho ai/outputs
+  let aiOutputDir = options.aiOutputDir
+  if (options.frozenAi) {
+    aiOutputDir = mkdtempSync(path.join(tmpdir(), 'rsmart-ai-'))
+    prepareFrozenAiOutputs(aiOutputDir)
+  }
   const base = inject('mongoUri')
   const cfg: BackendConfig = {
     host: '127.0.0.1',

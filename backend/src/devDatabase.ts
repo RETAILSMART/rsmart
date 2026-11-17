@@ -3,8 +3,9 @@
  * apply_schema.js), nạp database/seed (EJSON), đặt mật khẩu thử cho 4 tài khoản seed. KHÔNG dùng cho database thật
  * (database thật khởi tạo bằng ./database/scripts/init_db.sh, mật khẩu do chủ cửa hàng đặt bằng tai-khoan:dat-mat-khau).
  */
-import { readFileSync, readdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { hash } from '@node-rs/argon2'
 import { BSON, type Db } from 'mongodb'
 import { buildDemoCustomers } from '../../web/scripts/demo-customers.ts'
@@ -68,4 +69,19 @@ export async function loadDemoCustomers(db: Db): Promise<number> {
   await db.collection('Khach_hang').insertMany(docs)
   await db.collection('Bo_dem').updateOne({ _id: 'KH' as never }, { $max: { giaTri: docs.length } })
   return docs.length
+}
+
+/** Bộ đầu ra AI CỐ ĐỊNH 12/11/2026 của web (web/scripts/ai-frozen) — để test / máy chủ thử có đề xuất AI ổn định. */
+export const AI_FROZEN_DIR = path.join(ROOT_DIR, 'web', 'scripts', 'ai-frozen')
+
+/** Giải nén bộ đầu ra AI cố định vào `dir` (thư mục tạm) — backend đọc như ai/outputs. Trả số file. */
+export function prepareFrozenAiOutputs(dir: string): number {
+  mkdirSync(dir, { recursive: true })
+  const files = readdirSync(AI_FROZEN_DIR).filter((f) => f.endsWith('.json.gz'))
+  for (const f of files)
+    writeFileSync(
+      path.join(dir, f.replace(/\.gz$/, '')),
+      gunzipSync(readFileSync(path.join(AI_FROZEN_DIR, f))),
+    )
+  return files.length
 }

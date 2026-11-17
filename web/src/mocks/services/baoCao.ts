@@ -7,7 +7,9 @@
  * - Ngày TRƯỚC ngày khởi tạo hệ thống chỉ có số liệu MÔ PHỎNG (lịch sử bán theo ngày × SKU, không phải hóa đơn):
  *   không có số đơn, giá vốn tính theo giá vốn tham khảo hiện tại. Mọi dòng có phần mô phỏng mang cờ.
  * - KPI hôm nay, Cuối ngày, Xuất nhập tồn chỉ dùng giao dịch thật → Tổng quan luôn khớp Cuối ngày (DoD UI-4).
- * - Xuất nhập tồn lấy từ sổ kho The_kho (nguồn sự thật tồn kho, INV-07): tồn cuối kỳ = Σ bút toán tới hết kỳ.
+ * - Xuất nhập tồn lấy từ sổ kho The_kho (nguồn sự thật tồn kho, INV-07): tồn cuối kỳ = Σ bút toán tới hết kỳ — cộng theo
+ *   nhóm (`groupSum`), không tải từng bút toán.
+ * - Phase 5 · B5: hóa đơn / phiếu trả / sổ quỹ chỉ nạp trong khoảng báo cáo (handlers/baoCao.ts › loadReportData).
  */
 import type {
   BaoCaoBanHang,
@@ -17,6 +19,7 @@ import type {
   CuoiNgay,
   DoanhThuNgay,
   KpiNgay,
+  LoaiGiaoDichKho,
   NhomThuChi,
   PhuongThucThanhToan,
   TongQuan,
@@ -33,6 +36,7 @@ import {
 import { expiryRulesForSku, expiryStatus } from '../../domain/expiry.ts'
 import { availableQuantity, compareFefo, isLotExpired, isLotSellable } from '../../domain/fefo.ts'
 import { lineAmount } from '../../domain/money.ts'
+import type { GroupRow, ScopeFilter } from '../db.ts'
 import type { SalesHistory } from '../extraData.ts'
 import type {
   CaLamViecRecord,
@@ -44,7 +48,6 @@ import type {
   NguoiDungRecord,
   SanPhamRecord,
   SoQuyRecord,
-  TheKhoRecord,
   TonKhoRecord,
   TraHangRecord,
 } from '../records.ts'
@@ -57,13 +60,15 @@ export interface ReportData {
   donVi: readonly DonViTinhRecord[]
   tonKho: readonly TonKhoRecord[]
   loHang: readonly LoHangRecord[]
-  theKho: readonly TheKhoRecord[]
+  /** Hóa đơn / phiếu trả / sổ quỹ TRONG KHOẢNG báo cáo (+ hóa đơn gốc của phiếu trả) — không phải toàn bộ (Phase 5 · B5). */
   hoaDon: readonly HoaDonRecord[]
   traHang: readonly TraHangRecord[]
   soQuy: readonly SoQuyRecord[]
   caLamViec: readonly CaLamViecRecord[]
   nguoiDung: readonly NguoiDungRecord[]
   lichSu: SalesHistory | null
+  /** Doanh thu hóa đơn hoàn thành theo ngày, cộng sẵn (Tổng quan 30 ngày) — vắng thì cộng từ `hoaDon`. */
+  doanhThuNgay?: ReadonlyMap<string, number>
 }
 
 const PT: readonly PhuongThucThanhToan[] = ['TIEN_MAT', 'CHUYEN_KHOAN', 'THE', 'VI_DIEN_TU']
@@ -119,7 +124,11 @@ export function doanhThuTheoNgay(d: ReportData, tuNgay: string, denNgay: string)
     } else {
       out.push({
         ngay: n,
-        doanhThu: ix.done.filter((h) => h.ngayNghiepVu === n).reduce((s, h) => s + h.tongThanhToan, 0),
+        doanhThu:
+          d.doanhThuNgay?.get(n) ??
+          (d.doanhThuNgay
+            ? 0
+            : ix.done.filter((h) => h.ngayNghiepVu === n).reduce((s, h) => s + h.tongThanhToan, 0)),
         moPhong: false,
       })
     }
@@ -442,10 +451,53 @@ export function baoCaoHangHoa(
 }
 
 // ---------------------------------------------------------------- Xuất nhập tồn (từ sổ kho)
+/**
+ * Sổ kho đã cộng theo nhóm (MongoDB aggregation ở backend — không tải từng bút toán): đầu kỳ theo mặt hàng; trong kỳ
+ * theo mặt hàng × loại giao dịch, nhóm dương và nhóm âm riêng. Tạo bằng `xntGroupQueries` + `groupSum`.
+ */
+export interface XntGroups {
+  dauKy: readonly GroupRow[]
+  trongKy: readonly GroupRow[]
+}
+
+const LOAI_TRONG_KY: readonly LoaiGiaoDichKho[] = [
+  'NHAP_HANG',
+  'BAN_HANG',
+  'TRA_HANG',
+  'TRA_HANG_NHAP',
+  'KIEM_KHO',
+  'XUAT_HUY',
+  'HUY_HOA_DON',
+  'HUY_TRA_HANG',
+  'DIEU_CHINH',
+]
+
+/** Điều kiện nhóm cho xuất nhập tồn kỳ [tuNgay, denNgay] — dùng chung bản demo / backend. */
+export function xntGroupQueries(tuNgay: string, denNgay: string) {
+  const fields = ['soLuongThayDoi', 'giaTriThayDoi'] as const
+  const trongKy = (sign: '+' | '-'): ScopeFilter => ({
+    ngayNghiepVu: { gte: tuNgay, lte: denNgay },
+    loaiGiaoDich: LOAI_TRONG_KY,
+    soLuongThayDoi: { sign },
+  })
+  return {
+    fields,
+    dauKy: {
+      where: [
+        { ngayNghiepVu: { lte: addDays(tuNgay, -1) } },
+        { loaiGiaoDich: 'TON_DAU_KY', ngayNghiepVu: { lte: denNgay } },
+      ] as ScopeFilter[],
+      by: ['maSKU'] as const,
+    },
+    // Hai truy vấn riêng theo dấu: mỗi nhóm có tổng cùng dấu → tách được giá trị nhập / xuất (VD kiểm kho thừa và thiếu)
+    trongKyDuong: { where: trongKy('+'), by: ['maSKU', 'loaiGiaoDich'] as const },
+    trongKyAm: { where: trongKy('-'), by: ['maSKU', 'loaiGiaoDich'] as const },
+  }
+}
+
 export function xuatNhapTon(
   d: ReportData,
-  tuNgay: string,
-  denNgay: string,
+  groups: XntGroups,
   filter: { maDanhMuc?: Set<string>; q?: (sp: SanPhamRecord) => boolean },
   withCost: boolean,
 ): XuatNhapTonDong[] {
@@ -467,46 +519,54 @@ export function xuatNhapTon(
     _gtNhap: 0,
     _gtXuat: 0,
   })
-  for (const e of d.theKho) {
-    if (e.ngayNghiepVu > denNgay) continue
-    const sp = ix.product.get(e.maSKU)
-    if (!sp) continue
-    if (filter.maDanhMuc && !filter.maDanhMuc.has(sp.maDanhMuc)) continue
-    if (filter.q && !filter.q(sp)) continue
-    const r = rows.get(e.maSKU) ?? zero(e.maSKU, sp)
-    const q = e.soLuongThayDoi
-    const neg = q.startsWith('-') ? q.slice(1) : `-${q}`
-    // Tồn đầu kỳ khởi tạo hệ thống luôn tính vào đầu kỳ (đó là hàng có sẵn trước khi dùng hệ thống)
-    if (e.ngayNghiepVu < tuNgay || e.loaiGiaoDich === 'TON_DAU_KY') {
-      r.tonDauKy = addDecimal(r.tonDauKy, q)
-      r._gtDau += e.giaTriThayDoi
-    } else {
-      switch (e.loaiGiaoDich) {
-        case 'NHAP_HANG':
-          r.nhap = addDecimal(r.nhap, q)
-          break
-        case 'BAN_HANG':
-        case 'HUY_HOA_DON':
-          r.xuatBan = addDecimal(r.xuatBan, neg)
-          break
-        case 'TRA_HANG':
-        case 'HUY_TRA_HANG':
-          r.khachTra = addDecimal(r.khachTra, q)
-          break
-        case 'TRA_HANG_NHAP':
-          r.traNcc = addDecimal(r.traNcc, neg)
-          break
-        case 'XUAT_HUY':
-          r.xuatHuy = addDecimal(r.xuatHuy, neg)
-          break
-        default:
-          r.kiemKho = addDecimal(r.kiemKho, q)
-      }
-      if (compareDecimal(q, '0') > 0) r._gtNhap += e.giaTriThayDoi
-      else r._gtXuat -= e.giaTriThayDoi
-    }
+  const rowOf = (maSKU: string) => {
+    const sp = ix.product.get(maSKU)
+    if (!sp) return null
+    if (filter.maDanhMuc && !filter.maDanhMuc.has(sp.maDanhMuc)) return null
+    if (filter.q && !filter.q(sp)) return null
+    const r = rows.get(maSKU) ?? zero(maSKU, sp)
+    rows.set(maSKU, r)
+    return r
+  }
+  // Đầu kỳ: mọi bút toán trước kỳ + tồn đầu kỳ khởi tạo hệ thống (hàng có sẵn trước khi dùng hệ thống)
+  for (const g of groups.dauKy) {
+    const r = rowOf(g.key.maSKU as string)
+    if (!r) continue
+    const q = g.sums.soLuongThayDoi as string
+    r.tonDauKy = addDecimal(r.tonDauKy, q)
+    r._gtDau += Number(g.sums.giaTriThayDoi)
     r.tonCuoiKy = addDecimal(r.tonCuoiKy, q)
-    rows.set(e.maSKU, r)
+  }
+  // Trong kỳ: theo loại giao dịch × dấu (nhóm dương → giá trị nhập, nhóm âm → giá trị xuất)
+  for (const g of groups.trongKy) {
+    const r = rowOf(g.key.maSKU as string)
+    if (!r) continue
+    const q = g.sums.soLuongThayDoi as string
+    const neg = q.startsWith('-') ? q.slice(1) : `-${q}`
+    switch (g.key.loaiGiaoDich) {
+      case 'NHAP_HANG':
+        r.nhap = addDecimal(r.nhap, q)
+        break
+      case 'BAN_HANG':
+      case 'HUY_HOA_DON':
+        r.xuatBan = addDecimal(r.xuatBan, neg)
+        break
+      case 'TRA_HANG':
+      case 'HUY_TRA_HANG':
+        r.khachTra = addDecimal(r.khachTra, q)
+        break
+      case 'TRA_HANG_NHAP':
+        r.traNcc = addDecimal(r.traNcc, neg)
+        break
+      case 'XUAT_HUY':
+        r.xuatHuy = addDecimal(r.xuatHuy, neg)
+        break
+      default:
+        r.kiemKho = addDecimal(r.kiemKho, q)
+    }
+    if (compareDecimal(q, '0') > 0) r._gtNhap += Number(g.sums.giaTriThayDoi)
+    else r._gtXuat -= Number(g.sums.giaTriThayDoi)
+    r.tonCuoiKy = addDecimal(r.tonCuoiKy, q)
   }
   return [...rows.values()]
     .sort((a, b) => a.maSKU.localeCompare(b.maSKU))

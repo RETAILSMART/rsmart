@@ -47,6 +47,7 @@ function toMongoFilter(f: ScopeFilter): Filter<Document> {
   for (const [k, v] of Object.entries(f)) {
     if (v === null || typeof v === 'string') out[k] = v
     else if (Array.isArray(v)) out[k] = { $in: v }
+    else if ('sign' in v) out[k] = v.sign === '+' ? { $gt: 0 } : { $lt: 0 }
     else {
       const r = v as { gte?: string; lte?: string }
       const range: Record<string, string> = {}
@@ -110,6 +111,25 @@ export function createMongoDriver(client: MongoClient, db: Db): DataDriver {
         .aggregate<{ t: unknown }>([{ $match: filter }, { $group: { _id: null, t: { $sum: '$' + field } } }])
         .toArray()
       return Number(row?.t ?? 0)
+    },
+
+    async groupSum(name, where, by, fields) {
+      const filter = toMongoWhere(where)
+      if (filter === null) return []
+      const id = Object.fromEntries(by.map((k, i) => ['k' + i, '$' + k]))
+      const sums = Object.fromEntries(fields.map((f, i) => ['s' + i, { $sum: '$' + f }]))
+      const rows = await db
+        .collection(name)
+        .aggregate<Record<string, unknown> & { _id: Record<string, unknown> }>([
+          { $match: filter },
+          { $group: { _id: id, ...sums } },
+        ])
+        .toArray()
+      // Decimal128 / int / long → chuỗi thập phân chính xác (cùng dạng với bản demo)
+      return rows.map((r) => ({
+        key: Object.fromEntries(by.map((k, i) => [k, (r._id['k' + i] as string | null | undefined) ?? null])),
+        sums: Object.fromEntries(fields.map((f, i) => [f, String(r['s' + i] ?? 0)])),
+      }))
     },
 
     async transaction(names, fn) {

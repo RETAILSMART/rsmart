@@ -11,7 +11,13 @@ const BACKEND_PORT = 3011
 export default defineConfig({
   // Spec riêng của backend + các spec của bản demo chạy lại nguyên vẹn trên backend (e2e/batDau.ts lo phần bắt đầu)
   testDir: '.',
-  testMatch: ['e2e-backend/**/*.spec.ts', 'e2e/ui1.spec.ts', 'e2e/ui2.spec.ts', 'e2e/ui3.spec.ts'],
+  testMatch: [
+    'e2e-backend/**/*.spec.ts',
+    'e2e/ui1.spec.ts',
+    'e2e/ui2.spec.ts',
+    'e2e/ui3.spec.ts',
+    'e2e/ui4.spec.ts',
+  ],
   fullyParallel: false,
   retries: 0,
   workers: 1,
@@ -38,6 +44,9 @@ export default defineConfig({
       env: {
         RSMART_BACKEND_PORT: String(BACKEND_PORT),
         RSMART_THU_CHO_KHOI_PHUC: 'true',
+        // Cùng điều kiện với e2e bản demo: bộ đầu ra AI cố định 12/11 + "hôm nay" 13/11/2026
+        RSMART_THU_AI: 'frozen',
+        VITE_DEMO_TODAY: '2026-11-13',
         RSMART_THU_LOG: process.env.RSMART_THU_LOG ?? 'false',
       },
       reuseExistingServer: false,
@@ -46,7 +55,11 @@ export default defineConfig({
     {
       command: `npx vite --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
       url: `http://127.0.0.1:${WEB_PORT}`,
-      env: { VITE_USE_MOCK: 'false', RSMART_BACKEND_URL: `http://127.0.0.1:${BACKEND_PORT}` },
+      env: {
+        VITE_USE_MOCK: 'false',
+        VITE_DEMO_TODAY: '2026-11-13',
+        RSMART_BACKEND_URL: `http://127.0.0.1:${BACKEND_PORT}`,
+      },
       reuseExistingServer: false,
       timeout: 120_000,
     },

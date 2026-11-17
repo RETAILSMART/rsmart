@@ -91,18 +91,20 @@ export class Twin {
     const label = `${role} ${method} ${path}`
     this.history.push(`${b.status} ${method} ${path}`)
     expect(b.status, `${label} — HTTP status`).toBe(d.status)
-    expect(this.normalize(b.body), label).toEqual(this.normalize(d.body))
+    // Danh sách người dùng: harness kích hoạt 4 tài khoản seed (CHO_KICH_HOAT → HOAT_DONG) để đăng nhập được
+    const drop = path.startsWith('/nguoi-dung') ? ['trangThai'] : []
+    expect(this.normalize(b.body, drop), label).toEqual(this.normalize(d.body, drop))
     return b
   }
 
-  /** Thay thời điểm / _id sinh lúc chạy bằng nhãn; bỏ lanDangNhapCuoi (backend ghi khi đăng nhập). */
-  normalize(v: unknown): unknown {
-    if (Array.isArray(v)) return v.map((x) => this.normalize(x))
+  /** Thay thời điểm / _id sinh lúc chạy bằng nhãn; bỏ lanDangNhapCuoi (backend ghi khi đăng nhập) và field `drop`. */
+  normalize(v: unknown, drop: readonly string[] = []): unknown {
+    if (Array.isArray(v)) return v.map((x) => this.normalize(x, drop))
     if (v && typeof v === 'object')
       return Object.fromEntries(
         Object.entries(v as Record<string, unknown>)
-          .filter(([k]) => k !== 'lanDangNhapCuoi')
-          .map(([k, x]) => [k, this.normalize(x)]),
+          .filter(([k]) => k !== 'lanDangNhapCuoi' && !drop.includes(k))
+          .map(([k, x]) => [k, this.normalize(x, drop)]),
       )
     if (typeof v === 'string') {
       if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v) && v >= this.start) return '<thời điểm mới>'

@@ -251,7 +251,7 @@ Chủ dự án duyệt 16/11/2026: **6 sprint B1–B6**; mật khẩu: chủ c�
 | **B2** | Kho: lô, FEFO, kiểm kho, xuất hủy, sổ kho trên MongoDB, đối soát kho | ✅ 16/11/2026 |
 | **B3** | Mua hàng & đối tác: đặt hàng nhập, nhập hàng (giá vốn BQ), trả hàng nhập, NCC/KH, công nợ | ✅ 16/11/2026 |
 | **B4** | POS: bán/trả hàng, `Idempotency-Key`, sổ quỹ, kết ca; **thay đọc cả collection Hoa_don/Tra_hang/So_quy trong giao dịch bằng truy vấn có điều kiện** | ✅ 17/11/2026 |
-| B5 | Khuyến mại, báo cáo, AI (đọc envelope + duyệt), thiết lập | |
+| **B5** | Khuyến mại, báo cáo, AI (đọc envelope + duyệt), thiết lập | ✅ 17/11/2026 |
 | B6 | POS offline (IndexedDB, đồng bộ lại), kịch bản Phụ lục C trên backend, đối soát ledger = tồn = lô | |
 
 #### B1 — Nền tảng + đăng nhập/phân quyền + đọc hàng hóa — ✅ 16/11/2026
@@ -298,6 +298,16 @@ Chủ dự án duyệt báo cáo B3 và DMC-20 theo đề xuất (17/11): SĐT m
 - [x] **E2E:** thêm `e2e/ui2.spec.ts` (POS trọn vẹn, bia) chạy lại trên backend → backend 12/12. E2E bản demo cố định "hôm nay" 13/11/2026 (đồng hồ trình duyệt — trước đây chạy theo ngày thật nên từ 17/11 lô cận hạn trong bộ AI cố định hết hạn, 2 bài lỗi ở cả commit cũ) → 20/20.
 - [x] **Kiểm chứng:** backend 176 test; web 342 test; e2e demo 20/20; e2e backend 12/12.
 - **Giới hạn còn lại:** danh sách hóa đơn chọn "Tất cả" (không lọc ngày) vẫn đọc mọi hóa đơn; khách hàng, lô, hàng hóa nạp đầy đủ trong giao dịch (theo danh mục — lớn chậm); hóa đơn chỉ chuyển khoản ghi đúng lúc ca đang kết có thể vào ca vừa kết (tiền mặt không ảnh hưởng). Báo cáo còn đọc cả collection (B5).
+
+#### B5 — Khuyến mại, báo cáo, AI, thiết lập trên MongoDB — ✅ 17/11/2026
+Chủ dự án duyệt báo cáo B4 (17/11, "tiếp tục lộ trình"): mật khẩu người duyệt kết ca = mật khẩu đăng nhập, khóa 5 lần / 15 phút; hủy ↔ trả xếp hàng tuần tự.
+- [x] **Báo cáo theo khoảng ngày:** chỉ nạp hóa đơn / phiếu trả / sổ quỹ trong khoảng báo cáo (+ hóa đơn gốc của phiếu trả); doanh thu 30 ngày của Tổng quan và **xuất nhập tồn cộng theo nhóm ở MongoDB** (`groupSum` — aggregation, Decimal128 chính xác; bản demo cộng chuỗi thập phân, cùng hàm). Đo với 30.000 hóa đơn: Tổng quan 1.469 → 144 ms, Cuối ngày 1.372 → 31 ms, Bán hàng / Hàng hóa 30 ngày ~1.250 → ~200 ms, Xuất nhập tồn từ ngày khởi tạo 1.359 → 57 ms, Hạn sử dụng 1.315 → 32 ms.
+- [x] **Đối chiếu chuỗi ghi demo ↔ backend** (`b5-km-ai-thiet-lap.test.ts`, 29 thao tác ghi + 38 lần đọc giống hệt, có bộ đầu ra AI cố định 12/11): KM (xem trước, tạo & kích hoạt, POS tự áp, POS tính thiếu KM → 409, không sửa khi đã dùng, tạm dừng, vi phạm sàn biên ở bia), duyệt AI-04 → đơn nháp theo NCC, từ chối cần lý do, AI-03 → KM nháp theo lô (vượt trần an toàn, đã xử lý), thiết lập (cửa hàng, quy tắc kinh doanh dưới sàn, người dùng thêm / trùng / khóa), báo cáo (13 biến thể khoảng ngày, nhóm, lọc nhóm hàng).
+- [x] **Lỗi tìm thấy & sửa:** (1) **duyệt đề xuất AI trả 500 trên MongoDB** — mã hành động nhật ký `DUYET_DE_XUAT_AI04` có chữ số, schema `Audit_log` không cho → đổi `DUYET_DE_XUAT_NHAP_HANG` / `…_GIAM_GIA`, `TU_CHOI_DE_XUAT_…`; (2) **phản hồi AI không khớp lại lần chạy** khi đọc từ MongoDB (envelope ghi `…19.418385+00:00`, MongoDB lưu Date mili giây) → đề xuất đã duyệt có thể bị duyệt lại → so sánh / lưu theo dạng chuẩn ISO (`canonicalRun`).
+- [x] **Chặn hệ thống loại lỗi trên:** bộ test của web giờ kiểm **mọi document bản demo ghi** theo đúng `$jsonSchema` của MongoDB (`web/src/test/schemaValidator.ts`, bọc bộ nhớ trong `test/setup.ts`) — 344 test đều qua.
+- [x] **E2E:** thêm `e2e/ui4.spec.ts` chạy lại trên backend (máy chủ thử đọc bộ AI cố định `RSMART_THU_AI=frozen`, "hôm nay" 13/11 như bản demo) → backend 16/16; bản demo 20/20.
+- [x] **Kiểm chứng:** backend 216 test; web 344 test; e2e demo 20/20; e2e backend 16/16.
+- **Giới hạn:** báo cáo Bán hàng / Hàng hóa vẫn nạp hóa đơn trong khoảng (tỷ lệ với độ dài khoảng: ~200 ms / 30 ngày với ~250 hóa đơn/ngày, khoảng 1 năm ~2–3 s) — cộng nhóm cả giá vốn theo dòng để sau nếu cần.
 
 - Bắt buộc từ đầu (CLAUDE.md §3, §8): transaction Mongo cho bán/nhập/hủy, `Idempotency-Key` cho POS, ledger `The_kho`, ngày theo giờ VN, tiền VND nguyên.
 - **Gate Phase 5:** các module P0 chạy trên backend thật; kịch bản Phụ lục C chạy trên backend thật; đối soát ledger = tồn = lô.
@@ -360,7 +370,7 @@ Chủ dự án chốt 15/11: nối AI vào DB mới (mục 4.3 cũ) làm trong S
 - [x] Phase 2 / UI-4 — Tổng quan, báo cáo, AI Center, thiết lập (14/11/2026)
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
-- [ ] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11 · B4 ✅ POS, trả hàng, sổ quỹ, kết ca — 17/11/2026)
+- [ ] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11 · B4 ✅ POS, trả hàng, sổ quỹ, kết ca · B5 ✅ KM, báo cáo, AI, thiết lập — 17/11/2026)
 - [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026)
 - [ ] Phase 7 — Pilot
 
