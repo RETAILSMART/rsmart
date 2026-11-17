@@ -9,10 +9,26 @@
  *      tới lô có `maChungTuNhap` = phiếu và số đã nhập = số lượng quy đổi.
  *   5. Công nợ NCC = Σ còn nợ phiếu nhập (ghi nhận công nợ) − Σ trả nợ (sổ quỹ) − Σ (trả hàng nhập − NCC hoàn tiền).
  *   6. Hàng chờ nhập của mỗi mặt hàng = phần chưa nhận của các đơn đặt hàng đã gửi / đang nhận.
- * Dùng bởi `npm run doi-soat` và test. Phase 5 · B6 mở rộng sang hóa đơn, sổ quỹ, công nợ khách.
+ * Bán hàng (B6) — `doiSoatBanHang`:
+ *   7. Hóa đơn: thành tiền dòng, quy đổi, Σ lô, tổng tiền hàng, khách trả, phân bổ giảm giá, Σ thanh toán; phiếu thu sổ
+ *      quỹ = khách trả và cùng trạng thái với hóa đơn. Phiếu trả: tổng hoàn = Σ dòng, Σ lô; phiếu chi hoàn tiền = tổng hoàn.
+ *   8. Tiền mặt trong ca = Σ tiền mặt hóa đơn hoàn thành − Σ hoàn tiền mặt; ca đã kết: chênh lệch = đếm − dự kiến, có
+ *      phiếu chênh lệch kết ca đúng số tiền.
+ *   9. Tổng chi tiêu khách = hóa đơn − trả hàng; lượt dùng khuyến mại = số hóa đơn hoàn thành dùng KM.
+ * Hóa đơn / phiếu trả đọc bằng con trỏ (không nạp cả collection một lần); sổ quỹ cộng theo chứng từ bằng aggregation.
+ * Dùng bởi `npm run doi-soat` và test.
  */
 import type { Db } from 'mongodb'
-import { addDecimal, compareDecimal, subDecimal } from '../../web/src/domain/decimal.ts'
+import {
+  addDecimal,
+  compareDecimal,
+  mulDecimal,
+  subDecimal,
+  sumDecimal,
+} from '../../web/src/domain/decimal.ts'
+import { lineAmount } from '../../web/src/domain/money.ts'
+import type { CaLamViecRecord, HoaDonRecord, TraHangRecord } from '../../web/src/mocks/records.ts'
+import { fromBson } from './bson.ts'
 
 export interface ChenhLech {
   loai:
@@ -27,6 +43,14 @@ export interface ChenhLech {
     | 'PHIEU_NHAP_LECH_LO'
     | 'CONG_NO_NCC_LECH'
     | 'HANG_CHO_NHAP_LECH'
+    | 'HOA_DON_SAI_SO_HOC'
+    | 'HOA_DON_LECH_SO_QUY'
+    | 'TRA_HANG_SAI_SO_HOC'
+    | 'TRA_HANG_LECH_SO_QUY'
+    | 'CA_LECH_TIEN_MAT'
+    | 'CA_CHENH_LECH_SAI'
+    | 'KHACH_HANG_LECH_CHI_TIEU'
+    | 'KM_LECH_LUOT_DUNG'
   ma: string
   chiTiet: string
 }
@@ -249,4 +273,164 @@ export async function doiSoatMuaHang(db: Db, maCuaHang = 'CH001'): Promise<KetQu
   }
 
   return { soPhieuNhap: phieuNhap.length, soNhaCungCap: ncc.length, soDonDatHang: dhn.length, chenhLech }
+}
+
+export interface KetQuaDoiSoatBanHang {
+  soHoaDon: number
+  soPhieuTra: number
+  soCa: number
+  chenhLech: ChenhLech[]
+}
+
+export async function doiSoatBanHang(db: Db, maCuaHang = 'CH001'): Promise<KetQuaDoiSoatBanHang> {
+  const chenhLech: ChenhLech[] = []
+  const push = (loai: ChenhLech['loai'], ma: string, chiTiet: string) => chenhLech.push({ loai, ma, chiTiet })
+
+  // Sổ quỹ theo chứng từ liên quan: tổng phiếu THU / CHI và trạng thái
+  const quy = new Map<string, { thu: number; chi: number; trangThai: Set<string> }>()
+  for await (const g of db.collection('So_quy').aggregate<{
+    _id: { ma: string; loai: string; trangThai: string }
+    tong: unknown
+  }>([
+    { $match: { maCuaHang, maChungTuLienQuan: { $ne: null } } },
+    {
+      $group: {
+        _id: { ma: '$maChungTuLienQuan', loai: '$loaiPhieu', trangThai: '$trangThai' },
+        tong: { $sum: '$soTien' },
+      },
+    },
+  ])) {
+    const cur = quy.get(g._id.ma) ?? { thu: 0, chi: 0, trangThai: new Set<string>() }
+    if (g._id.trangThai === 'HOAN_THANH') {
+      if (g._id.loai === 'THU') cur.thu += Number(g.tong)
+      else cur.chi += Number(g.tong)
+    }
+    cur.trangThai.add(`${g._id.loai}:${g._id.trangThai}`)
+    quy.set(g._id.ma, cur)
+  }
+
+  const cashIn = new Map<string, number>()
+  const cashOut = new Map<string, number>()
+  const chiTieu = new Map<string, number>()
+  const luotKm = new Map<string, number>()
+  let soHoaDon = 0
+  for await (const raw of db.collection('Hoa_don').find({ maCuaHang })) {
+    soHoaDon++
+    const h = fromBson(raw) as HoaDonRecord
+    const sai = (chiTiet: string) => push('HOA_DON_SAI_SO_HOC', h.maHoaDon, chiTiet)
+    let tong = 0
+    for (const l of h.chiTiet) {
+      const km = l.khuyenMai.reduce((x, k) => x + k.soTienGiam, 0)
+      if (l.thanhTien !== lineAmount(l.soLuong, l.donGia) - l.giamGiaDong - km)
+        sai(`dòng ${l.dong}: thành tiền ${l.thanhTien} ≠ SL × đơn giá − giảm giá − KM`)
+      if (compareDecimal(l.soLuongQuyDoi, mulDecimal(l.soLuong, l.heSoQuyDoi)) !== 0)
+        sai(`dòng ${l.dong}: số lượng quy đổi sai`)
+      if (compareDecimal(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi)), l.soLuongQuyDoi) !== 0)
+        sai(`dòng ${l.dong}: Σ lô ≠ số lượng quy đổi`)
+      tong += l.thanhTien
+    }
+    const kmHd = h.khuyenMaiHoaDon.reduce((x, k) => x + k.soTienGiam, 0)
+    if (h.tongTienHang !== tong) sai(`tổng tiền hàng ${h.tongTienHang} ≠ Σ dòng ${tong}`)
+    if (h.tongThanhToan !== tong - h.giamGiaHoaDon - kmHd) sai(`khách trả ${h.tongThanhToan} sai`)
+    if (h.chiTiet.reduce((x, l) => x + l.giamGiaHoaDonPhanBo, 0) !== h.giamGiaHoaDon + kmHd)
+      sai('phân bổ giảm giá hóa đơn xuống dòng không đủ')
+    if (h.thanhToan.reduce((x, t) => x + t.soTien, 0) !== h.tongThanhToan - h.ghiNo)
+      sai('Σ thanh toán ≠ khách trả')
+    const q = quy.get(h.maHoaDon)
+    const done = h.trangThai === 'HOAN_THANH'
+    const thuThat = q?.thu ?? 0
+    const thuHuy = q?.trangThai.has('THU:DA_HUY') ?? false
+    if (done ? thuThat !== h.tongThanhToan : thuThat !== 0 || (h.tongThanhToan > 0 && !thuHuy))
+      push(
+        'HOA_DON_LECH_SO_QUY',
+        h.maHoaDon,
+        done
+          ? `phiếu thu ${thuThat} ≠ khách trả ${h.tongThanhToan}`
+          : 'hóa đơn đã hủy nhưng phiếu thu chưa hủy',
+      )
+    if (!done) continue
+    if (h.maCa) {
+      const cash = h.thanhToan.filter((t) => t.phuongThuc === 'TIEN_MAT').reduce((x, t) => x + t.soTien, 0)
+      cashIn.set(h.maCa, (cashIn.get(h.maCa) ?? 0) + cash)
+    }
+    if (h.maKhachHang) chiTieu.set(h.maKhachHang, (chiTieu.get(h.maKhachHang) ?? 0) + h.tongThanhToan)
+    const codes = new Set([
+      ...h.chiTiet.flatMap((l) => l.khuyenMai.map((k) => k.maKhuyenMai)),
+      ...h.khuyenMaiHoaDon.map((k) => k.maKhuyenMai),
+    ])
+    for (const c of codes) luotKm.set(c, (luotKm.get(c) ?? 0) + 1)
+  }
+
+  let soPhieuTra = 0
+  for await (const raw of db.collection('Tra_hang').find({ maCuaHang })) {
+    soPhieuTra++
+    const t = fromBson(raw) as TraHangRecord
+    if (t.tongTienHoan !== t.chiTiet.reduce((x, l) => x + l.thanhTienHoan, 0))
+      push('TRA_HANG_SAI_SO_HOC', t.maTraHang, `tổng hoàn ${t.tongTienHoan} ≠ Σ dòng`)
+    for (const l of t.chiTiet)
+      if (compareDecimal(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi)), l.soLuongQuyDoi) !== 0)
+        push('TRA_HANG_SAI_SO_HOC', t.maTraHang, `dòng ${l.dong}: Σ lô ≠ số lượng quy đổi`)
+    if (t.trangThai !== 'HOAN_THANH') continue
+    const chi = quy.get(t.maTraHang)?.chi ?? 0
+    if (chi !== t.tongTienHoan)
+      push('TRA_HANG_LECH_SO_QUY', t.maTraHang, `phiếu chi ${chi} ≠ tổng hoàn ${t.tongTienHoan}`)
+    if (t.maCa && t.phuongThucHoan === 'TIEN_MAT')
+      cashOut.set(t.maCa, (cashOut.get(t.maCa) ?? 0) + t.tongTienHoan)
+    if (t.maKhachHang) chiTieu.set(t.maKhachHang, (chiTieu.get(t.maKhachHang) ?? 0) - t.tongTienHoan)
+  }
+
+  let soCa = 0
+  for await (const raw of db.collection('Ca_lam_viec').find({ maCuaHang })) {
+    soCa++
+    const ca = fromBson(raw) as CaLamViecRecord
+    const thu = cashIn.get(ca.maCa) ?? 0
+    const chi = cashOut.get(ca.maCa) ?? 0
+    if (ca.tienMatThuTrongCa !== thu || ca.tienMatChiTrongCa !== chi)
+      push(
+        'CA_LECH_TIEN_MAT',
+        ca.maCa,
+        `ca ghi thu ${ca.tienMatThuTrongCa} / chi ${ca.tienMatChiTrongCa}, theo chứng từ thu ${thu} / chi ${chi}`,
+      )
+    if (ca.trangThai !== 'DA_DONG' || ca.tienCuoiCaThucTe === null) continue
+    const duKien = ca.tienDauCa + ca.tienMatThuTrongCa - ca.tienMatChiTrongCa
+    if (ca.chenhLech !== ca.tienCuoiCaThucTe - duKien)
+      push(
+        'CA_CHENH_LECH_SAI',
+        ca.maCa,
+        `chênh lệch ${ca.chenhLech} ≠ đếm − dự kiến ${ca.tienCuoiCaThucTe - duKien}`,
+      )
+    const q = quy.get(ca.maCa)
+    const ghi = (q?.thu ?? 0) + (q?.chi ?? 0)
+    if (ghi !== Math.abs(ca.chenhLech ?? 0))
+      push(
+        'CA_CHENH_LECH_SAI',
+        ca.maCa,
+        `phiếu chênh lệch kết ca ${ghi} ≠ |chênh lệch| ${Math.abs(ca.chenhLech ?? 0)}`,
+      )
+  }
+
+  for await (const k of db
+    .collection('Khach_hang')
+    .find({}, { projection: { maKhachHang: 1, tongChiTieu: 1 } })) {
+    const expected = Math.max(0, chiTieu.get(String(k.maKhachHang)) ?? 0)
+    if (Number(k.tongChiTieu) !== expected)
+      push(
+        'KHACH_HANG_LECH_CHI_TIEU',
+        String(k.maKhachHang),
+        `ghi ${k.tongChiTieu}, theo hóa đơn − trả hàng ${expected}`,
+      )
+  }
+  for await (const km of db
+    .collection('Khuyen_mai')
+    .find({}, { projection: { maKhuyenMai: 1, soLuotDaDung: 1 } })) {
+    const expected = luotKm.get(String(km.maKhuyenMai)) ?? 0
+    if (Number(km.soLuotDaDung) !== expected)
+      push(
+        'KM_LECH_LUOT_DUNG',
+        String(km.maKhuyenMai),
+        `ghi ${km.soLuotDaDung} lượt, hóa đơn dùng ${expected}`,
+      )
+  }
+
+  return { soHoaDon, soPhieuTra, soCa, chenhLech }
 }

@@ -17,6 +17,7 @@ export default defineConfig({
     'e2e/ui2.spec.ts',
     'e2e/ui3.spec.ts',
     'e2e/ui4.spec.ts',
+    'e2e/demo-mot-ngay.spec.ts', // Phụ lục C — Gate Phase 5
   ],
   fullyParallel: false,
   retries: 0,

@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
-import { doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
+import { doiSoatBanHang, doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
 import { type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'
 
@@ -334,6 +334,7 @@ describe('B3 — sau chuỗi ghi: đọc giống hệt, dữ liệu nhất quán
       await assertPurchaseInvariants()
     })
     expect((await doiSoatKho(be.db)).chenhLech).toEqual([])
+    expect((await doiSoatBanHang(be.db)).chenhLech).toEqual([])
     expect((await doiSoatMuaHang(be.db)).chenhLech).toEqual([])
   })
 })

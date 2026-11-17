@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
-import { doiSoatKho } from '../src/doiSoat.ts'
+import { doiSoatBanHang, doiSoatKho } from '../src/doiSoat.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 
 let be: TestBackend
@@ -132,5 +132,6 @@ describe('Bán hàng đồng thời', () => {
     await assertInvariants()
     await assertPurchaseInvariants()
     expect((await doiSoatKho(be.db)).chenhLech).toEqual([])
+    expect((await doiSoatBanHang(be.db)).chenhLech).toEqual([])
   })
 })

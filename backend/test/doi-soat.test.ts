@@ -4,7 +4,7 @@ import path from 'node:path'
 import { Decimal128 } from 'mongodb'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { BACKEND_DIR } from '../src/config.ts'
-import { doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
+import { doiSoatBanHang, doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 
 let be: TestBackend
@@ -77,6 +77,7 @@ describe('Đối soát kho', () => {
     expect(cli.code).toBe(1)
     expect(cli.out).toContain('[LO_LECH_SO_KHO] LH202610_0004: tồn lô 57 ≠ Σ sổ kho 58')
     const asJson = JSON.parse(runCli('--json').out) as {
+      banHang: { chenhLech: unknown[] }
       kho: { chenhLech: unknown[] }
       muaHang: { chenhLech: unknown[] }
     }
@@ -88,12 +89,22 @@ describe('Đối soát kho', () => {
   })
 
   it('sửa tay bút toán sổ kho / bộ đếm → phát hiện tồn sau giao dịch sai và bộ đếm lùi', async () => {
+    const before = await be.db.collection('The_kho').findOne({ maLoHang: 'LH202610_0007' })
+    const counter = await be.db.collection('Bo_dem').findOne({ _id: 'THE_KHO' as never })
     await be.db
       .collection('The_kho')
       .updateOne({ maLoHang: 'LH202610_0007' }, { $set: { tonSauGiaoDich: Decimal128.fromString('6') } })
     await be.db.collection('Bo_dem').updateOne({ _id: 'THE_KHO' as never }, { $set: { giaTri: 5 } })
     const kq = await doiSoatKho(be.db)
     expect(kq.chenhLech.map((c) => c.loai).sort()).toEqual(['BO_DEM_THE_KHO_THAP', 'TON_SAU_GIAO_DICH_SAI'])
+    // Trả lại như cũ cho các ca thử sau (bộ đếm lùi sẽ làm bút toán mới trùng số thứ tự — đúng điều đối soát cảnh báo)
+    await be.db
+      .collection('The_kho')
+      .updateOne({ maLoHang: 'LH202610_0007' }, { $set: { tonSauGiaoDich: before?.tonSauGiaoDich } })
+    await be.db
+      .collection('Bo_dem')
+      .updateOne({ _id: 'THE_KHO' as never }, { $set: { giaTri: counter?.giaTri } })
+    expect((await doiSoatKho(be.db)).chenhLech).toEqual([])
   })
 
   it('mua hàng: sửa tay công nợ NCC / hàng chờ nhập / tổng cộng phiếu nhập → phát hiện đúng', async () => {
@@ -113,5 +124,53 @@ describe('Đối soát kho', () => {
     const cli = runCli()
     expect(cli.code).toBe(1)
     expect(cli.out).toContain('[CONG_NO_NCC_LECH] NCC021: công nợ ghi 123000, theo chứng từ 0')
+  })
+
+  it('bán hàng: hóa đơn, phiếu trả, ca khớp; sửa tay tiền ca / lượt KM / phiếu thu / chi tiêu khách → phát hiện đúng', async () => {
+    const tn = await login(be.app, 'thu_ngan_1')
+    const post = (url: string, payload: object) =>
+      be.app.inject({ method: 'POST', url: `/api/v1${url}`, headers: { cookie: tn }, payload })
+    expect((await post('/ca-lam-viec', { tienDauCa: 100_000, ghiChu: null })).statusCode).toBe(201)
+    const sale = await post('/hoa-don', {
+      idempotencyKey: 'doi-soat-ban-0001',
+      chiTiet: [
+        { maSKU: 'SP000001', maDonVi: 'GOI', soLuong: '2', donGia: 22_000, giamGiaDong: 0, lo: null },
+      ],
+      giamGiaHoaDon: 0,
+      thanhToan: [{ phuongThuc: 'TIEN_MAT', soTien: 44_000, maGiaoDich: null }],
+      tienKhachDua: null,
+      xacNhanDoTuoi: false,
+      ghiChu: null,
+      maKhachHang: null,
+    })
+    expect(sale.statusCode, sale.body).toBe(201)
+    const tra = await post('/tra-hang', {
+      idempotencyKey: 'doi-soat-tra-0001',
+      maHoaDonGoc: 'HD000001',
+      chiTiet: [{ dong: 1, soLuong: '1', nhapLaiKho: true }],
+      phuongThucHoan: 'TIEN_MAT',
+      ghiChu: null,
+    })
+    expect(tra.statusCode, tra.body).toBe(201)
+    expect(await doiSoatBanHang(be.db)).toMatchObject({ soHoaDon: 1, soPhieuTra: 1, soCa: 1, chenhLech: [] })
+
+    await be.db
+      .collection('Ca_lam_viec')
+      .updateOne({ maCa: 'CA000001' }, { $inc: { tienMatThuTrongCa: 1_000 } })
+    await be.db
+      .collection('Khuyen_mai')
+      .updateOne({ maKhuyenMai: 'KM_CH001_001' }, { $set: { soLuotDaDung: 3 } })
+    await be.db
+      .collection('So_quy')
+      .updateOne({ maChungTuLienQuan: 'HD000001' }, { $set: { soTien: 40_000 } })
+    const kq = await doiSoatBanHang(be.db)
+    expect(kq.chenhLech.map((c) => [c.loai, c.ma]).sort()).toEqual([
+      ['CA_LECH_TIEN_MAT', 'CA000001'],
+      ['HOA_DON_LECH_SO_QUY', 'HD000001'],
+      ['KM_LECH_LUOT_DUNG', 'KM_CH001_001'],
+    ])
+    const cli = runCli()
+    expect(cli.code).toBe(1)
+    expect(cli.out).toContain('[HOA_DON_LECH_SO_QUY] HD000001: phiếu thu 40000 ≠ khách trả 44000')
   })
 })

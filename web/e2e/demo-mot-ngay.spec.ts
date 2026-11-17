@@ -4,7 +4,7 @@
  * Ảnh chụp từng bước: screenshots/demo-XX-*.png (bộ ảnh cho docs/screens/).
  */
 import { type Page, expect, test } from '@playwright/test'
-import { batDauTuDuLieuGoc } from './batDau.ts'
+import { batDauTuDuLieuGoc, doiNguoiDung } from './batDau.ts'
 
 const SHOTS = 'screenshots'
 test.setTimeout(420_000)
@@ -35,11 +35,14 @@ async function stockText(page: Page, maSKU: string): Promise<string> {
   return ((await tile.locator('.rs-num').textContent()) ?? '').trim()
 }
 
-async function switchRole(page: Page, role: RegExp, expected: string) {
-  await page.getByRole('button', { name: 'Tài khoản' }).click()
-  await page.getByRole('menuitem', { name: role }).click()
-  await expect(page.getByText(expected).first()).toBeVisible()
+/** Bản demo: đổi vai trò ở menu; backend thật: đăng nhập tài khoản tương ứng (e2e/batDau.ts). */
+const THU_NGAN = { vaiTroDemo: /Thu ngân/, tenDangNhap: 'thu_ngan_1', hienThi: 'Thu ngân 1 · Thu ngân' }
+const CHU = {
+  vaiTroDemo: /Chủ cửa hàng/,
+  tenDangNhap: 'chu_cua_hang',
+  hienThi: 'Chủ cửa hàng · Chủ cửa hàng',
 }
+const switchRole = (page: Page, ai: typeof THU_NGAN) => doiNguoiDung(page, test.info(), ai)
 
 /** Bán một hóa đơn ở POS: thêm hàng (mã / mã vạch + Enter, số lượng), thanh toán theo cách chọn. */
 async function sell(
@@ -69,11 +72,15 @@ async function sell(
     await dialog.getByText('Kết hợp', { exact: true }).click()
     await dialog.getByText('Thẻ', { exact: true }).last().click()
   }
-  await dialog.getByRole('button', { name: /Hoàn tất thanh toán/ }).click()
-  const done = page.getByText(/^Đã thanh toán HD\d{6}$/)
-  await expect(done).toBeVisible()
-  const ma = ((await done.textContent()) ?? '').replace('Đã thanh toán ', '')
+  // Mã hóa đơn lấy từ phản hồi của chính lần thanh toán này (thông báo của hóa đơn trước có thể còn hiện)
+  const [res] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/hoa-don') && r.request().method() === 'POST'),
+    dialog.getByRole('button', { name: /Hoàn tất thanh toán/ }).click(),
+  ])
+  const ma = ((await res.json()) as { data: { maHoaDon: string } }).data.maHoaDon
+  await expect(page.getByText(`Đã thanh toán ${ma}`).first()).toBeVisible()
   await page.getByRole('button', { name: 'Đóng (Esc)' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0) // cửa sổ thanh toán đóng hẳn (backend phản hồi chậm hơn demo)
   await expect(page.getByLabel('Khách cần trả')).toHaveText('0 ₫')
   return { ma, tong }
 }
@@ -198,7 +205,7 @@ test('Phụ lục C — Một ngày ở cửa hàng: 11 bước, số liệu cá
 
   const sales: Array<{ ma: string; tong: number }> = []
   await test.step('5 · 09:00 Thu ngân mở ca, bán 10 hóa đơn (mã vạch, hàng KG, KM bánh kẹo, VietQR, 2 phương thức)', async () => {
-    await switchRole(page, /Thu ngân/, 'Thu ngân 1 · Thu ngân')
+    await switchRole(page, THU_NGAN)
     await page.goto('/ban-hang')
     await page.getByLabel('Tiền đầu ca').fill('500000')
     await page.getByRole('button', { name: 'Mở ca' }).click()
@@ -272,7 +279,7 @@ test('Phụ lục C — Một ngày ở cửa hàng: 11 bước, số liệu cá
   })
 
   await test.step('7 · Quản lý duyệt giảm 20% lô sữa chua cận hạn → KM nháp theo lô', async () => {
-    await switchRole(page, /Chủ cửa hàng/, 'Chủ cửa hàng · Chủ cửa hàng')
+    await switchRole(page, CHU)
     await page.goto('/ai/de-xuat-giam-gia')
     const pct = page.getByLabel('Mức giảm lô LH202610_0609')
     await pct.fill('20')
@@ -312,7 +319,7 @@ test('Phụ lục C — Một ngày ở cửa hàng: 11 bước, số liệu cá
 
   let tienMatDuKien = 0
   await test.step('9 · 21:00 Thu ngân kết ca: đếm tiền, chênh lệch 0 ₫', async () => {
-    await switchRole(page, /Thu ngân/, 'Thu ngân 1 · Thu ngân')
+    await switchRole(page, THU_NGAN)
     await page.goto('/ban-hang/ket-ca')
     const row = page.locator('.ant-descriptions-row', { hasText: '= Tiền mặt dự kiến' })
     tienMatDuKien = money(await row.locator('.ant-descriptions-item-content').first().textContent())
@@ -326,7 +333,7 @@ test('Phụ lục C — Một ngày ở cửa hàng: 11 bước, số liệu cá
   })
 
   await test.step('10 · Báo cáo cuối ngày, Xuất nhập tồn khớp Tổng quan & Sổ quỹ', async () => {
-    await switchRole(page, /Chủ cửa hàng/, 'Chủ cửa hàng · Chủ cửa hàng')
+    await switchRole(page, CHU)
     const tongDoanhThu = sales.reduce((s, x) => s + x.tong, 0)
     await page.goto('/tong-quan')
     await expect(page.getByTestId('kpi-soDon')).toHaveText('10')

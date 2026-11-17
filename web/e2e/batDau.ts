@@ -42,3 +42,25 @@ export async function batDauTuDuLieuGoc(
   })
   expect(login.status(), await login.text()).toBe(200)
 }
+
+/**
+ * Đổi người dùng giữa kịch bản: bản demo — menu "Công cụ demo → đổi vai trò"; backend thật — đăng nhập tài khoản đó
+ * (cookie mới) rồi tải lại trang.
+ */
+export async function doiNguoiDung(
+  page: Page,
+  testInfo: TestInfo,
+  o: { vaiTroDemo: RegExp; tenDangNhap: string; hienThi: string },
+): Promise<void> {
+  if (isBackend(testInfo)) {
+    const login = await page.request.post('/api/v1/phien', {
+      data: { tenDangNhap: o.tenDangNhap, matKhau: TEST_PASSWORDS[o.tenDangNhap] },
+    })
+    expect(login.status(), await login.text()).toBe(200)
+    await page.reload()
+  } else {
+    await page.getByRole('button', { name: 'Tài khoản' }).click()
+    await page.getByRole('menuitem', { name: o.vaiTroDemo }).click()
+  }
+  await expect(page.getByText(o.hienThi).first()).toBeVisible()
+}

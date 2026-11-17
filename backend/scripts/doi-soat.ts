@@ -8,7 +8,7 @@
  * Không in chuỗi kết nối (CLAUDE.md INV-14).
  */
 import { loadMongoConfig } from '../src/config.ts'
-import { doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
+import { doiSoatBanHang, doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
 import { connectMongo } from '../src/install.ts'
 
 const json = process.argv.includes('--json')
@@ -18,16 +18,18 @@ async function main() {
   try {
     const kho = await doiSoatKho(db)
     const muaHang = await doiSoatMuaHang(db)
-    const chenhLech = [...kho.chenhLech, ...muaHang.chenhLech]
-    if (json) console.log(JSON.stringify({ kho, muaHang }, null, 2))
+    const banHang = await doiSoatBanHang(db)
+    const chenhLech = [...kho.chenhLech, ...muaHang.chenhLech, ...banHang.chenhLech]
+    if (json) console.log(JSON.stringify({ kho, muaHang, banHang }, null, 2))
     else {
       console.log(
         `Đối soát ${kho.maCuaHang}: ${kho.soLo} lô · ${kho.soMatHang} mặt hàng · ${kho.soButToan} bút toán sổ kho · ` +
-          `${muaHang.soPhieuNhap} phiếu nhập · ${muaHang.soNhaCungCap} nhà cung cấp · ${muaHang.soDonDatHang} đơn đang chờ hàng`,
+          `${muaHang.soPhieuNhap} phiếu nhập · ${muaHang.soNhaCungCap} nhà cung cấp · ${muaHang.soDonDatHang} đơn đang chờ hàng · ` +
+          `${banHang.soHoaDon} hóa đơn · ${banHang.soPhieuTra} phiếu trả · ${banHang.soCa} ca`,
       )
       if (!chenhLech.length)
         console.log(
-          '✔ Khớp: sổ kho = tồn lô = tồn kho; phiếu nhập ↔ lô; công nợ nhà cung cấp; hàng chờ nhập.',
+          '✔ Khớp: sổ kho = tồn lô = tồn kho; phiếu nhập ↔ lô; công nợ NCC; hàng chờ nhập; hóa đơn ↔ sổ quỹ; tiền mặt ca; chi tiêu khách; lượt KM.',
         )
       else {
         console.log(`✘ ${chenhLech.length} chênh lệch:`)
