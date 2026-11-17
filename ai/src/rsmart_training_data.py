@@ -18,12 +18,13 @@ from typing import Any, Dict, Optional, Tuple
 import pandas as pd
 
 from retailsmart_forecast_config import DATA_CSV_PATH
+from rsmart_adapter import category_tree
 from rsmart_data import RsmartSnapshot, load_snapshot
 from rsmart_sales_history import REAL_PROVENANCE, SalesHistory, build_sales_history
 
 COLUMNS = [
     "date", "sku", "category_id", "unit_id", "sales_units", "price_vnd", "is_weekend", "is_holiday",
-    "temperature", "rainfall", "on_promotion", "data_provenance",
+    "temperature", "rainfall", "on_promotion", "data_provenance", "category_l1",
 ]
 
 
@@ -63,6 +64,8 @@ def load_training_frame(
     grouped["price_vnd"] = grouped["price_vnd"].round().astype(int)
     grouped["category_id"] = grouped["sku"].map(lambda s: meta[s]["category_id"])
     grouped["unit_id"] = grouped["sku"].map(lambda s: meta[s]["unit_id"])
+    tree = category_tree(snap)
+    grouped["category_l1"] = grouped["category_id"].map(lambda c: tree.level1(c) or c)  # đặc trưng nhóm cấp 1 (v4)
     return grouped[COLUMNS]
 
 

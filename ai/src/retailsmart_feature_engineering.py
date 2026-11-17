@@ -1,21 +1,32 @@
-"""Feature Engineering module for RETAILSMART SKU Demand Forecasting.
+"""Đặc trưng dự báo nhu cầu AI-01 — bộ v4 (Phase 6 · S3, chủ dự án chốt 17/11/2026).
 
-Implements:
-1. Matrix-accelerated, origin-based feature extraction.
-2. Strict information boundary: At forecast origin T, features use ONLY data known at or before T.
-3. No future-sales lookahead, no future-weather lookahead.
-4. Weekly seasonal lags (T + h - 7, T + h - 14, T + h - 21, T + h - 28).
-5. Pre-scheduled calendar and promotion features for target date T + h.
-6. Formal Leakage Immunity verifier.
+- Dự báo đa bước 1..21 ngày (AI-04 cần thời gian giao hàng + chu kỳ đặt).
+- KHÔNG dùng mã hàng làm đặc trưng (v3 "nhớ" mức bán của từng mã trong dữ liệu mô phỏng → dự báo sai hẳn trên hóa đơn
+  thật): mô hình học từ lịch sử bán gần đây của chính mặt hàng, nhóm hàng CẤP 1, đơn vị, tỷ lệ giá, lịch và KM.
+- Ranh giới thông tin nghiêm (INV-10): tại gốc T chỉ dùng doanh số / thời tiết / giá ≤ T. Độ trễ cùng thứ của ngày mục
+  tiêu T+h luôn ≤ T: y(T + h − 7·k), k = ⌈h/7⌉ (h ≤ 7 giống v3). Được dùng cho ngày tương lai: lịch, ngày lễ, âm lịch,
+  ngày lương, KM ĐÃ LÊN LỊCH trước T (`promo_schedule`: chỉ KM tạo ≤ T).
+- `verify_leakage_immunity` sửa doanh số / thời tiết / giá sau T thành giá trị cực đoan rồi kiểm tra đặc trưng không đổi.
 """
 
-from typing import List, Tuple, Dict, Any, Optional
-import pandas as pd
-import numpy as np
+from __future__ import annotations
 
+import math
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+
+import numpy as np
+import pandas as pd
+
+from vn_lunar import calendar_features
+
+FEATURE_SET = "v4"
+HORIZON_MAX = 21
 
 FEATURE_COLUMNS = [
-    # Forecast Horizon & Target Calendar (Known future schedule)
+    # Lịch của ngày mục tiêu (biết trước)
     "horizon",
     "day_of_week",
     "is_weekend",
@@ -23,181 +34,195 @@ FEATURE_COLUMNS = [
     "day_of_month",
     "is_holiday",
     "on_promotion",
-
-    # Same Weekday Historical Lags (strictly <= origin T)
-    "lag_same_dow_w1",  # y(T + h - 7) <= y(T)
-    "lag_same_dow_w2",  # y(T + h - 14) <= y(T - 7)
-    "lag_same_dow_w3",  # y(T + h - 21)
-    "lag_same_dow_w4",  # y(T + h - 28)
-
-    # Rolling Sales Statistics known at Origin T
-    "sales_origin",             # y(T)
-    "sales_mean_7d_origin",     # mean(T-6 .. T)
-    "sales_mean_14d_origin",    # mean(T-13 .. T)
-    "sales_mean_28d_origin",    # mean(T-27 .. T)
-    "sales_std_7d_origin",      # std(T-6 .. T)
-    "sales_zero_ratio_14d_origin",  # zero ratio(T-13 .. T)
-
-    # Historical Weather known at Origin T (Strictly no future weather leakage)
+    "lunar_day",
+    "lunar_month",
+    "is_mung1_ram",
+    "days_to_tet",
+    "is_payday",
+    # Cùng thứ các tuần trước (luôn ≤ T)
+    "lag_same_dow_w1",
+    "lag_same_dow_w2",
+    "lag_same_dow_w3",
+    "lag_same_dow_w4",
+    # Thống kê trượt tại gốc T
+    "sales_origin",
+    "sales_mean_7d_origin",
+    "sales_mean_14d_origin",
+    "sales_mean_28d_origin",
+    "sales_std_7d_origin",
+    "sales_zero_ratio_14d_origin",
+    # Thời tiết QUÁ KHỨ tại T (dự báo thời tiết: để sau — chủ dự án chốt 17/11/2026)
     "temp_mean_7d_origin",
     "rain_sum_7d_origin",
-
-    # SKU Catalog Metadata
-    "sku_idx",
+    # Danh mục (không có mã hàng)
     "cat_idx",
     "unit_idx",
-    "price_vnd",
+    "price_ratio_28d",
 ]
+CATEGORICAL_FEATURES = ["cat_idx", "unit_idx", "day_of_week", "month", "horizon"]
+
+ENCODER_VERSION = 2
+HOLIDAYS_CSV = Path(__file__).resolve().parent.parent / "data" / "processed" / "vietnam_holidays.csv"
+
+# (ngày bắt đầu, ngày kết thúc, ngày tạo, tập mã hàng) — ngày nghiệp vụ giờ VN
+PromoWindow = Tuple[date, date, date, frozenset]
 
 
-ENCODER_VERSION = 1
+def group_column(df: pd.DataFrame) -> str:
+    """Nhóm hàng cấp 1 nếu khung dữ liệu có (rsmart_training_data / rsmart_sales_history thêm), ngược lại nhóm lá."""
+    return "category_l1" if "category_l1" in df.columns else "category_id"
 
 
 def build_sku_encoder(meta_df: pd.DataFrame) -> Dict[str, Any]:
-    """Bảng mã cố định lúc huấn luyện (F-03): SKU/nhóm/đơn vị → chỉ số, kèm nhóm & đơn vị của từng SKU lúc học.
-
-    Lưu trong artifact model. Inference dùng LẠI bảng này — thêm/bớt SKU không làm lệch chỉ số SKU khác;
-    SKU chưa có trong bảng là cold-start (không được dự báo bằng chỉ số của SKU khác).
-    """
-    skus = sorted(meta_df.index.tolist())
-    cats = sorted(meta_df["category_id"].unique().tolist())
-    units = sorted(meta_df["unit_id"].unique().tolist())
+    """Bảng mã nhóm hàng / đơn vị cố định lúc huấn luyện (lưu trong artifact). Nhóm / đơn vị lạ → chỉ số mới (LightGBM
+    xếp vào nhánh "khác"); không còn bảng mã SKU nên thêm/bớt mặt hàng không ảnh hưởng mặt hàng khác (F-03)."""
+    col = group_column(meta_df)
     return {
         "version": ENCODER_VERSION,
-        "sku_to_idx": {s: i for i, s in enumerate(skus)},
-        "cat_to_idx": {c: i for i, c in enumerate(cats)},
-        "unit_to_idx": {u: i for i, u in enumerate(units)},
-        "sku_category": {s: str(meta_df.loc[s, "category_id"]) for s in skus},
-        "sku_unit": {s: str(meta_df.loc[s, "unit_id"]) for s in skus},
+        "group_column": col,
+        "cat_to_idx": {c: i for i, c in enumerate(sorted(meta_df[col].astype(str).unique()))},
+        "unit_to_idx": {u: i for i, u in enumerate(sorted(meta_df["unit_id"].astype(str).unique()))},
     }
 
 
-class RetailsmartFeaturePipeline:
-    """Vectorized, origin-based feature engineering pipeline (SKU-level).
+@lru_cache(maxsize=4)
+def load_holiday_calendar(path: Path = HOLIDAYS_CSV) -> Dict[pd.Timestamp, int]:
+    if not path.exists():
+        return {}
+    hol = pd.read_csv(path, usecols=["date", "is_holiday"])
+    return dict(zip(pd.to_datetime(hol["date"]), hol["is_holiday"].astype(int)))
 
-    `encoder=None`  → huấn luyện: dựng bảng mã từ dữ liệu (self.encoder, lưu vào model).
-    `encoder=dict`  → inference: dùng bảng mã của model; SKU lạ bị loại khỏi ma trận và liệt kê ở `unknown_skus`.
+
+@lru_cache(maxsize=8192)
+def _calendar(d: date) -> Tuple[int, int, int, int, int]:
+    c = calendar_features(d)
+    return c["lunar_day"], c["lunar_month"], c["is_mung1_ram"], c["days_to_tet"], c["is_payday"]
+
+
+class RetailsmartFeaturePipeline:
+    """Trích đặc trưng theo gốc T, vector hóa theo mặt hàng.
+
+    `encoder=None` → huấn luyện (dựng bảng mã). `encoder=dict` → dự báo (dùng bảng mã của model).
+    `promo_schedule` (lịch KM của DB) → cờ KM ngày mục tiêu = có KM tạo ≤ T phủ ngày đó; không có → dùng cột
+    `on_promotion` của dữ liệu (bộ mô phỏng: KM coi như đã lên lịch trước), ngoài phạm vi dữ liệu = 0.
     """
 
-    def __init__(self, raw_df: pd.DataFrame, encoder: Optional[Dict[str, Any]] = None):
+    def __init__(
+        self,
+        raw_df: pd.DataFrame,
+        encoder: Optional[Dict[str, Any]] = None,
+        holidays: Optional[Dict[pd.Timestamp, int]] = None,
+        promo_schedule: Optional[Sequence[PromoWindow]] = None,
+    ):
         self.df = raw_df.copy()
         self.df["date"] = pd.to_datetime(self.df["date"])
-
-        meta_df = self.df.drop_duplicates("sku").set_index("sku")
+        col = group_column(self.df)
+        meta_df = self.df.sort_values("date").drop_duplicates("sku", keep="last").set_index("sku")
         if encoder is None:
             encoder = build_sku_encoder(meta_df)
-            self.unknown_skus: List[str] = []
-        else:
-            known = set(encoder["sku_to_idx"])
-            self.unknown_skus = sorted(set(meta_df.index) - known)
-            if self.unknown_skus:
-                self.df = self.df[self.df["sku"].isin(known)]
-                meta_df = meta_df.loc[sorted(set(meta_df.index) & known)]
+        if encoder.get("version") != ENCODER_VERSION:
+            raise RuntimeError(
+                "Model không có bảng mã nhóm hàng / đơn vị của bộ đặc trưng v4 — huấn luyện lại: python ai/src/retailsmart_train.py"
+            )
         self.encoder = encoder
-
-        # SKU order of the matrices (subset of the encoder, sorted); indices come from the encoder
+        self.unknown_skus: List[str] = []  # v4 không còn mã hàng "lạ" với mô hình
         self.skus = sorted(meta_df.index.tolist())
-        self.sku_to_idx = encoder["sku_to_idx"]
-        self.cat_to_idx = encoder["cat_to_idx"]
-        self.unit_to_idx = encoder["unit_to_idx"]
-        self.categories = sorted(self.cat_to_idx, key=self.cat_to_idx.get)
-        self.units = sorted(self.unit_to_idx, key=self.unit_to_idx.get)
-
-        # Static vectors aligned by self.skus order — category/unit AS LEARNED (encoder), price from current data
-        self.sku_indices = np.array([self.sku_to_idx[s] for s in self.skus], dtype=np.int32)
-        self.cat_indices = np.array([self.cat_to_idx[encoder["sku_category"][s]] for s in self.skus], dtype=np.int32)
-        self.unit_indices = np.array([self.unit_to_idx[encoder["sku_unit"][s]] for s in self.skus], dtype=np.int32)
-        self.prices = np.array([meta_df.loc[s, "price_vnd"] for s in self.skus], dtype=np.float32)
+        cat_map, unit_map = encoder["cat_to_idx"], encoder["unit_to_idx"]
+        self.cat_indices = np.array([cat_map.get(str(meta_df.loc[s, col]), len(cat_map)) for s in self.skus], dtype=np.int32)
+        self.unit_indices = np.array([unit_map.get(str(meta_df.loc[s, "unit_id"]), len(unit_map)) for s in self.skus], dtype=np.int32)
         self.sku_metadata = meta_df[["category_id", "unit_id", "price_vnd"]].copy()
-
-        # Build fast lookup matrices
+        self.holidays = holidays if holidays is not None else load_holiday_calendar()
+        self.promo_schedule = list(promo_schedule) if promo_schedule is not None else None
         self._build_matrices()
 
-    def _build_matrices(self):
-        """Construct fast matrix representations indexed by date."""
-        self.sales_pivot = self.df.pivot(index="date", columns="sku", values="sales_units")[self.skus]
-        self.promo_pivot = self.df.pivot(index="date", columns="sku", values="on_promotion")[self.skus]
-
-        date_group = self.df.drop_duplicates("date").set_index("date")
+    def _build_matrices(self) -> None:
+        self.sales_pivot = self.df.pivot(index="date", columns="sku", values="sales_units").reindex(columns=self.skus)
+        self.promo_pivot = self.df.pivot(index="date", columns="sku", values="on_promotion").reindex(columns=self.skus)
+        self.price_pivot = (
+            self.df.pivot(index="date", columns="sku", values="price_vnd").reindex(columns=self.skus).astype(float)
+        )
+        date_group = self.df.drop_duplicates("date").set_index("date").sort_index()
         self.holiday_series = date_group["is_holiday"]
         self.temp_series = date_group["temperature"]
         self.rain_series = date_group["rainfall"]
+        self._sku_pos = {s: i for i, s in enumerate(self.skus)}
+
+    def _promo_for(self, target: pd.Timestamp, origin: pd.Timestamp) -> np.ndarray:
+        n = len(self.skus)
+        if self.promo_schedule is not None:
+            out = np.zeros(n, dtype=np.float32)
+            t, o = target.date(), origin.date()
+            for start, end, created, skus in self.promo_schedule:
+                if start <= t <= end and created <= o:
+                    for s in skus:
+                        i = self._sku_pos.get(s)
+                        if i is not None:
+                            out[i] = 1.0
+            return out
+        if target in self.promo_pivot.index:
+            return np.nan_to_num(self.promo_pivot.loc[target].values.astype(np.float32))
+        return np.zeros(n, dtype=np.float32)
 
     def extract_features_for_origin(
         self,
         origin_date: pd.Timestamp,
-        horizon_days: int = 7,
-        include_target: bool = True
+        horizon_days: int = HORIZON_MAX,
+        include_target: bool = True,
     ) -> pd.DataFrame:
-        """Extract multi-horizon features strictly based on knowledge available at origin_date (T).
+        """Đặc trưng cho h = 1..horizon_days tại gốc T — chỉ dữ liệu bán / thời tiết / giá ≤ T."""
+        origin = pd.Timestamp(origin_date)
+        if origin not in self.sales_pivot.index:
+            raise ValueError(f"Origin date {origin} not present in dataset.")
+        n = len(self.skus)
+        sp = self.sales_pivot
+        s_orig = sp.loc[origin].values.astype(np.float32)
+        w7, w14, w28 = (sp.loc[origin - pd.Timedelta(days=d - 1):origin] for d in (7, 14, 28))
+        m7 = w7.mean(axis=0).values.astype(np.float32)
+        m14 = w14.mean(axis=0).values.astype(np.float32)
+        m28 = w28.mean(axis=0).values.astype(np.float32)
+        std7 = w7.std(axis=0).fillna(0).values.astype(np.float32)
+        z14 = ((w14 == 0).sum(axis=0) / w14.count(axis=0).replace(0, np.nan)).values.astype(np.float32)
+        pp = self.price_pivot
+        p28 = pp.loc[origin - pd.Timedelta(days=27):origin].mean(axis=0)
+        ratio = (pp.loc[origin] / p28).replace([np.inf, -np.inf], np.nan).fillna(1.0).values.astype(np.float32)
+        w7_start = origin - pd.Timedelta(days=6)
+        temp_m7 = float(self.temp_series.loc[w7_start:origin].mean())
+        rain_s7 = float(self.rain_series.loc[w7_start:origin].sum(min_count=1))
 
-        Features for horizons h = 1..7:
-        - Target date is T + h.
-        - Historical sales features use ONLY dates <= T.
-        - Future sales T+1..T+7 are NEVER touched.
-        - Future weather is NEVER used.
-        """
-        origin_date = pd.Timestamp(origin_date)
-        if origin_date not in self.sales_pivot.index:
-            raise ValueError(f"Origin date {origin_date} not present in dataset.")
-
-        n_skus = len(self.skus)
-
-        # 1. Rolling statistics at Origin T (shape: n_skus)
-        s_orig = self.sales_pivot.loc[origin_date].values.astype(np.float32)
-
-        w7_start = origin_date - pd.Timedelta(days=6)
-        w14_start = origin_date - pd.Timedelta(days=13)
-        w28_start = origin_date - pd.Timedelta(days=27)
-
-        m7 = self.sales_pivot.loc[w7_start:origin_date].mean(axis=0).values.astype(np.float32)
-        m14 = self.sales_pivot.loc[w14_start:origin_date].mean(axis=0).values.astype(np.float32)
-        m28 = self.sales_pivot.loc[w28_start:origin_date].mean(axis=0).values.astype(np.float32)
-        std7 = self.sales_pivot.loc[w7_start:origin_date].std(axis=0).fillna(0).values.astype(np.float32)
-        z14 = (self.sales_pivot.loc[w14_start:origin_date] == 0).mean(axis=0).values.astype(np.float32)
-
-        # 2. Historical Weather at Origin T
-        temp_m7 = float(self.temp_series.loc[w7_start:origin_date].mean())
-        rain_s7 = float(self.rain_series.loc[w7_start:origin_date].sum())
-
-        horizon_dfs = []
+        frames = []
         for h in range(1, horizon_days + 1):
-            target_date = origin_date + pd.Timedelta(days=h)
-
-            # Target calendar features (pre-known schedule)
-            dow = target_date.weekday()
-            is_wknd = 1 if dow in [5, 6] else 0
-            month = target_date.month
-            day = target_date.day
-            is_hol = int(self.holiday_series.loc[target_date]) if target_date in self.holiday_series.index else 0
-            on_promo = self.promo_pivot.loc[target_date].values.astype(np.float32) if target_date in self.promo_pivot.index else np.zeros(n_skus, dtype=np.float32)
-
-            # Weekly seasonal lags relative to target_date (strictly <= origin T)
-            d_w1 = target_date - pd.Timedelta(days=7)
-            d_w2 = target_date - pd.Timedelta(days=14)
-            d_w3 = target_date - pd.Timedelta(days=21)
-            d_w4 = target_date - pd.Timedelta(days=28)
-
-            lag_w1 = self.sales_pivot.loc[d_w1].values.astype(np.float32) if d_w1 in self.sales_pivot.index else m7
-            lag_w2 = self.sales_pivot.loc[d_w2].values.astype(np.float32) if d_w2 in self.sales_pivot.index else m14
-            lag_w3 = self.sales_pivot.loc[d_w3].values.astype(np.float32) if d_w3 in self.sales_pivot.index else m28
-            lag_w4 = self.sales_pivot.loc[d_w4].values.astype(np.float32) if d_w4 in self.sales_pivot.index else m28
-
-            h_dict = {
-                "origin_date": origin_date.strftime("%Y-%m-%d"),
-                "target_date": target_date.strftime("%Y-%m-%d"),
+            target = origin + pd.Timedelta(days=h)
+            dow = target.weekday()
+            k = math.ceil(h / 7)
+            lags = []
+            for j, fallback in zip(range(4), (m7, m14, m28, m28)):
+                d = target - pd.Timedelta(days=7 * (k + j))
+                lags.append(sp.loc[d].values.astype(np.float32) if d in sp.index else fallback)
+            if target in self.holiday_series.index:
+                is_hol = int(self.holiday_series.loc[target])
+            else:
+                is_hol = int(self.holidays.get(target, 0))
+            lunar_day, lunar_month, mung1_ram, to_tet, payday = _calendar(target.date())
+            row: Dict[str, Any] = {
+                "origin_date": origin.strftime("%Y-%m-%d"),
+                "target_date": target.strftime("%Y-%m-%d"),
                 "sku": self.skus,
                 "horizon": h,
                 "day_of_week": dow,
-                "is_weekend": is_wknd,
-                "month": month,
-                "day_of_month": day,
+                "is_weekend": int(dow >= 5),
+                "month": target.month,
+                "day_of_month": target.day,
                 "is_holiday": is_hol,
-                "on_promotion": on_promo,
-                "lag_same_dow_w1": lag_w1,
-                "lag_same_dow_w2": lag_w2,
-                "lag_same_dow_w3": lag_w3,
-                "lag_same_dow_w4": lag_w4,
+                "on_promotion": self._promo_for(target, origin),
+                "lunar_day": lunar_day,
+                "lunar_month": lunar_month,
+                "is_mung1_ram": mung1_ram,
+                "days_to_tet": to_tet,
+                "is_payday": payday,
+                "lag_same_dow_w1": lags[0],
+                "lag_same_dow_w2": lags[1],
+                "lag_same_dow_w3": lags[2],
+                "lag_same_dow_w4": lags[3],
                 "sales_origin": s_orig,
                 "sales_mean_7d_origin": m7,
                 "sales_mean_14d_origin": m14,
@@ -206,54 +231,49 @@ class RetailsmartFeaturePipeline:
                 "sales_zero_ratio_14d_origin": z14,
                 "temp_mean_7d_origin": temp_m7,
                 "rain_sum_7d_origin": rain_s7,
-                "sku_idx": self.sku_indices,
                 "cat_idx": self.cat_indices,
                 "unit_idx": self.unit_indices,
-                "price_vnd": self.prices,
+                "price_ratio_28d": ratio,
             }
-
             if include_target:
-                if target_date in self.sales_pivot.index:
-                    h_dict["target_sales"] = self.sales_pivot.loc[target_date].values.astype(np.float32)
-                else:
-                    h_dict["target_sales"] = np.full(n_skus, np.nan, dtype=np.float32)
-
-            horizon_dfs.append(pd.DataFrame(h_dict))
-
-        return pd.concat(horizon_dfs, ignore_index=True)
+                row["target_sales"] = (
+                    sp.loc[target].values.astype(np.float32) if target in sp.index else np.full(n, np.nan, dtype=np.float32)
+                )
+            frames.append(pd.DataFrame(row))
+        return pd.concat(frames, ignore_index=True)
 
     def extract_features_for_multiple_origins(
-        self,
-        origins: List[pd.Timestamp],
-        horizon_days: int = 7,
-        include_target: bool = True
+        self, origins: List[pd.Timestamp], horizon_days: int = HORIZON_MAX, include_target: bool = True
     ) -> pd.DataFrame:
-        """Extract features across a list of forecast origins."""
-        dfs = [self.extract_features_for_origin(orig, horizon_days, include_target) for orig in origins]
-        return pd.concat(dfs, ignore_index=True)
+        return pd.concat(
+            [self.extract_features_for_origin(o, horizon_days, include_target) for o in origins], ignore_index=True
+        )
 
 
-def verify_leakage_immunity(raw_df: pd.DataFrame, origin_date: str = "2026-06-30") -> Tuple[bool, str]:
-    """Audit test that mutating future realized observations (sales, temperature, rainfall) has ZERO impact on features extracted at origin T."""
-    origin_ts = pd.Timestamp(origin_date)
-    pipeline_clean = RetailsmartFeaturePipeline(raw_df)
-    clean_features = pipeline_clean.extract_features_for_origin(origin_ts, include_target=False)
+def verify_leakage_immunity(
+    raw_df: pd.DataFrame, origin_date: str = "2026-06-30", horizon_days: int = HORIZON_MAX
+) -> Tuple[bool, str]:
+    """Sửa doanh số, thời tiết, giá SAU gốc T thành giá trị cực đoan → mọi đặc trưng tại T phải giữ nguyên.
 
-    # Mutate future realized observation records (sales and weather after T)
-    corrupted_df = raw_df.copy()
-    future_mask = pd.to_datetime(corrupted_df["date"]) > origin_ts
-    corrupted_df.loc[future_mask, "sales_units"] = 99999.0
-    corrupted_df.loc[future_mask, "temperature"] = -50.0
-    corrupted_df.loc[future_mask, "rainfall"] = 1000.0
-
-    pipeline_corrupted = RetailsmartFeaturePipeline(corrupted_df)
-    corrupted_features = pipeline_corrupted.extract_features_for_origin(origin_ts, include_target=False)
-
-    # Compare all feature columns
-    for col in FEATURE_COLUMNS:
-        diff = np.abs(clean_features[col].values - corrupted_features[col].values)
-        max_diff = float(np.max(diff))
-        if max_diff > 1e-6:
-            return False, f"LEAKAGE DETECTED in column '{col}': max diff = {max_diff}"
-
-    return True, "ZERO LEAKAGE VERIFIED: Future sales and weather mutations have zero impact on features at origin T."
+    (Cờ KM ngày mục tiêu là thông tin đã lên lịch — được phép, không nằm trong phép thử.)
+    """
+    origin = pd.Timestamp(origin_date)
+    base = RetailsmartFeaturePipeline(raw_df)
+    mutated = raw_df.copy()
+    mutated["date"] = pd.to_datetime(mutated["date"])
+    future = mutated["date"] > origin
+    mutated.loc[future, "sales_units"] = 99_999.0
+    mutated.loc[future, "temperature"] = -50.0
+    mutated.loc[future, "rainfall"] = 1_000.0
+    mutated.loc[future, "price_vnd"] = 1
+    after = RetailsmartFeaturePipeline(mutated, encoder=base.encoder)
+    f1 = base.extract_features_for_origin(origin, horizon_days, include_target=False)
+    f2 = after.extract_features_for_origin(origin, horizon_days, include_target=False)
+    cols = [c for c in FEATURE_COLUMNS if c != "on_promotion"]
+    a, b = f1[cols].to_numpy(dtype=float), f2[cols].to_numpy(dtype=float)
+    same = np.allclose(np.nan_to_num(a, nan=-7.0), np.nan_to_num(b, nan=-7.0), atol=1e-6)
+    if not same:
+        diff = [c for c in cols if not np.allclose(np.nan_to_num(f1[c].to_numpy(float), nan=-7.0),
+                                                   np.nan_to_num(f2[c].to_numpy(float), nan=-7.0), atol=1e-6)]
+        return False, f"Rò rỉ dữ liệu tương lai ở đặc trưng: {diff}"
+    return True, f"Không rò rỉ: {len(cols)} đặc trưng × {horizon_days} bước giữ nguyên khi đổi dữ liệu sau {origin.date()}."

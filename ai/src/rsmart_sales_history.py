@@ -29,6 +29,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 import pandas as pd
 
+from rsmart_adapter import category_tree
 from rsmart_data import VN_TZ, RsmartSnapshot, num, parse_local_date
 
 AI_DIR = Path(__file__).resolve().parent.parent
@@ -43,7 +44,7 @@ REAL_PROVENANCE = "RSMART_HOA_DON"
 
 FRAME_COLUMNS = [
     "date", "sku", "category_id", "unit_id", "sales_units", "price_vnd", "is_weekend", "is_holiday",
-    "temperature", "rainfall", "on_promotion", "data_provenance", "is_censored",
+    "temperature", "rainfall", "on_promotion", "data_provenance", "category_l1", "is_censored",
 ]
 
 
@@ -246,6 +247,7 @@ def build_sales_history(
         return int(products[sku].get("giaBan") or 0)
 
     holidays, weather = _holidays(holidays_path), _weather(weather_path)
+    tree = category_tree(snap)
     rows = []
     for sku in sorted(sku_start):
         p = products[sku]
@@ -255,7 +257,8 @@ def build_sales_history(
             rows.append((
                 d.isoformat(), sku, p.get("maDanhMuc"), p.get("maDonVi"), round(units.get((d, sku), 0.0), 3),
                 price_on(sku, d), int(d.weekday() >= 5), holidays.get(d, 0), temp, rain,
-                int((d, sku) in promo), REAL_PROVENANCE, (d, sku) in censored,
+                int((d, sku) in promo), REAL_PROVENANCE, tree.level1(p.get("maDanhMuc")) or p.get("maDanhMuc"),
+                (d, sku) in censored,
             ))
             d += timedelta(days=1)
     frame = pd.DataFrame(rows, columns=FRAME_COLUMNS)

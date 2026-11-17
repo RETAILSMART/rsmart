@@ -206,8 +206,12 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
         self.assertEqual(len(preds), EXPECTED_MAPPED_SKU_COUNT * 7)
         self.assertTrue((preds >= 0).all())
         self.assertEqual(loaded.metadata_["model_version"], MODEL_VERSION)
-        # F-03: bảng mã lưu trong artifact và trùng bảng mã dựng lại từ cùng dữ liệu
-        self.assertEqual(loaded.metadata_["sku_encoder"]["sku_to_idx"], self.pipeline.encoder["sku_to_idx"])
+        # v4: bảng mã nhóm hàng cấp 1 / đơn vị lưu trong artifact (không còn bảng mã SKU), khoảng dự báo mọi phương pháp
+        self.assertEqual(loaded.metadata_["feature_set"], "v4")
+        self.assertEqual(loaded.metadata_["horizon_max"], 21)
+        self.assertEqual(loaded.metadata_["feature_encoder"]["cat_to_idx"], self.pipeline.encoder["cat_to_idx"])
+        self.assertEqual(set(loaded.metadata_["intervals"]), {"BASELINE_MA14", "MA14_THEO_THU", "TSB", "LGBM_V4", "LGBM_TSB"})
+        self.assertNotIn("sku_idx", loaded.feature_names_)
         self.assertEqual(loaded.metadata_["sku_code_system"], "rsmart")
 
     def test_13_prediction_reproducibility(self):
@@ -302,27 +306,29 @@ class TestRetailsmartForecastPipeline(unittest.TestCase):
 
 
     def test_20_adding_or_removing_a_sku_does_not_change_other_forecasts(self):
-        """F-03 (CLAUDE.md §16.2): chỉ số SKU lấy từ bảng mã của model — thêm/bớt 1 SKU không đổi dự báo SKU khác."""
+        """F-03 (CLAUDE.md §16.2): v4 không dùng mã hàng làm đặc trưng — thêm/bớt 1 SKU không đổi dự báo SKU khác;
+        SKU mới có đủ lịch sử được dự báo luôn (giống hệt SKU có cùng lịch sử)."""
         loaded = RetailsmartLGBMForecaster.load(str(MODEL_OUTPUT_PATH))
         base, _ = forecast_next_7_days(raw_df=self.mapped_df, forecaster=loaded)
 
         donor = self.mapped_df[self.mapped_df["sku"] == "SP000001"].copy()
-        donor["sku"] = "SP000000"  # đứng TRƯỚC mọi mã khác khi sắp xếp — kiểu thay đổi từng làm lệch toàn bộ chỉ số
+        donor["sku"] = "SP000000"  # đứng TRƯỚC mọi mã khác khi sắp xếp — kiểu thay đổi từng làm lệch toàn bộ chỉ số (v2)
         added, info = forecast_next_7_days(raw_df=pd.concat([self.mapped_df, donor]), forecaster=loaded)
-        self.assertIn("SP000000", info["coldStartSkus"])
-        self.assertNotIn("SP000000", set(added["sku"]))
-        pd.testing.assert_frame_equal(base.reset_index(drop=True), added.reset_index(drop=True))
+        twin = added[added["sku"] == "SP000000"]["expectedUnits"].to_numpy()
+        self.assertTrue(np.allclose(twin, base[base["sku"] == "SP000001"]["expectedUnits"].to_numpy()))
+        pd.testing.assert_frame_equal(base.reset_index(drop=True), added[added["sku"] != "SP000000"].reset_index(drop=True))
 
         removed, _ = forecast_next_7_days(raw_df=self.mapped_df[self.mapped_df["sku"] != "SP000002"], forecaster=loaded)
         expected = base[base["sku"] != "SP000002"].reset_index(drop=True)
         pd.testing.assert_frame_equal(expected, removed.reset_index(drop=True))
 
     def test_21_model_without_encoder_is_rejected(self):
-        """Model cũ (v2) không lưu bảng mã → dừng có thông báo, không tự dựng lại chỉ số."""
-        legacy = RetailsmartLGBMForecaster.load(str(MODEL_OUTPUT_PATH.parent / "archive" / "lgb_retailsmart_sku_7d_v2.joblib"))
-        with self.assertRaises(RuntimeError) as ctx:
-            forecast_next_7_days(raw_df=self.mapped_df, forecaster=legacy)
-        self.assertIn("F-03", str(ctx.exception))
+        """Model cũ (v2 không bảng mã, v3 bộ đặc trưng cũ) → dừng có thông báo, không tự dựng lại chỉ số."""
+        for name in ("lgb_retailsmart_sku_7d_v2.joblib", "lgb_retailsmart_sku_7d_v3.joblib"):
+            legacy = RetailsmartLGBMForecaster.load(str(MODEL_OUTPUT_PATH.parent / "archive" / name))
+            with self.assertRaises(RuntimeError) as ctx:
+                forecast_next_7_days(raw_df=self.mapped_df, forecaster=legacy)
+            self.assertIn("F-03", str(ctx.exception))
 
 
 if __name__ == "__main__":

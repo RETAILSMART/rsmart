@@ -346,7 +346,20 @@ Chủ dự án duyệt báo cáo B6 (17/11, "tiếp tục công việc") và ch�
 - [x] **Bộ hóa đơn mẫu 35 ngày** sinh qua đúng API POS (`web/src/test/aiHoaDonMau.ts`, `npm run fixtures:ai-hoa-don`; test web báo khi file lệch nghiệp vụ): bán theo nhu cầu, 1 hóa đơn hủy, trả hàng sau 2 và 10 ngày, bán theo thùng, hóa đơn qua nửa đêm VN, đổi giá, KM, bán offline, 2 đợt hết hàng, mặt hàng mở bán giữa kỳ. Phát hiện khi làm: kịch bản lùi về tháng 10 cấp trùng mã lô `LH202610_…` của seed (bộ đếm seed chỉ có tháng 11) — chỉ xảy ra khi lùi ngày, vận hành thật không gặp.
 - [x] **Web:** màn Dự báo + tab AI của hàng hóa vẽ lịch sử 28 ngày từ hóa đơn khi AI-01 chạy trên hóa đơn (nhãn "Đã bán (hóa đơn)", phương pháp "trung bình 14 ngày", cột "Mô hình AI (so sánh)"); thêm nhãn tiếng Việt cho mọi trạng thái AI-05 / an toàn tài chính.
 - [x] **Kiểm chứng:** AI 201 test (+23: lịch sử bán, quy tắc kiểm duyệt / trả hàng / mở bán, AI-01 baseline + mô hình song song, chuỗi AI-01 → AI-05 trên hóa đơn mẫu) + 5 legacy; web 358 test; backend 228 test. Trên hóa đơn mẫu: KM "giảm 10% trà xanh" được đánh giá từ hóa đơn (uplift +62%), 34 KM cũ "thiếu số liệu nền".
+- **Chủ dự án duyệt báo cáo S2 (17/11, "tiếp tục công việc"):** ngưỡng kiểm duyệt 2 giờ; quà tặng tính vào lượng bán; MA14 phẳng (thứ / lễ / KM ở S3), < 7 ngày còn hàng → 28 ngày; KM nháp bỏ qua; AI-02…05 gắn nhãn mô phỏng khi DB còn lô mô phỏng.
 - **Còn lại / chủ dự án:** cửa hàng bán thật để có hóa đơn; nhập KiotViet khi có dữ liệu; dữ liệu thời tiết sau 25/10/2026 chưa có (chỉ ảnh hưởng mô hình chạy song song); dự báo theo thứ / lễ / KM tương lai và dự báo xác suất là S3.
+
+#### S3 — Dự báo xác suất, 21 ngày, bảng điểm phương pháp — ✅ 17/11/2026
+Chủ dự án duyệt báo cáo S2 (17/11, "tiếp tục công việc") và chốt phạm vi S3: (1) mô hình v4 **bỏ mã hàng khỏi đặc trưng**; (2) khi một phương pháp thắng trung bình 14 ngày đủ 8 tuần trên hóa đơn thật → **chỉ báo, quản lý bật mới dùng**; (3) dự báo thời tiết: **để sau**.
+- [x] **Âm lịch Việt Nam** `ai/src/vn_lunar.py` (Hồ Ngọc Đức, UTC+7; kiểm Tết 1985 / 2007 khác lịch Trung Quốc, Trung thu, tháng nhuận): ngày / tháng âm, mùng 1 – rằm, số ngày tới Tết; tuần lương.
+- [x] **Đặc trưng v4** (21 bước, không mã hàng, nhóm cấp 1, tỷ lệ giá / 28 ngày; độ trễ cùng thứ y(T + h − 7·⌈h/7⌉) luôn ≤ T; KM đã lên lịch — chỉ KM tạo ≤ gốc T); `verify_leakage_immunity` kiểm đủ 21 bước, cả giá.
+- [x] **Mô hình v4** `lgb_retailsmart_sku_21d_v4.joblib` (v3 → `models/archive/`, INV-12): Optuna 12 lượt + dừng sớm (145 cây, ~2 phút trên máy 8 GB). Báo cáo `ai/reports/AI_FINAL_04_lightgbm_v4_21d_report.md` sinh từ code: holdout 7 ngày WAPE nhanh+vừa 65,63% (MA14 67,86%, MA14 × hệ số thứ 67,08% → tỷ lệ 0,978, **chưa đạt** 0,95), lệch −1,62%, độ phủ P90 0,902; 21 ngày ổn định (65,7 → 66,0%); trên 35 ngày hóa đơn mẫu tỷ lệ dự báo / thực tế trung vị 0,96 (v3: nước khoáng 0,18). Tất cả trên dữ liệu mô phỏng.
+- [x] **Phương pháp + khoảng dự báo** `forecast_methods.py`: trung bình 14 ngày, × hệ số thứ, TSB, LightGBM v4, LightGBM + TSB cho hàng gián đoạn; phân loại Syntetos–Boylan; P50/P90/P95 split-conformal theo mức dự báo × khoảng ngày cho MỌI phương pháp.
+- [x] **Bảng điểm trên hóa đơn** `forecast_scoreboard.py`: mỗi tuần đã qua dự báo lại bằng từng phương pháp (chỉ dữ liệu trước tuần đó), WAPE nhóm nhanh + vừa, lệch, độ phủ P90; "đạt điều kiện" theo gate §16.3 (≥ 8 tuần, ≤ 0,95 × trung bình 14 ngày, |lệch| ≤ 5%, P90 0,85–0,95). Đủ 4 tuần → hiệu chỉnh khoảng dự báo từ phần dư thật (từng ô đủ mẫu, ô khác giữ bảng mô phỏng).
+- [x] **AI-01** dự báo 21 ngày + P50/P90/P95 + nhóm cầu; hóa đơn thật → phương pháp quản lý bật (mặc định trung bình 14 ngày), LightGBM luôn ghi kèm; envelope v1.3. AI-04 không còn lặp mẫu hình tuần cho ngày 8–21.
+- [x] **DMC-22** `Cau_hinh.ai.phuongPhapDuBao / ngayDoiPhuongPhap / nguoiDoiPhuongPhap` (tùy chọn) + `PUT /cau-hinh/phuong-phap-du-bao` (quyền duyệt AI; máy chủ kiểm bảng điểm AI-01 mới nhất; nhật ký); Thiết lập › Quy tắc kinh doanh có ô chọn phương pháp (phương pháp chưa đạt bị khóa); màn Dự báo AI-01 có bảng điểm và mức P90 (FB-24).
+- [x] **Kiểm chứng:** AI 217 test (+16: âm lịch, đặc trưng v4, phương pháp, khoảng dự báo, bảng điểm, phương pháp quản lý bật, KM tạo sau gốc không được dùng) + 5 legacy; web 362 test; backend 230 test (song sinh đổi phương pháp trên MongoDB); e2e UI-4 demo 4/4, backend 4/4.
+- **Còn lại:** AI-02 / AI-04 dùng P90 / P95 (S4); độ sâu KM, dự báo thời tiết (để sau); mô hình vẫn chưa qua gate trên dữ liệu mô phỏng — trên hóa đơn thật bảng điểm sẽ quyết định.
 
 ### Phase 7 — Pilot (2–4 tuần)
 1 cửa hàng thật, AI ở shadow mode trong 2 tuần đầu rồi chuyển sang advisory. Đo: thời gian bán/hóa đơn, lệch tồn khi kiểm kê, lượng hủy hàng, tỷ lệ chấp nhận đề xuất AI và lý do từ chối. Đạt ≥ 90 ngày dữ liệu thật thì retrain AI-01 (CLAUDE.md §16.3).
@@ -393,7 +406,7 @@ Chủ dự án duyệt báo cáo B6 (17/11, "tiếp tục công việc") và ch�
 - [x] Phase 3 — UI freeze ✍️ chủ dự án ký duyệt (15/11/2026; 3.3 thử người dùng thật còn mở)
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
 - [x] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11 · B4 ✅ POS, trả hàng, sổ quỹ, kết ca · B5 ✅ KM, báo cáo, AI, thiết lập · B6 ✅ Phụ lục C trên backend, đối soát, POS bán khi mất mạng — 17/11/2026; Gate đạt)
-- [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026) · S2 (lịch sử bán từ hóa đơn, baseline MA14 + mô hình song song, AI-05 trên hóa đơn — 17/11/2026)
+- [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026) · S2 (lịch sử bán từ hóa đơn, baseline MA14 + mô hình song song, AI-05 trên hóa đơn — 17/11/2026) · S3 (AI-01 v4 21 ngày + P50/P90/P95, bảng điểm phương pháp, quản lý bật — 17/11/2026)
 - [ ] Phase 7 — Pilot
 
 ---

@@ -27,23 +27,13 @@ if str(SRC) not in sys.path:
 import rsmart_data  # noqa: E402
 from rsmart_data import RsmartSnapshot  # noqa: E402
 from rsmart_sales_history import CENSOR_MIN_HOURS, MIN_HISTORY_DAYS, build_sales_history  # noqa: E402
+from sample_invoices import SAMPLE_EVAL_DATE, raw_collections, sample_snapshot  # noqa: E402
 
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "rsmart_hoa_don_mau.json.gz"
-EVAL = date(2026, 12, 7)  # ngày đánh giá: dữ liệu bán tới 06/12
-
-
-def sample_snapshot() -> RsmartSnapshot:
-    """database/seed với các collection do kịch bản POS thay (và hóa đơn, phiếu trả) — đi qua projection của bộ đọc."""
-    seed = rsmart_data.load_snapshot("seed")
-    data = json.loads(gzip.open(FIXTURE).read())
-    cols = copy.deepcopy(seed.collections)
-    for name, docs in data["collections"].items():
-        cols[name] = [rsmart_data._project(d, rsmart_data.COLLECTIONS.get(name)) for d in docs]
-    return RsmartSnapshot("SEED", "2026-12-06T19:00:00.000Z", "hoa_don_mau", cols)
+EVAL = SAMPLE_EVAL_DATE  # ngày đánh giá: dữ liệu bán tới 06/12
 
 
 SNAP = sample_snapshot()
-RAW = json.loads(gzip.open(FIXTURE).read())["collections"]
+RAW = raw_collections()
 HIST = build_sales_history(SNAP, as_of=EVAL)
 
 
@@ -258,10 +248,11 @@ class TestAI01OnInvoices(unittest.TestCase):
         self.assertFalse(self.env["isSynthetic"])  # dự báo chính tính hoàn toàn từ hóa đơn
         self.assertIn("RSMART_HOA_DON", self.env["provenance"])
         self.assertIn("SHADOW:TRAINED_ON_SYNTHETIC_RETAILSMART_DATA", self.env["provenance"])
-        self.assertEqual(self.env["contractVersion"], "1.2")
-        shadow = self.env["summary"]["shadowModel"]
-        self.assertGreater(shadow["comparedSkus"], 0)
-        self.assertIn("8 tuần", shadow["switchPolicy"])
+        self.assertEqual(self.env["contractVersion"], "1.3")
+        board = self.env["summary"]["methodScoreboard"]
+        self.assertEqual(board["gate"]["minWeeks"], 8)
+        self.assertEqual(board["eligibleMethods"], [])  # 35 ngày hóa đơn → mới chấm được 1 tuần
+        self.assertTrue(all("mới có 1/8 tuần" in m["reasons"][0] for k, m in board["methods"].items() if k != "BASELINE_MA14"))
 
     def test_baseline_value_is_14_day_mean_without_stockout_days(self):
         ff = HIST.forecast_frame()
@@ -273,19 +264,16 @@ class TestAI01OnInvoices(unittest.TestCase):
             use = last14 if len(last14) >= 7 else last28
             branches.add(len(last14) >= 7)
             got = self.df[self.df["sku"] == sku]["expectedUnits"]
-            self.assertEqual(len(got), 7)
+            self.assertEqual(len(got), 21)
             self.assertAlmostEqual(float(got.iloc[0]), round(float(use.mean()), 4), places=4)
             self.assertTrue((got == got.iloc[0]).all())
         self.assertEqual(branches, {True, False})  # kiểm cả hai nhánh
 
-    def test_model_shadow_and_unknown_skus(self):
-        known = self.df[self.df["modelExpectedUnits"].notna()]
-        self.assertTrue((known["modelExpectedUnits"] >= 0).all())
-        unknown = set(self.df[self.df["modelExpectedUnits"].isna()]["sku"])
-        from retailsmart_models import RetailsmartLGBMForecaster
-        from retailsmart_forecast_config import MODEL_OUTPUT_PATH
-        enc = RetailsmartLGBMForecaster.load(str(MODEL_OUTPUT_PATH)).metadata_["sku_encoder"]["sku_to_idx"]
-        self.assertTrue(all(s not in enc for s in unknown))  # baseline vẫn dự báo được mã mô hình chưa biết
+    def test_model_runs_alongside_for_every_sku(self):
+        # v4 không có mã hàng "lạ" với mô hình: mọi mặt hàng đủ 28 ngày đều có số của mô hình để so
+        self.assertTrue(self.df["modelExpectedUnits"].notna().all())
+        self.assertTrue((self.df["modelExpectedUnits"] >= 0).all())
+        self.assertTrue(((self.df["p50"] <= self.df["p90"]) & (self.df["p90"] <= self.df["p95"])).all())
 
     def test_insufficient_history_listed_separately(self):
         self.assertEqual(self.env["summary"]["insufficientHistoryDays"], {"SP000015": 16})

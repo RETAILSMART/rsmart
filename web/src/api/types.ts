@@ -167,7 +167,13 @@ export interface CauHinh {
     tyLeTNCNTrenDoanhThuPhanTram: DecimalString | null
     giaBanDaGomThue: boolean
   }
-  ai: { soGioCanhBaoDuLieuCu: number }
+  ai: {
+    soGioCanhBaoDuLieuCu: number
+    /** Phương pháp dự báo chính của AI-01 trên hóa đơn thật (DMC-22); thiếu = BASELINE_MA14. */
+    phuongPhapDuBao?: PhuongPhapDuBao
+    ngayDoiPhuongPhap?: IsoInstant | null
+    nguoiDoiPhuongPhap?: string | null
+  }
   /** Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). */
   mauIn: MauIn
   ngayKhoiTao: LocalDate
@@ -1321,12 +1327,52 @@ export interface AiDeXuatGiamGia {
   phanHoi: AiPhanHoi | null
 }
 
+/** Phương pháp dự báo AI-01 (Phase 6 · S3). Mặc định trung bình 14 ngày — chủ dự án chốt 17/11/2026. */
+export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB'
+export const PHUONG_PHAP_DU_BAO: readonly PhuongPhapDuBao[] = [
+  'BASELINE_MA14',
+  'MA14_THEO_THU',
+  'TSB',
+  'LGBM_V4',
+  'LGBM_TSB',
+]
+
+/** PUT /cau-hinh/phuong-phap-du-bao — khác BASELINE_MA14 chỉ bật được khi đạt điều kiện trên bảng điểm AI-01. */
+export interface PhuongPhapDuBaoBody {
+  phuongPhapDuBao: PhuongPhapDuBao
+}
+
+/** Bảng điểm phương pháp trên hóa đơn thật (AI-01 summary.methodScoreboard) — gate CLAUDE.md §16.3. */
+export interface AiBangDiem {
+  soTuan: number
+  dieuKien: {
+    soTuanToiThieu: number
+    tyLeWapeToiDa: number
+    lechToiDaPhanTram: number
+    doPhuP90: [number, number]
+  }
+  phuongPhap: Array<{
+    ma: PhuongPhapDuBao
+    ten: string
+    wape: number | null
+    lechPhanTram: number | null
+    doPhuP90: number | null
+    tyLeSoVoiTb14: number | null
+    datDieuKien: boolean
+    lyDo: string[]
+  }>
+  datDieuKien: PhuongPhapDuBao[]
+}
+
 export interface AiDuBao {
   meta: AiEnvelopeMeta
   /** Lịch sử 28 ngày: HOA_DON = hóa đơn trong DB (AI-01 chạy trên hóa đơn thật — Phase 6 · S2); MO_PHONG = dữ liệu huấn luyện mô phỏng. */
   nguonLichSu: 'HOA_DON' | 'MO_PHONG'
-  /** BASELINE_MA14 = trung bình 14 ngày (mô hình chạy song song để so — chủ dự án chốt 17/11/2026); LGBM = mô hình. */
+  /** Phương pháp dự báo chính (BASELINE_MA14 mặc định trên hóa đơn thật; LGBM_V4 trên dữ liệu mô phỏng). */
   phuongPhap: string
+  phuongPhapTen: string
+  /** Bảng điểm phương pháp — chỉ có khi AI-01 chạy trên hóa đơn thật. */
+  bangDiem: AiBangDiem | null
   cuaHang: Array<{ ngay: LocalDate; expectedUnits: number }>
   lichSuCuaHang: Array<{ ngay: LocalDate; soLuong: number }>
   sku: {
@@ -1340,6 +1386,8 @@ export interface AiDuBao {
       operationalUnits: number
       /** Dự báo của mô hình LightGBM (chỉ để so) khi dự báo chính là baseline; null nếu không có. */
       modelExpectedUnits: number | null
+      /** Mức cao (P90) — 90% khả năng bán không vượt; null với kết quả AI cũ chưa có khoảng dự báo. */
+      p90: number | null
     }>
   } | null
 }

@@ -2,7 +2,15 @@
  * Thiết lập (plan.md 2.21): thông tin cửa hàng, quy tắc kinh doanh (Cau_hinh — nguồn duy nhất cho backend & AI,
  * CLAUDE.md §0.6), người dùng (4 vai trò hệ thống chỉ xem quyền — chủ dự án chốt 14/11/2026), thương hiệu (DMC-03).
  */
-import type { CauHinhBody, CuaHangBody, MauIn, NguoiDungBody, ThuongHieuBody } from '../../api/types.ts'
+import {
+  type CauHinhBody,
+  type CuaHangBody,
+  type MauIn,
+  type NguoiDungBody,
+  PHUONG_PHAP_DU_BAO,
+  type PhuongPhapDuBao,
+  type ThuongHieuBody,
+} from '../../api/types.ts'
 import { meetsMarginFloor } from '../../domain/pricing.ts'
 import { normalizeVi } from '../../domain/text.ts'
 import { type Tx, newObjectId } from '../db.ts'
@@ -151,7 +159,7 @@ export function updateCauHinh(tx: Tx, ctx: ServiceContext, input: CauHinhBody): 
     ...cur,
     quyTacGiamGia: { ...q },
     tonKho: { ...cur.tonKho, ...input.tonKho },
-    ai: { ...input.ai },
+    ai: { ...cur.ai, ...input.ai }, // giữ phương pháp dự báo đang bật (DMC-22) — chỉ đổi qua API riêng
     ngayCapNhat: ctx.now,
   }
   tx.put('Cau_hinh', doc)
@@ -334,6 +342,46 @@ export function saveThuongHieu(
     collection: 'Thuong_hieu',
     ma: code,
     sau: { ten },
+  })
+  return doc
+}
+
+/**
+ * Đổi phương pháp dự báo chính của AI-01 (DMC-22 — chủ dự án chốt 17/11/2026: AI chỉ BÁO khi một phương pháp đạt điều
+ * kiện, quản lý bật mới dùng). Khác trung bình 14 ngày → phải nằm trong danh sách đạt điều kiện của bảng điểm AI-01 mới
+ * nhất (`datDieuKien`); về trung bình 14 ngày luôn được. AI đọc field này ở lần chạy sau.
+ */
+export function doiPhuongPhapDuBao(
+  tx: Tx,
+  ctx: ServiceContext,
+  phuongPhapDuBao: PhuongPhapDuBao,
+  datDieuKien: readonly PhuongPhapDuBao[],
+): CauHinhRecord {
+  const cur = tx.all('Cau_hinh').find((c) => c.maCuaHang === ctx.maCuaHang)
+  if (!cur) throw new Error('Thiếu Cau_hinh')
+  if (!PHUONG_PHAP_DU_BAO.includes(phuongPhapDuBao)) throw invalid('Phương pháp dự báo không hợp lệ')
+  if (phuongPhapDuBao !== 'BASELINE_MA14' && !datDieuKien.includes(phuongPhapDuBao)) {
+    throw new BusinessError(
+      409,
+      'PHUONG_PHAP_CHUA_DAT_DIEU_KIEN',
+      'Phương pháp này chưa đạt điều kiện trên bảng điểm AI-01 (cần ≥ 8 tuần hóa đơn, sai số thấp hơn trung bình 14 ngày ít nhất 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95)',
+      { datDieuKien },
+    )
+  }
+  const truoc = cur.ai.phuongPhapDuBao ?? 'BASELINE_MA14'
+  if (truoc === phuongPhapDuBao) return cur
+  const doc: CauHinhRecord = {
+    ...cur,
+    ai: { ...cur.ai, phuongPhapDuBao, ngayDoiPhuongPhap: ctx.now, nguoiDoiPhuongPhap: ctx.maNguoiDung },
+    ngayCapNhat: ctx.now,
+  }
+  tx.put('Cau_hinh', doc)
+  audit(tx, ctx, {
+    hanhDong: 'DOI_PHUONG_PHAP_DU_BAO',
+    collection: 'Cau_hinh',
+    ma: ctx.maCuaHang,
+    truoc: { phuongPhapDuBao: truoc },
+    sau: { phuongPhapDuBao },
   })
   return doc
 }

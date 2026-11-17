@@ -1,4 +1,4 @@
-import type { AiDeXuatNhap, AiMucCanhBao } from '../../api/types.ts'
+import type { AiDeXuatNhap, AiMucCanhBao, PhuongPhapDuBao } from '../../api/types.ts'
 import type { BrandTone } from '../../components/BrandTag.tsx'
 
 /** Nhãn tiếng Việt cho mã trạng thái trong envelope AI (giữ mã gốc ở tooltip/CSV để đối chiếu). */
@@ -83,7 +83,11 @@ export const NHAN_LICH_SU: Record<'HOA_DON' | 'MO_PHONG', string> = {
 
 /** Phương pháp dự báo chính của AI-01 — BASELINE_MA14 khi chạy trên hóa đơn thật (chủ dự án chốt 17/11/2026). */
 export const nhanDuBao = (phuongPhap: string | null | undefined) =>
-  phuongPhap === 'BASELINE_MA14' ? 'Dự báo (trung bình 14 ngày)' : 'Dự báo AI-01 (kỳ vọng)'
+  phuongPhap === 'BASELINE_MA14'
+    ? 'Dự báo (trung bình 14 ngày)'
+    : phuongPhap && phuongPhap in PHUONG_PHAP_TEN && phuongPhap !== 'LGBM_V4'
+      ? `Dự báo (${PHUONG_PHAP_TEN[phuongPhap as PhuongPhapDuBao].toLowerCase()})`
+      : 'Dự báo AI-01 (kỳ vọng)'
 
 export const GIAI_THICH_BASELINE =
   'Dự báo chính = trung bình bán 14 ngày gần nhất của mặt hàng (bỏ ngày hết hàng). Mô hình AI chạy song song để so, ' +
@@ -94,3 +98,12 @@ export const labelOr = <T extends { label: string }>(
   code: string,
   fallback: NoInfer<T>,
 ): T => map[code] ?? { ...fallback, label: code }
+
+/** Phương pháp dự báo AI-01 (Phase 6 · S3). */
+export const PHUONG_PHAP_TEN: Record<PhuongPhapDuBao, string> = {
+  BASELINE_MA14: 'Trung bình 14 ngày',
+  MA14_THEO_THU: 'Trung bình 14 ngày × hệ số thứ',
+  TSB: 'TSB (hàng bán chậm, gián đoạn)',
+  LGBM_V4: 'Mô hình LightGBM v4',
+  LGBM_TSB: 'LightGBM v4 + TSB cho hàng gián đoạn',
+}

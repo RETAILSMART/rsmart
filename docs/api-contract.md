@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**105 endpoint** trong 15 nhóm.
+**106 endpoint** trong 15 nhóm.
 
 ## Đăng nhập (chỉ backend)
 
@@ -188,6 +188,7 @@
 |---|---|---|---|---|---|---|---|
 | PUT | `/cau-hinh` | `CAU_HINH_SUA` | — | — | `CauHinhBody` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu, 409 `VI_PHAM_QUY_TAC_MOI` |
 | PUT | `/cau-hinh/mau-in` | `CAU_HINH_SUA` | — | — | `MauIn` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
+| PUT | `/cau-hinh/phuong-phap-du-bao` | `AI_DUYET` | — | — | `PhuongPhapDuBaoBody` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu, 409 `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` |
 | PUT | `/cua-hang/hien-tai` | `CAU_HINH_SUA` | — | — | `CuaHangBody` | `ItemResponse<CuaHang>` | 400 tham số, 400 dữ liệu |
 | GET | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | — | `ItemResponse<NguoiDung[]>` | — |
 | POST | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | `NguoiDungBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
@@ -269,6 +270,7 @@
 | 409 | `PHIEU_DA_CHOT` | Phiếu … đã …, không sửa được | `services/muaHang.ts`, `services/xuatHuy.ts` |
 | 409 | `PHIEU_DA_HUY` | Phiếu … đã hủy | `services/soQuy.ts` |
 | 409 | `PHIEU_THEO_CHUNG_TU` | Phiếu … do hệ thống sinh${doc.maChungTuLienQuan ?  | `services/soQuy.ts` |
+| 409 | `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` | Phương pháp này chưa đạt điều kiện trên bảng điểm AI-01 (cần ≥ 8 tuần hóa đơn, sai số thấp hơn trung bình 14 ngày ít nhất 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95) | `services/thietLap.ts` |
 | 409 | `SAI_TRANG_THAI` | Không thể chuyển … từ … sang … | `services/khuyenMai.ts` |
 | 409 | `TON_KHO_KHONG_DU` | Lô … chỉ còn … | `services/banHang.ts`, `services/inventory.ts` |
 | 409 | `TONG_TIEN_DA_THAY_DOI` | Khuyến mại vừa thay đổi — khách cần trả …, POS đang thu … | `services/banHang.ts` |
@@ -280,7 +282,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (122 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (125 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -374,13 +376,22 @@ export interface CauHinh {
     tyLeTNCNTrenDoanhThuPhanTram: DecimalString | null
     giaBanDaGomThue: boolean
   }
-  ai: { soGioCanhBaoDuLieuCu: number }
+  ai: {
+    soGioCanhBaoDuLieuCu: number
+    /** Phương pháp dự báo chính của AI-01 trên hóa đơn thật (DMC-22); thiếu = BASELINE_MA14. */
+    phuongPhapDuBao?: PhuongPhapDuBao
+    ngayDoiPhuongPhap?: IsoInstant | null
+    nguoiDoiPhuongPhap?: string | null
+  }
   /** Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). */
   mauIn: MauIn
   ngayKhoiTao: LocalDate
   phienBanDuLieu: string
   ngayCapNhat: IsoInstant
 }
+
+/** Phương pháp dự báo AI-01 (Phase 6 · S3). Mặc định trung bình 14 ngày — chủ dự án chốt 17/11/2026. */
+export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB'
 
 /** Mẫu in hóa đơn (Cau_hinh.mauIn — DMC-18). */
 export interface MauIn {
@@ -1629,8 +1640,11 @@ export interface AiDuBao {
   meta: AiEnvelopeMeta
   /** Lịch sử 28 ngày: HOA_DON = hóa đơn trong DB (AI-01 chạy trên hóa đơn thật — Phase 6 · S2); MO_PHONG = dữ liệu huấn luyện mô phỏng. */
   nguonLichSu: 'HOA_DON' | 'MO_PHONG'
-  /** BASELINE_MA14 = trung bình 14 ngày (mô hình chạy song song để so — chủ dự án chốt 17/11/2026); LGBM = mô hình. */
+  /** Phương pháp dự báo chính (BASELINE_MA14 mặc định trên hóa đơn thật; LGBM_V4 trên dữ liệu mô phỏng). */
   phuongPhap: string
+  phuongPhapTen: string
+  /** Bảng điểm phương pháp — chỉ có khi AI-01 chạy trên hóa đơn thật. */
+  bangDiem: AiBangDiem | null
   cuaHang: Array<{ ngay: LocalDate; expectedUnits: number }>
   lichSuCuaHang: Array<{ ngay: LocalDate; soLuong: number }>
   sku: {
@@ -1644,8 +1658,32 @@ export interface AiDuBao {
       operationalUnits: number
       /** Dự báo của mô hình LightGBM (chỉ để so) khi dự báo chính là baseline; null nếu không có. */
       modelExpectedUnits: number | null
+      /** Mức cao (P90) — 90% khả năng bán không vượt; null với kết quả AI cũ chưa có khoảng dự báo. */
+      p90: number | null
     }>
   } | null
+}
+
+/** Bảng điểm phương pháp trên hóa đơn thật (AI-01 summary.methodScoreboard) — gate CLAUDE.md §16.3. */
+export interface AiBangDiem {
+  soTuan: number
+  dieuKien: {
+    soTuanToiThieu: number
+    tyLeWapeToiDa: number
+    lechToiDaPhanTram: number
+    doPhuP90: [number, number]
+  }
+  phuongPhap: Array<{
+    ma: PhuongPhapDuBao
+    ten: string
+    wape: number | null
+    lechPhanTram: number | null
+    doPhuP90: number | null
+    tyLeSoVoiTb14: number | null
+    datDieuKien: boolean
+    lyDo: string[]
+  }>
+  datDieuKien: PhuongPhapDuBao[]
 }
 
 export interface AiHieuQuaKm {
@@ -1689,6 +1727,11 @@ export interface CauHinhBody {
   quyTacGiamGia: CauHinh['quyTacGiamGia']
   tonKho: Pick<CauHinh['tonKho'], 'soNgayCanhBaoHetHan' | 'soNgayNgungBanTruocHSD'>
   ai: CauHinh['ai']
+}
+
+/** PUT /cau-hinh/phuong-phap-du-bao — khác BASELINE_MA14 chỉ bật được khi đạt điều kiện trên bảng điểm AI-01. */
+export interface PhuongPhapDuBaoBody {
+  phuongPhapDuBao: PhuongPhapDuBao
 }
 
 // ---------- Thiết lập ----------

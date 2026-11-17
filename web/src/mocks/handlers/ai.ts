@@ -5,6 +5,7 @@ import type {
   AiDeXuatGiamGia,
   AiDeXuatNhapNhom,
   AiDuBao,
+  PhuongPhapDuBao,
   AiEnvelopeMeta,
   AiHieuQuaKm,
   AiModuleId,
@@ -124,6 +125,59 @@ export async function aiTongQuan(session: MockSession): Promise<AiTongQuan> {
   }
 }
 
+/** Phương pháp dự báo chính + bảng điểm phương pháp (Phase 6 · S3) từ summary AI-01. */
+function phuongPhapVaBangDiem(env: RawEnvelope): Pick<AiDuBao, 'phuongPhap' | 'phuongPhapTen' | 'bangDiem'> {
+  const s = env.summary
+  const labels = (s.methodLabels ?? {}) as Record<string, string>
+  const phuongPhap = typeof s.forecastMethod === 'string' ? s.forecastMethod : 'LGBM'
+  const sb = s.methodScoreboard as
+    | {
+        weeks: number
+        gate: { minWeeks: number; maxWapeRatio: number; maxAbsBiasPct: number; coverageP90: [number, number] }
+        methods: Record<
+          string,
+          {
+            label: string
+            wapeFastMedium: number | null
+            biasPct: number | null
+            coverageP90: number | null
+            ratioToBaseline: number | null
+            eligible: boolean
+            reasons: string[]
+          }
+        >
+        eligibleMethods: PhuongPhapDuBao[]
+      }
+    | null
+    | undefined
+  return {
+    phuongPhap,
+    phuongPhapTen: labels[phuongPhap] ?? (phuongPhap === 'LGBM' ? 'Mô hình LightGBM' : phuongPhap),
+    bangDiem: sb
+      ? {
+          soTuan: sb.weeks,
+          dieuKien: {
+            soTuanToiThieu: sb.gate.minWeeks,
+            tyLeWapeToiDa: sb.gate.maxWapeRatio,
+            lechToiDaPhanTram: sb.gate.maxAbsBiasPct,
+            doPhuP90: sb.gate.coverageP90,
+          },
+          phuongPhap: Object.entries(sb.methods).map(([ma, m]) => ({
+            ma: ma as PhuongPhapDuBao,
+            ten: m.label,
+            wape: m.wapeFastMedium,
+            lechPhanTram: m.biasPct,
+            doPhuP90: m.coverageP90,
+            tyLeSoVoiTb14: m.ratioToBaseline,
+            datDieuKien: m.eligible,
+            lyDo: m.reasons,
+          })),
+          datDieuKien: sb.eligibleMethods,
+        }
+      : null,
+  }
+}
+
 /**
  * Lịch sử bán hiển thị cạnh dự báo AI-01. Phase 6 · S2: AI-01 chạy trên hóa đơn thật (summary.salesHistory) → 28 ngày
  * tới ngày dữ liệu cuối của AI-01, cộng từ hóa đơn hoàn thành (đọc theo ngày — có index); chưa có hóa đơn → lịch sử mô
@@ -191,14 +245,26 @@ export const aiHandlers = [
         if (!sp) return errorResponse(404, 'KHONG_TIM_THAY_SAN_PHAM', `Không có hàng ${maSKU}`)
         const byDate = new Map<
           string,
-          { expectedUnits: number; operationalUnits: number; modelExpectedUnits: number | null }
+          {
+            expectedUnits: number
+            operationalUnits: number
+            modelExpectedUnits: number | null
+            p90: number | null
+          }
         >()
         for (const r of env.records) {
           if (ix.newCode(r.sku) !== maSKU) continue
           const d = String(r.forecastDate)
-          const cur = byDate.get(d) ?? { expectedUnits: 0, operationalUnits: 0, modelExpectedUnits: 0 }
+          const cur = byDate.get(d) ?? {
+            expectedUnits: 0,
+            operationalUnits: 0,
+            modelExpectedUnits: 0,
+            p90: 0,
+          }
           const m = r.modelExpectedUnits
+          const p90 = typeof r.p90 === 'number' ? r.p90 : null
           byDate.set(d, {
+            p90: p90 !== null && cur.p90 !== null ? Math.round((cur.p90 + p90) * 100) / 100 : null,
             expectedUnits: Math.round((cur.expectedUnits + Number(r.expectedUnits)) * 100) / 100,
             operationalUnits: cur.operationalUnits + Number(r.operationalUnits),
             // Chỉ có khi dự báo chính là baseline (mô hình chạy song song để so)
@@ -221,7 +287,7 @@ export const aiHandlers = [
         data: {
           meta: await metaOf(env),
           nguonLichSu,
-          phuongPhap: typeof env.summary.forecastMethod === 'string' ? env.summary.forecastMethod : 'LGBM',
+          ...phuongPhapVaBangDiem(env),
           cuaHang: Object.entries(store)
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([ngay, v]) => ({ ngay, expectedUnits: Math.round(v * 10) / 10 })),
@@ -481,6 +547,7 @@ export const aiHandlers = [
                 expectedUnits: Number(r.expectedUnits),
                 operationalUnits: Number(r.operationalUnits),
                 modelExpectedUnits: typeof r.modelExpectedUnits === 'number' ? r.modelExpectedUnits : null,
+                p90: typeof r.p90 === 'number' ? r.p90 : null,
               }))
               .sort((a, b) => a.ngay.localeCompare(b.ngay)),
           }

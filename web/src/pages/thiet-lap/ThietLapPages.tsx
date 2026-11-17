@@ -26,8 +26,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import {
+  useAiDuBao,
   useCauHinh,
   useCuaHangHienTai,
+  useDoiPhuongPhapDuBao,
   useDatMatKhauTam,
   useNguoiDungList,
   useSaveNguoiDung,
@@ -38,14 +40,18 @@ import {
   useUpdateCuaHang,
   useVaiTroList,
 } from '../../api/hooks.ts'
-import type {
-  CauHinhBody,
-  CuaHangBody,
-  HoaDon,
-  NguoiDung,
-  NguoiDungBody,
-  ThuongHieu,
+import {
+  type CauHinhBody,
+  type CuaHangBody,
+  type HoaDon,
+  type NguoiDung,
+  type NguoiDungBody,
+  PHUONG_PHAP_DU_BAO,
+  type PhuongPhapDuBao,
+  type ThuongHieu,
 } from '../../api/types.ts'
+import { formatInstant } from '../../domain/date.ts'
+import { PHUONG_PHAP_TEN } from '../ai/aiLabels.ts'
 import { BRAND } from '../../app/brand.ts'
 import { QUYEN_NHOM } from '../../app/labels.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
@@ -198,6 +204,82 @@ export function CuaHangPage() {
 
 // ================================================================ Quy tắc kinh doanh
 type ViPham = { loai: 'GIA_BAN' | 'KHUYEN_MAI'; ma: string; ten: string; chiTiet: string }
+
+/**
+ * Phương pháp dự báo chính của AI-01 (DMC-22 — chủ dự án chốt 17/11/2026): AI chấm điểm các phương pháp trên hóa đơn
+ * thật và chỉ BÁO khi một phương pháp đạt điều kiện; quản lý / chủ cửa hàng bật ở đây (máy chủ kiểm lại bảng điểm).
+ */
+function PhuongPhapDuBaoPanel({
+  hienTai,
+  ngayDoi,
+  nguoiDoi,
+}: {
+  hienTai: PhuongPhapDuBao
+  ngayDoi: string | null
+  nguoiDoi: string | null
+}) {
+  const { message } = App.useApp()
+  const { can } = usePermissions()
+  const ai = useAiDuBao(null)
+  const doi = useDoiPhuongPhapDuBao()
+  // key={hienTai} ở chỗ dùng → đổi phương pháp xong panel khởi tạo lại từ giá trị mới
+  const [chon, setChon] = useState<PhuongPhapDuBao>(hienTai)
+  const bang = ai.data?.bangDiem ?? null
+  const dat = (ma: PhuongPhapDuBao) => ma === 'BASELINE_MA14' || Boolean(bang?.datDieuKien.includes(ma))
+  const duocSua = can('AI_DUYET')
+  const apply = async () => {
+    try {
+      await doi.mutateAsync({ phuongPhapDuBao: chon })
+      message.success(`Đã chọn ${PHUONG_PHAP_TEN[chon]} — AI dùng từ lần chạy tới`)
+    } catch (e) {
+      message.error(errorText(e))
+    }
+  }
+  return (
+    <Flex vertical gap={8} style={{ marginTop: 8 }}>
+      <Typography.Text strong>Phương pháp dự báo chính (AI-01)</Typography.Text>
+      <Typography.Text type="secondary">
+        Đang dùng: {PHUONG_PHAP_TEN[hienTai]}
+        {ngayDoi ? ` · đổi lúc ${formatInstant(ngayDoi)}${nguoiDoi ? ` bởi ${nguoiDoi}` : ''}` : ''}
+      </Typography.Text>
+      {bang ? (
+        <Typography.Text type="secondary">
+          Bảng điểm trên hóa đơn: {bang.soTuan} tuần đã chấm; đạt điều kiện:{' '}
+          {bang.datDieuKien.length ? bang.datDieuKien.map((m) => PHUONG_PHAP_TEN[m]).join(', ') : 'chưa có'}.{' '}
+          <Link to="/ai/du-bao">Xem bảng điểm</Link>
+        </Typography.Text>
+      ) : (
+        <Alert
+          type="info"
+          showIcon
+          title="Chưa có bảng điểm: AI-01 chưa chạy trên hóa đơn thật — dự báo chính là trung bình 14 ngày."
+        />
+      )}
+      <Flex gap={8} wrap>
+        <Select<PhuongPhapDuBao>
+          value={chon}
+          onChange={setChon}
+          disabled={!duocSua}
+          style={{ minWidth: 320, maxWidth: '100%' }}
+          aria-label="Phương pháp dự báo"
+          options={PHUONG_PHAP_DU_BAO.map((ma) => ({
+            value: ma,
+            disabled: !dat(ma),
+            label: `${PHUONG_PHAP_TEN[ma]}${ma === hienTai ? ' (đang dùng)' : ''}${dat(ma) ? '' : ' — chưa đạt điều kiện'}`,
+          }))}
+        />
+        <Button onClick={() => void apply()} disabled={!duocSua || chon === hienTai} loading={doi.isPending}>
+          Áp dụng phương pháp
+        </Button>
+      </Flex>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        Chỉ bật được phương pháp đã thắng trung bình 14 ngày ít nhất 8 tuần trên hóa đơn thật (sai số thấp hơn
+        ≥ 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95). Có ghi nhật ký; về trung bình 14 ngày bất cứ lúc nào.
+        {duocSua ? '' : ' Cần quyền duyệt đề xuất AI.'}
+      </Typography.Text>
+    </Flex>
+  )
+}
 
 export function QuyTacKinhDoanhPage() {
   const { message } = App.useApp()
@@ -391,6 +473,12 @@ export function QuyTacKinhDoanhPage() {
               >
                 <InputNumber min={1} max={720} precision={0} suffix="giờ" style={{ width: '100%' }} />
               </Form.Item>
+              <PhuongPhapDuBaoPanel
+                key={q.data.ai.phuongPhapDuBao ?? 'BASELINE_MA14'}
+                hienTai={q.data.ai.phuongPhapDuBao ?? 'BASELINE_MA14'}
+                ngayDoi={q.data.ai.ngayDoiPhuongPhap ?? null}
+                nguoiDoi={q.data.ai.nguoiDoiPhuongPhap ?? null}
+              />
             </Card>
             <Flex gap={8}>
               <Button type="primary" htmlType="submit" loading={save.isPending} icon={<CheckOutlined />}>

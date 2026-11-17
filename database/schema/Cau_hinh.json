@@ -223,6 +223,32 @@
      "description": "Output AI cũ hơn N giờ bị gắn cảnh báo AI_OUTPUT_STALE.",
      "minimum": 1,
      "maximum": 720
+    },
+    "phuongPhapDuBao": {
+     "bsonType": "string",
+     "description": "Phương pháp dự báo chính của AI-01 khi chạy trên hóa đơn thật (DMC-22). Mặc định BASELINE_MA14; phương pháp khác chỉ bật được khi đạt điều kiện trên bảng điểm AI-01 (≥ 8 tuần, CLAUDE.md §16.3). Thiếu field = BASELINE_MA14.",
+     "enum": [
+      "BASELINE_MA14",
+      "MA14_THEO_THU",
+      "TSB",
+      "LGBM_V4",
+      "LGBM_TSB"
+     ]
+    },
+    "ngayDoiPhuongPhap": {
+     "bsonType": [
+      "date",
+      "null"
+     ],
+     "description": "Thời điểm đổi phương pháp dự báo gần nhất."
+    },
+    "nguoiDoiPhuongPhap": {
+     "bsonType": [
+      "string",
+      "null"
+     ],
+     "description": "Người đổi phương pháp dự báo gần nhất.",
+     "pattern": "^ND\\d{3}$"
     }
    },
    "additionalProperties": false

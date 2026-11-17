@@ -1,24 +1,28 @@
 import { type DefaultBodyType, HttpResponse, type PathParams, http } from 'msw'
-import type {
-  ApiErrorBody,
-  CauHinh,
-  CauHinhBody,
-  CuaHang,
-  CuaHangBody,
-  ItemResponse,
-  MauIn,
-  NguoiDung,
-  NguoiDungBody,
-  ThuongHieu,
-  ThuongHieuBody,
+import {
+  type ApiErrorBody,
+  type CauHinh,
+  type CauHinhBody,
+  type CuaHang,
+  type CuaHangBody,
+  type ItemResponse,
+  type MauIn,
+  type NguoiDung,
+  type NguoiDungBody,
+  PHUONG_PHAP_DU_BAO,
+  type PhuongPhapDuBao,
+  type ThuongHieu,
+  type ThuongHieuBody,
 } from '../../api/types.ts'
 import { passwordError } from '../../domain/password.ts'
 import { collection } from '../db.ts'
+import { loadEnvelope } from '../extraData.ts'
 import type { NguoiDungRecord } from '../records.ts'
 import { invalid } from '../services/core.ts'
 import { passwordHasher } from '../services/password.ts'
 import {
   THIET_LAP_COLLECTIONS,
+  doiPhuongPhapDuBao,
   saveNguoiDung,
   saveThuongHieu,
   setTemporaryPassword,
@@ -138,6 +142,24 @@ export const thietLapHandlers = [
       }
       const out = await runWrite(request, 'CAU_HINH_SUA', THIET_LAP_COLLECTIONS, (tx, ctx) =>
         updateCauHinh(tx, ctx, input),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })
+    },
+  ),
+  /** Phương pháp dự báo chính AI-01 (DMC-22): quản lý / chủ cửa hàng bật khi bảng điểm báo đạt điều kiện. */
+  http.put<PathParams, DefaultBodyType, ItemResponse<CauHinh> | ApiErrorBody>(
+    apiPath('/cau-hinh/phuong-phap-du-bao'),
+    async ({ request }) => {
+      await simulateLatency()
+      const b = await readJsonBody(request)
+      if (!isObj(b) || !PHUONG_PHAP_DU_BAO.includes(b.phuongPhapDuBao as PhuongPhapDuBao))
+        return badRequest('phuongPhapDuBao phải là một trong ' + PHUONG_PHAP_DU_BAO.join(', '))
+      const env = await loadEnvelope('AI-01')
+      const board = env?.summary.methodScoreboard as
+        { eligibleMethods?: PhuongPhapDuBao[] } | null | undefined
+      const out = await runWrite(request, 'AI_DUYET', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+        doiPhuongPhapDuBao(tx, ctx, b.phuongPhapDuBao as PhuongPhapDuBao, board?.eligibleMethods ?? []),
       )
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })

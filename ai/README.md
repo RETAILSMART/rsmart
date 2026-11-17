@@ -13,6 +13,8 @@ Kho lưu trữ mã nguồn, mô hình và báo cáo cho các mô-đun AI của h
 > - `src/rsmart_sales_history.py`: lịch sử bán ngày × mặt hàng từ `Hoa_don` (bỏ hóa đơn hủy, đơn vị cơ bản, trả hàng ≤ 7 ngày về ngày bán gốc, ngày VN, "chưa mở bán" ≠ "không bán", ngày hết hàng ≥ 2 giờ bị kiểm duyệt). Không đọc mã khách / nhân viên; chỉ đọc 400 ngày gần nhất.
 > - DB có hóa đơn → AI-01 **dự báo chính = trung bình 14 ngày (baseline MA14)**, mặt hàng cần ≥ 28 ngày lịch sử; LightGBM v3 chạy song song (`modelExpectedUnits`, `summary.shadowModel`) — chủ dự án chốt 17/11. Chưa có hóa đơn → như S1 (mô hình trên dữ liệu mô phỏng).
 > - AI-05 chỉ dùng hóa đơn (`src/promotion_analytics/real_sales_provider.py`); KM thiếu 14 ngày hóa đơn trước KM → `INSUFFICIENT_BASELINE`. Không còn doanh số mô phỏng trong bản chạy.
+> **Cập nhật 17/11/2026 — Phase 6 · S3:** AI-01 **v4** (`models/lgb_retailsmart_sku_21d_v4.joblib`, v3 → `models/archive/`): 21 ngày, P50/P90/P95 (conformal), không dùng mã hàng làm đặc trưng, âm lịch (`src/vn_lunar.py`), KM đã lên lịch; phương pháp + khoảng dự báo `src/forecast_methods.py`; bảng điểm trên hóa đơn `src/forecast_scoreboard.py` (phương pháp đạt gate §16.3 chỉ được dùng khi quản lý bật — `Cau_hinh.ai.phuongPhapDuBao`). Huấn luyện: `python ai/src/retailsmart_train.py` (Optuna, ~2 phút) → `reports/AI_FINAL_04_lightgbm_v4_21d_report.md`. Envelope v1.3.
+>
 > - Envelope v1.2. Test: `tests/test_rsmart_sales_history.py` trên bộ hóa đơn mẫu 35 ngày `tests/fixtures/rsmart_hoa_don_mau.json.gz` (sinh qua API POS: `cd web && npm run fixtures:ai-hoa-don`).
 
 ---

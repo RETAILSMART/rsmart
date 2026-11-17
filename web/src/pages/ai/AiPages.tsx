@@ -14,7 +14,7 @@ import {
 } from 'antd'
 import { Link } from 'react-router'
 import { useAiCanhBao, useAiDuBao, useAiHieuQuaKm } from '../../api/hooks.ts'
-import type { AiCanhBaoTonKho, AiHieuQuaKm, AiMucCanhBao } from '../../api/types.ts'
+import type { AiBangDiem, AiCanhBaoTonKho, AiHieuQuaKm, AiMucCanhBao } from '../../api/types.ts'
 import { BRAND } from '../../app/brand.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { DailyChart } from '../../components/charts/DailyChart.tsx'
@@ -54,10 +54,12 @@ export function DuBaoPage() {
   const histLabel = NHAN_LICH_SU[d?.nguonLichSu ?? 'MO_PHONG']
   const baseline = d?.phuongPhap === 'BASELINE_MA14'
   const coMoHinh = Boolean(sku?.duBao.some((p) => p.modelExpectedUnits !== null))
+  const coP90 = Boolean(sku?.duBao.some((p) => p.p90 !== null))
   const points = sku
     ? [
         ...sku.lichSu.map((p) => ({ ngay: p.ngay, value: p.soLuong, group: 'lichSu' })),
         ...sku.duBao.map((p) => ({ ngay: p.ngay, value: p.expectedUnits, group: 'duBao' })),
+        ...sku.duBao.flatMap((p) => (p.p90 === null ? [] : [{ ngay: p.ngay, value: p.p90, group: 'p90' }])),
       ]
     : d
       ? [
@@ -110,6 +112,7 @@ export function DuBaoPage() {
                 groups={[
                   { key: 'lichSu', label: histLabel, color: BRAND.green },
                   { key: 'duBao', label: nhanDuBao(d.phuongPhap), color: BRAND.chartAlt },
+                  ...(coP90 ? [{ key: 'p90', label: 'Mức cao (P90)', color: BRAND.orange }] : []),
                 ]}
                 points={points}
                 footer={
@@ -147,6 +150,21 @@ export function DuBaoPage() {
                   align: 'right',
                   render: (v: number) => <span className="rs-num">{units(v)}</span>,
                 },
+                ...(coP90
+                  ? [
+                      {
+                        title: (
+                          <Tooltip title="90% khả năng bán không vượt mức này — dùng cho tồn an toàn">
+                            Mức cao (P90)
+                          </Tooltip>
+                        ),
+                        dataIndex: 'p90',
+                        align: 'right' as const,
+                        render: (v: number | null) =>
+                          v === null ? '—' : <span className="rs-num">{units(v)}</span>,
+                      },
+                    ]
+                  : []),
                 ...(coMoHinh
                   ? [
                       {
@@ -165,9 +183,78 @@ export function DuBaoPage() {
               ]}
             />
           ) : null}
+          {d.bangDiem ? <BangDiemCard bang={d.bangDiem} dangDung={d.phuongPhap} /> : null}
         </>
       ) : null}
     </PageContainer>
+  )
+}
+
+/** Bảng điểm các phương pháp trên hóa đơn thật (Phase 6 · S3) — đạt điều kiện thì quản lý bật trong Thiết lập. */
+function BangDiemCard({ bang, dangDung }: { bang: AiBangDiem; dangDung: string }) {
+  const dk = bang.dieuKien
+  return (
+    <Card
+      size="small"
+      title={`Bảng điểm phương pháp dự báo — ${bang.soTuan} tuần hóa đơn`}
+      extra={<Link to="/thiet-lap/quy-tac-kinh-doanh">Đổi phương pháp trong Thiết lập</Link>}
+    >
+      <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+        Mỗi tuần đã qua, AI dự báo lại bằng từng phương pháp (chỉ dùng dữ liệu trước tuần đó) rồi so với bán
+        thực, nhóm hàng bán nhanh + vừa. Đạt điều kiện thay trung bình 14 ngày: ≥ {dk.soTuanToiThieu} tuần,
+        sai số ≤ {dk.tyLeWapeToiDa.toLocaleString('vi-VN')} lần, lệch ≤ {dk.lechToiDaPhanTram}%, độ phủ P90{' '}
+        {dk.doPhuP90.map((x) => x.toLocaleString('vi-VN')).join('–')}. Đạt điều kiện chỉ là gợi ý — quản lý
+        bật mới dùng.
+      </Typography.Paragraph>
+      <Table
+        size="small"
+        rowKey="ma"
+        pagination={false}
+        dataSource={bang.phuongPhap}
+        columns={[
+          { title: 'Phương pháp', dataIndex: 'ten' },
+          {
+            title: 'Sai số (WAPE)',
+            dataIndex: 'wape',
+            align: 'right',
+            render: (v: number | null) => (v === null ? '—' : `${v.toLocaleString('vi-VN')}%`),
+          },
+          {
+            title: 'Lệch',
+            dataIndex: 'lechPhanTram',
+            align: 'right',
+            render: (v: number | null) =>
+              v === null ? '—' : `${v > 0 ? '+' : ''}${v.toLocaleString('vi-VN')}%`,
+          },
+          {
+            title: 'Độ phủ P90',
+            dataIndex: 'doPhuP90',
+            align: 'right',
+            render: (v: number | null) => (v === null ? '—' : v.toLocaleString('vi-VN')),
+          },
+          {
+            title: 'So với TB 14 ngày',
+            dataIndex: 'tyLeSoVoiTb14',
+            align: 'right',
+            render: (v: number | null) => (v === null ? '—' : `${v.toLocaleString('vi-VN')} lần`),
+          },
+          {
+            title: 'Trạng thái',
+            key: 'trangThai',
+            render: (_, r) =>
+              r.ma === dangDung ? (
+                <BrandTag tone="green">Đang dùng</BrandTag>
+              ) : r.datDieuKien ? (
+                <BrandTag tone="orange">Đạt điều kiện</BrandTag>
+              ) : (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {r.lyDo.join('; ') || '—'}
+                </Typography.Text>
+              ),
+          },
+        ]}
+      />
+    </Card>
   )
 }
 

@@ -688,6 +688,9 @@ Quy tắc kinh doanh & tham số vận hành. Nguồn sự thật cho backend v�
 | `thue.giaBanDaGomThue` | bool | ✓ |  |  | Giá bán niêm yết đã gồm thuế. |
 | `ai` | object | ✓ |  |  | Tham số lớp AI. |
 | `ai.soGioCanhBaoDuLieuCu` | int | ✓ |  | ≥ 1; ≤ 720 | Output AI cũ hơn N giờ bị gắn cảnh báo AI_OUTPUT_STALE. |
+| `ai.phuongPhapDuBao` | string |  |  | ∈ {BASELINE_MA14, MA14_THEO_THU, TSB, LGBM_V4, LGBM_TSB} | Phương pháp dự báo chính của AI-01 khi chạy trên hóa đơn thật (DMC-22). Mặc định BASELINE_MA14; phương pháp khác chỉ bật được khi đạt điều kiện trên bảng điểm AI-01 (≥ 8 tuần, CLAUDE.md §16.3). Thiếu field = BASELINE_MA14. |
+| `ai.ngayDoiPhuongPhap` | Date |  | ✓ |  | Thời điểm đổi phương pháp dự báo gần nhất. |
+| `ai.nguoiDoiPhuongPhap` | string |  | ✓ | `^ND\d{3}$` | Người đổi phương pháp dự báo gần nhất. |
 | `mauIn` | object | ✓ |  |  | Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). |
 | `mauIn.khoGiay` | string | ✓ |  | ∈ {58, 80} | Khổ giấy máy in nhiệt (mm). |
 | `mauIn.hienDiaChi` | bool | ✓ |  |  | In địa chỉ cửa hàng. |

@@ -33,7 +33,10 @@
    "giaBanDaGomThue": true
   },
   "ai": {
-   "soGioCanhBaoDuLieuCu": 36
+   "soGioCanhBaoDuLieuCu": 36,
+   "phuongPhapDuBao": "BASELINE_MA14",
+   "ngayDoiPhuongPhap": null,
+   "nguoiDoiPhuongPhap": null
   },
   "mauIn": {
    "khoGiay": "80",

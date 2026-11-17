@@ -34,7 +34,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-CONTRACT_VERSION = "1.2"  # 1.2 (17/11/2026): AI-01 summary thêm salesHistory, insufficientHistory* (lịch sử bán thật — S2). 1.1 (16/11/2026): AI-04 shelfLifeDays/Status, summary coldStart*, dataSource — không đổi/xóa field
+CONTRACT_VERSION = "1.3"  # 1.3 (17/11/2026, S3): AI-01 21 ngày, record thêm p50/p90/p95, demandClass; summary methodScoreboard, configuredMethod, intervalSource, demandClassCounts, methodLabels.  # 1.2 (17/11/2026): AI-01 summary thêm salesHistory, insufficientHistory* (lịch sử bán thật — S2). 1.1 (16/11/2026): AI-04 shelfLifeDays/Status, summary coldStart*, dataSource — không đổi/xóa field
 DECISION_POLICY = "ADVISORY_ONLY"
 
 AI_DIR = Path(__file__).resolve().parent.parent

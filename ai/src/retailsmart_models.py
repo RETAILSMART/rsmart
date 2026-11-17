@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from lightgbm import LGBMRegressor
 
-from retailsmart_feature_engineering import FEATURE_COLUMNS
+from retailsmart_feature_engineering import CATEGORICAL_FEATURES, FEATURE_COLUMNS
 from retailsmart_forecast_config import LGBM_PARAMS, MODEL_VERSION, DATASET_VERSION, PROVENANCE_TAG, TARGET_TRANSFORM
 
 VALID_TARGET_TRANSFORMS = ("none", "log1p")
@@ -74,20 +74,27 @@ class RetailsmartLGBMForecaster:
     def _decode_prediction(self, raw: np.ndarray) -> np.ndarray:
         return np.expm1(raw) if self.target_transform == "log1p" else raw
 
-    def fit(self, X_train: pd.DataFrame, y_train: np.ndarray) -> "RetailsmartLGBMForecaster":
-        """Fit LightGBM Regressor on the configured target encoding."""
+    def fit(
+        self,
+        X_train: pd.DataFrame,
+        y_train: np.ndarray,
+        eval_set: Optional[Tuple[pd.DataFrame, np.ndarray]] = None,
+        early_stopping_rounds: Optional[int] = None,
+    ) -> "RetailsmartLGBMForecaster":
+        """Fit LightGBM; `eval_set` + `early_stopping_rounds` → dừng sớm theo tập thẩm định (F-12)."""
+        import lightgbm as lgb
+
         X = X_train[self.feature_names_].copy()
         y_log = self._encode_target(y_train)
-
-        categorical_features = ["sku_idx", "cat_idx", "unit_idx", "day_of_week", "month", "horizon"]
-        cat_cols = [c for c in categorical_features if c in self.feature_names_]
-
+        cat_cols = [c for c in CATEGORICAL_FEATURES if c in self.feature_names_]
         self.model = LGBMRegressor(**self.params)
-        self.model.fit(
-            X,
-            y_log,
-            categorical_feature=cat_cols
-        )
+        kwargs: Dict[str, Any] = {"categorical_feature": cat_cols}
+        if eval_set is not None:
+            kwargs["eval_X"] = (eval_set[0][self.feature_names_],)
+            kwargs["eval_y"] = (self._encode_target(eval_set[1]),)
+            if early_stopping_rounds:
+                kwargs["callbacks"] = [lgb.early_stopping(early_stopping_rounds, verbose=False)]
+        self.model.fit(X, y_log, **kwargs)
         return self
 
     def predict(self, X_test: pd.DataFrame) -> np.ndarray:
