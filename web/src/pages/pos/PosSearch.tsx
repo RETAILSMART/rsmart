@@ -6,6 +6,7 @@ import type { SanPhamListItem } from '../../api/types.ts'
 import { isPositiveDecimal } from '../../domain/decimal.ts'
 import { formatVnd } from '../../domain/money.ts'
 import { formatQuantity } from '../../domain/uom.ts'
+import { isNetworkError, searchCatalog } from './offline.ts'
 
 export interface PosSearchHandle {
   focus: () => void
@@ -14,11 +15,17 @@ export interface PosSearchHandle {
 /**
  * Ô tìm hàng của POS — luôn sẵn sàng nhận máy quét mã vạch (kiểu bàn phím: gõ mã + Enter).
  * Enter khi chưa chọn gợi ý → tra đúng mã: 1 kết quả thì thêm ngay (mã vạch thùng → đơn vị thùng).
+ * Mất mạng (`offline`, hoặc tìm trên máy chủ gặp lỗi mạng) → tìm trên danh mục hàng đã tải về máy, cùng cách khớp.
  */
 export const PosSearch = forwardRef<
   PosSearchHandle,
-  { onAdd: (sp: SanPhamListItem, scannedCode?: string) => void }
->(function PosSearch({ onAdd }, ref) {
+  {
+    onAdd: (sp: SanPhamListItem, scannedCode?: string) => void
+    offline?: boolean
+    catalog?: readonly SanPhamListItem[]
+    onNetworkError?: () => void
+  }
+>(function PosSearch({ onAdd, offline = false, catalog = [], onNetworkError }, ref) {
   const { message } = App.useApp()
   const inputRef = useRef<RefSelectProps>(null)
   const picked = useRef(false)
@@ -31,9 +38,14 @@ export const PosSearch = forwardRef<
   }, [text])
   const result = useSanPhamList(
     { q, pageSize: 10, currentItem: 0, dangKinhDoanh: true },
-    { enabled: q.length > 0 },
+    { enabled: q.length > 0 && !offline },
   )
-  const items = q && result.data ? result.data.data : []
+  const networkFailed = result.isError && isNetworkError(result.error)
+  useEffect(() => {
+    if (networkFailed) onNetworkError?.()
+  }, [networkFailed, onNetworkError])
+  const local = offline || networkFailed
+  const items = !q ? [] : local ? searchCatalog(catalog, q) : (result.data?.data ?? [])
 
   const add = (sp: SanPhamListItem, code?: string) => {
     onAdd(sp, code)
@@ -43,10 +55,26 @@ export const PosSearch = forwardRef<
   }
 
   const lookup = async (code: string) => {
-    const r = await fetchSanPhamList({ q: code, pageSize: 2, currentItem: 0, dangKinhDoanh: true })
-    if (r.data.length === 1 && r.data[0]) add(r.data[0], code)
-    else if (!r.data.length) message.warning(`Không tìm thấy hàng "${code}"`)
-    else message.info(`Có ${r.meta.total} hàng khớp "${code}" — chọn trong danh sách`)
+    let found: SanPhamListItem[]
+    let total: number
+    if (local) {
+      found = searchCatalog(catalog, code, Number.POSITIVE_INFINITY)
+      total = found.length
+    } else {
+      try {
+        const r = await fetchSanPhamList({ q: code, pageSize: 2, currentItem: 0, dangKinhDoanh: true })
+        found = r.data
+        total = r.meta.total
+      } catch (e) {
+        if (!isNetworkError(e)) throw e
+        onNetworkError?.()
+        found = searchCatalog(catalog, code, Number.POSITIVE_INFINITY)
+        total = found.length
+      }
+    }
+    if (found.length === 1 && found[0]) add(found[0], code)
+    else if (!found.length) message.warning(`Không tìm thấy hàng "${code}"`)
+    else message.info(`Có ${total} hàng khớp "${code}" — chọn trong danh sách`)
   }
 
   return (
@@ -63,7 +91,13 @@ export const PosSearch = forwardRef<
       size="large"
       style={{ width: '100%' }}
       popupMatchSelectWidth
-      notFoundContent={q && result.isFetched && !result.isFetching ? 'Không tìm thấy hàng' : undefined}
+      notFoundContent={
+        q && (local || (result.isFetched && !result.isFetching))
+          ? local && !catalog.length
+            ? 'Chưa tải được danh mục hàng về máy'
+            : 'Không tìm thấy hàng'
+          : undefined
+      }
       onSelect={(maSKU: string) => {
         picked.current = true
         const sp = items.find((x) => x.maSKU === maSKU)

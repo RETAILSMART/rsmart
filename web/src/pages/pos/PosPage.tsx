@@ -15,7 +15,7 @@ import {
   Tabs,
   Typography,
 } from 'antd'
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { ApiError } from '../../api/client.ts'
 import {
   useCaHienTai,
@@ -41,6 +41,9 @@ import { QueryError } from '../../components/QueryError.tsx'
 import { mulDecimal } from '../../domain/decimal.ts'
 import { formatVnd } from '../../domain/money.ts'
 import { ReceiptModal } from './HoaDonIn.tsx'
+import { OfflineBanner } from './OfflinePanel.tsx'
+import { hoaDonTam, isNetworkError } from './offline.ts'
+import { posNow, useOfflineQueue, useOfflineSync, usePosCatalog } from './useOffline.ts'
 import { PaymentModal } from './PaymentModal.tsx'
 import { PosCart } from './PosCart.tsx'
 import { PosSearch, type PosSearchHandle } from './PosSearch.tsx'
@@ -109,10 +112,19 @@ function OpenShift() {
   )
 }
 
-function PosScreen({ userKey }: { userKey: string }) {
+function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
   const { message, modal } = App.useApp()
   const { can } = usePermissions()
   const ca = useCaHienTai().data
+  // Bán khi mất mạng (Phase 5 · B6): hàng đợi trên máy + tự gửi lại + danh mục hàng trên máy để tìm hàng
+  const offlineQ = useOfflineQueue(userKey)
+  const offline = !offlineQ.snap.mangOn
+  const catalog = usePosCatalog(!offline)
+  useOfflineSync(userKey, (sent) => {
+    message.success(`Đã ghi ${sent.length} hóa đơn bán offline vào hệ thống`)
+    const notes = sent.flatMap((x) => x.canhBao.map((c) => `${x.maHoaDon} (${x.maTam}): ${c}`))
+    if (notes.length) modal.warning({ title: 'Lưu ý sau khi gửi hóa đơn offline', content: notes.join('\n') })
+  })
   const create = useCreateHoaDon()
   const [state, dispatch] = useReducer(reducer, userKey, loadPosState)
   const set = (fn: (s: PosState) => PosState) => dispatch({ type: 'set', fn })
@@ -133,6 +145,7 @@ function PosScreen({ userKey }: { userKey: string }) {
     const t = setInterval(() => setTick((x) => x + 1), 30_000)
     return () => clearInterval(t)
   }, [])
+  const onSearchNetworkError = useCallback(() => offlineQ.q.setMangOn(false), [offlineQ.q])
   const tab = activeTab(state)
   const parent = new Map((danhMuc.data ?? []).map((d) => [d.maDanhMuc, d.maDanhMucCha]))
   // KM theo lô cận hạn (AI-03): tải lô của các SKU trong giỏ có KM theo lô, dự đoán FEFO như máy chủ
@@ -195,14 +208,31 @@ function PosScreen({ userKey }: { userKey: string }) {
   }
 
   const pay = async (thanhToan: Parameters<typeof toHoaDonBody>[1], tienKhachDua: number | null) => {
+    const body = toHoaDonBody(tab, thanhToan, tienKhachDua, mulDecimal)
+    // Mất mạng: lưu hóa đơn trên máy (mã tạm), in cho khách; máy chủ ghi khi có mạng lại (giá & KM theo lúc bán)
+    const sellOffline = () => {
+      if (!totals) return
+      const item = offlineQ.q.enqueue(body, totals.tongThanhToan, posNow())
+      const tam = hoaDonTam({ item, tab, pricing, nguoiBan: { maNguoiDung: userKey, hoTen } })
+      setPaying(false)
+      set(completeTab)
+      setSelected(null)
+      setReceipt(tam)
+    }
+    if (offline || navigator.onLine === false) return sellOffline()
     try {
-      const hd = await create.mutateAsync(toHoaDonBody(tab, thanhToan, tienKhachDua, mulDecimal))
+      const hd = await create.mutateAsync(body)
       setPaying(false)
       set(completeTab)
       setSelected(null)
       setReceipt(hd)
       if (hd.canhBao?.length) modal.warning({ title: 'Lưu ý cho thu ngân', content: hd.canhBao.join('\n') })
     } catch (e) {
+      if (isNetworkError(e)) {
+        offlineQ.q.setMangOn(false)
+        sellOffline()
+        return
+      }
       if (e instanceof ApiError && e.code === 'TONG_TIEN_DA_THAY_DOI') {
         setPaying(false)
         await Promise.all([promos.refetch(), lotSkus.length ? cartLots.refetch() : null])
@@ -235,7 +265,9 @@ function PosScreen({ userKey }: { userKey: string }) {
 
   // ---- Phím tắt (CLAUDE.md §10)
   useHotkey('F2', () => searchRef.current?.focus(), !modalOpen)
-  useHotkey('F4', () => setCustomerOpen(true), !modalOpen)
+  const pickCustomer = () =>
+    offline ? message.warning('Đang mất mạng — chọn khách hàng cần có mạng') : setCustomerOpen(true)
+  useHotkey('F4', pickCustomer, !modalOpen)
   useHotkey(
     'F6',
     () =>
@@ -266,185 +298,201 @@ function PosScreen({ userKey }: { userKey: string }) {
 
   const canDiscount = can('GIAM_GIA_DONG')
   return (
-    <div className="rs-pos">
-      <Card styles={{ body: { padding: 12 } }}>
-        <Flex vertical gap={8}>
-          <PosSearch ref={searchRef} onAdd={add} />
-          <Tabs
-            type="editable-card"
-            size="small"
-            activeKey={tab.id}
-            onChange={(id) => set((s) => ({ ...s, activeId: id }))}
-            onEdit={(key, action) => {
-              if (action === 'add') set(addTab)
-              else if (typeof key === 'string') {
-                const t = state.tabs.find((x) => x.id === key)
-                if (t?.lines.length) {
-                  modal.confirm({
-                    title: `Đóng Hóa đơn ${t.so}?`,
-                    content: 'Hàng trong hóa đơn này sẽ bị bỏ.',
-                    okText: 'Đóng',
-                    cancelText: 'Không',
-                    onOk: () => set((s) => closeTab(s, key)),
-                  })
-                } else set((s) => closeTab(s, key))
-              }
-            }}
-            addIcon={<span title="Hóa đơn mới (F8)">+</span>}
-            items={state.tabs.map((t) => ({
-              key: t.id,
-              label: `Hóa đơn ${t.so}${t.lines.length ? ` (${t.lines.length})` : ''}`,
-              closable: true,
-            }))}
-            tabBarStyle={{ marginBottom: 0 }}
-          />
-          <PosCart
-            lines={tab.lines}
-            pricing={pricing}
-            selectedKey={selected}
-            canDiscount={canDiscount}
-            onSelect={setSelected}
-            onQty={(key, soLuong) => set((s) => updateLine(s, key, { soLuong }))}
-            onUnit={(key, maDonVi) => set((s) => setUnit(s, key, maDonVi))}
-            onDiscount={(key, giam) => set((s) => updateLine(s, key, { giamGiaDong: giam }))}
-            onLot={(key, maLoHang) => set((s) => updateLine(s, key, { maLoThuCong: maLoHang }))}
-            onRemove={(key) => set((s) => removeLine(s, key))}
-          />
-        </Flex>
-      </Card>
+    <Flex vertical gap={8}>
+      <OfflineBanner userKey={userKey} />
+      <div className="rs-pos">
+        <Card styles={{ body: { padding: 12 } }}>
+          <Flex vertical gap={8}>
+            <PosSearch
+              ref={searchRef}
+              onAdd={add}
+              offline={offline}
+              catalog={catalog.items}
+              onNetworkError={onSearchNetworkError}
+            />
+            <Tabs
+              type="editable-card"
+              size="small"
+              activeKey={tab.id}
+              onChange={(id) => set((s) => ({ ...s, activeId: id }))}
+              onEdit={(key, action) => {
+                if (action === 'add') set(addTab)
+                else if (typeof key === 'string') {
+                  const t = state.tabs.find((x) => x.id === key)
+                  if (t?.lines.length) {
+                    modal.confirm({
+                      title: `Đóng Hóa đơn ${t.so}?`,
+                      content: 'Hàng trong hóa đơn này sẽ bị bỏ.',
+                      okText: 'Đóng',
+                      cancelText: 'Không',
+                      onOk: () => set((s) => closeTab(s, key)),
+                    })
+                  } else set((s) => closeTab(s, key))
+                }
+              }}
+              addIcon={<span title="Hóa đơn mới (F8)">+</span>}
+              items={state.tabs.map((t) => ({
+                key: t.id,
+                label: `Hóa đơn ${t.so}${t.lines.length ? ` (${t.lines.length})` : ''}`,
+                closable: true,
+              }))}
+              tabBarStyle={{ marginBottom: 0 }}
+            />
+            <PosCart
+              lines={tab.lines}
+              pricing={pricing}
+              selectedKey={selected}
+              canDiscount={canDiscount}
+              onSelect={setSelected}
+              onQty={(key, soLuong) => set((s) => updateLine(s, key, { soLuong }))}
+              onUnit={(key, maDonVi) => set((s) => setUnit(s, key, maDonVi))}
+              onDiscount={(key, giam) => set((s) => updateLine(s, key, { giamGiaDong: giam }))}
+              onLot={(key, maLoHang) => set((s) => updateLine(s, key, { maLoThuCong: maLoHang }))}
+              onRemove={(key) => set((s) => removeLine(s, key))}
+            />
+          </Flex>
+        </Card>
 
-      <Card styles={{ body: { padding: 16 } }} style={{ position: 'sticky', top: 12 }}>
-        <Flex vertical gap={12}>
-          <Flex justify="space-between" align="center">
-            <Button
-              icon={<UserOutlined />}
-              onClick={() => setCustomerOpen(true)}
-              title="Khách hàng (F4)"
-              aria-label={`Khách hàng: ${tab.khachHang?.tenKhachHang ?? 'khách lẻ'} (F4)`}
-              type={tab.khachHang ? 'primary' : 'default'}
-              ghost={Boolean(tab.khachHang)}
+        <Card styles={{ body: { padding: 16 } }} style={{ position: 'sticky', top: 12 }}>
+          <Flex vertical gap={12}>
+            <Flex justify="space-between" align="center">
+              <Button
+                icon={<UserOutlined />}
+                onClick={pickCustomer}
+                disabled={offline}
+                title="Khách hàng (F4)"
+                aria-label={`Khách hàng: ${tab.khachHang?.tenKhachHang ?? 'khách lẻ'} (F4)`}
+                type={tab.khachHang ? 'primary' : 'default'}
+                ghost={Boolean(tab.khachHang)}
+              >
+                {tab.khachHang
+                  ? `${tab.khachHang.tenKhachHang}${tab.khachHang.soDienThoai ? ` · ${tab.khachHang.soDienThoai.slice(-4)}` : ''}`
+                  : 'Khách lẻ (F4)'}
+              </Button>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Ca {ca?.maCa} · mở <DateText instant={ca?.thoiDiemMo} />
+              </Typography.Text>
+            </Flex>
+            {tab.xacNhanDoTuoi ? (
+              <Alert type="warning" showIcon title="Đã xác nhận khách từ 18 tuổi" />
+            ) : null}
+            <Descriptions
+              size="small"
+              column={1}
+              items={[
+                {
+                  label: `Tổng tiền hàng (${tab.lines.length} dòng)`,
+                  children: totals ? <MoneyText value={totals.tongTienHang} /> : '—',
+                },
+                ...(kmDong
+                  ? [
+                      {
+                        label: 'Khuyến mại trên hàng',
+                        children: (
+                          <span>
+                            −<MoneyText value={kmDong} />
+                          </span>
+                        ),
+                      },
+                    ]
+                  : []),
+                ...pricing.khuyenMaiHoaDon.map((k) => ({
+                  label: `KM hóa đơn: ${k.tenKhuyenMai}`,
+                  children: (
+                    <span>
+                      −<MoneyText value={k.soTienGiam} />
+                    </span>
+                  ),
+                })),
+                {
+                  label: 'Giảm giá hóa đơn (F6)',
+                  children: (
+                    <InputNumber<number>
+                      ref={discountRef}
+                      size="small"
+                      min={0}
+                      step={1000}
+                      precision={0}
+                      value={tab.giamGiaHoaDon}
+                      disabled={!canDiscount}
+                      onChange={(v) => set((s) => setInvoice(s, { giamGiaHoaDon: v ?? 0 }))}
+                      formatter={(v) => formatVnd(Number(v ?? 0), { symbol: false })}
+                      parser={(v) => Number((v ?? '').replace(/\D/g, '') || 0)}
+                      style={{ width: 140 }}
+                      aria-label="Giảm giá hóa đơn"
+                    />
+                  ),
+                },
+              ]}
+            />
+            {totalError ? <Alert type="error" showIcon title={totalError} /> : null}
+            <Flex justify="space-between" align="baseline">
+              <Typography.Text strong style={{ fontSize: 16 }}>
+                Khách cần trả
+              </Typography.Text>
+              <Typography.Text
+                strong
+                style={{ fontSize: 28, color: BRAND.green }}
+                className="rs-num"
+                aria-label="Khách cần trả"
+              >
+                {formatVnd(totals?.tongThanhToan ?? 0)}
+              </Typography.Text>
+            </Flex>
+            <Input.TextArea
+              ref={noteRef}
+              rows={2}
+              value={tab.ghiChu}
+              onChange={(e) => set((s) => setInvoice(s, { ghiChu: e.target.value }))}
+              placeholder="Ghi chú hóa đơn"
+              maxLength={200}
+              aria-label="Ghi chú hóa đơn"
+            />
+            <CtaButton
+              size="large"
+              style={{ height: 56, fontSize: 18, fontWeight: 700 }}
+              onClick={openPayment}
+              disabled={!tab.lines.length}
             >
-              {tab.khachHang
-                ? `${tab.khachHang.tenKhachHang}${tab.khachHang.soDienThoai ? ` · ${tab.khachHang.soDienThoai.slice(-4)}` : ''}`
-                : 'Khách lẻ (F4)'}
-            </Button>
+              Thanh toán (F9)
+            </CtaButton>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Ca {ca?.maCa} · mở <DateText instant={ca?.thoiDiemMo} />
+              F2 tìm hàng · F4 khách hàng · F8 hóa đơn mới · F6 giảm giá · F9 thanh toán · Esc xóa dòng đang
+              chọn
             </Typography.Text>
           </Flex>
-          {tab.xacNhanDoTuoi ? <Alert type="warning" showIcon title="Đã xác nhận khách từ 18 tuổi" /> : null}
-          <Descriptions
-            size="small"
-            column={1}
-            items={[
-              {
-                label: `Tổng tiền hàng (${tab.lines.length} dòng)`,
-                children: totals ? <MoneyText value={totals.tongTienHang} /> : '—',
-              },
-              ...(kmDong
-                ? [
-                    {
-                      label: 'Khuyến mại trên hàng',
-                      children: (
-                        <span>
-                          −<MoneyText value={kmDong} />
-                        </span>
-                      ),
-                    },
-                  ]
-                : []),
-              ...pricing.khuyenMaiHoaDon.map((k) => ({
-                label: `KM hóa đơn: ${k.tenKhuyenMai}`,
-                children: (
-                  <span>
-                    −<MoneyText value={k.soTienGiam} />
-                  </span>
-                ),
-              })),
-              {
-                label: 'Giảm giá hóa đơn (F6)',
-                children: (
-                  <InputNumber<number>
-                    ref={discountRef}
-                    size="small"
-                    min={0}
-                    step={1000}
-                    precision={0}
-                    value={tab.giamGiaHoaDon}
-                    disabled={!canDiscount}
-                    onChange={(v) => set((s) => setInvoice(s, { giamGiaHoaDon: v ?? 0 }))}
-                    formatter={(v) => formatVnd(Number(v ?? 0), { symbol: false })}
-                    parser={(v) => Number((v ?? '').replace(/\D/g, '') || 0)}
-                    style={{ width: 140 }}
-                    aria-label="Giảm giá hóa đơn"
-                  />
-                ),
-              },
-            ]}
-          />
-          {totalError ? <Alert type="error" showIcon title={totalError} /> : null}
-          <Flex justify="space-between" align="baseline">
-            <Typography.Text strong style={{ fontSize: 16 }}>
-              Khách cần trả
-            </Typography.Text>
-            <Typography.Text
-              strong
-              style={{ fontSize: 28, color: BRAND.green }}
-              className="rs-num"
-              aria-label="Khách cần trả"
-            >
-              {formatVnd(totals?.tongThanhToan ?? 0)}
-            </Typography.Text>
-          </Flex>
-          <Input.TextArea
-            ref={noteRef}
-            rows={2}
-            value={tab.ghiChu}
-            onChange={(e) => set((s) => setInvoice(s, { ghiChu: e.target.value }))}
-            placeholder="Ghi chú hóa đơn"
-            maxLength={200}
-            aria-label="Ghi chú hóa đơn"
-          />
-          <CtaButton
-            size="large"
-            style={{ height: 56, fontSize: 18, fontWeight: 700 }}
-            onClick={openPayment}
-            disabled={!tab.lines.length}
-          >
-            Thanh toán (F9)
-          </CtaButton>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            F2 tìm hàng · F4 khách hàng · F8 hóa đơn mới · F6 giảm giá · F9 thanh toán · Esc xóa dòng đang
-            chọn
-          </Typography.Text>
-        </Flex>
-      </Card>
+        </Card>
 
-      <PaymentModal
-        open={paying}
-        total={totals?.tongThanhToan ?? 0}
-        maThamChieu={tab.idempotencyKey.slice(0, 8)}
-        loading={create.isPending}
-        onCancel={() => setPaying(false)}
-        onConfirm={(tt, khachDua) => void pay(tt, khachDua)}
-      />
-      <PosCustomerModal
-        open={customerOpen}
-        current={tab.khachHang}
-        onClose={() => {
-          setCustomerOpen(false)
-          setTimeout(() => searchRef.current?.focus(), 0)
-        }}
-        onPick={(k) => set((s) => setCustomer(s, k))}
-      />
-      <ReceiptModal
-        hd={receipt}
-        onClose={() => {
-          setReceipt(null)
-          setTimeout(() => searchRef.current?.focus(), 0)
-        }}
-      />
-    </div>
+        <PaymentModal
+          open={paying}
+          total={totals?.tongThanhToan ?? 0}
+          maThamChieu={tab.idempotencyKey.slice(0, 8)}
+          loading={create.isPending}
+          offline={offline}
+          onCancel={() => setPaying(false)}
+          onConfirm={(tt, khachDua) => void pay(tt, khachDua)}
+        />
+        <PosCustomerModal
+          open={customerOpen}
+          current={tab.khachHang}
+          onClose={() => {
+            setCustomerOpen(false)
+            setTimeout(() => searchRef.current?.focus(), 0)
+          }}
+          onPick={(k) => set((s) => setCustomer(s, k))}
+        />
+        <ReceiptModal
+          hd={receipt}
+          title={
+            receipt?.maHoaDon.startsWith('TAM') ? `Đã lưu hóa đơn offline ${receipt.maHoaDon}` : undefined
+          }
+          onClose={() => {
+            setReceipt(null)
+            setTimeout(() => searchRef.current?.focus(), 0)
+          }}
+        />
+      </div>
+    </Flex>
   )
 }
 
@@ -459,7 +507,9 @@ export function PosPage() {
     )
   }
   if (ca.isPending) return <Skeleton active />
-  if (ca.isError) return <QueryError error={ca.error} onRetry={() => void ca.refetch()} />
+  // Mất mạng giữa ca: tải lại ca thất bại nhưng vẫn còn dữ liệu ca đã tải → tiếp tục bán offline
+  if (ca.isError && !ca.data) return <QueryError error={ca.error} onRetry={() => void ca.refetch()} />
   if (!ca.data) return <OpenShift />
-  return <PosScreen key={perm.taiKhoan.nguoiDung.maNguoiDung} userKey={perm.taiKhoan.nguoiDung.maNguoiDung} />
+  const nd = perm.taiKhoan.nguoiDung
+  return <PosScreen key={nd.maNguoiDung} userKey={nd.maNguoiDung} hoTen={nd.hoTen} />
 }

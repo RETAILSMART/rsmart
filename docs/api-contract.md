@@ -88,7 +88,7 @@
 | POST | `/ca-lam-viec/:ma/ket-ca` | `KET_CA` | — | — | `KetCaBody` | `ItemResponse<CaLamViec>` | 400 tham số, 400 dữ liệu, 403 `CAN_MAT_KHAU_NGUOI_DUYET`, 403 `CAN_NGUOI_DUYET`, 403 `KHONG_PHAI_CA_CUA_BAN`, 403 `NGUOI_DUYET_KHONG_HOP_LE`, 403 `SAI_MAT_KHAU_NGUOI_DUYET`, 404 `KHONG_TIM_THAY_CA`, 409 `CA_DA_DONG`, 429 `XAC_THUC_TAM_KHOA` |
 | GET | `/ca-lam-viec/hien-tai` | `KET_CA` | — | — | — | `ItemResponse<CaLamViec \| null>` | — |
 | GET | `/hoa-don` | `BAN_HANG` | — | `tuNgay`, `denNgay`, `maNguoiBan`, `maKhachHang`, `q`, `trangThai`, `phuongThuc`, `pageSize`, `currentItem` | — | `ListResponse<HoaDonTomTat, HoaDonListMeta>` | 400 tham số |
-| POST | `/hoa-don` | `BAN_HANG` | `GIA_VON_XEM` | — | `HoaDonBody` | `ItemResponse<HoaDon>` | 400 tham số, 400 dữ liệu, 400 `CAN_XAC_NHAN_DO_TUOI`, 400 `LO_KHONG_THUOC_SAN_PHAM`, 400 `SAI_SO_TIEN_THANH_TOAN`, 404 `KHONG_TIM_THAY_LO`, 409 `CHUA_MO_CA`, 409 `GIA_DA_THAY_DOI`, 409 `LO_KHONG_BAN_DUOC`, 409 `TONG_TIEN_DA_THAY_DOI`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
+| POST | `/hoa-don` | `BAN_HANG` | `GIA_VON_XEM` | — | `HoaDonBody` | `ItemResponse<HoaDon>` | 400 tham số, 400 dữ liệu, 400 `CAN_XAC_NHAN_DO_TUOI`, 400 `LO_KHONG_THUOC_SAN_PHAM`, 400 `SAI_SO_TIEN_THANH_TOAN`, 404 `KHONG_TIM_THAY_LO`, 409 `CHUA_MO_CA`, 409 `GIA_DA_THAY_DOI`, 409 `GIA_KHONG_KHOP_LUC_BAN`, 409 `LO_KHONG_BAN_DUOC`, 409 `TONG_TIEN_DA_THAY_DOI`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | GET | `/hoa-don/:ma` | `BAN_HANG` | `GIA_VON_XEM` | — | — | `ItemResponse<HoaDon>` | 404 `KHONG_TIM_THAY_HOA_DON` |
 | POST | `/hoa-don/:ma/huy` | `HOA_DON_HUY` | `GIA_VON_XEM` | — | `{ lyDo } — với { ma: string; lyDo: string }` | `ItemResponse<HoaDon>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_HOA_DON`, 404 `KHONG_TIM_THAY_LO`, 409 `CA_DA_KET`, 409 `DA_CO_TRA_HANG`, 409 `HOA_DON_DA_HUY`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | GET | `/nguoi-duyet-ket-ca` | `KET_CA` | — | — | — | `ItemResponse<Array<{ maNguoiDung: string; hoTen: string }>>` | — |
@@ -257,6 +257,7 @@
 | 409 | `DE_XUAT_DA_XU_LY` | Đề xuất lô … đã được xử lý | `services/ai.ts` |
 | 409 | `DON_DA_GUI` | Đơn … đã gửi nhà cung cấp, không sửa được | `services/muaHang.ts` |
 | 409 | `GIA_DA_THAY_DOI` | Giá bán vừa thay đổi — POS đã cập nhật giá mới, kiểm tra lại trước khi thu tiền | `services/banHang.ts` |
+| 409 | `GIA_KHONG_KHOP_LUC_BAN` | Giá trên hóa đơn bán offline không khớp giá có hiệu lực lúc bán — quản lý kiểm tra rồi gửi lại | `services/banHang.ts` |
 | 409 | `HOA_DON_DA_HUY` | Hóa đơn … đã hủy | `services/banHang.ts` |
 | 409 | `KHONG_CON_NO` | Cửa hàng không còn nợ … | `services/muaHang.ts` |
 | 409 | `KHONG_DOI_DON_VI_CO_BAN` | Hàng đã có lô/tồn kho — không đổi được đơn vị cơ bản | `services/sanPham.ts` |
@@ -808,6 +809,8 @@ export interface HoaDonTomTat {
   phuongThuc: PhuongThucThanhToan[]
   trangThai: 'HOAN_THANH' | 'DA_HUY'
   coTraHang: boolean
+  /** Bán lúc mất mạng, gửi lên sau (thoiDiemBan = lúc bán thật trên máy POS). */
+  banOffline: boolean
 }
 
 export interface HoaDonListMeta extends ListMeta {
@@ -880,6 +883,13 @@ export interface HoaDonBody {
   ghiChu: string | null
   /** Khách hàng (null = khách lẻ). Chưa hỗ trợ ghi nợ. */
   maKhachHang: string | null
+  /**
+   * Hóa đơn bán lúc MẤT MẠNG, gửi lên khi có mạng lại (Phase 5 · B6). Máy chủ kiểm giá theo lịch sử giá và khuyến mại
+   * tại `thoiDiemBan`; thiếu tồn → tự lập phiếu kiểm kho (kiểm kê thừa) rồi ghi hóa đơn. Vắng = bán bình thường.
+   */
+  banOffline?: boolean
+  /** Thời điểm bán thật trên máy POS (chỉ khi banOffline) — trong ca đang mở, không quá 24 giờ. */
+  thoiDiemBan?: IsoInstant | null
 }
 
 export interface TraHang {

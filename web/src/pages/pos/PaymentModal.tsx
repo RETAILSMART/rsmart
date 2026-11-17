@@ -17,10 +17,13 @@ function PaymentBody({
   total,
   maThamChieu,
   loading,
+  offline = false,
   onCancel,
   onConfirm,
 }: {
   total: number
+  /** Đang mất mạng: hóa đơn lưu trên máy, tự gửi khi có mạng; thẻ / chuyển khoản do thu ngân tự xác nhận. */
+  offline?: boolean
   /** Mã tham chiếu hiển thị trong QR minh họa (idempotencyKey của tab). */
   maThamChieu: string
   loading: boolean
@@ -62,6 +65,14 @@ function PaymentBody({
       }}
     >
       <Flex vertical gap={16}>
+        {offline ? (
+          <Alert
+            type="warning"
+            showIcon
+            title="Đang mất mạng — bán offline"
+            description="Hóa đơn lưu trên máy (mã tạm) và tự gửi khi có mạng lại. Chuyển khoản / thẻ: thu ngân tự kiểm tra đã nhận đủ tiền trước khi hoàn tất."
+          />
+        ) : null}
         <Segmented<Mode>
           block
           value={mode}
@@ -180,6 +191,7 @@ export function PaymentModal(props: {
   total: number
   maThamChieu: string
   loading: boolean
+  offline?: boolean
   onCancel: () => void
   onConfirm: (thanhToan: HoaDonBody['thanhToan'], tienKhachDua: number | null) => void
 }) {

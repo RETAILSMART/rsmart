@@ -14,11 +14,18 @@ import {
   subDecimal,
   sumDecimal,
 } from '../../domain/decimal.ts'
-import { allocateFefo, isLotSellable, sellableQuantity } from '../../domain/fefo.ts'
+import {
+  allocateFefo,
+  compareFefo,
+  isLotExpired,
+  isLotSellable,
+  sellableQuantity,
+} from '../../domain/fefo.ts'
 import { InvoiceError, computeInvoice, discountBps, refundAmount } from '../../domain/invoice.ts'
 import { isVnd, lineAmount } from '../../domain/money.ts'
 import { type PromotionResult, evaluatePromotions } from '../../domain/promotion.ts'
 import { parseDecimal } from '../../domain/decimal.ts'
+import { businessDate } from '../../domain/date.ts'
 import { isQuantityValidForUnit } from '../../domain/uom.ts'
 import { type Tx, type TxCollections, type TxScope, chiGhi, newObjectId } from '../db.ts'
 import type {
@@ -27,12 +34,14 @@ import type {
   DongLo,
   HoaDonRecord,
   LoHangRecord,
+  PhieuKiemKhoRecord,
   PhuongThucThanhToan,
   TraHangRecord,
 } from '../records.ts'
 import { BusinessError, type ServiceContext, audit, edit, invalid, nextCounter, serialize } from './core.ts'
 import { INVENTORY_COLLECTIONS, type StockMovement, postMovements } from './inventory.ts'
 import { type DoiTacSoQuy, addCashbook } from './soQuy.ts'
+import { createKiemKho } from './kiemKho.ts'
 
 /**
  * Collection nhỏ (theo danh mục hàng / cấu hình) — nạp đầy đủ. Hóa đơn, phiếu trả, sổ quỹ, ca, khách hàng lớn dần theo
@@ -65,8 +74,22 @@ export const phamViKetCa = (maCa: string): TxCollections => [
   chiGhi('So_quy'),
 ]
 
-/** Bán: hóa đơn cùng idempotencyKey (gửi lại) + hóa đơn của khách (giới hạn lượt KM / khách). */
-export const phamViBan = (input: Pick<HoaDonInput, 'idempotencyKey' | 'maKhachHang'>): TxCollections => [
+/**
+ * Bán: hóa đơn cùng idempotencyKey (gửi lại) + hóa đơn của khách (giới hạn lượt KM / khách). Hóa đơn bán offline thêm
+ * lịch sử giá của các mặt hàng (kiểm giá lúc bán) và phiếu kiểm kho / phiếu nhập (tự kiểm kê khi thiếu tồn).
+ */
+export const phamViBan = (
+  input: Pick<HoaDonInput, 'idempotencyKey' | 'maKhachHang' | 'banOffline'> & {
+    chiTiet: ReadonlyArray<{ maSKU: string }>
+  },
+): TxCollections => [
+  ...(input.banOffline
+    ? ([
+        { name: 'Lich_su_gia', where: { maSKU: [...new Set(input.chiTiet.map((d) => d.maSKU))] } },
+        chiGhi('Phieu_kiem_kho'),
+        chiGhi('Phieu_nhap'),
+      ] satisfies TxCollections)
+    : []),
   ...BAN_HANG_DANH_MUC,
   {
     name: 'Hoa_don',
@@ -286,6 +309,10 @@ export interface HoaDonInput {
   ghiChu: string | null
   /** Khách hàng (null = khách lẻ). Chưa cho ghi nợ (chủ dự án chốt 13/11/2026). */
   maKhachHang: string | null
+  /** Hóa đơn bán lúc mất mạng, gửi lên khi có mạng lại (Phase 5 · B6 — chủ dự án chốt 17/11/2026). */
+  banOffline?: boolean
+  /** Thời điểm bán thật trên máy POS (chỉ khi banOffline). */
+  thoiDiemBan?: string | null
 }
 
 /** Số hóa đơn (hoàn thành) khách đã dùng từng KM — cho giới hạn lượt/khách. */
@@ -319,6 +346,78 @@ function adjustCustomerSpend(tx: Tx, ctx: ServiceContext, maKhachHang: string | 
   tx.put('Khach_hang', { ...kh, tongChiTieu: Math.max(0, kh.tongChiTieu + delta), ngayCapNhat: ctx.now })
 }
 
+// ===================================================================== Bán lúc mất mạng (Phase 5 · B6)
+/** Lệch đồng hồ máy POS cho phép (phút) và tuổi tối đa của hóa đơn offline khi gửi (giờ) — phạm vi "1 máy, 1 ca". */
+const LECH_DONG_HO_PHUT = 5
+const TUOI_TOI_DA_GIO = 24
+
+/** Ngữ cảnh nghiệp vụ TẠI THỜI ĐIỂM BÁN của hóa đơn offline (giá, KM, HSD, ngày nghiệp vụ theo lúc bán). */
+function offlineSaleContext(
+  ctx: ServiceContext,
+  ca: CaLamViecRecord,
+  thoiDiemBan: string | null | undefined,
+) {
+  const t = thoiDiemBan ? Date.parse(thoiDiemBan) : Number.NaN
+  const now = Date.parse(ctx.now)
+  const err = (msg: string) =>
+    new BusinessError(400, 'THOI_DIEM_BAN_KHONG_HOP_LE', msg, { thoiDiemBan: thoiDiemBan ?? null })
+  if (Number.isNaN(t)) throw err('Hóa đơn bán offline cần thời điểm bán (thoiDiemBan, ISO)')
+  if (t > now + LECH_DONG_HO_PHUT * 60_000) throw err('Thời điểm bán ở tương lai — kiểm tra đồng hồ máy POS')
+  if (now - t > TUOI_TOI_DA_GIO * 3_600_000) throw err(`Hóa đơn bán offline quá ${TUOI_TOI_DA_GIO} giờ`)
+  if (t < Date.parse(ca.thoiDiemMo) - LECH_DONG_HO_PHUT * 60_000)
+    throw err('Thời điểm bán trước lúc mở ca hiện tại — hóa đơn thuộc ca khác')
+  const iso = new Date(t).toISOString()
+  return { ...ctx, now: iso, today: businessDate(iso) }
+}
+
+/** Giá có hiệu lực lúc `at` (lịch sử giá) — vắng lịch sử thì dùng giá hiện tại. */
+function priceAt(tx: Tx, maSKU: string, maDonVi: string, at: string): number | null {
+  const row = tx
+    .all('Lich_su_gia')
+    .find(
+      (r) =>
+        r.maSKU === maSKU &&
+        r.maDonVi === maDonVi &&
+        r.hieuLucTu <= at &&
+        (r.hieuLucDen === null || r.hieuLucDen > at),
+    )
+  return row ? row.giaBan : null
+}
+
+/**
+ * Hóa đơn offline thiếu tồn khi gửi (máy khác đã bán, lô vừa hết hạn…): hàng đã ra khỏi quầy nên tồn thực tế CÓ —
+ * tự lập phiếu kiểm kho cân bằng cộng phần thiếu vào lô HSD xa nhất còn dùng được (vượt số đã nhập của lô → lô mới
+ * qua phiếu nhập kiểm kê thừa, DMC-02), đánh dấu cần kiểm kho thực tế (chủ dự án chốt 17/11/2026).
+ */
+function autoStockCount(
+  tx: Tx,
+  ctx: ServiceContext,
+  sale: ServiceContext,
+  maSKU: string,
+  thieu: string,
+  rules: { soNgayNgungBanTruocHSD: number },
+  tenSanPham: string,
+): PhieuKiemKhoRecord {
+  const usable = tx
+    .all('Lo_hang')
+    .filter((l) => l.maSKU === maSKU && l.trangThai !== 'TAM_KHOA' && !isLotExpired(l, sale.today, rules))
+    .sort(compareFefo)
+  const ref = usable.at(-1)
+  if (!ref) {
+    throw new BusinessError(
+      409,
+      'TON_KHO_KHONG_DU',
+      `${tenSanPham}: thiếu ${thieu} và không có lô nào còn hạn để ghi kiểm kê — quản lý nhập hàng / kiểm kho rồi gửi lại`,
+      { maSKU },
+    )
+  }
+  return createKiemKho(tx, ctx, {
+    chiTiet: [{ maSKU, maLoHang: ref.maLoHang, tonThucTe: addDecimal(ref.soLuongTon, thieu) }],
+    ghiChu: `Tự động khi gửi hóa đơn bán offline: thiếu ${thieu} so với sổ sách — cần kiểm kho thực tế`,
+    canBang: true,
+  })
+}
+
 export function createHoaDon(
   tx: Tx,
   ctx: ServiceContext,
@@ -329,6 +428,9 @@ export function createHoaDon(
   const existing = tx.all('Hoa_don').find((h) => h.idempotencyKey === input.idempotencyKey)
   if (existing) return { doc: existing, trung: true, canhBao: [] }
   const ca = requireShift(tx, ctx)
+  const offline = input.banOffline === true
+  // Mọi tính toán theo LÚC BÁN (giá, KM, HSD, ngày nghiệp vụ); ctx giữ thời điểm gửi cho nhật ký / kiểm kho tự động
+  const sale = offline ? offlineSaleContext(ctx, ca, input.thoiDiemBan) : ctx
   if (!input.chiTiet.length) throw invalid('Hóa đơn chưa có hàng')
   const khach = input.maKhachHang
     ? tx.all('Khach_hang').find((k) => k.maKhachHang === input.maKhachHang)
@@ -370,7 +472,8 @@ export function createHoaDon(
     const conv = d.maDonVi === sp.maDonVi ? null : sp.donViQuyDoi.find((q) => q.maDonVi === d.maDonVi)
     if (d.maDonVi !== sp.maDonVi && !conv) throw invalid(`${sp.maSKU} không bán theo đơn vị ${d.maDonVi}`)
     const heSo = conv ? conv.heSoQuyDoi : '1'
-    const giaHienTai = conv ? conv.giaBan : sp.giaBan
+    const giaHienTai =
+      (offline ? priceAt(tx, sp.maSKU, d.maDonVi, sale.now) : null) ?? (conv ? conv.giaBan : sp.giaBan)
     if (d.donGia !== giaHienTai) priceChanges.push({ dong: i + 1, donGiaMoi: giaHienTai })
     const unit = units.get(d.maDonVi)
     if (!isDecimalString(d.soLuong) || !isPositiveDecimal(d.soLuong))
@@ -384,6 +487,14 @@ export function createHoaDon(
       errors[`${path}.giamGiaDong`] = 'Giảm giá là số nguyên ≥ 0'
     return { d, sp, heSo, giaHienTai, path }
   })
+  if (priceChanges.length && offline) {
+    throw new BusinessError(
+      409,
+      'GIA_KHONG_KHOP_LUC_BAN',
+      'Giá trên hóa đơn bán offline không khớp giá có hiệu lực lúc bán — quản lý kiểm tra rồi gửi lại',
+      { giaMoi: priceChanges },
+    )
+  }
   if (priceChanges.length) {
     throw new BusinessError(
       409,
@@ -404,6 +515,26 @@ export function createHoaDon(
   if (Object.keys(errors).length)
     throw invalid(`${Object.keys(errors).length} dòng chưa hợp lệ`, { truongLoi: errors })
 
+  // Hóa đơn offline thiếu tồn → tự kiểm kê thừa phần thiếu trước khi trừ kho (không bao giờ bán âm, INV-09)
+  const canhBao: string[] = []
+  if (offline) {
+    const need = new Map<string, { qty: string; ten: string }>()
+    for (const l of lines) {
+      if (l.d.lo?.length) continue
+      const cur = need.get(l.sp.maSKU) ?? { qty: '0', ten: l.sp.tenSanPham }
+      need.set(l.sp.maSKU, { ...cur, qty: addDecimal(cur.qty, mulDecimal(l.d.soLuong, l.heSo)) })
+    }
+    for (const [maSKU, { qty, ten }] of need) {
+      const avail = sellableQuantity(lotsOf(maSKU), sale.today, rules)
+      if (compareDecimal(qty, avail) <= 0) continue
+      const thieu = subDecimal(qty, avail)
+      const kk = autoStockCount(tx, ctx, sale, maSKU, thieu, rules, ten)
+      canhBao.push(
+        `${ten}: thiếu ${thieu} khi gửi hóa đơn offline — đã tự ghi phiếu kiểm kho ${kk.maPhieuKiemKho}, cần kiểm kho thực tế`,
+      )
+    }
+  }
+
   // Lô: FEFO tự động hoặc lô thu ngân chọn — chỉ lô còn bán được, không bao giờ bán âm (INV-08, INV-09)
   const lineLots = lines.map((l, i) => {
     const soLuongQuyDoi = mulDecimal(l.d.soLuong, l.heSo)
@@ -414,7 +545,7 @@ export function createHoaDon(
         throw invalid(`Dòng ${i + 1}: tổng số lượng các lô phải bằng ${soLuongQuyDoi}`)
       for (const x of l.d.lo) {
         const lot = lotsOf(l.sp.maSKU).find((lo) => lo.maLoHang === x.maLoHang)
-        if (!lot || !isLotSellable(lot, ctx.today, rules)) {
+        if (!lot || !isLotSellable(lot, sale.today, rules)) {
           throw new BusinessError(
             409,
             'LO_KHONG_BAN_DUOC',
@@ -427,7 +558,7 @@ export function createHoaDon(
       }
       alloc = l.d.lo.map((x) => ({ maLoHang: x.maLoHang, soLuongQuyDoi: normalizeDecimal(x.soLuongQuyDoi) }))
     } else {
-      const r = allocateFefo(lotsOf(l.sp.maSKU), soLuongQuyDoi, ctx.today, rules)
+      const r = allocateFefo(lotsOf(l.sp.maSKU), soLuongQuyDoi, sale.today, rules)
       if (isPositiveDecimal(r.soLuongThieu)) {
         throw new BusinessError(
           409,
@@ -463,7 +594,7 @@ export function createHoaDon(
       lo: lineLots[i]?.alloc,
     })),
     {
-      now: ctx.now,
+      now: sale.now,
       danhMucCha: (m) => parent.get(m) ?? null,
       khachHang: khach ? { maNhom: khach.maNhom } : null,
       luotDaDungCuaKhach: khach ? promotionUsageOf(tx, khach.maKhachHang) : {},
@@ -477,7 +608,6 @@ export function createHoaDon(
   const promoInvoice = () =>
     promo.hoaDon.map((k) => ({ soTienGiam: k.soTienGiam, apDung: [...k.apDung, ...gifts.map(() => false)] }))
   // Hàng tặng: dòng riêng, đơn vị cơ bản, giá niêm yết, KM giảm 100% → thành tiền 0; xuất kho FEFO như hàng bán
-  const canhBao: string[] = []
   const gifts: Array<{ sp: (typeof lines)[number]['sp']; soLuong: string; maKhuyenMai: string }> = []
   const giftTaken = new Map<string, string>()
   for (const g of promo.hangTang) {
@@ -485,7 +615,7 @@ export function createHoaDon(
     if (!sp) continue
     // Còn bán được sau khi đã trừ hàng mua trên hóa đơn (lô đã phân bổ ở trên) và quà đã tặng
     const left = subDecimal(
-      sellableQuantity(lotsOf(sp.maSKU), ctx.today, rules),
+      sellableQuantity(lotsOf(sp.maSKU), sale.today, rules),
       giftTaken.get(sp.maSKU) ?? '0',
     )
     const available = compareDecimal(left, '0') > 0 ? left : '0'
@@ -551,7 +681,7 @@ export function createHoaDon(
   }
 
   const giftLots = gifts.map((g) => {
-    const r = allocateFefo(lotsOf(g.sp.maSKU), g.soLuong, ctx.today, rules)
+    const r = allocateFefo(lotsOf(g.sp.maSKU), g.soLuong, sale.today, rules)
     if (isPositiveDecimal(r.soLuongThieu)) throw new Error(`Thiếu hàng tặng ${g.sp.maSKU}`)
     const alloc = r.phanBo.map((p) => ({ maLoHang: p.maLoHang, soLuongQuyDoi: p.soLuong }))
     for (const a of alloc) {
@@ -609,8 +739,8 @@ export function createHoaDon(
     kenhBan: 'TAI_QUAY',
     maKhachHang: khach?.maKhachHang ?? null,
     maNguoiBan: ctx.maNguoiDung,
-    thoiDiemBan: ctx.now,
-    ngayNghiepVu: ctx.today,
+    thoiDiemBan: sale.now,
+    ngayNghiepVu: sale.today,
     chiTiet: lines
       .map((l, i) => {
         const r = totals.dong[i] as (typeof totals.dong)[number]
@@ -671,7 +801,7 @@ export function createHoaDon(
     diemCong: 0,
     trangThai: 'HOAN_THANH',
     lyDoHuy: null,
-    banOffline: false,
+    banOffline: offline,
     idempotencyKey: input.idempotencyKey,
     ghiChu: input.ghiChu?.trim() || null,
     thoiDiemTao: ctx.now,
@@ -679,7 +809,7 @@ export function createHoaDon(
   tx.put('Hoa_don', doc)
   postMovements(
     tx,
-    ctx,
+    sale,
     mergeByLot(
       doc.chiTiet.flatMap((l) =>
         l.lo.map((x) => ({ maSKU: l.maSKU, maLoHang: x.maLoHang, soLuong: x.soLuongQuyDoi })),
@@ -696,7 +826,7 @@ export function createHoaDon(
     ? { loai: 'KHACH_HANG', ma: khach.maKhachHang, ten: khach.tenKhachHang }
     : { loai: 'KHACH_HANG', ma: null, ten: 'Khách lẻ' }
   for (const t of doc.thanhToan) {
-    addCashbook(tx, ctx, {
+    addCashbook(tx, sale, {
       loaiPhieu: 'THU',
       nhomThuChi: 'BAN_HANG',
       phuongThuc: t.phuongThuc,
@@ -710,6 +840,13 @@ export function createHoaDon(
   if (cash) adjustShiftCash(tx, ca.maCa, cash, 0)
   bumpPromotionUsage(tx, promotionCodesOf(doc), 1)
   adjustCustomerSpend(tx, ctx, doc.maKhachHang, doc.tongThanhToan)
+  if (offline)
+    audit(tx, ctx, {
+      hanhDong: 'GHI_HOA_DON_OFFLINE',
+      collection: 'Hoa_don',
+      ma,
+      sau: { thoiDiemBan: doc.thoiDiemBan, tongThanhToan: doc.tongThanhToan, canhBao: canhBao.length },
+    })
   return { doc, trung: false, canhBao }
 }
 

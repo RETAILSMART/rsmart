@@ -154,6 +154,7 @@ function hoaDonSummary(
     phuongThuc: [...new Set(h.thanhToan.map((t) => t.phuongThuc))],
     trangThai: h.trangThai,
     coTraHang: traHang.some((t) => t.maHoaDonGoc === h.maHoaDon && t.trangThai === 'HOAN_THANH'),
+    banOffline: h.banOffline,
   }
 }
 

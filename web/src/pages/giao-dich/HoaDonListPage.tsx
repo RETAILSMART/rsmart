@@ -290,7 +290,16 @@ export function HoaDonListPage() {
       title: 'Thời gian',
       dataIndex: 'thoiDiemBan',
       width: 140,
-      render: (v: string) => <DateText instant={v} />,
+      render: (v: string, r) => (
+        <>
+          <DateText instant={v} />
+          {r.banOffline ? (
+            <span title="Bán khi mất mạng — thời gian là lúc bán trên máy POS" style={{ marginLeft: 4 }}>
+              <BrandTag tone="orange">Offline</BrandTag>
+            </span>
+          ) : null}
+        </>
+      ),
     },
     { title: 'Khách hàng', dataIndex: 'tenKhachHang', width: 110 },
     {

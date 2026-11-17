@@ -38,6 +38,13 @@ export function HoaDonIn({ hd, mau }: { hd: HoaDon; mau?: MauIn }) {
         <div>Thu ngân: {hd.tenNguoiBan}</div>
         {hd.maKhachHang ? <div>Khách hàng: {hd.tenKhachHang}</div> : null}
         {hd.trangThai === 'DA_HUY' ? <div className="rs-receipt-title">— ĐÃ HỦY —</div> : null}
+        {hd.banOffline ? (
+          <div>
+            {hd.maHoaDon.startsWith('TAM')
+              ? '(Bán khi mất mạng — mã tạm, mã hóa đơn chính thức cấp khi có mạng)'
+              : '(Bán khi mất mạng)'}
+          </div>
+        ) : null}
       </div>
       <hr />
       {hd.chiTiet.map((l) => (

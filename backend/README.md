@@ -80,16 +80,16 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 ## Đối soát kho
 
 ```bash
-npm run doi-soat              # CHỈ ĐỌC: kho + mua hàng; mã thoát 1 nếu lệch
+npm run doi-soat              # CHỈ ĐỌC: kho + mua hàng + bán hàng & sổ quỹ; mã thoát 1 nếu lệch
 npm run doi-soat -- --json    # cho giám sát / cron
 ```
 
-Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = Σ bút toán sổ kho của lô và nằm trong [0; số đã nhập]; mỗi mặt hàng `Ton_kho` = Σ lô = Σ sổ kho; `tonSauGiaoDich` lũy kế đúng theo `thuTu`; bút toán trỏ đúng lô/mặt hàng; bộ đếm `THE_KHO` không lùi. Mua hàng (B3): phiếu nhập đúng số học và trỏ đúng lô; công nợ nhà cung cấp = Σ còn nợ phiếu nhập − Σ trả nợ − Σ (trả hàng nhập − NCC hoàn tiền); hàng chờ nhập = phần chưa nhận của đơn đã gửi. Phase 5 · B6 mở rộng sang hóa đơn, sổ quỹ, công nợ khách.
+Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = Σ bút toán sổ kho của lô và nằm trong [0; số đã nhập]; mỗi mặt hàng `Ton_kho` = Σ lô = Σ sổ kho; `tonSauGiaoDich` lũy kế đúng theo `thuTu`; bút toán trỏ đúng lô/mặt hàng; bộ đếm `THE_KHO` không lùi. Mua hàng (B3): phiếu nhập đúng số học và trỏ đúng lô; công nợ nhà cung cấp = Σ còn nợ phiếu nhập − Σ trả nợ − Σ (trả hàng nhập − NCC hoàn tiền); hàng chờ nhập = phần chưa nhận của đơn đã gửi. Bán hàng (B6): số học hóa đơn / phiếu trả, hóa đơn ↔ phiếu thu, phiếu trả ↔ phiếu chi, tiền mặt trong ca, chênh lệch kết ca ↔ phiếu chênh lệch, chi tiêu khách, lượt dùng KM.
 
 ## Kiểm thử
 
 ```bash
-npm run check     # typecheck + prettier + vitest (216 test, ~2 phút)
+npm run check     # typecheck + prettier + vitest (228 test, ~2 phút)
 ```
 
 Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài trên máy — `MONGOMS_SYSTEM_BINARY`, mặc định Homebrew), mỗi file một database dựng từ `database/schema` (validator + index) và `database/seed`:
@@ -107,8 +107,9 @@ Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài
 - `b4-ket-ca.test.ts` — xác thực mật khẩu người duyệt kết ca (thiếu, sai, tạm khóa, tự duyệt).
 - `khoi-luong.test.ts` — chèn ~1 năm dữ liệu (30.000 hóa đơn + 30.000 phiếu thu + 30.000 bút toán sổ kho) rồi đo thanh toán, trả, hủy, ca, khách, sổ quỹ và 6 báo cáo (ngưỡng 400 ms).
 - `b5-km-ai-thiet-lap.test.ts` — chuỗi ghi KM, duyệt / từ chối AI (bộ đầu ra AI cố định), thiết lập; 13 biến thể báo cáo; song sinh.
+- `b6-offline.test.ts` — hóa đơn bán khi mất mạng gửi lên sau (`banOffline` + `thoiDiemBan`): giá theo lịch sử giá lúc bán, giới hạn thời điểm bán, thiếu tồn → tự kiểm kê thừa, gửi lại không trùng; song sinh + bất biến + đối soát.
 
-E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `web/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho, `e2e/ui2.spec.ts` — POS, `e2e/ui3.spec.ts` — mua hàng, đối tác, KM ở POS, sổ quỹ, `e2e/ui4.spec.ts` — báo cáo, duyệt AI, thiết lập; mỗi test dựng lại DB tạm từ seed qua `web/e2e/batDau.ts`).
+E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `web/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho, `e2e/ui2.spec.ts` — POS, `e2e/ui3.spec.ts` — mua hàng, đối tác, KM ở POS, sổ quỹ, `e2e/ui4.spec.ts` — báo cáo, duyệt AI, thiết lập, `e2e/demo-mot-ngay.spec.ts` — Phụ lục C; mỗi test dựng lại DB tạm từ seed qua `web/e2e/batDau.ts`, đồng hồ trình duyệt theo giờ của máy chủ thử). Spec riêng: đăng nhập, kết ca có mật khẩu người duyệt, **bán khi mất mạng** (`ban-offline.spec.ts`, tắt mạng thật bằng `context.setOffline`).
 
 ## Giới hạn đã biết
 

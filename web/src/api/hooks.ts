@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiGet, apiSend } from './client.ts'
 import type {
   AiCanhBaoTonKho,
@@ -538,6 +544,10 @@ const SALE_KEYS = [
   'khuyen-mai',
   'so-quy',
 ] as const
+
+/** Làm mới mọi dữ liệu bán hàng (sau khi gửi được hóa đơn bán offline — pages/pos/useOffline.ts). */
+export const invalidateSaleQueries = (qc: QueryClient) =>
+  Promise.all(SALE_KEYS.map((p) => qc.invalidateQueries({ queryKey: [p] })))
 
 export function useCaHienTai(enabled = true) {
   return useQuery({

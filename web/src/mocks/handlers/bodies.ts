@@ -225,8 +225,11 @@ export function parseHoaDonBody(b: Obj): Parsed<HoaDonBody> {
     need(bool(b.xacNhanDoTuoi), 'xacNhanDoTuoi')
     need(b.ghiChu === undefined || strOrNull(b.ghiChu), 'ghiChu')
     need(b.maKhachHang === undefined || strOrNull(b.maKhachHang), 'maKhachHang')
+    need(b.banOffline === undefined || bool(b.banOffline), 'banOffline')
+    need(b.thoiDiemBan === undefined || strOrNull(b.thoiDiemBan), 'thoiDiemBan')
     const d = b as unknown as HoaDonBody
     return {
+      ...(d.banOffline ? { banOffline: true, thoiDiemBan: d.thoiDiemBan ?? null } : {}),
       maKhachHang: d.maKhachHang ?? null,
       idempotencyKey: d.idempotencyKey,
       chiTiet: d.chiTiet.map((c) => ({

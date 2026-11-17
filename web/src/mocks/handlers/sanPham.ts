@@ -18,8 +18,8 @@ import {
 import { compareDecimal, isPositiveDecimal } from '../../domain/decimal.ts'
 import { expiryRulesForSku, expiryStatus } from '../../domain/expiry.ts'
 import { lineAmount } from '../../domain/money.ts'
-import { matchesQuery } from '../../domain/text.ts'
-import { type CatalogContext, loadCatalog, toDetail, toListItem } from '../catalog.ts'
+import { matchesQuery, sanPhamSearchText } from '../../domain/text.ts'
+import { loadCatalog, toDetail, toListItem } from '../catalog.ts'
 import { collection, find } from '../db.ts'
 import {
   apiPath,
@@ -34,17 +34,6 @@ import {
 } from './http.ts'
 
 type Item = SanPhamListItem
-
-const searchText = (sp: CatalogContext['sanPham'][number]) =>
-  [
-    sp.tenSanPham,
-    sp.maSKU,
-    sp.maVach,
-    ...sp.maSKUCu,
-    ...sp.maVachPhu,
-    ...(sp.maPLU ? [sp.maPLU] : []),
-    ...sp.donViQuyDoi.map((d) => d.maVach),
-  ].join(' ')
 
 const viCollator = new Intl.Collator('vi', { sensitivity: 'base', numeric: true })
 
@@ -131,7 +120,7 @@ export const sanPhamHandlers = [
             (!supplied || supplied.has(sp.maSKU)) &&
             (!maThuongHieu || sp.maThuongHieu === maThuongHieu) &&
             (dangKinhDoanh === undefined || String(sp.dangKinhDoanh) === dangKinhDoanh) &&
-            (!q || matchesQuery(searchText(sp), q)),
+            (!q || matchesQuery(sanPhamSearchText(sp), q)),
         )
         .map((sp) => toListItem(ctx, sp, withCost))
         .filter((it) => {

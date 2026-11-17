@@ -28,6 +28,8 @@ Bấm vào tên tài khoản ở góc phải trên:
 
 `npm run dev:backend` (backend chạy ở `../backend`: `npm run dev` trên MongoDB thật, hoặc `npm run thu` — máy chủ thử với MongoDB tạm). Có đăng nhập thật: trang `/dang-nhap`, đổi mật khẩu (bắt buộc khi dùng mật khẩu tạm), menu tài khoản có Đổi mật khẩu / Đăng xuất; không có công cụ demo. Cùng một bộ handler API phục vụ cả hai chế độ — xem `../backend/README.md`.
 
+**POS bán khi mất mạng (Phase 5 · B6, phạm vi 1 máy / tối đa 1 ca):** thanh toán gặp lỗi mạng → hóa đơn lưu trên máy (`src/pages/pos/offline.ts`, localStorage theo người dùng, mã tạm `TAM0001…`), in hóa đơn tạm; tìm hàng trên danh mục đã tải về máy; có mạng lại tự gửi `POST /hoa-don` (`banOffline` + `thoiDiemBan`, cùng `idempotencyKey`) — máy chủ kiểm giá / KM theo lúc bán, thiếu tồn thì tự kiểm kê thừa; lỗi nghiệp vụ → "Hóa đơn offline cần xử lý" (Gửi lại / Bỏ); kết ca bị chặn khi còn hóa đơn chưa gửi. Chưa có Service Worker: **tải lại trang khi đang mất mạng không mở được POS**. Thử: `npm run e2e:backend` (`e2e-backend/ban-offline.spec.ts`) hoặc DevTools → Network → Offline.
+
 Phím tắt: `/` để tìm nhanh hàng hóa từ bất kỳ trang nào.
 
 ## Lệnh

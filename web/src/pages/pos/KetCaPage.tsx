@@ -26,6 +26,7 @@ import { MoneyInput } from '../../components/form/MoneyInput.tsx'
 import { DateText, MoneyText } from '../../components/format.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
 import { formatVnd } from '../../domain/money.ts'
+import { useOfflineQueue, useOfflineSync } from './useOffline.ts'
 
 function ShiftSummary({ ca }: { ca: CaLamViec }) {
   return (
@@ -104,7 +105,13 @@ function ShiftSummary({ ca }: { ca: CaLamViec }) {
 export function KetCaPage() {
   const { message, modal } = App.useApp()
   const navigate = useNavigate()
-  const { can } = usePermissions()
+  const perm = usePermissions()
+  const { can } = perm
+  // Hóa đơn bán offline phải ghi xong vào ca trước khi kết ca (tiền mặt dự kiến tính từ hóa đơn đã ghi)
+  const userKey = perm.taiKhoan?.nguoiDung.maNguoiDung ?? ''
+  const offline = useOfflineQueue(userKey).snap
+  useOfflineSync(userKey)
+  const conHoaDonOffline = offline.hangDoi.length
   const q = useCaHienTai()
   const ketCa = useKetCa()
   const duyet = useNguoiDuyetKetCa()
@@ -153,6 +160,7 @@ export function KetCaPage() {
   const chenhLech = thucTe === null ? null : thucTe - ca.tienCuoiCaDuKien
   const needApprover = chenhLech !== null && chenhLech !== 0 && !can('KET_CA_DUYET')
   const canSubmit =
+    !conHoaDonOffline &&
     thucTe !== null &&
     (!chenhLech || (ghiChu.trim() && (!needApprover || (nguoiDuyet && (!canMatKhau || matKhauDuyet)))))
 
@@ -192,6 +200,18 @@ export function KetCaPage() {
       </Card>
       <Card title="Kết ca" className="rs-doc-summary">
         <Flex vertical gap={12}>
+          {conHoaDonOffline ? (
+            <Alert
+              type="error"
+              showIcon
+              title={`Còn ${conHoaDonOffline} hóa đơn bán offline chưa ghi vào ca`}
+              description={
+                offline.mangOn
+                  ? 'Đang gửi lên máy chủ — hóa đơn cần xử lý thì mở màn hình bán hàng → Xem hóa đơn offline. Ghi xong mới kết ca được.'
+                  : 'Đang mất mạng — có mạng lại, hóa đơn tự gửi; ghi xong mới kết ca được.'
+              }
+            />
+          ) : null}
           <div>
             <Typography.Text strong>Tiền mặt đếm thực tế</Typography.Text>
             <MoneyInput

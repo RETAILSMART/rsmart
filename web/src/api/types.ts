@@ -624,6 +624,13 @@ export interface HoaDonBody {
   ghiChu: string | null
   /** Khách hàng (null = khách lẻ). Chưa hỗ trợ ghi nợ. */
   maKhachHang: string | null
+  /**
+   * Hóa đơn bán lúc MẤT MẠNG, gửi lên khi có mạng lại (Phase 5 · B6). Máy chủ kiểm giá theo lịch sử giá và khuyến mại
+   * tại `thoiDiemBan`; thiếu tồn → tự lập phiếu kiểm kho (kiểm kê thừa) rồi ghi hóa đơn. Vắng = bán bình thường.
+   */
+  banOffline?: boolean
+  /** Thời điểm bán thật trên máy POS (chỉ khi banOffline) — trong ca đang mở, không quá 24 giờ. */
+  thoiDiemBan?: IsoInstant | null
 }
 
 export interface KhuyenMaiApDung {
@@ -672,6 +679,8 @@ export interface HoaDonTomTat {
   phuongThuc: PhuongThucThanhToan[]
   trangThai: 'HOAN_THANH' | 'DA_HUY'
   coTraHang: boolean
+  /** Bán lúc mất mạng, gửi lên sau (thoiDiemBan = lúc bán thật trên máy POS). */
+  banOffline: boolean
 }
 
 export interface HoaDon extends HoaDonTomTat {

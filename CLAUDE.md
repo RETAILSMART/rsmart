@@ -2,7 +2,7 @@
 
 > Nền tảng quản lý bán lẻ (POS · kho · mua hàng · khuyến mại · công nợ · báo cáo) **tương đương KiotViet** cho tạp hóa / siêu thị mini / cửa hàng tiện lợi Việt Nam, cộng thêm **lớp AI vận hành**: dự báo nhu cầu 7 ngày, cảnh báo tồn kho, đề xuất nhập hàng, đề xuất giảm giá, đánh giá hiệu quả khuyến mãi.
 >
-> Cập nhật lần cuối: **2026-11-16** (Phase 5 · B1: backend + đăng nhập thật; Phase 6 · S1: AI đọc DB `rsmart`). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
+> Cập nhật lần cuối: **2026-11-17** (Phase 5 xong — B1–B6: backend + đăng nhập thật, mọi module P0 trên MongoDB, Phụ lục C trên backend, đối soát, POS bán khi mất mạng; Phase 6 · S1: AI đọc DB `rsmart`). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
 
 ---
 
@@ -135,7 +135,7 @@ retailsmart/                      ← thư mục làm việc hiện tại
 - **Modular monolith** cho backend; không tách microservice khi chưa có nhu cầu scale thật.
 - **MongoDB replica set bắt buộc** vì hóa đơn + ledger + lô + tồn phải ghi nguyên tử.
 - **AI dạng batch** đọc DB và ghi file. Backend không import Python. Giai đoạn sau có thể thêm AI service (FastAPI) cho truy vấn "what-if" theo yêu cầu, nhưng vẫn giữ INV-01.
-- **POS offline-first**: hóa đơn tạo offline có `idempotencyKey` (UUID sinh ở client); server dedupe khi đồng bộ.
+- **POS bán khi mất mạng** (Phase 5 · B6, phạm vi chốt 17/11: 1 máy, tối đa 1 ca): hóa đơn lưu hàng đợi trên máy (`web/src/pages/pos/offline.ts`, mã tạm TAM…), gửi lại `POST /hoa-don` với `banOffline` + `thoiDiemBan` + `idempotencyKey` (server dedupe); máy chủ kiểm giá/KM theo lúc bán, thiếu tồn → tự kiểm kê thừa. Chưa có Service Worker (tải lại trang khi mất mạng chưa hỗ trợ).
 
 **Tech stack**
 
@@ -174,7 +174,7 @@ npm run tai-khoan:dat-mat-khau            # lần đầu: chủ cửa hàng đ�
 npm run dev                               # http://127.0.0.1:3001; giao diện: cd web && npm run dev:backend
 npm run thu                               # máy chủ THỬ: MongoDB tạm trong RAM + seed + 4 tài khoản thử (không đụng DB thật)
 npm run doi-soat                          # đối soát CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; công nợ NCC, hàng chờ nhập (mã thoát 1 nếu lệch)
-npm run check                             # typecheck + format + 216 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
+npm run check                             # typecheck + format + 228 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
 cd web && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1…UI-4 của bản demo chạy lại trên backend
 ```
 

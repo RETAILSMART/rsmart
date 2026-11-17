@@ -806,6 +806,7 @@ const SAMPLE: HoaDon = {
   phuongThuc: ['TIEN_MAT'],
   trangThai: 'HOAN_THANH',
   coTraHang: false,
+  banOffline: false,
   chiTiet: [
     {
       dong: 1,
