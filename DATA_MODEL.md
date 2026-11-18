@@ -696,6 +696,11 @@ Quy tắc kinh doanh & tham số vận hành. Nguồn sự thật cho backend v�
 | `ai.cheDoHienThi.ai03` | string |  |  | ∈ {NGAM, HIEN} | Đề xuất giảm giá. |
 | `ai.cheDoHienThi.ai04` | string |  |  | ∈ {NGAM, HIEN} | Đề xuất nhập hàng. |
 | `ai.moHinhDuBao` | string |  | ✓ | `^lgb_retailsmart_sku_21d_v[0-9]+[a-z0-9_]*\.joblib$` | Mô hình AI-01 quản lý đã bật (DMC-23): file mô hình huấn luyện lại trên hóa đơn thật, chỉ bật được khi tốt hơn mô hình đang dùng ≥ 8 tuần (ai_monitoring.json). Thiếu / null = mô hình mặc định v4. |
+| `chayThu` | object |  |  |  | Mục tiêu chạy thử tại cửa hàng (DMC-25, Phase 7). Thiếu field / thiếu mục = mặc định trong ngoặc. |
+| `chayThu.giayBan5Mon` | int |  |  | ≥ 5; ≤ 600 | Thời gian bán 5 món (trung vị, giây) tối đa (30). |
+| `chayThu.lechTonToiDaPhanTram` | int (VND) |  |  | ≥ 0; ≤ 100 | Lệch tồn khi kiểm kê tối đa, % giá trị (2). |
+| `chayThu.tyLeMatHangCoGiaoDichPhanTram` | int |  |  | ≥ 0; ≤ 100 | Tỷ lệ mặt hàng đang bán có giao dịch tối thiểu, % (70). |
+| `chayThu.soNgayBanThatToiThieu` | int |  |  | ≥ 1; ≤ 365 | Số ngày bán thật tối thiểu (14). |
 | `mauIn` | object | ✓ |  |  | Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). |
 | `mauIn.khoGiay` | string | ✓ |  | ∈ {58, 80} | Khổ giấy máy in nhiệt (mm). |
 | `mauIn.hienDiaChi` | bool | ✓ |  |  | In địa chỉ cửa hàng. |
@@ -1327,6 +1332,7 @@ Hóa đơn bán (header + dòng nhúng). Ghi cùng transaction với The_kho, Lo
 | `trangThai` | string | ✓ |  | ∈ {HOAN_THANH, DA_HUY} | Trạng thái. |
 | `lyDoHuy` | string | ✓ | ✓ |  | Lý do hủy. |
 | `banOffline` | bool | ✓ |  |  | Tạo khi POS mất mạng, đồng bộ sau. |
+| `thoiGianBanGiay` | int |  | ✓ | ≥ 0; ≤ 86400 | Số giây từ lúc POS thêm món đầu tiên tới lúc thanh toán (DMC-25 — đo chạy thử). Thiếu / null = không đo (hóa đơn cũ, hóa đơn tạo qua API). |
 | `idempotencyKey` | string | ✓ |  | dài 8–∞ | UUID do POS sinh (chống ghi trùng khi đồng bộ lại). |
 | `ghiChu` | string | ✓ | ✓ |  | Ghi chú tự do. |
 | `thoiDiemTao` | Date | ✓ |  |  | Thời điểm ghi vào hệ thống. |

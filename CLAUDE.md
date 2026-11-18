@@ -2,7 +2,7 @@
 
 > Nền tảng quản lý bán lẻ (POS · kho · mua hàng · khuyến mại · công nợ · báo cáo) **tương đương KiotViet** cho tạp hóa / siêu thị mini / cửa hàng tiện lợi Việt Nam, cộng thêm **lớp AI vận hành**: dự báo nhu cầu 7 ngày, cảnh báo tồn kho, đề xuất nhập hàng, đề xuất giảm giá, đánh giá hiệu quả khuyến mãi.
 >
-> Cập nhật lần cuối: **2026-11-18** (Phase 5 xong — B1–B6: backend + đăng nhập thật, mọi module P0 trên MongoDB, Phụ lục C trên backend, đối soát, POS bán khi mất mạng; Phase 6 · S1: AI đọc DB `rsmart`; Phase 6 · S2: AI dựng lịch sử bán từ hóa đơn; Phase 6 · S3: AI-01 v4 21 ngày + P50/P90/P95 + bảng điểm phương pháp; Phase 6 · S4: AI-02 theo xác suất hết hàng, AI-04 phân vị / newsvendor / ABC-XYZ, mô phỏng chính sách; Phase 6 · S5: AI-03 theo độ co giãn + giờ vàng + tồn chậm, AI-05 phản thực + khoảng tin cậy; Phase 6 · S6: chạy ngầm theo module, máy chủ chạy AI 02:00, theo dõi + huấn luyện lại; trước pilot: sao lưu, chế độ bán thật + tồn đầu kỳ, POS tải lại trang khi mất mạng, khách hỏi mà hết hàng F7). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
+> Cập nhật lần cuối: **2026-11-18** (Phase 5 xong — B1–B6: backend + đăng nhập thật, mọi module P0 trên MongoDB, Phụ lục C trên backend, đối soát, POS bán khi mất mạng; Phase 6 · S1: AI đọc DB `rsmart`; Phase 6 · S2: AI dựng lịch sử bán từ hóa đơn; Phase 6 · S3: AI-01 v4 21 ngày + P50/P90/P95 + bảng điểm phương pháp; Phase 6 · S4: AI-02 theo xác suất hết hàng, AI-04 phân vị / newsvendor / ABC-XYZ, mô phỏng chính sách; Phase 6 · S5: AI-03 theo độ co giãn + giờ vàng + tồn chậm, AI-05 phản thực + khoảng tin cậy; Phase 6 · S6: chạy ngầm theo module, máy chủ chạy AI 02:00, theo dõi + huấn luyện lại; trước pilot: sao lưu, chế độ bán thật + tồn đầu kỳ, POS tải lại trang khi mất mạng, khách hỏi mà hết hàng F7, Báo cáo › Theo dõi chạy thử — DMC-25). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
 
 ---
 
@@ -290,6 +290,7 @@ Cột "Dữ liệu cho AI" là các field **phải ghi lại từ ngày đầu**
 | Hàng hóa: bán hàng, lợi nhuận, giá trị kho, **xuất nhập tồn**, **hạn sử dụng** | P0 | Gộp theo nhóm hàng |
 | Khách hàng (hàng bán theo KH, công nợ), Nhà cung cấp (hàng nhập, công nợ) | P1 | — |
 | Kênh bán hàng, Tài chính (kết quả kinh doanh) | P2 | — |
+| **Theo dõi chạy thử** (Phase 7, DMC-25) — ✅ 18/11: thời gian bán 5 món (POS đo từ món đầu tiên), lệch tồn kiểm kê, % mặt hàng có giao dịch, số ngày bán thật, hủy hàng, khách hỏi hết hàng, phản hồi đề xuất AI theo tuần | P0 | Mục tiêu sửa được (`Cau_hinh.chayThu`); `Hoa_don.thoiGianBanGiay` |
 | **Dashboard AI**: dự báo tuần tới, cảnh báo tồn, đề xuất nhập, đề xuất giảm giá, scorecard KM | P1 | Đọc `/api/v1/ai/*`; hiện `isSynthetic`, `generatedAt`, cảnh báo stale |
 | Trợ lý hỏi đáp số liệu (tương tự KiCi) | P3 | LLM chỉ đọc, gọi các API báo cáo có sẵn; không ghi dữ liệu |
 

@@ -242,6 +242,13 @@ coll("Cau_hinh", "Hệ thống", "Quy tắc kinh doanh & tham số vận hành. 
                          "tốt hơn mô hình đang dùng ≥ 8 tuần (ai_monitoring.json). Thiếu / null = mô hình mặc định v4.",
                          req=False, null=True, pattern=r"^lgb_retailsmart_sku_21d_v[0-9]+[a-z0-9_]*\.joblib$"),
     }),
+    "chayThu": O("Mục tiêu chạy thử tại cửa hàng (DMC-25, Phase 7). Thiếu field / thiếu mục = mặc định trong ngoặc.", {
+        "giayBan5Mon": F(INT, "Thời gian bán 5 món (trung vị, giây) tối đa (30).", req=False, minimum=5, maximum=600),
+        "lechTonToiDaPhanTram": F(INT, "Lệch tồn khi kiểm kê tối đa, % giá trị (2).", req=False, minimum=0, maximum=100),
+        "tyLeMatHangCoGiaoDichPhanTram": F(INT, "Tỷ lệ mặt hàng đang bán có giao dịch tối thiểu, % (70).", req=False,
+                                           minimum=0, maximum=100),
+        "soNgayBanThatToiThieu": F(INT, "Số ngày bán thật tối thiểu (14).", req=False, minimum=1, maximum=365),
+    }, req=False),
     "mauIn": O("Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18).", {
         "khoGiay": F(STR, "Khổ giấy máy in nhiệt (mm).", enum=["58", "80"]),
         "hienDiaChi": F(BOOL, "In địa chỉ cửa hàng."),
@@ -738,6 +745,8 @@ coll("Hoa_don", "Bán hàng", "Hóa đơn bán (header + dòng nhúng). Ghi cùn
     "trangThai": F(STR, "Trạng thái.", enum=["HOAN_THANH", "DA_HUY"]),
     "lyDoHuy": F(STR, "Lý do hủy.", null=True),
     "banOffline": F(BOOL, "Tạo khi POS mất mạng, đồng bộ sau."),
+    "thoiGianBanGiay": F(INT, "Số giây từ lúc POS thêm món đầu tiên tới lúc thanh toán (DMC-25 — đo chạy thử). Thiếu / null = "
+                         "không đo (hóa đơn cũ, hóa đơn tạo qua API).", req=False, null=True, minimum=0, maximum=86400),
     "idempotencyKey": F(STR, "UUID do POS sinh (chống ghi trùng khi đồng bộ lại).", minLength=8),
     "ghiChu": GHI_CHU,
     "thoiDiemTao": F(DATE, "Thời điểm ghi vào hệ thống."),

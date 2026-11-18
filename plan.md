@@ -447,6 +447,15 @@ Chủ dự án chốt: máy chủ chạy trên **chính máy Mac phát triển**
 ### Phase 7 — Pilot (2–4 tuần)
 1 cửa hàng thật, AI ở shadow mode trong 2 tuần đầu rồi chuyển sang advisory. Đo: thời gian bán/hóa đơn, lệch tồn khi kiểm kê, lượng hủy hàng, tỷ lệ chấp nhận đề xuất AI và lý do từ chối. Đạt ≥ 90 ngày dữ liệu thật thì retrain AI-01 (CLAUDE.md §16.3).
 
+#### Theo dõi chạy thử (DMC-25) — ✅ 18/11/2026
+Chủ dự án chốt: đo thời gian bán **từ món đầu tiên tới thanh toán xong**; mục tiêu theo kế hoạch và **sửa được**.
+- [x] **POS đo tự động:** mốc ở món đầu tiên của hóa đơn (xóa hết giỏ rồi thêm lại → đo lại), gửi `thoiGianBanGiay` khi thanh toán (cả khi bán offline); số sai bị bỏ qua, không chặn bán. Lưu `Hoa_don.thoiGianBanGiay` (int, tùy chọn).
+- [x] **Báo cáo › Theo dõi chạy thử** (`GET /bao-cao/chay-thu`, quyền `BAO_CAO_XEM`): 4 chỉ tiêu có mục tiêu — bán 5 món (trung vị giây/món × 5, bỏ hàng tặng và hóa đơn treo > 30 phút) ≤ 30 giây, lệch tồn kiểm kê theo giá trị ≤ 2%, ≥ 70% mặt hàng đang bán có giao dịch, ≥ 14 ngày bán thật; 3 chỉ số theo dõi — hủy hàng (giá trị chỉ khi xem được giá vốn), khách hỏi mà hết hàng, phản hồi đề xuất AI + lý do sửa / từ chối; bảng 8 tuần (thứ Hai – Chủ nhật); số ngày còn lại tới 90 ngày hóa đơn (huấn luyện lại AI-01). Đọc từ ngày khởi tạo, tối đa 120 ngày.
+- [x] **Sửa mục tiêu** (`PUT /cau-hinh/muc-tieu-chay-thu`, quyền `CAU_HINH_SUA`, nhật ký `DOI_MUC_TIEU_CHAY_THU`) → `Cau_hinh.chayThu`.
+- [x] **Áp schema** lên DB phát triển (`rsmart-mongo.sh apply-schema`), đối soát khớp.
+- [x] **Kiểm chứng:** web 422 test (+9), backend 265 (+2: hóa đơn có thời gian bán qua validator MongoDB thật, báo cáo / sửa mục tiêu giống hệt bản demo), AI 306 (bộ hóa đơn mẫu sinh lại), e2e demo 20/20.
+- Cùng ngày: sửa Tổng quan lỗi 500 ở chế độ bán thật (lịch sử bán mô phỏng tự tắt khi bán thật — `02e919a`).
+
 ---
 
 ## 6. Quy ước kỹ thuật cho `web/`
@@ -490,7 +499,7 @@ Chủ dự án chốt: máy chủ chạy trên **chính máy Mac phát triển**
 - [x] Phase 4 — Database chuẩn hóa (15/11/2026; nối AI vào DB mới chuyển sang S1)
 - [x] Phase 5 — Backend MVP (B1 ✅ nền tảng, đăng nhập, mật khẩu tạm · B2 ✅ kho, đối soát kho · B3 ✅ mua hàng & đối tác — 16/11 · B4 ✅ POS, trả hàng, sổ quỹ, kết ca · B5 ✅ KM, báo cáo, AI, thiết lập · B6 ✅ Phụ lục C trên backend, đối soát, POS bán khi mất mạng — 17/11/2026; Gate đạt)
 - [x] Phase 6 — AI S1 (sửa lỗi chặn + AI đọc DB rsmart, 16/11/2026) · S2 (lịch sử bán từ hóa đơn, baseline MA14 + mô hình song song, AI-05 trên hóa đơn — 17/11/2026) · S3 (AI-01 v4 21 ngày + P50/P90/P95, bảng điểm phương pháp, quản lý bật — 17/11/2026) · S4 (AI-02 theo xác suất hết hàng + cảnh báo phụ, AI-04 phân vị / newsvendor / ABC-XYZ / điều kiện NCC, mô phỏng chính sách — 17/11/2026) · S5 (AI-03 tối ưu theo độ co giãn + giờ vàng + tồn chậm, AI-05 phản thực + khoảng tin cậy, F-16 — 18/11/2026) · S6 (chạy ngầm theo module, máy chủ chạy AI 02:00, theo dõi đề xuất ngầm / lệch dữ liệu, huấn luyện lại khi đủ 90 ngày — 18/11/2026) · sao lưu MongoDB mã hóa hằng đêm (18/11/2026)
-- [ ] Phase 7 — Pilot
+- [ ] Phase 7 — Pilot (theo dõi chạy thử DMC-25 ✅ 18/11/2026; chờ cửa hàng bán thật)
 
 ---
 

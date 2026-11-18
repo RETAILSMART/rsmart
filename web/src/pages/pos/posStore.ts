@@ -59,6 +59,8 @@ export interface PosTab {
   giamGiaHoaDon: number
   ghiChu: string
   xacNhanDoTuoi: boolean
+  /** Lúc thêm món đầu tiên (ms) — đo thời gian bán cho màn theo dõi chạy thử (DMC-25). */
+  batDauLuc?: number | null
 }
 
 export interface PosState {
@@ -113,8 +115,16 @@ export function unitForBarcode(sp: SanPhamListItem, code: string | undefined): s
 }
 
 /** Thêm hàng: cùng SKU + cùng đơn vị (lô tự động) → cộng 1; khác → dòng mới (thêm lên đầu như KiotViet). */
-export function addProduct(s: PosState, sp: SanPhamListItem, maDonVi = sp.maDonVi, soLuong = '1'): PosState {
-  return updateTab(s, (t) => {
+export function addProduct(
+  s: PosState,
+  sp: SanPhamListItem,
+  maDonVi = sp.maDonVi,
+  soLuong = '1',
+  now = Date.now(),
+): PosState {
+  return updateTab(s, (t0) => {
+    // Món đầu tiên của hóa đơn (hoặc sau khi xóa hết giỏ) → bắt đầu đo thời gian bán
+    const t = t0.lines.length ? t0 : { ...t0, batDauLuc: now }
     const same = t.lines.find((l) => l.maSKU === sp.maSKU && l.maDonVi === maDonVi && l.maLoThuCong === null)
     if (same) {
       return {
@@ -378,8 +388,12 @@ export function toHoaDonBody(
   thanhToan: HoaDonBody['thanhToan'],
   tienKhachDua: number | null,
   mulQty: (a: string, b: string) => string,
+  now = Date.now(),
 ): HoaDonBody {
   return {
+    ...(typeof t.batDauLuc === 'number'
+      ? { thoiGianBanGiay: Math.max(0, Math.round((now - t.batDauLuc) / 1000)) }
+      : {}),
     idempotencyKey: t.idempotencyKey,
     chiTiet: t.lines.map((l) => {
       const heSo = l.donViList.find((u) => u.maDonVi === l.maDonVi)?.heSoQuyDoi ?? '1'

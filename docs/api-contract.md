@@ -14,7 +14,14 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**118 endpoint** trong 17 nhóm.
+**120 endpoint** trong 18 nhóm.
+
+## chayThu
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| GET | `/bao-cao/chay-thu` | `BAO_CAO_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<BaoCaoChayThu>` | — |
+| PUT | `/cau-hinh/muc-tieu-chay-thu` | `CAU_HINH_SUA` | — | — | `MucTieuChayThu` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
 
 ## Đăng nhập (chỉ backend)
 
@@ -309,11 +316,152 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (144 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (151 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
   data: T
+}
+
+export interface BaoCaoChayThu {
+  /** Ngày có hóa đơn thật đầu tiên (giờ VN); null = chưa bán. */
+  batDau: LocalDate | null
+  homNay: LocalDate
+  soNgayBanThat: number
+  /** Ngày có hóa đơn trong khoảng từ batDau tới hôm nay. */
+  soNgayCoBan: number
+  mucTieu: MucTieuChayThu
+  chiTieu: ChiTieuChayThu[]
+  /** Tối đa 8 tuần gần nhất, mới nhất trước. */
+  theoTuan: TuanChayThu[]
+  lyDoTuChoiAi: Array<{ lyDo: string; soLan: number }>
+  /** Tiến độ tới 90 ngày hóa đơn thật (điều kiện huấn luyện lại AI-01 — CLAUDE.md §16.3). */
+  ngayToiHuanLuyenAi: number
+}
+
+// ---------------------------------------------------------------- Theo dõi chạy thử (Phase 7, DMC-25)
+export interface MucTieuChayThu {
+  /** Thời gian bán 5 món (trung vị, giây) tối đa. */
+  giayBan5Mon: number
+  /** Lệch tồn khi kiểm kê tối đa (% giá trị hàng được kiểm). */
+  lechTonToiDaPhanTram: number
+  /** Tỷ lệ mặt hàng đang bán có giao dịch tối thiểu (%). */
+  tyLeMatHangCoGiaoDichPhanTram: number
+  soNgayBanThatToiThieu: number
+}
+
+export interface ChiTieuChayThu {
+  ma: ChiTieuChayThuMa
+  ten: string
+  /** Giá trị hiển thị sẵn (VD "24 giây", "1,3%"). */
+  giaTri: string | null
+  /** Mục tiêu hiển thị sẵn (VD "≤ 30 giây"); null = chỉ theo dõi. */
+  mucTieu: string | null
+  ketQua: KetQuaChiTieu
+  ghiChu: string
+}
+
+export type ChiTieuChayThuMa =
+  | 'THOI_GIAN_BAN'
+  | 'LECH_TON'
+  | 'MAT_HANG_CO_GIAO_DICH'
+  | 'SO_NGAY_BAN_THAT'
+  | 'HANG_HUY'
+  | 'KHACH_HOI_HET_HANG'
+  | 'DUYET_DE_XUAT_AI'
+
+/** DAT / CHUA_DAT: có mục tiêu; THEO_DOI: chỉ theo dõi (chưa có mốc so); CHUA_CO_DU_LIEU. */
+export type KetQuaChiTieu = 'DAT' | 'CHUA_DAT' | 'THEO_DOI' | 'CHUA_CO_DU_LIEU'
+
+export interface TuanChayThu {
+  /** Thứ Hai đầu tuần (giờ VN). */
+  tu: LocalDate
+  den: LocalDate
+  soHoaDon: number
+  /** Hóa đơn có đo thời gian (≤ 30 phút). */
+  soHoaDonCoDo: number
+  giayMoiHoaDonTrungVi: number | null
+  /** Ước tính 5 món = trung vị giây/món × 5. */
+  giay5MonUocTinh: number | null
+  soPhieuKiemKho: number
+  lechTonPhanTram: number | null
+  soPhieuHuy: number
+  /** Chỉ khi xem được giá vốn. */
+  giaTriHuy?: Vnd
+  khachHoiHetHang: number
+  deXuatDuyet: number
+  deXuatSua: number
+  deXuatTuChoi: number
+}
+
+export interface CauHinh {
+  _id: string
+  maCuaHang: string
+  quyTacGiamGia: {
+    /** Trần giảm của khuyến mại và đề xuất AI (%). */
+    tranGiamToiDaPhanTram: number
+    bienLaiGopToiThieuPhanTram: number
+    donViLamTronGia: 100 | 500 | 1000
+    /** Giảm tay ở POS tới ngưỡng này (%) cần GIAM_GIA_DONG; vượt ngưỡng cần GIAM_GIA_VUOT_NGUONG (DMC-07). */
+    nguongGiamGiaThuNganPhanTram: number
+  }
+  tonKho: {
+    choPhepBanAm: boolean
+    soNgayCanhBaoHetHan: number
+    soNgayNgungBanTruocHSD: number
+    phuongPhapGiaVon: 'BINH_QUAN_DI_DONG'
+  }
+  tichDiem: { batTichDiem: boolean; soTienQuyDoi1Diem: Vnd | null; giaTri1DiemKhiDoi: Vnd | null }
+  thue: {
+    phuongPhapKeKhai: 'HO_KINH_DOANH' | 'KHAU_TRU'
+    nhomNganhNghe: 'PHAN_PHOI_CUNG_CAP_HANG_HOA' | null
+    tyLeGTGTTrenDoanhThuPhanTram: DecimalString | null
+    tyLeTNCNTrenDoanhThuPhanTram: DecimalString | null
+    giaBanDaGomThue: boolean
+  }
+  ai: {
+    soGioCanhBaoDuLieuCu: number
+    /** Phương pháp dự báo chính của AI-01 trên hóa đơn thật (DMC-22); thiếu = BASELINE_MA14. */
+    phuongPhapDuBao?: PhuongPhapDuBao
+    ngayDoiPhuongPhap?: IsoInstant | null
+    nguoiDoiPhuongPhap?: string | null
+    /** DMC-23 (S6): chế độ đề xuất theo module; thiếu = NGAM khi AI chạy trên hóa đơn thật, HIEN khi còn mô phỏng. */
+    cheDoHienThi?: Partial<Record<'ai02' | 'ai03' | 'ai04', AiCheDo>>
+    /** DMC-23 (S6): mô hình AI-01 huấn luyện lại quản lý đã bật; thiếu / null = mô hình mặc định. */
+    moHinhDuBao?: string | null
+  }
+  /** DMC-25: mục tiêu chạy thử (Phase 7); thiếu = mặc định MUC_TIEU_CHAY_THU_MAC_DINH. */
+  chayThu?: Partial<MucTieuChayThu>
+  /** Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). */
+  mauIn: MauIn
+  ngayKhoiTao: LocalDate
+  phienBanDuLieu: string
+  ngayCapNhat: IsoInstant
+}
+
+/** Phương pháp dự báo AI-01 (Phase 6 · S3). Mặc định trung bình 14 ngày — chủ dự án chốt 17/11/2026. */
+export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB'
+
+/** S6: NGAM = AI tính và lưu để so với thực tế, chưa hiện cho duyệt; HIEN = hiện đề xuất. */
+export type AiCheDo = 'NGAM' | 'HIEN'
+
+export const MUC_TIEU_CHAY_THU_MAC_DINH: MucTieuChayThu = {
+  giayBan5Mon: 30,
+  lechTonToiDaPhanTram: 2,
+  tyLeMatHangCoGiaoDichPhanTram: 70,
+  soNgayBanThatToiThieu: 14,
+}
+
+/** Mẫu in hóa đơn (Cau_hinh.mauIn — DMC-18). */
+export interface MauIn {
+  khoGiay: '58' | '80'
+  hienDiaChi: boolean
+  hienSoDienThoai: boolean
+  hienMaSoThue: boolean
+  /** ≤ 120 ký tự. */
+  loiCamOn: string
+  /** ≤ 200 ký tự. */
+  ghiChuCuoi: string
 }
 
 /** GET /tai-khoan/hien-tai — người dùng đang đăng nhập và quyền của họ (nguồn quyền cho giao diện). */
@@ -376,67 +524,6 @@ export interface DangNhapBody {
 export interface DoiMatKhauBody {
   matKhauCu: string
   matKhauMoi: string
-}
-
-export interface CauHinh {
-  _id: string
-  maCuaHang: string
-  quyTacGiamGia: {
-    /** Trần giảm của khuyến mại và đề xuất AI (%). */
-    tranGiamToiDaPhanTram: number
-    bienLaiGopToiThieuPhanTram: number
-    donViLamTronGia: 100 | 500 | 1000
-    /** Giảm tay ở POS tới ngưỡng này (%) cần GIAM_GIA_DONG; vượt ngưỡng cần GIAM_GIA_VUOT_NGUONG (DMC-07). */
-    nguongGiamGiaThuNganPhanTram: number
-  }
-  tonKho: {
-    choPhepBanAm: boolean
-    soNgayCanhBaoHetHan: number
-    soNgayNgungBanTruocHSD: number
-    phuongPhapGiaVon: 'BINH_QUAN_DI_DONG'
-  }
-  tichDiem: { batTichDiem: boolean; soTienQuyDoi1Diem: Vnd | null; giaTri1DiemKhiDoi: Vnd | null }
-  thue: {
-    phuongPhapKeKhai: 'HO_KINH_DOANH' | 'KHAU_TRU'
-    nhomNganhNghe: 'PHAN_PHOI_CUNG_CAP_HANG_HOA' | null
-    tyLeGTGTTrenDoanhThuPhanTram: DecimalString | null
-    tyLeTNCNTrenDoanhThuPhanTram: DecimalString | null
-    giaBanDaGomThue: boolean
-  }
-  ai: {
-    soGioCanhBaoDuLieuCu: number
-    /** Phương pháp dự báo chính của AI-01 trên hóa đơn thật (DMC-22); thiếu = BASELINE_MA14. */
-    phuongPhapDuBao?: PhuongPhapDuBao
-    ngayDoiPhuongPhap?: IsoInstant | null
-    nguoiDoiPhuongPhap?: string | null
-    /** DMC-23 (S6): chế độ đề xuất theo module; thiếu = NGAM khi AI chạy trên hóa đơn thật, HIEN khi còn mô phỏng. */
-    cheDoHienThi?: Partial<Record<'ai02' | 'ai03' | 'ai04', AiCheDo>>
-    /** DMC-23 (S6): mô hình AI-01 huấn luyện lại quản lý đã bật; thiếu / null = mô hình mặc định. */
-    moHinhDuBao?: string | null
-  }
-  /** Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). */
-  mauIn: MauIn
-  ngayKhoiTao: LocalDate
-  phienBanDuLieu: string
-  ngayCapNhat: IsoInstant
-}
-
-/** Phương pháp dự báo AI-01 (Phase 6 · S3). Mặc định trung bình 14 ngày — chủ dự án chốt 17/11/2026. */
-export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB'
-
-/** S6: NGAM = AI tính và lưu để so với thực tế, chưa hiện cho duyệt; HIEN = hiện đề xuất. */
-export type AiCheDo = 'NGAM' | 'HIEN'
-
-/** Mẫu in hóa đơn (Cau_hinh.mauIn — DMC-18). */
-export interface MauIn {
-  khoGiay: '58' | '80'
-  hienDiaChi: boolean
-  hienSoDienThoai: boolean
-  hienMaSoThue: boolean
-  /** ≤ 120 ký tự. */
-  loiCamOn: string
-  /** ≤ 200 ký tự. */
-  ghiChuCuoi: string
 }
 
 // ---------- Cửa hàng & cấu hình ----------
@@ -935,6 +1022,8 @@ export interface HoaDonBody {
   banOffline?: boolean
   /** Thời điểm bán thật trên máy POS (chỉ khi banOffline) — trong ca đang mở, không quá 24 giờ. */
   thoiDiemBan?: IsoInstant | null
+  /** Số giây từ món đầu tiên tới lúc thanh toán (đo chạy thử — DMC-25). Vắng / sai = không đo, không chặn bán. */
+  thoiGianBanGiay?: number | null
 }
 
 export interface TraHang {

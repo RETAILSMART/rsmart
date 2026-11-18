@@ -207,3 +207,21 @@ describe('POS — khuyến mại theo lô cận hạn (AI-03)', () => {
     ])
   })
 })
+
+describe('POS — đo thời gian bán (DMC-25)', () => {
+  it('bắt đầu đo ở món đầu tiên (thêm món sau không đổi mốc); gửi số giây khi thanh toán; giỏ xóa hết rồi thêm lại → đo lại', () => {
+    const pay = [{ phuongThuc: 'TIEN_MAT' as const, soTien: 24000, maGiaoDich: null }]
+    expect(toHoaDonBody(activeTab(initialState()), pay, null, mulDecimal)).not.toHaveProperty(
+      'thoiGianBanGiay',
+    )
+    let s = addProduct(initialState(), coca, 'LON', '1', 1_000_000)
+    s = addProduct(s, coca, 'LON', '1', 1_005_000)
+    expect(activeTab(s).batDauLuc).toBe(1_000_000)
+    expect(toHoaDonBody(activeTab(s), pay, null, mulDecimal, 1_018_400).thoiGianBanGiay).toBe(18)
+    s = removeLine(s, activeTab(s).lines[0]!.key)
+    s = addProduct(s, coca, 'LON', '1', 2_000_000)
+    expect(activeTab(s).batDauLuc).toBe(2_000_000)
+    // đồng hồ máy lùi → không gửi số âm
+    expect(toHoaDonBody(activeTab(s), pay, null, mulDecimal, 1_999_000).thoiGianBanGiay).toBe(0)
+  })
+})

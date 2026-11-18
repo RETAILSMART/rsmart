@@ -1,6 +1,7 @@
 import { aiHandlers } from './ai.ts'
 import { banHangHandlers } from './banHang.ts'
 import { baoCaoHandlers } from './baoCao.ts'
+import { chayThuHandlers } from './chayThu.ts'
 import { danhMucHandlers } from './danhMuc.ts'
 import { doiTacHandlers } from './doiTac.ts'
 import { heThongHandlers } from './heThong.ts'
@@ -31,5 +32,6 @@ export const handlers = [
   ...soQuyHandlers,
   ...aiHandlers,
   ...baoCaoHandlers,
+  ...chayThuHandlers,
   ...thietLapHandlers,
 ]

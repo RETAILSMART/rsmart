@@ -492,6 +492,8 @@ export interface HoaDonRecord {
   trangThai: 'HOAN_THANH' | 'DA_HUY'
   lyDoHuy: string | null
   banOffline: boolean
+  /** DMC-25: giây từ món đầu tiên tới thanh toán (đo chạy thử); vắng / null = không đo. */
+  thoiGianBanGiay?: number | null
   idempotencyKey: string
   ghiChu: string | null
   thoiDiemTao: IsoInstant

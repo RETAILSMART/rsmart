@@ -292,6 +292,49 @@
    },
    "additionalProperties": false
   },
+  "chayThu": {
+   "bsonType": "object",
+   "description": "Mục tiêu chạy thử tại cửa hàng (DMC-25, Phase 7). Thiếu field / thiếu mục = mặc định trong ngoặc.",
+   "properties": {
+    "giayBan5Mon": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Thời gian bán 5 món (trung vị, giây) tối đa (30).",
+     "minimum": 5,
+     "maximum": 600
+    },
+    "lechTonToiDaPhanTram": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Lệch tồn khi kiểm kê tối đa, % giá trị (2).",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "tyLeMatHangCoGiaoDichPhanTram": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Tỷ lệ mặt hàng đang bán có giao dịch tối thiểu, % (70).",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "soNgayBanThatToiThieu": {
+     "bsonType": [
+      "int",
+      "long"
+     ],
+     "description": "Số ngày bán thật tối thiểu (14).",
+     "minimum": 1,
+     "maximum": 365
+    }
+   },
+   "additionalProperties": false
+  },
   "mauIn": {
    "bsonType": "object",
    "description": "Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18).",

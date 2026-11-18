@@ -143,6 +143,7 @@ export const NAV: NavItem[] = [
         quyen: 'BAO_CAO_XEM',
         done: true,
       },
+      { path: '/bao-cao/chay-thu', label: 'Theo dõi chạy thử', phase: UI4, quyen: 'BAO_CAO_XEM', done: true },
     ],
   },
   {

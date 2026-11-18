@@ -228,7 +228,12 @@ export function parseHoaDonBody(b: Obj): Parsed<HoaDonBody> {
     need(b.banOffline === undefined || bool(b.banOffline), 'banOffline')
     need(b.thoiDiemBan === undefined || strOrNull(b.thoiDiemBan), 'thoiDiemBan')
     const d = b as unknown as HoaDonBody
+    // Đo chạy thử (DMC-25): số sai thì bỏ qua, không chặn bán
+    const giay = b.thoiGianBanGiay
+    const thoiGianBanGiay =
+      typeof giay === 'number' && Number.isInteger(giay) && giay >= 0 && giay <= 86_400 ? giay : null
     return {
+      thoiGianBanGiay,
       ...(d.banOffline ? { banOffline: true, thoiDiemBan: d.thoiDiemBan ?? null } : {}),
       maKhachHang: d.maKhachHang ?? null,
       idempotencyKey: d.idempotencyKey,

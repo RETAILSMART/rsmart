@@ -66,6 +66,7 @@ import type {
   LoHangListParams,
   MatKhauTamBody,
   MauIn,
+  MucTieuChayThu,
   MoCaBody,
   MuaHangListParams,
   NccSanPham,
@@ -121,6 +122,7 @@ import type {
   TonDauKyDong,
   TonDauKyDongKetQua,
   TonDauKyTrangThai,
+  BaoCaoChayThu,
   BaoCaoKhachHoi,
   NhuCauBiMat,
   NhuCauBiMatBody,
@@ -1376,6 +1378,24 @@ export function useBaoCaoKhachHoi(p: BaoCaoKhoangNgay) {
       apiGet<ItemResponse<BaoCaoKhachHoi>>('/bao-cao/khach-hoi-het-hang', { ...p }, signal),
     select: (r) => r.data,
     placeholderData: keepPreviousData,
+  })
+}
+
+// ---------------------------------------------------------------- Theo dõi chạy thử (Phase 7, DMC-25)
+export function useBaoCaoChayThu() {
+  return useQuery({
+    queryKey: ['bao-cao', 'chay-thu'] as const,
+    queryFn: ({ signal }) => apiGet<ItemResponse<BaoCaoChayThu>>('/bao-cao/chay-thu', undefined, signal),
+    select: (r) => r.data,
+  })
+}
+
+export function useDoiMucTieuChayThu() {
+  const invalidate = useInvalidate(['cau-hinh', 'bao-cao'])
+  return useMutation({
+    mutationFn: (body: MucTieuChayThu) =>
+      apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/muc-tieu-chay-thu', body).then((r) => r.data),
+    onSuccess: invalidate,
   })
 }
 

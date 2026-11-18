@@ -397,6 +397,16 @@
    "bsonType": "bool",
    "description": "Tạo khi POS mất mạng, đồng bộ sau."
   },
+  "thoiGianBanGiay": {
+   "bsonType": [
+    "int",
+    "long",
+    "null"
+   ],
+   "description": "Số giây từ lúc POS thêm món đầu tiên tới lúc thanh toán (DMC-25 — đo chạy thử). Thiếu / null = không đo (hóa đơn cũ, hóa đơn tạo qua API).",
+   "minimum": 0,
+   "maximum": 86400
+  },
   "idempotencyKey": {
    "bsonType": "string",
    "description": "UUID do POS sinh (chống ghi trùng khi đồng bộ lại).",

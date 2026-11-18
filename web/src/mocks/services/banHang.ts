@@ -313,6 +313,8 @@ export interface HoaDonInput {
   banOffline?: boolean
   /** Thời điểm bán thật trên máy POS (chỉ khi banOffline). */
   thoiDiemBan?: string | null
+  /** Giây từ món đầu tiên tới thanh toán (đo chạy thử — DMC-25); null = không đo. */
+  thoiGianBanGiay?: number | null
 }
 
 /** Số hóa đơn (hoàn thành) khách đã dùng từng KM — cho giới hạn lượt/khách. */
@@ -802,6 +804,7 @@ export function createHoaDon(
     trangThai: 'HOAN_THANH',
     lyDoHuy: null,
     banOffline: offline,
+    thoiGianBanGiay: input.thoiGianBanGiay ?? null,
     idempotencyKey: input.idempotencyKey,
     ghiChu: input.ghiChu?.trim() || null,
     thoiDiemTao: ctx.now,
