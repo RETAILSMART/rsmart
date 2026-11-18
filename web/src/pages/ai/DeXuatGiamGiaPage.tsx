@@ -26,7 +26,7 @@ import { DateText, MoneyText, QtyText } from '../../components/format.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
 import { diffDays } from '../../domain/date.ts'
-import { AiEnvelopeBanner, ChungTuTaoLink, PhanHoiTag } from './AiShared.tsx'
+import { AiEnvelopeBanner, CheDoNgamBanner, ChungTuTaoLink, PhanHoiTag } from './AiShared.tsx'
 import { DO_TIN_CAY, LOAI_GIAM_GIA, NGUON_CO_GIAN, RUI_RO, labelOr, loaiGiamGia } from './aiLabels.ts'
 import { pctError, previewPrice } from './aiRules.ts'
 
@@ -34,8 +34,9 @@ export function DeXuatGiamGiaPage() {
   const { message, modal } = App.useApp()
   const today = useToday()
   const { can } = usePermissions()
-  const canApprove = can('AI_DUYET')
   const q = useAiDeXuatGiamGia()
+  // S6: chạy ngầm → không duyệt / từ chối được
+  const canApprove = can('AI_DUYET') && q.data?.meta.cheDo?.cheDo !== 'NGAM'
   const cfg = useCauHinh()
   const approve = useDuyetDeXuatGiamGia()
   const reject = useTuChoiDeXuat()
@@ -110,6 +111,7 @@ export function DeXuatGiamGiaPage() {
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {envelope ? <AiEnvelopeBanner meta={envelope} /> : q.isPending ? <Skeleton active /> : null}
+      <CheDoNgamBanner cheDo={q.data?.meta.cheDo} />
       {created ? (
         <Alert
           type="success"

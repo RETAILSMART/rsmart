@@ -35,7 +35,7 @@ import { QueryError } from '../../components/QueryError.tsx'
 import { SanPhamPicker } from '../../components/SanPhamPicker.tsx'
 import { formatLocalDate } from '../../domain/date.ts'
 import { formatVnd } from '../../domain/money.ts'
-import { AiEnvelopeBanner } from './AiShared.tsx'
+import { AiEnvelopeBanner, CheDoNgamBanner } from './AiShared.tsx'
 import {
   AN_TOAN_TAI_CHINH,
   CANH_BAO_PHU,
@@ -298,6 +298,7 @@ export function CanhBaoTonKhoPage() {
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {meta ? <AiEnvelopeBanner meta={meta.envelope} /> : q.isPending ? <Skeleton active /> : null}
+      <CheDoNgamBanner cheDo={meta?.cheDo} />
       <Flex gap={8} wrap align="center">
         <Segmented
           value={mucDo ?? 'ALL'}

@@ -112,6 +112,10 @@ import type {
   VaiTro,
   XuatNhapTonDong,
   XuatNhapTonMeta,
+  AiCheDo,
+  AiCheDoModule,
+  AiModuleDeXuat,
+  AiVanHanh,
 } from './types.ts'
 
 export const queryKeys = {
@@ -190,7 +194,9 @@ export interface AiCanhBaoParams extends ListParams {
   canhBaoPhu?: string
   q?: string
 }
-export type AiEnvelopeResponse<T> = ItemResponse<T> & { meta: { envelope: AiEnvelopeMeta } }
+export type AiEnvelopeResponse<T> = ItemResponse<T> & {
+  meta: { envelope: AiEnvelopeMeta; cheDo?: AiCheDoModule }
+}
 
 /** Tham số danh sách hàng hóa → query string (bỏ giá trị rỗng). */
 export function sanPhamListQuery(p: SanPhamListParams) {
@@ -1180,6 +1186,7 @@ export function useAiCanhBao(p: AiCanhBaoParams) {
             envelope: AiEnvelopeMeta
             tongHop: Record<string, number>
             tongHopPhu: Record<string, number>
+            cheDo?: AiCheDoModule
           }
         >
       >('/ai/canh-bao-ton-kho', { ...p }, signal),
@@ -1290,6 +1297,45 @@ export function useDoiPhuongPhapDuBao() {
   return useMutation({
     mutationFn: (body: PhuongPhapDuBaoBody) =>
       apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/phuong-phap-du-bao', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+// ---------------------------------------------------------------- S6: vận hành AI
+export function useAiVanHanh(enabled = true) {
+  return useQuery({
+    queryKey: ['ai', 'van-hanh'] as const,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<AiVanHanh>>('/ai/van-hanh', undefined, signal).then((r) => r.data),
+    enabled,
+    // đang chạy → hỏi lại mỗi 5 giây để thấy khi xong
+    refetchInterval: (q) => (q.state.data?.luotChay?.dangChay ? 5000 : false),
+  })
+}
+
+export function useChayAi() {
+  const invalidate = useInvalidate(['ai'])
+  return useMutation({
+    mutationFn: (loai: 'HANG_NGAY' | 'HUAN_LUYEN') =>
+      apiSend<ItemResponse<{ batDau: boolean }>>('POST', '/ai/chay', { loai }).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDoiCheDoAi() {
+  const invalidate = useInvalidate(['cau-hinh', 'ai'])
+  return useMutation({
+    mutationFn: (body: { module: AiModuleDeXuat; cheDo: AiCheDo }) =>
+      apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/che-do-ai', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDoiMoHinhDuBao() {
+  const invalidate = useInvalidate(['cau-hinh', 'ai'])
+  return useMutation({
+    mutationFn: (moHinhDuBao: string | null) =>
+      apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/mo-hinh-du-bao', { moHinhDuBao }).then((r) => r.data),
     onSuccess: invalidate,
   })
 }

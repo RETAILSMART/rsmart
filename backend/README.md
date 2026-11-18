@@ -66,6 +66,8 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 | `RSMART_SESSION_HOURS`                        | `12`                                                                          | Thời hạn phiên (1 ca)                                                                          |
 | `RSMART_AI_OUTPUT_DIR`                        | `ai/outputs`                                                                  | Thư mục envelope AI                                                                            |
 | `RSMART_DEMO_HISTORY`                         | bật                                                                           | Lịch sử bán mô phỏng cho báo cáo/tổng quan khi chưa có hóa đơn thật (`false` để tắt)           |
+| `RSMART_AI_SCHEDULE`                          | `02:00`                                                                       | S6: giờ chạy lớp AI mỗi đêm (giờ VN; thứ Hai chạy thêm huấn luyện lại khi đủ 90 ngày hóa đơn); `off` = tắt hẹn giờ |
+| `RSMART_AI_PYTHON`                            | `ai/.venv/bin/python`                                                         | S6: Python của lớp AI (máy chủ gọi `export_ai_outputs.py --source mongo`, `retrain_real.py --if-due`) |
 | `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                          |
 
 ## Bảo mật đăng nhập

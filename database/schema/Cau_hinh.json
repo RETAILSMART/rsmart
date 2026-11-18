@@ -249,6 +249,45 @@
      ],
      "description": "Người đổi phương pháp dự báo gần nhất.",
      "pattern": "^ND\\d{3}$"
+    },
+    "cheDoHienThi": {
+     "bsonType": "object",
+     "description": "Chế độ đề xuất AI theo module (DMC-23, Phase 6 · S6): NGAM = AI vẫn tính và lưu để so với thực tế nhưng không hiện cho duyệt; HIEN = hiện đề xuất. Thiếu field / thiếu module = NGAM khi AI chạy trên hóa đơn thật, HIEN khi còn dữ liệu mô phỏng (bản demo).",
+     "properties": {
+      "ai02": {
+       "bsonType": "string",
+       "description": "Cảnh báo tồn kho.",
+       "enum": [
+        "NGAM",
+        "HIEN"
+       ]
+      },
+      "ai03": {
+       "bsonType": "string",
+       "description": "Đề xuất giảm giá.",
+       "enum": [
+        "NGAM",
+        "HIEN"
+       ]
+      },
+      "ai04": {
+       "bsonType": "string",
+       "description": "Đề xuất nhập hàng.",
+       "enum": [
+        "NGAM",
+        "HIEN"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "moHinhDuBao": {
+     "bsonType": [
+      "string",
+      "null"
+     ],
+     "description": "Mô hình AI-01 quản lý đã bật (DMC-23): file mô hình huấn luyện lại trên hóa đơn thật, chỉ bật được khi tốt hơn mô hình đang dùng ≥ 8 tuần (ai_monitoring.json). Thiếu / null = mô hình mặc định v4.",
+     "pattern": "^lgb_retailsmart_sku_21d_v[0-9]+[a-z0-9_]*\\.joblib$"
     }
    },
    "additionalProperties": false

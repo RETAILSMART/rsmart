@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**106 endpoint** trong 15 nhóm.
+**110 endpoint** trong 15 nhóm.
 
 ## Đăng nhập (chỉ backend)
 
@@ -171,23 +171,27 @@
 
 | Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
 |---|---|---|---|---|---|---|---|
-| GET | `/ai/canh-bao-ton-kho` | `AI_XEM` | — | `mucDo`, `canhBaoPhu`, `q`, `pageSize`, `currentItem` | — | `ListResponse< AiCanhBaoTonKho, ListMeta & { envelope: AiEnvelopeMeta tongHop: Record<string, number> tongHopPhu: Record<string, number> } >` | 400 tham số, 404 `CHUA_CO_DAU_RA_AI` |
-| GET | `/ai/de-xuat-giam-gia` | `AI_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<AiDeXuatGiamGia[]> & { meta: { envelope: AiEnvelopeMeta } }` | 404 `CHUA_CO_DAU_RA_AI` |
-| GET | `/ai/de-xuat-nhap-hang` | `AI_XEM` | `GIA_VON_XEM` | `cheDo` | — | `ItemResponse<AiDeXuatNhapNhom[]> & { meta: { envelope: AiEnvelopeMeta } }` | 404 `CHUA_CO_DAU_RA_AI` |
-| POST | `/ai/de-xuat/:moduleId/tu-choi` | `AI_DUYET` | — | — | `TuChoiBody` | `ItemResponse<{ soDeXuat: number }>` | 400 tham số, 400 dữ liệu, 404 `CHUA_CO_DAU_RA_AI`, 404 `KHONG_TIM_THAY_DE_XUAT`, 409 `DE_XUAT_DA_CU`, 409 `DE_XUAT_DA_XU_LY` |
-| POST | `/ai/de-xuat/AI-03/duyet` | `AI_DUYET` | — | — | `DuyetGiamGiaBody` | `ItemResponse<{ maKhuyenMai: string }>` | 400 tham số, 400 dữ liệu, 400 `VI_PHAM_SAN_BIEN`, 404 `CHUA_CO_DAU_RA_AI`, 404 `KHONG_TIM_THAY_DE_XUAT`, 404 `KHONG_TIM_THAY_KM`, 409 `DE_XUAT_DA_CU`, 409 `DE_XUAT_DA_XU_LY`, 409 `LO_KHONG_CON_BAN` |
-| POST | `/ai/de-xuat/AI-04/duyet` | `AI_DUYET` | — | — | `DuyetNhapBody` | `ItemResponse<DuyetNhapKetQua>` | 400 tham số, 400 dữ liệu, 404 `CHUA_CO_DAU_RA_AI`, 409 `DE_XUAT_DA_CU` |
+| GET | `/ai/canh-bao-ton-kho` | `AI_XEM` | `AI_DUYET` | `mucDo`, `canhBaoPhu`, `q`, `pageSize`, `currentItem` | — | `ListResponse< AiCanhBaoTonKho, ListMeta & { envelope: AiEnvelopeMeta tongHop: Record<string, number> tongHopPhu: Record<string, number> cheDo: { cheDo: AiCheDo; macDinh: boolean } } >` | 400 tham số, 404 `CHUA_CO_DAU_RA_AI` |
+| POST | `/ai/chay` | `AI_DUYET` | — | — | `{ loai }` | `ItemResponse<{ batDau: boolean }>` | 400 tham số, 409 `AI_KHONG_CHAY_DUOC` |
+| GET | `/ai/de-xuat-giam-gia` | `AI_XEM` | `AI_DUYET`, `GIA_VON_XEM` | — | — | `ItemResponse<AiDeXuatGiamGia[]> & { meta: { envelope: AiEnvelopeMeta; cheDo: { cheDo: AiCheDo; macDinh: boolean } } }` | 404 `CHUA_CO_DAU_RA_AI` |
+| GET | `/ai/de-xuat-nhap-hang` | `AI_XEM` | `GIA_VON_XEM`, `AI_DUYET` | `cheDo` | — | `ItemResponse<AiDeXuatNhapNhom[]> & { meta: { envelope: AiEnvelopeMeta; cheDo: { cheDo: AiCheDo; macDinh: boolean } } }` | 404 `CHUA_CO_DAU_RA_AI` |
+| POST | `/ai/de-xuat/:moduleId/tu-choi` | `AI_DUYET` | — | — | `TuChoiBody` | `ItemResponse<{ soDeXuat: number }>` | 400 tham số, 400 dữ liệu, 404 `CHUA_CO_DAU_RA_AI`, 404 `KHONG_TIM_THAY_DE_XUAT`, 409 `AI_DANG_CHAY_NGAM`, 409 `DE_XUAT_DA_CU`, 409 `DE_XUAT_DA_XU_LY` |
+| POST | `/ai/de-xuat/AI-03/duyet` | `AI_DUYET` | — | — | `DuyetGiamGiaBody` | `ItemResponse<{ maKhuyenMai: string }>` | 400 tham số, 400 dữ liệu, 400 `VI_PHAM_SAN_BIEN`, 404 `CHUA_CO_DAU_RA_AI`, 404 `KHONG_TIM_THAY_DE_XUAT`, 404 `KHONG_TIM_THAY_KM`, 409 `AI_DANG_CHAY_NGAM`, 409 `DE_XUAT_DA_CU`, 409 `DE_XUAT_DA_XU_LY`, 409 `LO_KHONG_CON_BAN` |
+| POST | `/ai/de-xuat/AI-04/duyet` | `AI_DUYET` | — | — | `DuyetNhapBody` | `ItemResponse<DuyetNhapKetQua>` | 400 tham số, 400 dữ liệu, 404 `CHUA_CO_DAU_RA_AI`, 409 `AI_DANG_CHAY_NGAM`, 409 `DE_XUAT_DA_CU` |
 | GET | `/ai/du-bao` | `AI_XEM` | — | `maSKU` | — | `ItemResponse<AiDuBao>` | 404 `CHUA_CO_DAU_RA_AI`, 404 `KHONG_TIM_THAY_SAN_PHAM` |
 | GET | `/ai/hieu-qua-khuyen-mai` | `AI_XEM` | — | — | — | `ItemResponse<AiHieuQuaKm[]> & { meta: { envelope: AiEnvelopeMeta } }` | 404 `CHUA_CO_DAU_RA_AI` |
 | GET | `/ai/san-pham/:maSKU` | `AI_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<AiSanPham>` | 404 `KHONG_TIM_THAY_SAN_PHAM` |
-| GET | `/ai/tong-quan` | `AI_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<AiTongQuan>` | — |
+| GET | `/ai/tong-quan` | `AI_XEM` | `GIA_VON_XEM`, `AI_DUYET` | — | — | `ItemResponse<AiTongQuan>` | — |
+| GET | `/ai/van-hanh` | `AI_XEM` | `AI_DUYET` | — | — | `ItemResponse<AiVanHanh>` | — |
 
 ## Thiết lập
 
 | Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
 |---|---|---|---|---|---|---|---|
 | PUT | `/cau-hinh` | `CAU_HINH_SUA` | — | — | `CauHinhBody` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu, 409 `VI_PHAM_QUY_TAC_MOI` |
+| PUT | `/cau-hinh/che-do-ai` | `AI_DUYET` | — | — | `{ module: AiModuleDeXuat; cheDo: AiCheDo }` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
 | PUT | `/cau-hinh/mau-in` | `CAU_HINH_SUA` | — | — | `MauIn` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
+| PUT | `/cau-hinh/mo-hinh-du-bao` | `AI_DUYET` | — | — | `{ moHinhDuBao }` | `ItemResponse<CauHinh>` | 400 tham số, 409 `MO_HINH_CHUA_DAT_DIEU_KIEN` |
 | PUT | `/cau-hinh/phuong-phap-du-bao` | `AI_DUYET` | — | — | `PhuongPhapDuBaoBody` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu, 409 `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` |
 | PUT | `/cua-hang/hien-tai` | `CAU_HINH_SUA` | — | — | `CuaHangBody` | `ItemResponse<CuaHang>` | 400 tham số, 400 dữ liệu |
 | GET | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | — | `ItemResponse<NguoiDung[]>` | — |
@@ -249,6 +253,8 @@
 | 404 | `KHONG_TIM_THAY_PHIEU` | Không tìm thấy phiếu trả … | `handlers/banHang.ts`, `handlers/kho.ts`, `handlers/muaHang.ts`, `handlers/soQuy.ts`, `services/muaHang.ts`, `services/soQuy.ts`, `services/xuatHuy.ts` |
 | 404 | `KHONG_TIM_THAY_SAN_PHAM` | Không có hàng … | `handlers/ai.ts`, `handlers/sanPham.ts`, `services/sanPham.ts` |
 | 404 | `KHONG_TIM_THAY_THUONG_HIEU` | Không tìm thấy thương hiệu … | `services/thietLap.ts` |
+| 409 | `AI_DANG_CHAY_NGAM` | … đang chạy ngầm — bật "hiện đề xuất" ở AI › Vận hành AI trước khi duyệt / từ chối | `handlers/ai.ts` |
+| 409 | `AI_KHONG_CHAY_DUOC` | Bản demo không chạy được lớp AI — chạy trên máy chủ backend (cd backend && npm run dev) | `handlers/ai.ts` |
 | 409 | `CA_DA_DONG` | Ca … đã kết | `services/banHang.ts` |
 | 409 | `CA_DA_KET` | Hóa đơn thuộc ca đã kết — dùng chức năng trả hàng thay vì hủy | `services/banHang.ts` |
 | 409 | `CHUA_MO_CA` | Chưa mở ca — mở ca (nhập tiền đầu ca) trước khi bán hoặc hoàn tiền | `services/banHang.ts` |
@@ -267,6 +273,7 @@
 | 409 | `KM_HET_HAN` | … đã quá ngày kết thúc — sửa ngày hoặc tạo KM mới | `services/khuyenMai.ts` |
 | 409 | `LO_KHONG_BAN_DUOC` | Lô … không bán được (hết hạn, tạm khóa hoặc hết hàng) | `services/banHang.ts` |
 | 409 | `LO_KHONG_CON_BAN` | … đã ngừng kinh doanh — không cần giảm giá nữa | `services/ai.ts` |
+| 409 | `MO_HINH_CHUA_DAT_DIEU_KIEN` | Mô hình này chưa đạt điều kiện (cần tốt hơn mô hình đang dùng trên ≥ 8 tuần hóa đơn sau khi huấn luyện, lệch ≤ 5%) | `services/aiVanHanh.ts` |
 | 409 | `PHIEU_DA_CHOT` | Phiếu … đã …, không sửa được | `services/muaHang.ts`, `services/xuatHuy.ts` |
 | 409 | `PHIEU_DA_HUY` | Phiếu … đã hủy | `services/soQuy.ts` |
 | 409 | `PHIEU_THEO_CHUNG_TU` | Phiếu … do hệ thống sinh${doc.maChungTuLienQuan ?  | `services/soQuy.ts` |
@@ -282,7 +289,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (128 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (135 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -382,6 +389,10 @@ export interface CauHinh {
     phuongPhapDuBao?: PhuongPhapDuBao
     ngayDoiPhuongPhap?: IsoInstant | null
     nguoiDoiPhuongPhap?: string | null
+    /** DMC-23 (S6): chế độ đề xuất theo module; thiếu = NGAM khi AI chạy trên hóa đơn thật, HIEN khi còn mô phỏng. */
+    cheDoHienThi?: Partial<Record<'ai02' | 'ai03' | 'ai04', AiCheDo>>
+    /** DMC-23 (S6): mô hình AI-01 huấn luyện lại quản lý đã bật; thiếu / null = mô hình mặc định. */
+    moHinhDuBao?: string | null
   }
   /** Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). */
   mauIn: MauIn
@@ -392,6 +403,9 @@ export interface CauHinh {
 
 /** Phương pháp dự báo AI-01 (Phase 6 · S3). Mặc định trung bình 14 ngày — chủ dự án chốt 17/11/2026. */
 export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB'
+
+/** S6: NGAM = AI tính và lưu để so với thực tế, chưa hiện cho duyệt; HIEN = hiện đề xuất. */
+export type AiCheDo = 'NGAM' | 'HIEN'
 
 /** Mẫu in hóa đơn (Cau_hinh.mauIn — DMC-18). */
 export interface MauIn {
@@ -1455,8 +1469,10 @@ export interface DoanhThuNgay {
 export interface AiTongQuan {
   modules: Array<{ moduleId: AiModuleId; moduleName: string; meta: AiEnvelopeMeta | null }>
   choDuyet: { nhapHang: number; giamGia: number }
-  /** AI-02 mức P1/P2 (OUT_OF_STOCK + STOCKOUT_RISK) — số trên chuông thông báo. */
+  /** AI-02 mức P1/P2 (OUT_OF_STOCK + STOCKOUT_RISK) — số trên chuông thông báo (0 khi AI-02 đang chạy ngầm). */
   canhBaoUuTien: number
+  cheDo: Record<AiModuleDeXuat, AiCheDoModule>
+  canhBaoVanHanh: AiCanhBaoVanHanh[]
 }
 
 // ---------- AI Center (Phase 2 · Sprint UI-4) ----------
@@ -1481,6 +1497,22 @@ export interface AiEnvelopeMeta {
   /** Cũ hơn `soGioCanhBao` giờ → giao diện gắn cảnh báo AI_OUTPUT_STALE. */
   stale: boolean
   soGioCanhBao: number
+}
+
+export type AiModuleDeXuat = 'AI-02' | 'AI-03' | 'AI-04'
+
+export interface AiCheDoModule {
+  cheDo: AiCheDo
+  /** true = chưa ai chọn — chế độ mặc định theo dữ liệu (hóa đơn thật → ngầm, mô phỏng → hiện). */
+  macDinh: boolean
+}
+
+/** Cảnh báo vận hành AI trên chuông (S6): lượt chạy lỗi, đầu ra cũ, lệch dữ liệu, sai số tăng vọt, gợi ý bật. */
+export interface AiCanhBaoVanHanh {
+  ma: string
+  mucDo: 'CAO' | 'TRUNG_BINH' | 'THONG_TIN'
+  noiDung: string
+  link: string
 }
 
 export interface XuatNhapTonDong {
@@ -1801,6 +1833,46 @@ export interface AiSanPham {
   deXuatNhap: AiDeXuatNhap | null
   deXuatNhapMeta: AiEnvelopeMeta | null
   deXuatGiamGia: AiDeXuatGiamGia[]
+}
+
+/** GET /ai/van-hanh (S6). `theoDoi` = ai_monitoring.json do lớp AI ghi (chấm đề xuất ngầm, lệch dữ liệu, huấn luyện lại). */
+export interface AiVanHanh {
+  cheDo: Record<AiModuleDeXuat, AiCheDoModule>
+  luotChay: AiLuotChay | null
+  ketQuaChayCuoi: {
+    ok: boolean
+    startedAt: string | null
+    finishedAt: string | null
+    modules: Record<string, { ok: boolean; error?: string }>
+  } | null
+  theoDoi: Record<string, unknown> | null
+  chapNhan: AiChapNhan[]
+  moHinhDuBao: string | null
+}
+
+export interface AiLuotChay {
+  dangChay: boolean
+  loai: 'HANG_NGAY' | 'HUAN_LUYEN' | null
+  nguoiChay: string | null
+  batDauLuc: IsoInstant | null
+  ketThucLuc: IsoInstant | null
+  thanhCong: boolean | null
+  thongBao: string | null
+  /** Giờ chạy hằng ngày (giờ VN) và lần chạy kế tiếp; null = máy chủ không bật hẹn giờ. */
+  lichHangNgay: string | null
+  lanChayTiepTheo: IsoInstant | null
+}
+
+export interface AiChapNhan {
+  moduleId: AiModuleDeXuat
+  tongPhanHoi: number
+  duyet: number
+  sua: number
+  tuChoi: number
+  /** (duyệt + sửa) / tổng — 28 ngày gần nhất và toàn bộ. */
+  tyLeChapNhan28: number | null
+  tyLeChapNhan: number | null
+  lyDoTuChoi: Array<{ lyDo: string; soLan: number }>
 }
 
 export interface CauHinhBody {

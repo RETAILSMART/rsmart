@@ -47,6 +47,8 @@ const cfg: BackendConfig = {
   // Khóa ký phiên ngẫu nhiên mỗi lần chạy (máy chủ thử — phiên mất khi tắt là đúng)
   sessionSecret: crypto.randomUUID() + crypto.randomUUID(),
   cookieSecure: false,
+  aiPython: 'python3',
+  aiSchedule: null, // máy chủ thử / test: không hẹn giờ chạy AI
   aiOutputDir:
     process.env.RSMART_THU_AI === 'frozen'
       ? mkdtempSync(path.join(tmpdir(), 'rsmart-thu-ai-'))

@@ -39,6 +39,7 @@ import { BanHangReportPage, CuoiNgayPage, HangHoaReportPage } from '../pages/bao
 import { CanhBaoTonKhoPage, DuBaoPage, HieuQuaKhuyenMaiPage } from '../pages/ai/AiPages.tsx'
 import { DeXuatGiamGiaPage } from '../pages/ai/DeXuatGiamGiaPage.tsx'
 import { DeXuatNhapPage } from '../pages/ai/DeXuatNhapPage.tsx'
+import { VanHanhAiPage } from '../pages/ai/VanHanhAiPage.tsx'
 import { type NavLeaf, NAV_LEAVES, POS_NAV } from './navigation.ts'
 
 /** Màn hình đã có giao diện thật. Màn hình còn lại hiển thị ComingSoon kèm phase. */
@@ -52,6 +53,7 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/ai/de-xuat-nhap-hang': <DeXuatNhapPage />,
   '/ai/de-xuat-giam-gia': <DeXuatGiamGiaPage />,
   '/ai/hieu-qua-khuyen-mai': <HieuQuaKhuyenMaiPage />,
+  '/ai/van-hanh': <VanHanhAiPage />,
   '/thiet-lap/cua-hang': <CuaHangPage />,
   '/thiet-lap/nguoi-dung': <NguoiDungPage />,
   '/thiet-lap/quy-tac-kinh-doanh': <QuyTacKinhDoanhPage />,

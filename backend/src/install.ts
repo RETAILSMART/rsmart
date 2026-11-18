@@ -4,7 +4,7 @@
  */
 import { type Db, MongoClient } from 'mongodb'
 import { setDataDriver } from '../../web/src/mocks/db.ts'
-import { setExtraDataSource } from '../../web/src/mocks/extraData.ts'
+import { type AiRunner, setExtraDataSource } from '../../web/src/mocks/extraData.ts'
 import { setAuthConfig } from '../../web/src/mocks/handlers/http.ts'
 import { setPasswordHasher } from '../../web/src/mocks/services/password.ts'
 import { argon2Hasher } from './auth/password.ts'
@@ -38,9 +38,11 @@ export function authOptions(cfg: BackendConfig): AuthOptions {
   return { secret: cfg.sessionSecret, sessionHours: cfg.sessionHours, cookieSecure: cfg.cookieSecure }
 }
 
-export function installBackend(client: MongoClient, db: Db, cfg: BackendConfig): void {
+export function installBackend(client: MongoClient, db: Db, cfg: BackendConfig, aiRunner?: AiRunner): void {
   setDataDriver(createMongoDriver(client, db))
-  setExtraDataSource(createExtraSource(cfg.aiOutputDir, process.env.RSMART_DEMO_HISTORY !== 'false'))
+  setExtraDataSource(
+    createExtraSource(cfg.aiOutputDir, process.env.RSMART_DEMO_HISTORY !== 'false', aiRunner),
+  )
   setAuthConfig({
     resolve: createSessionResolver(authOptions(cfg)),
     allowDemoErrorHeader: false,

@@ -42,6 +42,9 @@ export interface BackendConfig {
   aiOutputDir: string
   /** Giờ của một phiên đăng nhập (1 ca làm việc). */
   sessionHours: number
+  /** S6: Python của lớp AI và giờ chạy hằng đêm ("HH:mm" giờ VN; null = tắt hẹn giờ — RSMART_AI_SCHEDULE=off). */
+  aiPython: string
+  aiSchedule: string | null
 }
 
 function dbNameFromUri(uri: string): string | null {
@@ -98,5 +101,15 @@ export function loadConfig(overrides: Partial<BackendConfig> = {}): BackendConfi
     aiOutputDir:
       overrides.aiOutputDir ?? process.env.RSMART_AI_OUTPUT_DIR ?? path.join(ROOT_DIR, 'ai', 'outputs'),
     sessionHours: overrides.sessionHours ?? Number(process.env.RSMART_SESSION_HOURS ?? 12),
+    aiPython:
+      overrides.aiPython ??
+      process.env.RSMART_AI_PYTHON ??
+      path.join(ROOT_DIR, 'ai', '.venv', 'bin', 'python'),
+    aiSchedule:
+      overrides.aiSchedule !== undefined
+        ? overrides.aiSchedule
+        : process.env.RSMART_AI_SCHEDULE === 'off'
+          ? null
+          : (process.env.RSMART_AI_SCHEDULE ?? '02:00'),
   }
 }

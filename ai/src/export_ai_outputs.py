@@ -415,6 +415,16 @@ def export_all(eval_date: date, only: Optional[List[str]] = None, source: Option
         step("AI-04", lambda: export_ai04(eval_date, reader))
     step("AI-05", lambda: export_ai05(eval_date))
 
+    # S6: lưu lịch sử đầu ra (so đề xuất ngầm với thực tế) + theo dõi vận hành → ai_monitoring.json
+    try:
+        from ops_monitoring import archive_outputs, build_monitoring, write_monitoring
+        archive_outputs(eval_date, [m for m, v in status["modules"].items() if v.get("ok")])
+        write_monitoring(build_monitoring(_snap(), _sales_history(eval_date), eval_date))
+        status["monitoring"] = {"ok": True}
+    except Exception as exc:  # không chặn đầu ra chính
+        status["monitoring"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        traceback.print_exc()
+
     status["finishedAt"] = datetime.now(timezone.utc).isoformat()
     status["ok"] = all(m.get("ok") for m in status["modules"].values())
     _write_status(status)

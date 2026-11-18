@@ -691,6 +691,11 @@ Quy tắc kinh doanh & tham số vận hành. Nguồn sự thật cho backend v�
 | `ai.phuongPhapDuBao` | string |  |  | ∈ {BASELINE_MA14, MA14_THEO_THU, TSB, LGBM_V4, LGBM_TSB} | Phương pháp dự báo chính của AI-01 khi chạy trên hóa đơn thật (DMC-22). Mặc định BASELINE_MA14; phương pháp khác chỉ bật được khi đạt điều kiện trên bảng điểm AI-01 (≥ 8 tuần, CLAUDE.md §16.3). Thiếu field = BASELINE_MA14. |
 | `ai.ngayDoiPhuongPhap` | Date |  | ✓ |  | Thời điểm đổi phương pháp dự báo gần nhất. |
 | `ai.nguoiDoiPhuongPhap` | string |  | ✓ | `^ND\d{3}$` | Người đổi phương pháp dự báo gần nhất. |
+| `ai.cheDoHienThi` | object |  |  |  | Chế độ đề xuất AI theo module (DMC-23, Phase 6 · S6): NGAM = AI vẫn tính và lưu để so với thực tế nhưng không hiện cho duyệt; HIEN = hiện đề xuất. Thiếu field / thiếu module = NGAM khi AI chạy trên hóa đơn thật, HIEN khi còn dữ liệu mô phỏng (bản demo). |
+| `ai.cheDoHienThi.ai02` | string |  |  | ∈ {NGAM, HIEN} | Cảnh báo tồn kho. |
+| `ai.cheDoHienThi.ai03` | string |  |  | ∈ {NGAM, HIEN} | Đề xuất giảm giá. |
+| `ai.cheDoHienThi.ai04` | string |  |  | ∈ {NGAM, HIEN} | Đề xuất nhập hàng. |
+| `ai.moHinhDuBao` | string |  | ✓ | `^lgb_retailsmart_sku_21d_v[0-9]+[a-z0-9_]*\.joblib$` | Mô hình AI-01 quản lý đã bật (DMC-23): file mô hình huấn luyện lại trên hóa đơn thật, chỉ bật được khi tốt hơn mô hình đang dùng ≥ 8 tuần (ai_monitoring.json). Thiếu / null = mô hình mặc định v4. |
 | `mauIn` | object | ✓ |  |  | Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). |
 | `mauIn.khoGiay` | string | ✓ |  | ∈ {58, 80} | Khổ giấy máy in nhiệt (mm). |
 | `mauIn.hienDiaChi` | bool | ✓ |  |  | In địa chỉ cửa hàng. |

@@ -87,7 +87,9 @@ class F:
         ts = self.bson_types()
         s: Dict[str, Any] = {"bsonType": ts[0] if len(ts) == 1 else ts, "description": self.desc}
         if self.props is not None:
-            s["required"] = [k for k, v in self.props.items() if v.req]
+            req = [k for k, v in self.props.items() if v.req]
+            if req:  # MongoDB $jsonSchema không nhận required rỗng (object toàn field tùy chọn — DMC-23)
+                s["required"] = req
             s["properties"] = {k: v.to_schema() for k, v in self.props.items()}
             s["additionalProperties"] = False
         if self.items is not None:
@@ -229,6 +231,16 @@ coll("Cau_hinh", "Hệ thống", "Quy tắc kinh doanh & tham số vận hành. 
                              enum=["BASELINE_MA14", "MA14_THEO_THU", "TSB", "LGBM_V4", "LGBM_TSB"]),
         "ngayDoiPhuongPhap": F(DATE, "Thời điểm đổi phương pháp dự báo gần nhất.", req=False, null=True),
         "nguoiDoiPhuongPhap": ma(P_ND, "Người đổi phương pháp dự báo gần nhất.", req=False, null=True),
+        "cheDoHienThi": O("Chế độ đề xuất AI theo module (DMC-23, Phase 6 · S6): NGAM = AI vẫn tính và lưu để so với thực tế nhưng "
+                          "không hiện cho duyệt; HIEN = hiện đề xuất. Thiếu field / thiếu module = NGAM khi AI chạy trên hóa đơn "
+                          "thật, HIEN khi còn dữ liệu mô phỏng (bản demo).", {
+            "ai02": F(STR, "Cảnh báo tồn kho.", req=False, enum=["NGAM", "HIEN"]),
+            "ai03": F(STR, "Đề xuất giảm giá.", req=False, enum=["NGAM", "HIEN"]),
+            "ai04": F(STR, "Đề xuất nhập hàng.", req=False, enum=["NGAM", "HIEN"]),
+        }, req=False),
+        "moHinhDuBao": F(STR, "Mô hình AI-01 quản lý đã bật (DMC-23): file mô hình huấn luyện lại trên hóa đơn thật, chỉ bật được khi "
+                         "tốt hơn mô hình đang dùng ≥ 8 tuần (ai_monitoring.json). Thiếu / null = mô hình mặc định v4.",
+                         req=False, null=True, pattern=r"^lgb_retailsmart_sku_21d_v[0-9]+[a-z0-9_]*\.joblib$"),
     }),
     "mauIn": O("Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18).", {
         "khoGiay": F(STR, "Khổ giấy máy in nhiệt (mm).", enum=["58", "80"]),

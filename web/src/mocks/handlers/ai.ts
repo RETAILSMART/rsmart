@@ -11,6 +11,9 @@ import type {
   AiModuleId,
   AiSanPham,
   AiTongQuan,
+  AiVanHanh,
+  AiCheDo,
+  AiModuleDeXuat,
   ApiErrorBody,
   DuyetNhapKetQua,
   ItemResponse,
@@ -20,7 +23,16 @@ import type {
 import { matchesQuery } from '../../domain/text.ts'
 import { addDays, diffDays } from '../../domain/date.ts'
 import { collection, find } from '../db.ts'
-import { AI_FILES, type AiModule, type RawEnvelope, loadAi01History, loadEnvelope } from '../extraData.ts'
+import {
+  AI_FILES,
+  type AiModule,
+  type RawEnvelope,
+  currentAiRunner,
+  loadAi01History,
+  loadAiFile,
+  loadEnvelope,
+} from '../extraData.ts'
+import { canhBaoVanHanh, chapNhan, cheDoHieuLuc } from '../services/aiVanHanh.ts'
 import {
   AI_DUYET_COLLECTIONS,
   type AiRefData,
@@ -98,6 +110,18 @@ const noOutput = (m: AiModule) =>
     `Chưa có đầu ra ${m} — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file ${AI_FILES[m]})`,
   )
 
+/** Chế độ ngầm / hiện đang có hiệu lực của AI-02/03/04 (S6 — DMC-23). */
+export async function cheDoNow() {
+  return cheDoHieuLuc((await collection('Cau_hinh'))[0], await loadEnvelope('AI-01'))
+}
+
+const ngamResponse = (m: AiModuleDeXuat) =>
+  errorResponse(
+    409,
+    'AI_DANG_CHAY_NGAM',
+    `${m} đang chạy ngầm — bật "hiện đề xuất" ở AI › Vận hành AI trước khi duyệt / từ chối`,
+  )
+
 /** Tổng quan AI: trạng thái 5 module, số đề xuất chờ duyệt, số cảnh báo ưu tiên (chuông thông báo). */
 export async function aiTongQuan(session: MockSession): Promise<AiTongQuan> {
   const ref = await loadRef()
@@ -108,9 +132,15 @@ export async function aiTongQuan(session: MockSession): Promise<AiTongQuan> {
     }),
   )
   const env = (m: AiModule) => modules.find((x) => x.moduleId === m)?.env ?? null
-  const e4 = env('AI-04')
-  const e3 = env('AI-03')
-  const e2 = env('AI-02')
+  const cheDo = await cheDoNow()
+  const hien = (m: AiModuleDeXuat) => cheDo[m].cheDo === 'HIEN'
+  const e4 = hien('AI-04') ? env('AI-04') : null
+  const e3 = hien('AI-03') ? env('AI-03') : null
+  const e2 = hien('AI-02') ? env('AI-02') : null
+  const [status, theoDoi] = await Promise.all([
+    loadAiFile('export_status.json'),
+    loadAiFile('ai_monitoring.json'),
+  ])
   return {
     modules: modules.map(({ env: _e, ...rest }) => (void _e, rest)),
     choDuyet: {
@@ -122,6 +152,14 @@ export async function aiTongQuan(session: MockSession): Promise<AiTongQuan> {
           (r) => r.alertLevel === 'OUT_OF_STOCK' || r.alertLevel === 'STOCKOUT_RISK',
         ).length
       : 0,
+    cheDo,
+    canhBaoVanHanh: session.can('AI_DUYET')
+      ? canhBaoVanHanh(
+          status,
+          modules.map((m) => ({ moduleId: m.moduleId, meta: m.meta })),
+          theoDoi,
+        )
+      : [],
   }
 }
 
@@ -311,6 +349,7 @@ export const aiHandlers = [
           envelope: AiEnvelopeMeta
           tongHop: Record<string, number>
           tongHopPhu: Record<string, number>
+          cheDo: { cheDo: AiCheDo; macDinh: boolean }
         }
       >
     | ApiErrorBody
@@ -326,7 +365,9 @@ export const aiHandlers = [
     const muc = search.get('mucDo') || undefined
     const phu = search.get('canhBaoPhu') || undefined
     const q = (search.get('q') ?? '').trim()
-    const all = canhBaoRows(env, await loadRef())
+    const cheDo = (await cheDoNow())['AI-02']
+    // Chạy ngầm: chỉ người duyệt AI xem (để so với thực tế), nhân viên khác chưa thấy
+    const all = cheDo.cheDo === 'NGAM' && !session.can('AI_DUYET') ? [] : canhBaoRows(env, await loadRef())
     const tongHop: Record<string, number> = {}
     const tongHopPhu: Record<string, number> = {}
     for (const r of all) {
@@ -348,6 +389,7 @@ export const aiHandlers = [
         envelope: await metaOf(env),
         tongHop,
         tongHopPhu,
+        cheDo,
       },
     })
   }),
@@ -356,7 +398,10 @@ export const aiHandlers = [
   http.get<
     PathParams,
     DefaultBodyType,
-    (ItemResponse<AiDeXuatNhapNhom[]> & { meta: { envelope: AiEnvelopeMeta } }) | ApiErrorBody
+    | (ItemResponse<AiDeXuatNhapNhom[]> & {
+        meta: { envelope: AiEnvelopeMeta; cheDo: { cheDo: AiCheDo; macDinh: boolean } }
+      })
+    | ApiErrorBody
   >(apiPath('/ai/de-xuat-nhap-hang'), async ({ request }) => {
     await simulateLatency()
     const session = await authorize(request, { quyen: 'AI_XEM' })
@@ -366,7 +411,9 @@ export const aiHandlers = [
     const cheDo = new URL(request.url).searchParams.get('cheDo') ?? 'can-nhap'
     const withCost = session.can('GIA_VON_XEM')
     const ref = await loadRef()
-    const rows = deXuatNhapRows(env, ref, withCost).filter((r) =>
+    const cheDoAi = (await cheDoNow())['AI-04']
+    const hidden = cheDoAi.cheDo === 'NGAM' && !session.can('AI_DUYET')
+    const rows = (hidden ? [] : deXuatNhapRows(env, ref, withCost)).filter((r) =>
       cheDo === 'tat-ca'
         ? true
         : cheDo === 'da-xu-ly'
@@ -397,7 +444,7 @@ export const aiHandlers = [
         (a.records[0]?.priorityRank ?? 0) - (b.records[0]?.priorityRank ?? 0) ||
         (b.tongLaiGopCoTheMat ?? 0) - (a.tongLaiGopCoTheMat ?? 0),
     )
-    return HttpResponse.json({ data, meta: { envelope: await metaOf(env) } })
+    return HttpResponse.json({ data, meta: { envelope: await metaOf(env), cheDo: cheDoAi } })
   }),
   http.post<PathParams, DefaultBodyType, ItemResponse<DuyetNhapKetQua> | ApiErrorBody>(
     apiPath('/ai/de-xuat/AI-04/duyet'),
@@ -417,6 +464,7 @@ export const aiHandlers = [
         return badRequest('Body cần generatedAt, chiTiet[{maBanGhi, soLuong}]')
       const env = await loadEnvelope('AI-04')
       if (!env) return noOutput('AI-04')
+      if ((await cheDoNow())['AI-04'].cheDo === 'NGAM') return ngamResponse('AI-04')
       const input = {
         generatedAt: body.generatedAt,
         chiTiet: (chiTiet as Array<{ maBanGhi: string; soLuong: string }>).map((c) => ({
@@ -437,16 +485,21 @@ export const aiHandlers = [
   http.get<
     PathParams,
     DefaultBodyType,
-    (ItemResponse<AiDeXuatGiamGia[]> & { meta: { envelope: AiEnvelopeMeta } }) | ApiErrorBody
+    | (ItemResponse<AiDeXuatGiamGia[]> & {
+        meta: { envelope: AiEnvelopeMeta; cheDo: { cheDo: AiCheDo; macDinh: boolean } }
+      })
+    | ApiErrorBody
   >(apiPath('/ai/de-xuat-giam-gia'), async ({ request }) => {
     await simulateLatency()
     const session = await authorize(request, { quyen: 'AI_XEM' })
     if (session instanceof Response) return session
     const env = await loadEnvelope('AI-03')
     if (!env) return noOutput('AI-03')
+    const cheDo = (await cheDoNow())['AI-03']
+    const hidden = cheDo.cheDo === 'NGAM' && !session.can('AI_DUYET')
     return HttpResponse.json({
-      data: deXuatGiamGiaRows(env, await loadRef(), session.can('GIA_VON_XEM')),
-      meta: { envelope: await metaOf(env) },
+      data: hidden ? [] : deXuatGiamGiaRows(env, await loadRef(), session.can('GIA_VON_XEM')),
+      meta: { envelope: await metaOf(env), cheDo },
     })
   }),
   http.post<PathParams, DefaultBodyType, ItemResponse<{ maKhuyenMai: string }> | ApiErrorBody>(
@@ -463,6 +516,7 @@ export const aiHandlers = [
         return badRequest('Body cần generatedAt, maBanGhi, phanTramGiam')
       const env = await loadEnvelope('AI-03')
       if (!env) return noOutput('AI-03')
+      if ((await cheDoNow())['AI-03'].cheDo === 'NGAM') return ngamResponse('AI-03')
       const input = {
         generatedAt: body.generatedAt,
         maBanGhi: body.maBanGhi,
@@ -496,6 +550,7 @@ export const aiHandlers = [
         return badRequest('Body cần generatedAt, maBanGhi[], lyDo')
       const env = await loadEnvelope(m)
       if (!env) return noOutput(m)
+      if ((await cheDoNow())[m].cheDo === 'NGAM') return ngamResponse(m)
       const input = { generatedAt: body.generatedAt, maBanGhi: ma as string[], lyDo: body.lyDo }
       const out = await runWrite(request, 'AI_DUYET', AI_DUYET_COLLECTIONS, (tx, ctx) =>
         tuChoiDeXuat(tx, ctx, env, input),
@@ -504,6 +559,69 @@ export const aiHandlers = [
       return HttpResponse.json<ItemResponse<{ soDeXuat: number }>>({
         data: { soDeXuat: input.maBanGhi.length },
       })
+    },
+  ),
+
+  // S6 — vận hành AI: chế độ, lượt chạy, kết quả chạy cuối, theo dõi (ai_monitoring.json), tỷ lệ chấp nhận
+  http.get<PathParams, DefaultBodyType, ItemResponse<AiVanHanh> | ApiErrorBody>(
+    apiPath('/ai/van-hanh'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'AI_XEM' })
+      if (session instanceof Response) return session
+      const [status, theoDoi, runner, phanHoi, cfg] = await Promise.all([
+        loadAiFile('export_status.json'),
+        loadAiFile('ai_monitoring.json'),
+        currentAiRunner(),
+        collection('AI_phan_hoi'),
+        collection('Cau_hinh'),
+      ])
+      const modules = (status?.modules ?? {}) as Record<string, { ok: boolean; error?: string }>
+      return HttpResponse.json<ItemResponse<AiVanHanh>>({
+        data: {
+          cheDo: await cheDoNow(),
+          luotChay: runner ? runner.status() : null,
+          ketQuaChayCuoi: status
+            ? {
+                ok: status.ok === true,
+                startedAt: typeof status.startedAt === 'string' ? status.startedAt : null,
+                finishedAt: typeof status.finishedAt === 'string' ? status.finishedAt : null,
+                // lỗi chi tiết (đường dẫn, traceback) chỉ cho người duyệt AI
+                modules: Object.fromEntries(
+                  Object.entries(modules).map(([k, v]) => [
+                    k,
+                    session.can('AI_DUYET') ? { ok: v.ok, error: v.error } : { ok: v.ok },
+                  ]),
+                ),
+              }
+            : null,
+          theoDoi,
+          chapNhan: chapNhan(phanHoi, serverNow()),
+          moHinhDuBao: cfg[0]?.ai.moHinhDuBao ?? null,
+        },
+      })
+    },
+  ),
+  http.post<PathParams, DefaultBodyType, ItemResponse<{ batDau: boolean }> | ApiErrorBody>(
+    apiPath('/ai/chay'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'AI_DUYET' })
+      if (session instanceof Response) return session
+      const body = await readJsonBody(request)
+      const loai = body?.loai ?? 'HANG_NGAY'
+      if (loai !== 'HANG_NGAY' && loai !== 'HUAN_LUYEN')
+        return badRequest('loai phải là HANG_NGAY hoặc HUAN_LUYEN')
+      const runner = await currentAiRunner()
+      if (!runner)
+        return errorResponse(
+          409,
+          'AI_KHONG_CHAY_DUOC',
+          'Bản demo không chạy được lớp AI — chạy trên máy chủ backend (cd backend && npm run dev)',
+        )
+      const r = runner.start(loai, session.nguoiDung.maNguoiDung)
+      if (!r.batDau) return errorResponse(409, 'AI_DANG_CHAY', r.lyDo ?? 'Đang có một lượt chạy AI')
+      return HttpResponse.json<ItemResponse<{ batDau: boolean }>>({ data: { batDau: true } }, { status: 202 })
     },
   ),
 

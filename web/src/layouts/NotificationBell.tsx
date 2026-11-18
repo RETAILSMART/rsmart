@@ -23,7 +23,9 @@ export function NotificationBell() {
       </Tooltip>
     )
   const d = q.data
-  const count = d?.canhBaoUuTien ?? 0
+  const ops = d?.canhBaoVanHanh ?? []
+  // S6: cảnh báo vận hành AI (lượt chạy lỗi, đầu ra cũ, lệch dữ liệu…) — mức thông tin không cộng vào số
+  const count = (d?.canhBaoUuTien ?? 0) + ops.filter((a) => a.mucDo !== 'THONG_TIN').length
   const meta = d?.modules.find((m) => m.moduleId === 'AI-02')?.meta
   const close = () => setOpen(false)
   const items = d
@@ -48,6 +50,16 @@ export function NotificationBell() {
       content={
         <Flex vertical gap={8} style={{ width: 320 }} role="list">
           {q.isError ? <Typography.Text type="danger">Không tải được thông báo</Typography.Text> : null}
+          {ops.map((a) => (
+            <Flex key={a.ma + a.noiDung} gap={8} align="flex-start" role="listitem">
+              <BrandTag tone={a.mucDo === 'CAO' ? 'red' : a.mucDo === 'TRUNG_BINH' ? 'orange' : 'neutral'}>
+                {a.mucDo === 'CAO' ? 'Cao' : a.mucDo === 'TRUNG_BINH' ? 'Vừa' : 'Tin'}
+              </BrandTag>
+              <Link to={a.link} onClick={close} style={{ flex: 1 }}>
+                {a.noiDung}
+              </Link>
+            </Flex>
+          ))}
           {items.map((i) => (
             <Flex key={i.to} justify="space-between" align="center" role="listitem">
               <Link to={i.to} onClick={close}>

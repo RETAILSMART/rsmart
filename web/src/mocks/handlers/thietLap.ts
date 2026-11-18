@@ -13,10 +13,14 @@ import {
   type PhuongPhapDuBao,
   type ThuongHieu,
   type ThuongHieuBody,
+  AI_MODULE_DE_XUAT,
+  type AiCheDo,
+  type AiModuleDeXuat,
 } from '../../api/types.ts'
 import { passwordError } from '../../domain/password.ts'
 import { collection } from '../db.ts'
-import { loadEnvelope } from '../extraData.ts'
+import { loadAiFile, loadEnvelope } from '../extraData.ts'
+import { doiCheDoAi, doiMoHinhDuBao } from '../services/aiVanHanh.ts'
 import type { NguoiDungRecord } from '../records.ts'
 import { invalid } from '../services/core.ts'
 import { passwordHasher } from '../services/password.ts'
@@ -160,6 +164,41 @@ export const thietLapHandlers = [
         { eligibleMethods?: PhuongPhapDuBao[] } | null | undefined
       const out = await runWrite(request, 'AI_DUYET', THIET_LAP_COLLECTIONS, (tx, ctx) =>
         doiPhuongPhapDuBao(tx, ctx, b.phuongPhapDuBao as PhuongPhapDuBao, board?.eligibleMethods ?? []),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })
+    },
+  ),
+  /** S6 (DMC-23): bật / tắt "hiện đề xuất" của AI-02/03/04 (chạy ngầm ↔ hiện) — quyền duyệt AI, có nhật ký. */
+  http.put<PathParams, DefaultBodyType, ItemResponse<CauHinh> | ApiErrorBody>(
+    apiPath('/cau-hinh/che-do-ai'),
+    async ({ request }) => {
+      await simulateLatency()
+      const b = await readJsonBody(request)
+      if (
+        !isObj(b) ||
+        !AI_MODULE_DE_XUAT.includes(b.module as AiModuleDeXuat) ||
+        (b.cheDo !== 'NGAM' && b.cheDo !== 'HIEN')
+      )
+        return badRequest('Body cần module (AI-02 | AI-03 | AI-04) và cheDo (NGAM | HIEN)')
+      const out = await runWrite(request, 'AI_DUYET', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+        doiCheDoAi(tx, ctx, b.module as AiModuleDeXuat, b.cheDo as AiCheDo),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })
+    },
+  ),
+  /** S6 (DMC-23): dùng mô hình AI-01 huấn luyện lại (khi lớp AI báo đạt ≥ 8 tuần) hoặc quay về mô hình mặc định (null). */
+  http.put<PathParams, DefaultBodyType, ItemResponse<CauHinh> | ApiErrorBody>(
+    apiPath('/cau-hinh/mo-hinh-du-bao'),
+    async ({ request }) => {
+      await simulateLatency()
+      const b = await readJsonBody(request)
+      if (!isObj(b) || !(b.moHinhDuBao === null || typeof b.moHinhDuBao === 'string'))
+        return badRequest('Body cần moHinhDuBao (tên file mô hình hoặc null)')
+      const theoDoi = await loadAiFile('ai_monitoring.json')
+      const out = await runWrite(request, 'AI_DUYET', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+        doiMoHinhDuBao(tx, ctx, b.moHinhDuBao as string | null, theoDoi),
       )
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })

@@ -11,13 +11,18 @@ import {
   AI_FILES,
   type Ai01History,
   type AiModule,
+  type AiRunner,
   type ExtraDataSource,
   type RawEnvelope,
   type SalesHistory,
 } from '../../web/src/mocks/extraData.ts'
 import { buildDemoHistory } from '../../web/scripts/demo-history.ts'
 
-export function createExtraSource(aiOutputDir: string, demoHistory: boolean): ExtraDataSource {
+export function createExtraSource(
+  aiOutputDir: string,
+  demoHistory: boolean,
+  aiRunner?: AiRunner,
+): ExtraDataSource {
   const envelopes = new Map<string, { mtimeMs: number; data: RawEnvelope }>()
   let history: Promise<{ moPhong: SalesHistory; ai01: Ai01History } | null> | null = null
 
@@ -49,5 +54,16 @@ export function createExtraSource(aiOutputDir: string, demoHistory: boolean): Ex
       history ??= loadHistory()
       return (await history)?.ai01 ?? null
     },
+    // S6: file vận hành do lớp AI ghi nguyên tử (export_status.json, ai_monitoring.json)
+    async aiFile(name) {
+      const file = path.join(aiOutputDir, name)
+      if (!existsSync(file)) return null
+      try {
+        return JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>
+      } catch {
+        return null // đang ghi dở / hỏng → coi như chưa có
+      }
+    },
+    ...(aiRunner ? { aiRunner } : {}),
   }
 }

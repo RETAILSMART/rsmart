@@ -88,7 +88,12 @@ def forecast_next_7_days(
     as_of: Optional[date] = None,
     **_ignored: Any,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    """Dự báo HORIZON_DAYS (21) ngày từ gốc T (giữ tên cũ cho tương thích). `as_of` = ngày đánh giá."""
+    """Dự báo HORIZON_DAYS (21) ngày từ gốc T (giữ tên cũ cho tương thích). `as_of` = ngày đánh giá.
+
+    S6: mô hình mặc định → mô hình quản lý đã bật (Cau_hinh.ai.moHinhDuBao — retrain_real.active_model_path)."""
+    if forecaster is None and model_path == MODEL_OUTPUT_PATH and snapshot is not None:
+        from retrain_real import active_model_path
+        model_path = active_model_path(snapshot)
     forecaster = forecaster or RetailsmartLGBMForecaster.load(str(model_path))
     meta = forecaster.metadata_
     encoder = meta.get("feature_encoder")

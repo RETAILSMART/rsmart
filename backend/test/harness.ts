@@ -46,6 +46,8 @@ export async function startBackend(
     dbName,
     sessionSecret: 'khoa-thu-nghiem-chi-dung-trong-test-0123456789abcdef',
     cookieSecure: false,
+    aiPython: 'python3',
+    aiSchedule: null, // máy chủ thử / test: không hẹn giờ chạy AI
     aiOutputDir: aiOutputDir ?? path.join(ROOT_DIR, 'ai', 'outputs'),
     sessionHours: 12,
   }

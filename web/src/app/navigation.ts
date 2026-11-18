@@ -153,6 +153,7 @@ export const NAV: NavItem[] = [
         quyen: 'AI_XEM',
         done: true,
       },
+      { path: '/ai/van-hanh', label: 'Vận hành AI', phase: UI4, quyen: 'AI_XEM', done: true },
     ],
   },
   {

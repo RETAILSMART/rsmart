@@ -32,7 +32,7 @@ import { QueryError } from '../../components/QueryError.tsx'
 import { isDecimalString } from '../../domain/decimal.ts'
 import { formatVnd, lineAmount } from '../../domain/money.ts'
 import { matchesQuery } from '../../domain/text.ts'
-import { AiEnvelopeBanner, ChungTuTaoLink, PhanHoiTag } from './AiShared.tsx'
+import { AiEnvelopeBanner, CheDoNgamBanner, ChungTuTaoLink, PhanHoiTag } from './AiShared.tsx'
 import {
   CHINH_SACH_NHAP,
   LEAD_TIME_STATUS,
@@ -52,13 +52,14 @@ const n1 = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 }
 export function DeXuatNhapPage() {
   const { message, modal } = App.useApp()
   const { can } = usePermissions()
-  const canApprove = can('AI_DUYET')
   const [params, patch] = useSearchParamState()
   const cheDo = enumParam(params, 'cheDo', CHE_DO) ?? 'can-nhap'
   const qText = params.get('q') ?? ''
   // FB-08: lọc theo mức ưu tiên (nhiều mức, lưu trên URL: ?uuTien=URGENT_REORDER,REORDER_NOW)
   const uuTien = parsePriorities(params.get('uuTien') ?? '')
   const q = useAiDeXuatNhap(cheDo)
+  // S6: chạy ngầm → không duyệt / từ chối được
+  const canApprove = can('AI_DUYET') && q.data?.meta.cheDo?.cheDo !== 'NGAM'
   const approve = useDuyetDeXuatNhap()
   const reject = useTuChoiDeXuat()
   const [edits, setEdits] = useState<Record<string, string>>({})
@@ -158,6 +159,7 @@ export function DeXuatNhapPage() {
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {envelope ? <AiEnvelopeBanner meta={envelope} /> : q.isPending ? <Skeleton active /> : null}
+      <CheDoNgamBanner cheDo={q.data?.meta.cheDo} />
       {result ? (
         <Alert
           type="success"

@@ -173,6 +173,10 @@ export interface CauHinh {
     phuongPhapDuBao?: PhuongPhapDuBao
     ngayDoiPhuongPhap?: IsoInstant | null
     nguoiDoiPhuongPhap?: string | null
+    /** DMC-23 (S6): chế độ đề xuất theo module; thiếu = NGAM khi AI chạy trên hóa đơn thật, HIEN khi còn mô phỏng. */
+    cheDoHienThi?: Partial<Record<'ai02' | 'ai03' | 'ai04', AiCheDo>>
+    /** DMC-23 (S6): mô hình AI-01 huấn luyện lại quản lý đã bật; thiếu / null = mô hình mặc định. */
+    moHinhDuBao?: string | null
   }
   /** Mẫu in hóa đơn dùng chung cả cửa hàng (DMC-18). */
   mauIn: MauIn
@@ -1212,11 +1216,71 @@ export interface AiEnvelopeMeta {
   soGioCanhBao: number
 }
 
+/** S6: NGAM = AI tính và lưu để so với thực tế, chưa hiện cho duyệt; HIEN = hiện đề xuất. */
+export type AiCheDo = 'NGAM' | 'HIEN'
+export type AiModuleDeXuat = 'AI-02' | 'AI-03' | 'AI-04'
+export const AI_MODULE_DE_XUAT: readonly AiModuleDeXuat[] = ['AI-02', 'AI-03', 'AI-04']
+export interface AiCheDoModule {
+  cheDo: AiCheDo
+  /** true = chưa ai chọn — chế độ mặc định theo dữ liệu (hóa đơn thật → ngầm, mô phỏng → hiện). */
+  macDinh: boolean
+}
+
+/** Cảnh báo vận hành AI trên chuông (S6): lượt chạy lỗi, đầu ra cũ, lệch dữ liệu, sai số tăng vọt, gợi ý bật. */
+export interface AiCanhBaoVanHanh {
+  ma: string
+  mucDo: 'CAO' | 'TRUNG_BINH' | 'THONG_TIN'
+  noiDung: string
+  link: string
+}
+
 export interface AiTongQuan {
   modules: Array<{ moduleId: AiModuleId; moduleName: string; meta: AiEnvelopeMeta | null }>
   choDuyet: { nhapHang: number; giamGia: number }
-  /** AI-02 mức P1/P2 (OUT_OF_STOCK + STOCKOUT_RISK) — số trên chuông thông báo. */
+  /** AI-02 mức P1/P2 (OUT_OF_STOCK + STOCKOUT_RISK) — số trên chuông thông báo (0 khi AI-02 đang chạy ngầm). */
   canhBaoUuTien: number
+  cheDo: Record<AiModuleDeXuat, AiCheDoModule>
+  canhBaoVanHanh: AiCanhBaoVanHanh[]
+}
+
+export interface AiLuotChay {
+  dangChay: boolean
+  loai: 'HANG_NGAY' | 'HUAN_LUYEN' | null
+  nguoiChay: string | null
+  batDauLuc: IsoInstant | null
+  ketThucLuc: IsoInstant | null
+  thanhCong: boolean | null
+  thongBao: string | null
+  /** Giờ chạy hằng ngày (giờ VN) và lần chạy kế tiếp; null = máy chủ không bật hẹn giờ. */
+  lichHangNgay: string | null
+  lanChayTiepTheo: IsoInstant | null
+}
+
+export interface AiChapNhan {
+  moduleId: AiModuleDeXuat
+  tongPhanHoi: number
+  duyet: number
+  sua: number
+  tuChoi: number
+  /** (duyệt + sửa) / tổng — 28 ngày gần nhất và toàn bộ. */
+  tyLeChapNhan28: number | null
+  tyLeChapNhan: number | null
+  lyDoTuChoi: Array<{ lyDo: string; soLan: number }>
+}
+
+/** GET /ai/van-hanh (S6). `theoDoi` = ai_monitoring.json do lớp AI ghi (chấm đề xuất ngầm, lệch dữ liệu, huấn luyện lại). */
+export interface AiVanHanh {
+  cheDo: Record<AiModuleDeXuat, AiCheDoModule>
+  luotChay: AiLuotChay | null
+  ketQuaChayCuoi: {
+    ok: boolean
+    startedAt: string | null
+    finishedAt: string | null
+    modules: Record<string, { ok: boolean; error?: string }>
+  } | null
+  theoDoi: Record<string, unknown> | null
+  chapNhan: AiChapNhan[]
+  moHinhDuBao: string | null
 }
 
 export type AiHanhDong = 'DUYET' | 'SUA' | 'TU_CHOI'

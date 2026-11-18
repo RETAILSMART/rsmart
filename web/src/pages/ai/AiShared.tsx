@@ -1,7 +1,7 @@
 import { CheckCircleOutlined, CloseCircleOutlined, EditOutlined, RobotOutlined } from '@ant-design/icons'
 import { Alert, Collapse, Flex, Tooltip, Typography } from 'antd'
 import { Link } from 'react-router'
-import type { AiEnvelopeMeta, AiPhanHoi } from '../../api/types.ts'
+import type { AiCheDoModule, AiEnvelopeMeta, AiPhanHoi } from '../../api/types.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { formatInstant, formatLocalDate } from '../../domain/date.ts'
 
@@ -128,5 +128,23 @@ export function PhanHoiTag({ phanHoi }: { phanHoi: AiPhanHoi | null }) {
       <Tooltip title={phanHoi.lyDo ? `${who} — ${phanHoi.lyDo}` : who}>{tag}</Tooltip>
       {phanHoi.maChungTuTao ? <ChungTuTaoLink ma={phanHoi.maChungTuTao} /> : null}
     </Flex>
+  )
+}
+
+/** S6: module đang chạy ngầm — chỉ người duyệt AI thấy để so với thực tế; duyệt / từ chối bị khóa. */
+export function CheDoNgamBanner({ cheDo }: { cheDo?: AiCheDoModule }) {
+  if (!cheDo || cheDo.cheDo !== 'NGAM') return null
+  return (
+    <Alert
+      type="warning"
+      showIcon
+      title="Đang chạy ngầm — đề xuất chưa hiện cho nhân viên"
+      description={
+        <span>
+          AI vẫn tính mỗi đêm để so với thực tế{cheDo.macDinh ? ' (mặc định khi đã bán thật)' : ''}; chưa
+          duyệt / từ chối được. Bật "Hiện" ở <Link to="/ai/van-hanh">Vận hành AI</Link> khi số so sánh đủ tốt.
+        </span>
+      }
+    />
   )
 }

@@ -3,6 +3,7 @@
  * CLAUDE.md INV-02) và lịch sử bán mô phỏng (Tổng quan / Báo cáo / AI-01). Sinh bởi `npm run fixtures`;
  * thiếu file → trả null (giao diện báo "chưa có dữ liệu").
  */
+import type { AiLuotChay } from '../api/types.ts'
 
 export const AI_FILES = {
   'AI-01': 'ai01_demand_forecast.json',
@@ -55,6 +56,16 @@ export interface ExtraDataSource {
   envelope(m: AiModule): Promise<RawEnvelope | null>
   salesHistory(): Promise<SalesHistory | null>
   ai01History(): Promise<Ai01History | null>
+  /** S6: file vận hành do lớp AI ghi (export_status.json, ai_monitoring.json); bản demo không có → null. */
+  aiFile?(name: 'export_status.json' | 'ai_monitoring.json'): Promise<Record<string, unknown> | null>
+  /** S6: chạy lớp AI (chỉ máy chủ backend có Python); bản demo không có. */
+  aiRunner?: AiRunner
+}
+
+/** Bộ chạy lớp AI (backend): một lượt một lúc; HANG_NGAY = xuất AI-01…05 + theo dõi, HUAN_LUYEN = huấn luyện lại khi đến hạn. */
+export interface AiRunner {
+  start(loai: 'HANG_NGAY' | 'HUAN_LUYEN', nguoiChay: string): { batDau: boolean; lyDo?: string }
+  status(): AiLuotChay
 }
 
 let source: ExtraDataSource | null = null
@@ -73,3 +84,6 @@ async function current(): Promise<ExtraDataSource> {
 export const loadEnvelope = async (m: AiModule) => (await current()).envelope(m)
 export const loadSalesHistory = async () => (await current()).salesHistory()
 export const loadAi01History = async () => (await current()).ai01History()
+export const loadAiFile = async (name: 'export_status.json' | 'ai_monitoring.json') =>
+  (await current()).aiFile?.(name) ?? null
+export const currentAiRunner = async () => (await current()).aiRunner ?? null
