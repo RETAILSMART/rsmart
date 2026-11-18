@@ -8,6 +8,7 @@ import {
   type BaoCaoChayThu,
   type CauHinh,
   type ChiTieuChayThu,
+  type ChuanBiMoBan,
   MUC_TIEU_CHAY_THU_MAC_DINH,
   type MucTieuChayThu,
   type TuanChayThu,
@@ -25,11 +26,13 @@ import { type Tx, type TxCollections, chiGhi } from '../db.ts'
 import type {
   AiPhanHoiRecord,
   CauHinhRecord,
+  DanhMucRecord,
   HoaDonRecord,
   NhuCauBiMatRecord,
   PhieuKiemKhoRecord,
   PhieuXuatHuyRecord,
   SanPhamRecord,
+  TonKhoRecord,
 } from '../records.ts'
 import { type ServiceContext, audit, invalid } from './core.ts'
 
@@ -56,6 +59,55 @@ export interface DuLieuChayThu {
   khachHoi: NhuCauBiMatRecord[]
   phanHoiAi: AiPhanHoiRecord[]
   sanPham: SanPhamRecord[]
+  /** Cho tiến độ chuẩn bị (thiếu = coi như chưa có tồn / chưa biết nhóm). */
+  tonKho?: TonKhoRecord[]
+  danhMuc?: DanhMucRecord[]
+}
+
+/** Tiến độ chuẩn bị mở bán trên mặt hàng đang kinh doanh có quản lý tồn. */
+export function chuanBiMoBan(
+  sanPham: readonly SanPhamRecord[],
+  tonKho: readonly TonKhoRecord[],
+  danhMuc: readonly DanhMucRecord[],
+): ChuanBiMoBan {
+  const dm = new Map(danhMuc.map((d) => [d.maDanhMuc, d]))
+  const goc = (ma: string) => {
+    let d = dm.get(ma)
+    for (let i = 0; d?.maDanhMucCha && i < 5; i++) d = dm.get(d.maDanhMucCha)
+    return d
+  }
+  const ton = new Map(tonKho.map((t) => [t.maSKU, t.soLuongTon]))
+  const dangBan = sanPham.filter((s) => s.dangKinhDoanh && s.loaiHang === 'HANG_HOA')
+  const rows = dangBan.map((s) => {
+    const g = goc(s.maDanhMuc)
+    return {
+      maSKU: s.maSKU,
+      tenSanPham: s.tenSanPham,
+      nhomHang: g?.tenDanhMuc ?? '',
+      thuTu: g?.thuTu ?? 0,
+      maDonVi: s.maDonVi,
+      theoDoiHanSuDung: s.theoDoiHanSuDung,
+      giaBan: s.giaBan,
+      thieuTon: !(Number(ton.get(s.maSKU) ?? '0') > 0),
+      thieuGia: !s.giaDaXacMinh,
+      thieuMaVach: !s.maVachPhu.length && !s.maPLU,
+    }
+  })
+  return {
+    soMatHangDangBan: rows.length,
+    coTon: rows.filter((r) => !r.thieuTon).length,
+    daXacMinhGia: rows.filter((r) => !r.thieuGia).length,
+    coMaVachThat: rows.filter((r) => !r.thieuMaVach).length,
+    conThieu: rows
+      .filter((r) => r.thieuTon || r.thieuGia || r.thieuMaVach)
+      .sort(
+        (a, b) =>
+          a.thuTu - b.thuTu ||
+          a.nhomHang.localeCompare(b.nhomHang, 'vi') ||
+          a.tenSanPham.localeCompare(b.tenSanPham, 'vi'),
+      )
+      .map(({ thuTu: _t, ...r }) => (void _t, r)),
+  }
 }
 
 const median = (xs: number[]): number | null => {
@@ -265,6 +317,7 @@ export function baoCaoChayThu(
     chiTieu,
     theoTuan,
     lyDoTuChoiAi,
+    chuanBi: chuanBiMoBan(d.sanPham, d.tonKho ?? [], d.danhMuc ?? []),
     // Đếm theo ngày có hóa đơn (ngày đóng cửa không phải dữ liệu bán)
     ngayToiHuanLuyenAi: Math.max(0, 90 - soNgayCoBan),
   }

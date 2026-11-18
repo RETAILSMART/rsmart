@@ -1990,6 +1990,8 @@ export interface BaoCaoChayThu {
   /** Tối đa 8 tuần gần nhất, mới nhất trước. */
   theoTuan: TuanChayThu[]
   lyDoTuChoiAi: Array<{ lyDo: string; soLan: number }>
+  /** Tiến độ chuẩn bị mở bán (tồn đầu kỳ, giá đã xác minh, mã vạch thật) trên mặt hàng đang kinh doanh. */
+  chuanBi: ChuanBiMoBan
   /** Tiến độ tới 90 ngày hóa đơn thật (điều kiện huấn luyện lại AI-01 — CLAUDE.md §16.3). */
   ngayToiHuanLuyenAi: number
 }
@@ -2024,4 +2026,24 @@ export interface MaVachGiaKetQua {
   soGiaDoi: number
   /** Mặt hàng có giá được xác nhận (kể cả giá không đổi) → giaDaXacMinh = true. */
   soGiaXacMinh: number
+}
+
+export interface ChuanBiMoBan {
+  soMatHangDangBan: number
+  coTon: number
+  daXacMinhGia: number
+  /** Có mã vạch phụ (mã in trên bao bì) hoặc mã PLU (hàng cân). */
+  coMaVachThat: number
+  /** Mặt hàng còn thiếu ít nhất một mục (theo nhóm hàng, tên). */
+  conThieu: Array<{
+    maSKU: string
+    tenSanPham: string
+    nhomHang: string
+    maDonVi: string
+    theoDoiHanSuDung: boolean
+    giaBan: number
+    thieuTon: boolean
+    thieuGia: boolean
+    thieuMaVach: boolean
+  }>
 }

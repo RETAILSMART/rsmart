@@ -35,6 +35,8 @@ describe('Theo dõi chạy thử', () => {
     expect(the).toHaveTextContent('Chưa đạt')
     expect(the).toHaveTextContent('Mục tiêu: ≤ 30 giây')
     expect(screen.getByText('Theo tuần (thứ Hai – Chủ nhật)')).toBeInTheDocument()
+    expect(screen.getByTestId('chuan-bi-gia')).toHaveTextContent(/^Giá bán đã xác minh0 \//)
+    expect(screen.getByRole('button', { name: /Danh sách còn thiếu/ })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /Sửa mục tiêu/ }))
     const dialog = await screen.findByRole('dialog')

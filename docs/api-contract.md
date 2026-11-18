@@ -323,7 +323,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (153 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (154 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -342,6 +342,8 @@ export interface BaoCaoChayThu {
   /** Tối đa 8 tuần gần nhất, mới nhất trước. */
   theoTuan: TuanChayThu[]
   lyDoTuChoiAi: Array<{ lyDo: string; soLan: number }>
+  /** Tiến độ chuẩn bị mở bán (tồn đầu kỳ, giá đã xác minh, mã vạch thật) trên mặt hàng đang kinh doanh. */
+  chuanBi: ChuanBiMoBan
   /** Tiến độ tới 90 ngày hóa đơn thật (điều kiện huấn luyện lại AI-01 — CLAUDE.md §16.3). */
   ngayToiHuanLuyenAi: number
 }
@@ -399,6 +401,26 @@ export interface TuanChayThu {
   deXuatDuyet: number
   deXuatSua: number
   deXuatTuChoi: number
+}
+
+export interface ChuanBiMoBan {
+  soMatHangDangBan: number
+  coTon: number
+  daXacMinhGia: number
+  /** Có mã vạch phụ (mã in trên bao bì) hoặc mã PLU (hàng cân). */
+  coMaVachThat: number
+  /** Mặt hàng còn thiếu ít nhất một mục (theo nhóm hàng, tên). */
+  conThieu: Array<{
+    maSKU: string
+    tenSanPham: string
+    nhomHang: string
+    maDonVi: string
+    theoDoiHanSuDung: boolean
+    giaBan: number
+    thieuTon: boolean
+    thieuGia: boolean
+    thieuMaVach: boolean
+  }>
 }
 
 export interface CauHinh {

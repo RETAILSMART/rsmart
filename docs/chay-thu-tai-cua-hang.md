@@ -55,6 +55,10 @@ Hiện chỉ `chu_cua_hang` hoạt động; `quan_ly`, `thu_ngan_1`, `thu_kho` �
 - [ ] Đối tác › **Nhà cung cấp**: sửa tên / số điện thoại đúng NCC thật, ngừng hợp tác NCC không dùng.
 - [ ] Điều kiện mua theo mặt hàng (đặt tối thiểu, quy cách thùng, ngày giao): hiện **trống cả 909 dòng** → điền dần cho NCC chính. Thiếu thì đề xuất nhập hàng của AI chỉ làm tròn theo đơn vị nhập.
 
+### Theo dõi tiến độ chuẩn bị
+- Báo cáo › **Theo dõi chạy thử** › thẻ *Chuẩn bị mở bán*: bao nhiêu mặt hàng đang bán đã có tồn / đã xác minh giá / đã có mã vạch thật.
+- Nút **Danh sách còn thiếu** tải file Excel chỉ gồm mặt hàng còn thiếu (cùng tên cột với file đếm tồn) — điền rồi tải lên Tồn đầu kỳ và Mã vạch & giá từ file như file chính.
+
 ### A8. Tồn đầu kỳ — **phải xong TRƯỚC hóa đơn đầu tiên**
 Sau hóa đơn đầu tiên (kể cả hóa đơn bị hủy) màn Tồn đầu kỳ **khóa**; phần còn thiếu phải nhập bằng phiếu nhập / kiểm kho.
 - [ ] Đếm theo file `~/Downloads/ton_dau_ky_mau.xlsx` (xem sheet *Huong dan*): đi từng nhóm kệ, điền ô vàng (và ô xanh — mục A4).

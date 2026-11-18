@@ -18,12 +18,14 @@ import { resetDemoSession, setDemoVaiTro } from '../auth/demoSession.ts'
 import { collection } from './db.ts'
 import type {
   AiPhanHoiRecord,
+  DanhMucRecord,
   HoaDonRecord,
   PhieuKiemKhoRecord,
   PhieuXuatHuyRecord,
   SanPhamRecord,
+  TonKhoRecord,
 } from './records.ts'
-import { baoCaoChayThu, dauTuan } from './services/chayThu.ts'
+import { baoCaoChayThu, chuanBiMoBan, dauTuan } from './services/chayThu.ts'
 
 afterEach(() => resetDemoSession())
 
@@ -41,7 +43,14 @@ const hd = (
     chiTiet: dong.map(([maSKU, laHangTang]) => ({ maSKU, laHangTang: laHangTang ?? false })),
   }) as unknown as HoaDonRecord
 const sp = (maSKU: string, dangKinhDoanh = true) =>
-  ({ maSKU, dangKinhDoanh, loaiHang: 'HANG_HOA' }) as unknown as SanPhamRecord
+  ({
+    maSKU,
+    tenSanPham: maSKU,
+    dangKinhDoanh,
+    loaiHang: 'HANG_HOA',
+    maVachPhu: [],
+    maPLU: null,
+  }) as unknown as SanPhamRecord
 const kk = (ngay: string, dong: Array<[string, string, number, number]>) =>
   ({
     ngayNghiepVu: ngay,
@@ -219,5 +228,54 @@ describe('Chạy thử — API', () => {
     expect(log).toMatchObject({ truoc: MUC_TIEU_CHAY_THU_MAC_DINH, sau: muc })
     setDemoVaiTro('THU_NGAN')
     expect((await loi(apiSend('PUT', '/cau-hinh/muc-tieu-chay-thu', muc))).status).toBe(403)
+  })
+})
+
+describe('Chạy thử — tiến độ chuẩn bị mở bán', () => {
+  it('đếm tồn / giá đã xác minh / mã vạch thật (mã cân PLU tính là có); bỏ hàng ngừng bán; còn thiếu xếp theo nhóm', () => {
+    const s = (o: Partial<SanPhamRecord> & { maSKU: string }) =>
+      ({
+        tenSanPham: o.maSKU,
+        maDanhMuc: 'LA_B',
+        maDonVi: 'GOI',
+        dangKinhDoanh: true,
+        loaiHang: 'HANG_HOA',
+        giaDaXacMinh: false,
+        maVachPhu: [],
+        maPLU: null,
+        theoDoiHanSuDung: false,
+        giaBan: 10_000,
+        ...o,
+      }) as unknown as SanPhamRecord
+    const r = chuanBiMoBan(
+      [
+        s({ maSKU: 'A', giaDaXacMinh: true, maVachPhu: ['8934567000116'] }), // đủ (có tồn bên dưới)
+        s({ maSKU: 'B', maDanhMuc: 'LA_A' }), // thiếu cả 3, nhóm A trước
+        s({ maSKU: 'C', maDonVi: 'KG', maPLU: '00012', giaDaXacMinh: true }), // mã cân = có mã; thiếu tồn
+        s({ maSKU: 'D', dangKinhDoanh: false }), // ngừng bán → không tính
+      ],
+      [
+        { maSKU: 'A', soLuongTon: '5' },
+        { maSKU: 'C', soLuongTon: '0' },
+      ] as unknown as TonKhoRecord[],
+      [
+        { maDanhMuc: 'A', tenDanhMuc: 'Nhóm A', maDanhMucCha: null, thuTu: 1 },
+        { maDanhMuc: 'B', tenDanhMuc: 'Nhóm B', maDanhMucCha: null, thuTu: 2 },
+        { maDanhMuc: 'LA_A', tenDanhMuc: 'Lá A', maDanhMucCha: 'A', thuTu: 0 },
+        { maDanhMuc: 'LA_B', tenDanhMuc: 'Lá B', maDanhMucCha: 'B', thuTu: 0 },
+      ] as unknown as DanhMucRecord[],
+    )
+    expect(r).toMatchObject({ soMatHangDangBan: 3, coTon: 1, daXacMinhGia: 2, coMaVachThat: 2 })
+    expect(r.conThieu.map((x) => [x.maSKU, x.nhomHang, x.thieuTon, x.thieuGia, x.thieuMaVach])).toEqual([
+      ['B', 'Nhóm A', true, true, true],
+      ['C', 'Nhóm B', true, false, false],
+    ])
+  })
+
+  it('API: chế độ demo trả tiến độ trên toàn bộ mặt hàng đang bán', async () => {
+    const r = await baoCao()
+    expect(r.chuanBi.soMatHangDangBan).toBeGreaterThan(600)
+    expect(r.chuanBi.daXacMinhGia).toBe(0) // giá mẫu chưa xác minh
+    expect(r.chuanBi.conThieu.length).toBe(r.chuanBi.soMatHangDangBan)
   })
 })

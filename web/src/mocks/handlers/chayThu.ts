@@ -38,13 +38,15 @@ export const chayThuHandlers = [
       const cauHinh = (await collection('Cau_hinh'))[0]
       if (!cauHinh) throw new Error('Thiếu Cau_hinh')
       const range = { ngayNghiepVu: { gte: tuNgayChayThu(cauHinh, today), lte: today } }
-      const [hoaDon, kiemKho, xuatHuy, khachHoi, phanHoiAi, sanPham] = await Promise.all([
+      const [hoaDon, kiemKho, xuatHuy, khachHoi, phanHoiAi, sanPham, tonKho, danhMuc] = await Promise.all([
         find('Hoa_don', range),
         find('Phieu_kiem_kho', range),
         find('Phieu_xuat_huy', range),
         find('Nhu_cau_bi_mat', range),
         collection('AI_phan_hoi'),
         collection('San_pham'),
+        collection('Ton_kho'),
+        collection('Danh_muc'),
       ])
       const tu = range.ngayNghiepVu.gte
       return HttpResponse.json<ItemResponse<BaoCaoChayThu>>({
@@ -57,6 +59,8 @@ export const chayThuHandlers = [
             // AI_phan_hoi nhỏ (một dòng mỗi lần duyệt) — lọc theo ngày VN của thời điểm phản hồi
             phanHoiAi: phanHoiAi.filter((p) => p.thoiDiem >= startOfBusinessDay(tu)),
             sanPham,
+            tonKho,
+            danhMuc,
           },
           today,
           mucTieuChayThu(cauHinh),
