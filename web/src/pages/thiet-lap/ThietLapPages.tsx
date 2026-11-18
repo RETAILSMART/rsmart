@@ -7,6 +7,7 @@ import {
   Checkbox,
   Col,
   Drawer,
+  Divider,
   Flex,
   Form,
   Input,
@@ -14,6 +15,7 @@ import {
   Modal,
   Radio,
   Row,
+  QRCode,
   Select,
   Skeleton,
   Switch,
@@ -57,6 +59,7 @@ import { QUYEN_NHOM } from '../../app/labels.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
 import { generateTemporaryPassword, passwordError } from '../../domain/password.ts'
 import { normalizePhone, phoneError } from '../../domain/phone.ts'
+import { NGAN_HANG, tenChuTaiKhoanChuan, vietQrPayload } from '../../domain/vietqr.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { DateText } from '../../components/format.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
@@ -81,15 +84,53 @@ const fieldData = (e: unknown) =>
     : []
 
 // ================================================================ Cửa hàng
+type CuaHangForm = CuaHangBody & {
+  coVietQr?: boolean
+  vietQr?: { bin?: string; binKhac?: string; soTaiKhoan?: string; tenChuTaiKhoan?: string }
+}
+
 export function CuaHangPage() {
   const { message } = App.useApp()
   const q = useCuaHangHienTai()
   const save = useUpdateCuaHang()
-  const [form] = Form.useForm<CuaHangBody>()
+  const [form] = Form.useForm<CuaHangForm>()
   const open24 = Form.useWatch('hoatDong24h', form)
+  const coVietQr = Form.useWatch('coVietQr', form)
+  const binChon = Form.useWatch(['vietQr', 'bin'], form)
+  const binKhac = Form.useWatch(['vietQr', 'binKhac'], form)
+  const stk = Form.useWatch(['vietQr', 'soTaiKhoan'], form)
   useEffect(() => {
-    if (q.data) form.setFieldsValue(q.data)
+    if (!q.data) return
+    const tk = q.data.taiKhoanNhanTien
+    const coTrongDs = !!tk && NGAN_HANG.some((n) => n.bin === tk.maNganHang)
+    form.setFieldsValue({
+      ...q.data,
+      coVietQr: !!tk,
+      vietQr: tk
+        ? {
+            bin: coTrongDs ? tk.maNganHang : 'KHAC',
+            binKhac: coTrongDs ? undefined : tk.maNganHang,
+            soTaiKhoan: tk.soTaiKhoan,
+            tenChuTaiKhoan: tk.tenChuTaiKhoan,
+          }
+        : undefined,
+    })
   }, [q.data, form])
+  const binThu = binChon === 'KHAC' ? binKhac : binChon
+  const qrThu = (() => {
+    try {
+      return coVietQr && binThu && stk
+        ? vietQrPayload({
+            maNganHang: binThu,
+            soTaiKhoan: String(stk).replace(/\s/g, ''),
+            soTien: 1000,
+            noiDung: 'RSM THU',
+          })
+        : null
+    } catch {
+      return null
+    }
+  })()
   const submit = async () => {
     const v = await form.validateFields().catch(() => null)
     if (!v) return
@@ -103,6 +144,14 @@ export function CuaHangPage() {
         hoatDong24h: v.hoatDong24h,
         gioMoCua: v.hoatDong24h ? null : (v.gioMoCua ?? null),
         gioDongCua: v.hoatDong24h ? null : (v.gioDongCua ?? null),
+        taiKhoanNhanTien:
+          v.coVietQr && v.vietQr
+            ? {
+                maNganHang: (v.vietQr.bin === 'KHAC' ? v.vietQr.binKhac : v.vietQr.bin) ?? '',
+                soTaiKhoan: v.vietQr.soTaiKhoan ?? '',
+                tenChuTaiKhoan: v.vietQr.tenChuTaiKhoan ?? '',
+              }
+            : null,
       })
       message.success('Đã lưu thông tin cửa hàng')
     } catch (e) {
@@ -189,6 +238,91 @@ export function CuaHangPage() {
                 </>
               ) : null}
             </Row>
+            <Divider style={{ margin: '4px 0 16px' }} />
+            <Form.Item
+              name="coVietQr"
+              label="Nhận chuyển khoản qua VietQR"
+              valuePropName="checked"
+              extra="Màn thanh toán hiện mã QR đúng số tiền, nội dung = mã tham chiếu hóa đơn; khách quét bằng app ngân hàng bất kỳ. Thu ngân xác nhận khi thấy tiền về (chưa đối soát tự động)."
+            >
+              <Switch />
+            </Form.Item>
+            {coVietQr ? (
+              <Row gutter={16}>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name={['vietQr', 'bin']}
+                    label="Ngân hàng"
+                    rules={[{ required: true, message: 'Chọn ngân hàng' }]}
+                  >
+                    <Select
+                      showSearch
+                      optionFilterProp="label"
+                      options={[
+                        ...NGAN_HANG.map((n) => ({ value: n.bin, label: `${n.ten} (${n.bin})` })),
+                        { value: 'KHAC', label: 'Ngân hàng khác — nhập mã BIN' },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+                {binChon === 'KHAC' ? (
+                  <Col xs={24} md={12}>
+                    <Form.Item
+                      name={['vietQr', 'binKhac']}
+                      label="Mã BIN ngân hàng (6 số)"
+                      rules={[
+                        {
+                          required: true,
+                          pattern: /^\d{6}$/,
+                          message: 'Mã BIN gồm 6 số (tra trên trang NAPAS / hỏi ngân hàng)',
+                        },
+                      ]}
+                    >
+                      <Input maxLength={6} inputMode="numeric" />
+                    </Form.Item>
+                  </Col>
+                ) : null}
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name={['vietQr', 'soTaiKhoan']}
+                    label="Số tài khoản"
+                    rules={[{ required: true, pattern: /^\d{6,19}$/, message: 'Số tài khoản 6–19 chữ số' }]}
+                    normalize={(v: string) => v.replace(/\s/g, '')}
+                  >
+                    <Input maxLength={19} inputMode="numeric" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name={['vietQr', 'tenChuTaiKhoan']}
+                    label="Tên chủ tài khoản"
+                    rules={[{ required: true, min: 2, max: 50 }]}
+                    normalize={(v: string) => tenChuTaiKhoanChuan(v) + (/\s$/.test(v) ? ' ' : '')}
+                    extra="In hoa không dấu, đúng như trên app ngân hàng."
+                  >
+                    <Input maxLength={50} />
+                  </Form.Item>
+                </Col>
+                {qrThu ? (
+                  <Col span={24}>
+                    <Flex gap={16} align="center" style={{ marginBottom: 16 }}>
+                      <QRCode
+                        value={qrThu}
+                        size={132}
+                        bordered={false}
+                        aria-label="QR thử 1.000đ"
+                        style={{ flex: 'none' }}
+                      />
+                      <Typography.Paragraph type="secondary" style={{ margin: 0, fontSize: 12 }}>
+                        <b>Kiểm tra trước khi dùng:</b> mở app ngân hàng trên điện thoại, quét mã này — app
+                        phải hiện đúng tên chủ tài khoản và số tiền 1.000 ₫. Chuyển thử rồi xem tiền về đúng
+                        tài khoản cửa hàng. Sai ngân hàng / số tài khoản thì tiền của khách đi nhầm chỗ.
+                      </Typography.Paragraph>
+                    </Flex>
+                  </Col>
+                ) : null}
+              </Row>
+            ) : null}
             <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
               Múi giờ {q.data.muiGio} · tiền tệ {q.data.tienTe} — cố định cho cửa hàng tại Việt Nam.
             </Typography.Paragraph>

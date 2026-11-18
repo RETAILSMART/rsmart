@@ -298,7 +298,7 @@ Cột "Dữ liệu cho AI" là các field **phải ghi lại từ ngày đầu**
 | Tích hợp | Ưu tiên | Ghi chú |
 |---|---|---|
 | **Import dữ liệu từ KiotViet** (Excel + Public API) | P1 | Giúp chuyển đổi khách hàng và **lấy hóa đơn thật để train AI** (§15.2) |
-| VietQR / webhook ngân hàng | P2 | Đối soát tự động |
+| VietQR / webhook ngân hàng | P2 | ✅ 18/11 VietQR động (Thiết lập › Cửa hàng; POS chuyển khoản, sinh trên máy, `domain/vietqr.ts`); còn: đối soát tự động qua webhook |
 | Hóa đơn điện tử (HĐĐT) / máy tính tiền | P2 | Kết nối nhà cung cấp HĐĐT; xác minh văn bản pháp luật hiện hành (NĐ 123/2020 và các nghị định sửa đổi) trước khi làm |
 | Public API + Webhook của RETAILSMART | P2 | Mô phỏng theo KiotViet: OAuth2 client credentials, phân trang `pageSize ≤ 100` + `currentItem`, đồng bộ tăng dần `lastModifiedFrom` + `removedIds` |
 

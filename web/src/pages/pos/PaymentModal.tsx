@@ -1,16 +1,19 @@
 import { Alert, Button, Flex, Input, Modal, QRCode, Segmented, Typography } from 'antd'
 import { useState } from 'react'
+import { useCuaHangHienTai } from '../../api/hooks.ts'
 import type { HoaDonBody, PhuongThucThanhToan } from '../../api/types.ts'
 import { BRAND } from '../../app/brand.ts'
 import { PHUONG_THUC_LABEL } from '../../app/labels.ts'
 import { MoneyInput } from '../../components/form/MoneyInput.tsx'
 import { cashSuggestions } from '../../domain/invoice.ts'
 import { formatVnd } from '../../domain/money.ts'
+import { noiDungChuyenKhoan, tenNganHang, vietQrPayload } from '../../domain/vietqr.ts'
 
 type Mode = PhuongThucThanhToan | 'KET_HOP'
 
 /**
- * Thanh toán (F9): tiền mặt (gợi ý mệnh giá, tiền thừa), chuyển khoản (QR minh họa), thẻ, ví, hoặc kết hợp tiền mặt + 1 phương thức khác.
+ * Thanh toán (F9): tiền mặt (gợi ý mệnh giá, tiền thừa), chuyển khoản (VietQR động theo số tiền khi cửa hàng đã khai tài
+ * khoản nhận tiền — Thiết lập › Cửa hàng; chưa khai: QR minh họa), thẻ, ví, hoặc kết hợp tiền mặt + 1 phương thức khác.
  * Enter = xác nhận khi hợp lệ.
  */
 function PaymentBody({
@@ -36,6 +39,9 @@ function PaymentBody({
   const [cashPart, setCashPart] = useState<number | null>(0)
   const [other, setOther] = useState<Exclude<PhuongThucThanhToan, 'TIEN_MAT'>>('CHUYEN_KHOAN')
   const [maGiaoDich, setMaGiaoDich] = useState('')
+  // VietQR: sinh trên máy (không cần mạng); thông tin tài khoản nằm trong bản sao dữ liệu POS khi mất mạng
+  const tk = useCuaHangHienTai().data?.taiKhoanNhanTien ?? null
+  const noiDung = noiDungChuyenKhoan(`RSM ${maThamChieu}`)
 
   const cash = mode === 'TIEN_MAT' ? total : mode === 'KET_HOP' ? Math.min(cashPart ?? 0, total) : 0
   const nonCashMethod: PhuongThucThanhToan | null =
@@ -51,7 +57,12 @@ function PaymentBody({
     const tt: HoaDonBody['thanhToan'] = []
     if (cash > 0) tt.push({ phuongThuc: 'TIEN_MAT', soTien: cash, maGiaoDich: null })
     if (nonCash > 0 && nonCashMethod)
-      tt.push({ phuongThuc: nonCashMethod, soTien: nonCash, maGiaoDich: maGiaoDich.trim() || null })
+      tt.push({
+        phuongThuc: nonCashMethod,
+        soTien: nonCash,
+        // Chuyển khoản VietQR: mặc định lưu nội dung chuyển khoản → đối chiếu sao kê ngân hàng
+        maGiaoDich: maGiaoDich.trim() || (nonCashMethod === 'CHUYEN_KHOAN' && tk ? noiDung : null),
+      })
     onConfirm(tt, cash > 0 ? tendered : null)
   }
 
@@ -146,7 +157,38 @@ function PaymentBody({
           </div>
         ) : null}
 
-        {nonCashMethod === 'CHUYEN_KHOAN' && nonCash > 0 ? (
+        {nonCashMethod === 'CHUYEN_KHOAN' && nonCash > 0 && tk ? (
+          <Flex gap={16} align="center">
+            <QRCode
+              value={vietQrPayload({
+                maNganHang: tk.maNganHang,
+                soTaiKhoan: tk.soTaiKhoan,
+                soTien: nonCash,
+                noiDung,
+              })}
+              size={168}
+              aria-label="Mã VietQR"
+              style={{ flex: 'none' }}
+            />
+            <div>
+              <Typography.Text strong style={{ display: 'block', fontSize: 18 }}>
+                {formatVnd(nonCash)}
+              </Typography.Text>
+              <Typography.Text style={{ display: 'block' }}>
+                {tenNganHang(tk.maNganHang)} · {tk.soTaiKhoan}
+              </Typography.Text>
+              <Typography.Text style={{ display: 'block' }}>{tk.tenChuTaiKhoan}</Typography.Text>
+              <Typography.Text type="secondary" style={{ display: 'block' }}>
+                Nội dung: <b>{noiDung}</b>
+              </Typography.Text>
+              <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 6 }}>
+                Khách quét bằng app ngân hàng. Chỉ bấm hoàn tất khi đã thấy tiền về tài khoản (thông báo ngân
+                hàng).
+              </Typography.Text>
+            </div>
+          </Flex>
+        ) : null}
+        {nonCashMethod === 'CHUYEN_KHOAN' && nonCash > 0 && !tk ? (
           <Flex gap={16} align="center">
             <QRCode value={`RSMART-DEMO|${maThamChieu}|${nonCash}`} size={140} />
             <div>
@@ -154,7 +196,7 @@ function PaymentBody({
                 type="warning"
                 showIcon
                 title="QR minh họa — KHÔNG phải mã chuyển tiền thật"
-                description="Bản demo chưa nối ngân hàng (VietQR + đối soát ở Phase 4). Thu ngân xác nhận khi thấy tiền về tài khoản."
+                description="Cửa hàng chưa khai tài khoản nhận tiền (Thiết lập › Cửa hàng › Nhận chuyển khoản qua VietQR). Thu ngân xác nhận khi thấy tiền về tài khoản."
               />
               <Typography.Text strong style={{ display: 'block', marginTop: 8 }}>
                 Số tiền: {formatVnd(nonCash)}

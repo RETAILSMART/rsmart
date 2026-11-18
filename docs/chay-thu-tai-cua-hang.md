@@ -29,6 +29,11 @@
 - [ ] Máy quét mã vạch: loại cắm USB như bàn phím; thử quét vào một ô chữ bất kỳ → phải hiện dãy số rồi xuống dòng.
 - [ ] Máy in tem: Hàng hóa › tick các mặt hàng › **In tem** → chọn khổ tem (40×30 / 50×30 / 35×22 mm), đơn vị, số tem → In. Trong hộp thoại in: chọn máy in tem, khổ giấy đúng cỡ tem, lề = không, tỷ lệ 100%. In thử 1 tem rồi **quét thử trên POS**. Dán tem cho hàng không có mã trên bao bì (rau củ, đồ chế biến, hàng chia lẻ).
 
+### A3b. Nhận chuyển khoản (VietQR)
+- [ ] Thiết lập › **Cửa hàng** › bật *Nhận chuyển khoản qua VietQR* → chọn ngân hàng, số tài khoản, tên chủ tài khoản.
+- [ ] **Quét mã QR thử 1.000 ₫** bằng app ngân hàng trên điện thoại: app phải hiện đúng tên chủ tài khoản → chuyển thử → xem tiền về đúng tài khoản cửa hàng. Rồi mới Lưu và dùng.
+- Khi bán: chọn *Chuyển khoản* → khách quét mã trên màn hình (đúng số tiền) → **chỉ bấm hoàn tất khi đã thấy tiền về** (chưa đối soát tự động). Nội dung chuyển khoản `RSM …` được lưu trên hóa đơn để đối chiếu sao kê.
+
 ### A4. Giá bán & mã vạch thật — **bắt buộc**, làm cùng lúc khi đi đếm
 Cả **696/696 mặt hàng có giá bán chưa xác minh** (673 giá từ dữ liệu mẫu, 23 giá tham khảo thị trường) và **696/696 mã vạch là mã nội bộ** (đầu số 20, không in trên bao bì — hàng Việt Nam thường bắt đầu 893). Chưa làm thì bán sai giá và quét hàng thật trên POS báo *"Không tìm thấy hàng"*.
 - [ ] Trong file `~/Downloads/ton_dau_ky_mau.xlsx`, ô **xanh**:

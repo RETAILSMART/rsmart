@@ -95,6 +95,13 @@ export const thietLapHandlers = [
         )
       )
         return badRequest('Body thông tin cửa hàng sai kiểu dữ liệu')
+      const tk = b.taiKhoanNhanTien
+      if (
+        tk !== undefined &&
+        tk !== null &&
+        !(isObj(tk) && ['maNganHang', 'soTaiKhoan', 'tenChuTaiKhoan'].every((k) => typeof tk[k] === 'string'))
+      )
+        return badRequest('taiKhoanNhanTien cần maNganHang, soTaiKhoan, tenChuTaiKhoan (chuỗi) hoặc null')
       const input: CuaHangBody = {
         tenCuaHang: b.tenCuaHang,
         diaChi: (b.diaChi as string | null | undefined) ?? null,
@@ -104,6 +111,7 @@ export const thietLapHandlers = [
         hoatDong24h: b.hoatDong24h,
         gioMoCua: (b.gioMoCua as string | null | undefined) ?? null,
         gioDongCua: (b.gioDongCua as string | null | undefined) ?? null,
+        ...(tk !== undefined ? { taiKhoanNhanTien: tk as CuaHangBody['taiKhoanNhanTien'] } : {}),
       }
       const out = await runWrite(request, 'CAU_HINH_SUA', THIET_LAP_COLLECTIONS, (tx, ctx) =>
         updateCuaHang(tx, ctx, input),

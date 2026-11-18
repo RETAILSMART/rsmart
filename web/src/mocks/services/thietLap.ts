@@ -25,6 +25,7 @@ import { BusinessError, type ServiceContext, audit, invalid, nextCounter } from 
 import { dataFromTx, previewKhuyenMai } from './khuyenMai.ts'
 import { businessDate } from '../../domain/date.ts'
 import { normalizePhone, phoneError } from '../../domain/phone.ts'
+import { tenChuTaiKhoanChuan } from '../../domain/vietqr.ts'
 
 export const THIET_LAP_COLLECTIONS: readonly CollectionName[] = [
   'Cua_hang',
@@ -61,6 +62,21 @@ export function updateCuaHang(tx: Tx, ctx: ServiceContext, input: CuaHangBody): 
     if (!input.gioMoCua || !HHMM.test(input.gioMoCua)) e.gioMoCua = 'Giờ mở cửa HH:mm'
     if (!input.gioDongCua || !HHMM.test(input.gioDongCua)) e.gioDongCua = 'Giờ đóng cửa HH:mm'
   }
+  // VietQR (DMC-08): vắng = giữ nguyên; null = bỏ; tên chủ tài khoản chuẩn hóa in hoa không dấu như trên app ngân hàng
+  let tk = cur.taiKhoanNhanTien
+  if (input.taiKhoanNhanTien !== undefined) {
+    const t = input.taiKhoanNhanTien
+    if (t === null) tk = null
+    else {
+      const ten = tenChuTaiKhoanChuan(t.tenChuTaiKhoan)
+      const stk = t.soTaiKhoan.replace(/\s/g, '')
+      if (!/^\d{6}$/.test(t.maNganHang)) e['taiKhoanNhanTien.maNganHang'] = 'Chọn ngân hàng (mã BIN 6 số)'
+      if (!/^\d{6,19}$/.test(stk)) e['taiKhoanNhanTien.soTaiKhoan'] = 'Số tài khoản 6–19 chữ số'
+      if (!/^[A-Z0-9 ]{2,50}$/.test(ten))
+        e['taiKhoanNhanTien.tenChuTaiKhoan'] = 'Tên chủ tài khoản 2–50 ký tự'
+      tk = { maNganHang: t.maNganHang, soTaiKhoan: stk, tenChuTaiKhoan: ten }
+    }
+  }
   if (Object.keys(e).length) throw invalid('Thông tin cửa hàng chưa hợp lệ', { truongLoi: e })
   const doc: CuaHangRecord = {
     ...cur,
@@ -72,13 +88,21 @@ export function updateCuaHang(tx: Tx, ctx: ServiceContext, input: CuaHangBody): 
     hoatDong24h: input.hoatDong24h,
     gioMoCua: input.hoatDong24h ? null : input.gioMoCua,
     gioDongCua: input.hoatDong24h ? null : input.gioDongCua,
+    taiKhoanNhanTien: tk,
   }
   tx.put('Cua_hang', doc)
   audit(tx, ctx, {
     hanhDong: 'SUA_CUA_HANG',
     collection: 'Cua_hang',
     ma: cur.maCuaHang,
-    sau: { tenCuaHang: ten },
+    sau: {
+      tenCuaHang: ten,
+      // Đổi tài khoản nhận tiền là thao tác nhạy cảm → ghi rõ trước / sau (không lộ gì ngoài số tài khoản đã in trên QR)
+      ...(JSON.stringify(cur.taiKhoanNhanTien) !== JSON.stringify(tk) ? { taiKhoanNhanTien: tk } : {}),
+    },
+    ...(JSON.stringify(cur.taiKhoanNhanTien) !== JSON.stringify(tk)
+      ? { truoc: { taiKhoanNhanTien: cur.taiKhoanNhanTien } }
+      : {}),
   })
   return doc
 }

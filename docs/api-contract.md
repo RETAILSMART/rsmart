@@ -2157,6 +2157,8 @@ export interface CuaHangBody {
   hoatDong24h: boolean
   gioMoCua: string | null
   gioDongCua: string | null
+  /** Tài khoản nhận chuyển khoản cho VietQR động; vắng = giữ nguyên, null = bỏ. */
+  taiKhoanNhanTien?: CuaHang['taiKhoanNhanTien']
 }
 
 export interface NguoiDung {
