@@ -2,11 +2,12 @@
  * Dữ liệu ngoài collection cho backend (web/src/mocks/extraData.ts › ExtraDataSource):
  * - Envelope AI: ĐỌC file ai/outputs/*.json do lớp AI ghi nguyên tử (CLAUDE.md INV-02) — đọc lại khi file đổi.
  * - Lịch sử bán MÔ PHỎNG cho biểu đồ trước ngày khởi tạo (giống bản demo, có nhãn mô phỏng trên giao diện).
- *   Tắt bằng RSMART_DEMO_HISTORY=false khi chạy cửa hàng thật.
+ *   Tự tắt khi database ở chế độ bán thật (không còn mặt hàng MO_PHONG); tắt hẳn bằng RSMART_DEMO_HISTORY=false.
+ *   Dựng lỗi → bỏ qua (biểu đồ không có phần mô phỏng), không làm hỏng API.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { collection } from '../../web/src/mocks/db.ts'
+import { collection, find } from '../../web/src/mocks/db.ts'
 import {
   AI_FILES,
   type Ai01History,
@@ -26,15 +27,35 @@ export function createExtraSource(
   backup?: BackupService,
 ): ExtraDataSource {
   const envelopes = new Map<string, { mtimeMs: number; data: RawEnvelope }>()
-  let history: Promise<{ moPhong: SalesHistory; ai01: Ai01History } | null> | null = null
+  type History = { moPhong: SalesHistory; ai01: Ai01History } | null
+  // Dựng lại khi ngày khởi tạo / danh mục mô phỏng đổi (chuyển sang bán thật) — không cần khởi động lại máy chủ
+  let history: { key: string; value: Promise<History> } | null = null
 
-  async function loadHistory() {
+  function buildHistory(ngayKhoiTao: string, oldToNew: ReadonlyMap<string, string>): Promise<History> {
+    try {
+      return Promise.resolve(buildDemoHistory(ngayKhoiTao, oldToNew) as NonNullable<History>)
+    } catch (e) {
+      // Lịch sử mô phỏng chỉ để vẽ biểu đồ — lỗi (VD file nguồn không phủ khoảng ngày) không được làm hỏng Tổng quan / báo cáo
+      console.warn(`Bỏ qua lịch sử bán mô phỏng: ${e instanceof Error ? e.message : String(e)}`)
+      return Promise.resolve(null)
+    }
+  }
+
+  async function loadHistory(): Promise<History> {
     if (!demoHistory) return null
-    const [cauHinh, sanPham] = await Promise.all([collection('Cau_hinh'), collection('San_pham')])
+    const [cauHinh, moPhong] = await Promise.all([
+      collection('Cau_hinh'),
+      find('San_pham', { loaiDuLieu: 'MO_PHONG' }),
+    ])
     const ngayKhoiTao = cauHinh[0]?.ngayKhoiTao
-    if (!ngayKhoiTao) return null
-    const oldToNew = new Map(sanPham.flatMap((s) => (s.maSKUCu ?? []).map((c) => [c, s.maSKU] as const)))
-    return buildDemoHistory(ngayKhoiTao, oldToNew) as { moPhong: SalesHistory; ai01: Ai01History }
+    // Chế độ bán thật (init-db --ban-that): danh mục đã đổi nhãn THAT → không trình bày doanh số mô phỏng (CLAUDE.md §0.8)
+    if (!ngayKhoiTao || !moPhong.length) return null
+    const key = `${ngayKhoiTao}|${moPhong.length}`
+    if (history?.key !== key) {
+      const oldToNew = new Map(moPhong.flatMap((s) => (s.maSKUCu ?? []).map((c) => [c, s.maSKU] as const)))
+      history = { key, value: buildHistory(ngayKhoiTao, oldToNew) }
+    }
+    return history.value
   }
 
   return {
@@ -49,12 +70,10 @@ export function createExtraSource(
       return data
     },
     async salesHistory() {
-      history ??= loadHistory()
-      return (await history)?.moPhong ?? null
+      return (await loadHistory())?.moPhong ?? null
     },
     async ai01History() {
-      history ??= loadHistory()
-      return (await history)?.ai01 ?? null
+      return (await loadHistory())?.ai01 ?? null
     },
     // S6: file vận hành do lớp AI ghi nguyên tử (export_status.json, ai_monitoring.json)
     async aiFile(name) {
