@@ -192,7 +192,7 @@ export function banTheoSku(d: ReportData, tuNgay: string, denNgay: string): Map<
 }
 
 // ---------------------------------------------------------------- Tổng quan
-export function tongQuan(d: ReportData, withProfit: boolean): Omit<TongQuan, 'ai'> {
+export function tongQuan(d: ReportData, withProfit: boolean): Omit<TongQuan, 'ai' | 'khachHoiHetHang'> {
   const ix = index(d)
   const homQua = addDays(d.today, -1)
   const top = [...banTheoSku(d, addDays(d.today, -6), d.today)]

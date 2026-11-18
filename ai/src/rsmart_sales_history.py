@@ -11,6 +11,9 @@ Quy tắc:
   nhập lô còn hạn đầu tiên hoặc lần bán đầu tiên). Từ đó tới ngày dữ liệu cuối, ngày không bán = 0.
 - Ngày bị kiểm duyệt (`is_censored`): tổng thời gian không còn hàng bán được (Su_kien_het_hang) trong ngày VN ≥ 2 giờ —
   bán 0 hôm đó không có nghĩa là không có cầu. Dự báo bỏ các ngày này khỏi thống kê trượt.
+  Ngày có ghi "khách hỏi mà hết hàng" (Nhu_cau_bi_mat — hết, hoặc còn nhưng không đủ số khách cần) cũng là ngày bị kiểm
+  duyệt (chủ dự án chốt 18/11/2026): KHÔNG cộng số lượng khách nói vào cầu (chưa chắc chắn), chỉ không để ngày đó kéo
+  trung bình xuống. Hàng chưa kinh doanh (chỉ có mô tả) không vào lịch sử.
 - Mặt hàng cần ≥ 28 ngày lịch sử (từ lúc mở bán) mới được dự báo; ít hơn → "chưa đủ dữ liệu" (chủ dự án chốt 17/11/2026).
 - Ngày dữ liệu cuối = min(ngày hóa đơn cuối, ngày đánh giá − 1): ngày đang bán dở không vào lịch sử.
 - Giá = giá bán đơn vị cơ bản có hiệu lực lúc 12:00 ngày đó (Lich_su_gia). Ngày lễ / thời tiết quá khứ từ file đã có.
@@ -137,6 +140,28 @@ def _weather(path: Path) -> Dict[date, Tuple[float, float]]:
     }
 
 
+def lost_sales_records(snap: RsmartSnapshot) -> List[Dict[str, Any]]:
+    """Các lần "khách hỏi mà hết hàng" có mã hàng: {date (ngày VN), sku, qty (None nếu không ghi)}."""
+    out: List[Dict[str, Any]] = []
+    for r in snap.collections.get("Nhu_cau_bi_mat") or []:
+        sku = r.get("maSKU")
+        d = parse_local_date(r.get("ngayNghiepVu") or r.get("thoiDiem"))
+        if sku and d is not None:
+            q = r.get("soLuongUocTinh")
+            out.append({"date": d, "sku": sku, "qty": num(q) if q is not None else None})
+    return out
+
+
+def lost_sales_counts(snap: RsmartSnapshot, end: date, days: int = 7) -> Dict[str, int]:
+    """Số lần khách hỏi mà hết hàng theo mặt hàng trong `days` ngày tới hết ngày `end` (giờ VN)."""
+    start = end - timedelta(days=days - 1)
+    counts: Dict[str, int] = defaultdict(int)
+    for r in lost_sales_records(snap):
+        if start <= r["date"] <= end:
+            counts[r["sku"]] += 1
+    return dict(counts)
+
+
 def _empty(stats: Dict[str, Any]) -> SalesHistory:
     return SalesHistory(pd.DataFrame(columns=FRAME_COLUMNS), None, None, {}, stats)
 
@@ -238,6 +263,15 @@ def build_sales_history(
                 d += timedelta(days=1)
         censored.update((d, sku) for d, h in hours.items() if h >= CENSOR_MIN_HOURS)
 
+    # 4b. Khách hỏi mà hết hàng → ngày đó bị kiểm duyệt (không cộng số lượng khách nói vào cầu)
+    lost: Set[Tuple[date, str]] = set()
+    for r in lost_sales_records(snap):
+        d, sku = r["date"], r["sku"]
+        if sku in sku_start and sku_start[sku] <= d <= data_end:
+            lost.add((d, sku))
+    lost_only = lost - censored
+    censored |= lost
+
     # 5. Giá đơn vị cơ bản theo ngày (Lich_su_gia), lịch, thời tiết
     prices: Dict[str, List[Tuple[datetime, Optional[datetime], int]]] = defaultdict(list)
     for r in snap.collections.get("Lich_su_gia") or []:
@@ -282,6 +316,8 @@ def build_sales_history(
         "returnsIgnored": returns_ignored,
         "linesOutsideCatalog": outside_catalog,
         "censoredSkuDays": len(censored),
+        "lostSalesSkuDays": len(lost),
+        "lostSalesOnlyCensoredSkuDays": len(lost_only),
         "weatherMissingDays": sum(1 for i in range(real_days) if store_start + timedelta(days=i) not in weather),
     }
     return SalesHistory(frame, store_start, data_end, sku_start, stats)

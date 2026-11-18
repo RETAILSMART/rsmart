@@ -249,6 +249,7 @@ export function canhBaoRows(env: RawEnvelope, d: AiRefData): AiCanhBaoTonKho[] {
         protectionDays: numOrNull(r.protectionDays),
         stockoutProbability: numOrNull(r.stockoutProbability),
         stockoutProbabilityCycle: numOrNull(r.stockoutProbabilityCycle),
+        khachHoi7Ngay: num(r.lostSalesCount7d),
         canhBaoPhu: (Array.isArray(r.secondaryAlerts) ? (r.secondaryAlerts as unknown[]) : []).flatMap(
           (a) => {
             const x = (a ?? {}) as Record<string, unknown>
@@ -305,6 +306,7 @@ export function deXuatNhapRows(env: RawEnvelope, d: AiRefData, withCost: boolean
         serviceLevel: numOrNull(r.serviceLevel),
         reviewPeriodDays: numOrNull(r.reviewPeriodDays) ?? 7,
         stockoutProbabilityBeforeArrival: numOrNull(r.stockoutProbabilityBeforeArrival),
+        khachHoi7Ngay: num(r.lostSalesCount7d),
         ...purchaseUnitOf(r, d),
         gopTuMaCu: [],
         phanHoi: feedbackView(fb.get(str(r.sku)), ix.users),

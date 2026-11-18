@@ -38,12 +38,13 @@ import { CtaButton } from '../../components/CtaButton.tsx'
 import { MoneyInput } from '../../components/form/MoneyInput.tsx'
 import { DateText, MoneyText } from '../../components/format.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
-import { mulDecimal } from '../../domain/decimal.ts'
+import { isPositiveDecimal, mulDecimal } from '../../domain/decimal.ts'
 import { formatVnd } from '../../domain/money.ts'
 import { ReceiptModal } from './HoaDonIn.tsx'
 import { OfflineBanner } from './OfflinePanel.tsx'
 import { hoaDonTam, isNetworkError } from './offline.ts'
 import { posNow, useOfflineQueue, useOfflineSync, usePosCatalog } from './useOffline.ts'
+import { type KhachHoiHang, KhachHoiModal } from './KhachHoiModal.tsx'
 import { PaymentModal } from './PaymentModal.tsx'
 import { PosCart } from './PosCart.tsx'
 import { PosSearch, type PosSearchHandle } from './PosSearch.tsx'
@@ -135,6 +136,9 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
   const discountRef = useRef<GetRef<typeof InputNumber>>(null)
   const noteRef = useRef<InputRef>(null)
   const [customerOpen, setCustomerOpen] = useState(false)
+  const [khachHoiOpen, setKhachHoiOpen] = useState(false)
+  // Hàng vừa quét / chọn mà hết — F7 điền sẵn mặt hàng này
+  const [vuaHet, setVuaHet] = useState<KhachHoiHang | null>(null)
   const promos = useKhuyenMaiDangApDung()
   const danhMuc = useDanhMucList()
   const cauHinh = useCauHinh()
@@ -171,7 +175,7 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
   })
   const { totals, error: totalError } = pricing
   const kmDong = pricing.khuyenMaiDong.flat().reduce((sum, k) => sum + k.soTienGiam, 0)
-  const modalOpen = paying || Boolean(receipt) || customerOpen
+  const modalOpen = paying || Boolean(receipt) || customerOpen || khachHoiOpen
 
   useEffect(() => savePosState(userKey, state), [userKey, state])
 
@@ -179,6 +183,16 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
     const doAdd = () => {
       set((s) => addProduct(s, sp, unitForBarcode(sp, code)))
       setSelected(null)
+      if (!isPositiveDecimal(sp.soLuongCoTheBan)) {
+        const h = {
+          maSKU: sp.maSKU,
+          tenSanPham: sp.tenSanPham,
+          donVi: sp.donVi,
+          soLuongCoTheBan: sp.soLuongCoTheBan,
+        }
+        setVuaHet(h)
+        message.warning(`${sp.tenSanPham} đã hết hàng — khách không mua được thì bấm F7 để ghi lại`)
+      }
     }
     if (sp.hanCheDoTuoi && !tab.xacNhanDoTuoi) {
       // Luật 44/2019/QH14: không bán bia cho người dưới 18 tuổi — thu ngân xác nhận 1 phím (Enter)
@@ -278,6 +292,21 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
   )
   useHotkey('F8', () => set(addTab), !modalOpen)
   useHotkey('F9', openPayment, !modalOpen)
+  // Khách hỏi mà hết hàng: điền sẵn hàng vừa hết, hoặc dòng đang chọn (khách cần nhiều hơn số còn)
+  const openKhachHoi = () => {
+    if (offline) return message.warning('Đang mất mạng — ghi khách hỏi mà hết hàng cần có mạng')
+    setKhachHoiOpen(true)
+  }
+  useHotkey('F7', openKhachHoi, !modalOpen)
+  const selectedLine = tab.lines.find((l) => l.key === selected)
+  const khachHoiInitial: KhachHoiHang | null = selectedLine
+    ? {
+        maSKU: selectedLine.maSKU,
+        tenSanPham: selectedLine.tenSanPham,
+        donVi: selectedLine.donViCoBan,
+        soLuongCoTheBan: selectedLine.soLuongCoTheBan,
+      }
+    : vuaHet
   useEffect(() => {
     // Esc: xóa dòng đang chọn — chỉ khi không gõ trong ô nhập và không có hộp thoại nào đang mở
     const onKey = (e: KeyboardEvent) => {
@@ -456,13 +485,24 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
             >
               Thanh toán (F9)
             </CtaButton>
+            <Button onClick={openKhachHoi}>Khách hỏi mà hết hàng (F7)</Button>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              F2 tìm hàng · F4 khách hàng · F8 hóa đơn mới · F6 giảm giá · F9 thanh toán · Esc xóa dòng đang
-              chọn
+              F2 tìm hàng · F4 khách hàng · F8 hóa đơn mới · F6 giảm giá · F7 khách hỏi hết hàng · F9 thanh
+              toán · Esc xóa dòng đang chọn
             </Typography.Text>
           </Flex>
         </Card>
 
+        {khachHoiOpen && (
+          <KhachHoiModal
+            initial={khachHoiInitial}
+            onClose={() => {
+              setKhachHoiOpen(false)
+              setVuaHet(null)
+              searchRef.current?.focus()
+            }}
+          />
+        )}
         <PaymentModal
           open={paying}
           total={totals?.tongThanhToan ?? 0}

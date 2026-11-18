@@ -68,11 +68,13 @@ COLLECTIONS: Dict[str, Optional[Dict[str, int]]] = {
     },
     "Su_kien_het_hang": None,
     "Lich_su_gia": None,
+    # Khách hỏi mà hết hàng (lost sales, 18/11/2026) — không đọc người ghi (maNguoiDung) / ca
+    "Nhu_cau_bi_mat": {"maSKU": 1, "moTaHangHoa": 1, "soLuongUocTinh": 1, "thoiDiem": 1, "ngayNghiepVu": 1},
 }
 
 # Collection lớn dần → chỉ đọc N ngày gần nhất (lọc theo ngày nghiệp vụ "YYYY-MM-DD", có index)
 SALES_LOOKBACK_DAYS = 400
-WINDOWED: Dict[str, str] = {"Hoa_don": "ngayNghiepVu", "Tra_hang": "ngayNghiepVu"}
+WINDOWED: Dict[str, str] = {"Hoa_don": "ngayNghiepVu", "Tra_hang": "ngayNghiepVu", "Nhu_cau_bi_mat": "ngayNghiepVu"}
 
 # Quyền ghi — tài khoản AI có bất kỳ quyền nào dưới đây thì từ chối chạy (INV-01).
 WRITE_ACTIONS = frozenset({

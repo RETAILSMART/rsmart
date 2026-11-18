@@ -29,6 +29,7 @@ import {
   xntGroupQueries,
   xuatNhapTon,
 } from '../services/baoCao.ts'
+import { khachHoiTongQuan } from '../services/nhuCauBiMat.ts'
 import { aiTongQuan } from './ai.ts'
 import {
   apiPath,
@@ -155,10 +156,14 @@ export const baoCaoHandlers = [
       const session = await authorize(request, { quyen: 'BAO_CAO_XEM' })
       if (session instanceof Response) return session
       const today = serverToday()
-      const d = await loadReportData({ tu: addDays(today, -6), den: today, doanhThuTu: addDays(today, -29) })
+      const [d, khachHoi] = await Promise.all([
+        loadReportData({ tu: addDays(today, -6), den: today, doanhThuTu: addDays(today, -29) }),
+        find('Nhu_cau_bi_mat', { ngayNghiepVu: today }),
+      ])
       return HttpResponse.json<ItemResponse<TongQuan>>({
         data: {
           ...tongQuan(d, session.can('BAO_CAO_LOI_NHUAN')),
+          khachHoiHetHang: khachHoiTongQuan(khachHoi, new Map(d.sanPham.map((s) => [s.maSKU, s]))),
           ai: session.can('AI_XEM') ? await aiTongQuan(session) : null,
         },
       })

@@ -1415,6 +1415,8 @@ export interface AiCanhBaoTonKho {
   protectionDays: number | null
   stockoutProbability: number | null
   stockoutProbabilityCycle: number | null
+  /** Số lần "khách hỏi mà hết hàng" 7 ngày qua (envelope ≥ 1.6; bản cũ = 0). */
+  khachHoi7Ngay: number
   canhBaoPhu: AiCanhBaoPhu[]
 }
 
@@ -1464,6 +1466,8 @@ export interface AiDeXuatNhap {
   /** Chu kỳ đặt R (ngày): 7, hàng tươi 1, hoặc theo lịch giao của NCC. */
   reviewPeriodDays: number
   stockoutProbabilityBeforeArrival: number | null
+  /** Số lần "khách hỏi mà hết hàng" 7 ngày qua (envelope ≥ 1.6; bản cũ = 0). */
+  khachHoi7Ngay: number
   /** Lãi gộp có thể mất nếu không nhập (thiếu kỳ vọng × biên) — chỉ có khi có quyền GIA_VON_XEM. */
   priorityScoreVnd?: Vnd
   /** Đơn vị NCC giao và số lượng theo đơn vị đó — chỉ khi khác đơn vị cơ bản. */
@@ -1715,6 +1719,8 @@ export interface TongQuan {
     }>
     soLoHetHanChoHuy: number
   }
+  /** Khách hỏi mà hết hàng hôm nay (Nhu_cau_bi_mat): số lần + 5 mặt hàng / mô tả bị hỏi nhiều nhất. */
+  khachHoiHetHang: { homNay: number; top: Array<{ maSKU: string | null; ten: string; soLan: number }> }
   ai: AiTongQuan | null
 }
 
@@ -1853,4 +1859,53 @@ export interface NguoiDungBody {
 export interface ThuongHieuBody {
   tenThuongHieu: string
   laNhanHangRieng: boolean
+}
+
+// ---------------------------------------------------------------- Khách hỏi mà hết hàng (Nhu_cau_bi_mat, 18/11/2026)
+/** Ghi một lần khách hỏi mua mà không có (đủ) hàng: mặt hàng đang có (`maSKU`) HOẶC hàng chưa kinh doanh (`moTaHangHoa`). */
+export interface NhuCauBiMatBody {
+  maSKU: string | null
+  moTaHangHoa: string | null
+  /** Số lượng khách cần, theo đơn vị cơ bản của mặt hàng; null = không hỏi số lượng. */
+  soLuongUocTinh: DecimalString | null
+}
+
+export interface NhuCauBiMat {
+  id: string
+  maSKU: string | null
+  tenSanPham: string | null
+  tenDonVi: string | null
+  moTaHangHoa: string | null
+  soLuongUocTinh: DecimalString | null
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  maNguoiDung: string
+  tenNguoiDung: string
+  maCa: string | null
+  /** true = cùng người vừa ghi cùng mặt hàng trong 60 giây (bấm lặp) — trả lại lần ghi trước, không ghi thêm. */
+  trung: boolean
+}
+
+export interface KhachHoiMatHang {
+  maSKU: string
+  tenSanPham: string
+  tenDonVi: string
+  soLan: number
+  /** Số ngày khác nhau có khách hỏi trong khoảng. */
+  soNgay: number
+  /** Tổng số lượng khách cần (chỉ các lần có ghi số lượng). */
+  soLuongUocTinh: DecimalString
+  lanCuoi: IsoInstant
+  /** Có thể bán lúc xem báo cáo (FEFO, trừ giữ chỗ / hết hạn). */
+  soLuongCoTheBan: DecimalString
+}
+
+export interface BaoCaoKhachHoi {
+  tuNgay: LocalDate
+  denNgay: LocalDate
+  tongLan: number
+  theoMatHang: KhachHoiMatHang[]
+  hangChuaKinhDoanh: Array<{ moTa: string; soLan: number; lanCuoi: IsoInstant }>
+  /** 200 lần ghi gần nhất trong khoảng. */
+  ganDay: NhuCauBiMat[]
 }

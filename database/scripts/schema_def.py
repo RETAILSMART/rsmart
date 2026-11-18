@@ -548,7 +548,9 @@ coll("Nhu_cau_bi_mat", "Kho", "Khách hỏi mua nhưng không có hàng (lost sa
     "ngayNghiepVu": date_str("Ngày nghiệp vụ."),
     "maNguoiDung": ma(P_ND, "Người ghi nhận."),
     "maCa": F(STR, "Ca làm việc.", null=True, pattern=r"^CA\d{6}$"),
-}, [({"maSKU": 1, "ngayNghiepVu": 1}, {})])
+}, [({"maSKU": 1, "ngayNghiepVu": 1}, {}),
+    # DMC-24: báo cáo "Khách hỏi mà hết hàng" / Tổng quan / AI đọc theo khoảng ngày (mọi mặt hàng)
+    ({"ngayNghiepVu": 1, "thoiDiem": 1}, {})])
 
 coll("Phieu_kiem_kho", "Kho", "Kiểm kho: phiếu tạm → cân bằng kho (sinh The_kho loại KIEM_KHO). Phần đếm vượt số đã nhập của lô → phiếu nhập KIEM_KE_THUA tự sinh khi cân bằng (DMC-02).", {
     "_id": ID,

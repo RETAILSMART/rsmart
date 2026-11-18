@@ -7,6 +7,7 @@ import { heThongHandlers } from './heThong.ts'
 import { khoHandlers } from './kho.ts'
 import { khuyenMaiHandlers } from './khuyenMai.ts'
 import { muaHangHandlers } from './muaHang.ts'
+import { nhuCauBiMatHandlers } from './nhuCauBiMat.ts'
 import { sanPhamHandlers } from './sanPham.ts'
 import { sanPhamWriteHandlers } from './sanPhamWrite.ts'
 import { soQuyHandlers } from './soQuy.ts'
@@ -22,6 +23,7 @@ export const handlers = [
   ...sanPhamWriteHandlers,
   ...khoHandlers,
   ...banHangHandlers,
+  ...nhuCauBiMatHandlers,
   ...doiTacHandlers,
   ...tonDauKyHandlers,
   ...muaHangHandlers,

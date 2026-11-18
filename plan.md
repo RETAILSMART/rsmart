@@ -422,6 +422,17 @@ Chủ dự án chọn (18/11) làm trước pilot: máy POS lỡ tải lại tra
 - [x] **Kiểm chứng:** web 405 test (+8: lưu đúng truy vấn, nạp + đánh dấu cũ, bỏ bản quá hạn / hỏng / khóa lạ, đăng xuất hủy lần ghi đang hẹn, vào được khi mất mạng có phiên lưu, không vào được khi chưa đăng nhập trên máy, 401 vẫn về đăng nhập, đăng xuất xóa bản lưu); backend 250 (+4: phục vụ giao diện, lưu đệm, chặn đọc ngoài thư mục, API không đổi); e2e `e2e-may-chu/tai-lai-offline.spec.ts` (Chromium tắt mạng thật → tải lại trang → bán TAM0001 → có mạng tự gửi HD000001) + e2e backend 7/7.
 - **Chủ dự án:** chạy thử tại cửa hàng bằng `cd web && npm run build:may-chu`, `cd backend && npm start`, mở http://127.0.0.1:3001 (không dùng `npm run dev:backend` cho máy POS). Máy POS phải mở trang khi CÓ mạng ít nhất một lần sau mỗi lần cập nhật.
 
+- **Chủ dự án duyệt (18/11, "tiếp tục đi"):** dữ liệu lưu trên máy 24 giờ, danh sách truy vấn lưu, pilot dùng địa chỉ cổng 3001.
+
+#### Khách hỏi mà hết hàng (lost sales) — ✅ 18/11/2026
+Chủ dự án chọn làm trước pilot (dữ liệu chỉ có nếu ghi từ ngày đầu) và chốt: (1) ghi **cả 3 trường hợp** — hàng có bán mà hết, còn nhưng không đủ số khách cần, hàng cửa hàng chưa kinh doanh (mô tả ngắn); (2) AI **đánh dấu ngày thiếu hàng + nêu trong lý do**, không cộng số lượng khách nói vào cầu; (3) xem ở **báo cáo riêng** và **Tổng quan**.
+- [x] **DMC-24:** index `Nhu_cau_bi_mat {ngayNghiepVu, thoiDiem}` (collection đã có từ Phase 4; chỉ thêm index). DB phát triển: `./database/local/rsmart-mongo.sh apply-schema`.
+- [x] **API** (dịch vụ dùng chung `web/src/mocks/services/nhuCauBiMat.ts`): `POST /nhu-cau-bi-mat` (quyền bán hàng; mặt hàng HOẶC mô tả 2–120 ký tự; số lượng theo đơn vị cơ bản, đơn vị rời chỉ số nguyên; gắn ca đang mở; cùng người + cùng mặt hàng / mô tả trong 60 giây → trả lần trước, không ghi thêm), `GET /bao-cao/khach-hoi-het-hang` (gom theo mặt hàng: số lần, số ngày, tổng khách cần, có thể bán hiện tại; hàng chưa kinh doanh; 200 lần ghi gần nhất), `TongQuan.khachHoiHetHang` (hôm nay + 5 mặt hàng đứng đầu).
+- [x] **POS:** phím **F7** / nút "Khách hỏi mà hết hàng (F7)"; quét hàng hết → nhắc F7 và điền sẵn mặt hàng đó (hoặc dòng đang chọn); Enter để ghi; cần có mạng.
+- [x] **Báo cáo › Khách hỏi hết hàng** (xuất Excel) + dòng "Khách hỏi mà hết hàng hôm nay" trong ô Cảnh báo kho của Tổng quan.
+- [x] **AI** (envelope 1.6): `rsmart_data` đọc mã hàng / mô tả / số lượng / thời điểm (không đọc người ghi, ca); `rsmart_sales_history` coi ngày có khách hỏi mà hết là ngày bị kiểm duyệt (bỏ khỏi trung bình dự báo); AI-02 / AI-04 thêm `lostSalesCount7d` + câu trong lý do.
+- [x] **Kiểm chứng:** web 413 test (+8: ghi 3 trường hợp + ca, kiểm dữ liệu, bấm lặp, quyền, báo cáo + Tổng quan, POS F7 điền sẵn + Enter, hàng chưa kinh doanh, trang báo cáo / Tổng quan), backend 253 (+3 song sinh + kiểu BSON + index), AI 306 (+6: đọc không có người ghi, kiểm duyệt không cộng số lượng, bỏ hàng chưa kinh doanh / ngoài khoảng, cửa sổ 7 ngày, lý do AI-02 / AI-04); e2e `e2e-backend/khach-hoi.spec.ts` + e2e backend 19/19, bản demo 20/20.
+
 ### Phase 7 — Pilot (2–4 tuần)
 1 cửa hàng thật, AI ở shadow mode trong 2 tuần đầu rồi chuyển sang advisory. Đo: thời gian bán/hóa đơn, lệch tồn khi kiểm kê, lượng hủy hàng, tỷ lệ chấp nhận đề xuất AI và lý do từ chối. Đạt ≥ 90 ngày dữ liệu thật thì retrain AI-01 (CLAUDE.md §16.3).
 

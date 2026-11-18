@@ -34,7 +34,7 @@ import tempfile
 import time
 import traceback
 from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -137,6 +137,22 @@ def export_ai01(eval_date: date) -> Dict[str, Any]:
     return envelope
 
 
+LOST_SALES_WINDOW_DAYS = 7
+
+
+def _add_lost_sales(records: List[Dict[str, Any]], eval_date: date, reason_key: str) -> Dict[str, Any]:
+    """Khách hỏi mà hết hàng (Nhu_cau_bi_mat) 7 ngày qua → record `lostSalesCount7d` + câu trong lý do (18/11/2026)."""
+    from rsmart_sales_history import lost_sales_counts
+    counts = lost_sales_counts(_snap(), eval_date - timedelta(days=1), LOST_SALES_WINDOW_DAYS)
+    for r in records:
+        n = counts.get(str(r.get("sku")), 0)
+        r["lostSalesCount7d"] = n
+        if n:
+            r[reason_key] = f"{str(r.get(reason_key) or '').rstrip()} Khách hỏi mà hết hàng {n} lần trong 7 ngày qua.".strip()
+    return {"windowDays": LOST_SALES_WINDOW_DAYS, "records": sum(counts.values()),
+            "skus": sum(1 for r in records if r["lostSalesCount7d"])}
+
+
 def export_ai02(eval_date: date, reader: AI01ForecastReader) -> None:
     from inventory.demand_provider import AI01DemandAdapter
     from inventory.runner import run_inventory_audit
@@ -148,6 +164,7 @@ def export_ai02(eval_date: date, reader: AI01ForecastReader) -> None:
         current_date=eval_date, demand_provider=adapter, days_since_last_sale=history.days_since_last_sale(),
     )
     records = _records(results, adapter.get_provenance())
+    lost_sales = _add_lost_sales(records, eval_date, "riskReason")
     by_method = _count(records, "riskMethod")
     secondary = dict(Counter(a["type"] for r in records for a in r.get("secondaryAlerts") or []))
     warnings = _data_warnings() + [
@@ -175,6 +192,7 @@ def export_ai02(eval_date: date, reader: AI01ForecastReader) -> None:
                                 "minProtectionDays": icfg.MIN_PROTECTION_DAYS,
                                 "reviewPeriodDays": icfg.REVIEW_PERIOD_DAYS,
                                 "nearExpiryDays": icfg.NEAR_EXPIRY_DAYS, "deadStockDays": icfg.DEAD_STOCK_DAYS},
+                 "lostSales": lost_sales,
                  "dataSource": _snap().provenance, "inventoryReadAt": _snap().read_at},
     ))
 
@@ -264,6 +282,7 @@ def export_ai04(eval_date: date, reader: AI01ForecastReader) -> None:
         current_date=eval_date, demand_provider=adapter, sales_history=history,
     )
     records = _records(results, adapter.get_provenance())
+    lost_sales = _add_lost_sales(records, eval_date, "reason")
     lead = _count(records, "leadTimeStatus")
     by_policy = _count(records, "policy")
     by_class = _count([r for r in records if r.get("abcXyz")], "abcXyz")
@@ -311,6 +330,7 @@ def export_ai04(eval_date: date, reader: AI01ForecastReader) -> None:
                  "policySimulation": sim,
                  "horizonDays": rcfg.MAX_SIMULATION_DAYS,
                  "totalEstimatedOrderCostVnd": round(sum(float(r.get("estimatedOrderCost") or 0) for r in records)),
+                 "lostSales": lost_sales,
                  "dataSource": _snap().provenance, "inventoryReadAt": _snap().read_at},
     ))
 

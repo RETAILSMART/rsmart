@@ -193,6 +193,25 @@ function AlertsCard({ data }: { data: TongQuan }) {
         </div>
         <div>
           <Flex justify="space-between">
+            <Typography.Text strong>Khách hỏi mà hết hàng hôm nay</Typography.Text>
+            <Link to="/bao-cao/khach-hoi-het-hang">
+              {data.khachHoiHetHang.homNay.toLocaleString('vi-VN')} lần
+            </Link>
+          </Flex>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            {data.khachHoiHetHang.top.length
+              ? data.khachHoiHetHang.top.map((h, i) => (
+                  <span key={h.maSKU ?? `mo-ta-${h.ten}`}>
+                    {i ? ', ' : ''}
+                    {h.maSKU ? <Link to={`/hang-hoa/${h.maSKU}`}>{h.ten}</Link> : `${h.ten} (chưa bán)`}
+                    {h.soLan > 1 ? ` ×${h.soLan}` : ''}
+                  </span>
+                ))
+              : 'Chưa có — thu ngân bấm F7 trên màn bán hàng khi khách hỏi mà không có hàng.'}
+          </Typography.Text>
+        </div>
+        <div>
+          <Flex justify="space-between">
             <Typography.Text strong>Lô sắp hết hạn</Typography.Text>
             <Link to="/bao-cao/hang-hoa?tab=han-su-dung">{c.soLoSapHetHan.toLocaleString('vi-VN')} lô</Link>
           </Flex>

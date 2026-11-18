@@ -24,6 +24,7 @@ import {
   useBaoCaoBanHang,
   useBaoCaoHangHoa,
   useBaoCaoHanSuDung,
+  useBaoCaoKhachHoi,
   useCauHinh,
   useCuoiNgay,
   useXuatNhapTon,
@@ -43,7 +44,13 @@ import { SummaryBar } from '../../components/list/ListPageLayout.tsx'
 import { enumParam, intParam, useSearchParamState } from '../../components/list/useSearchParamState.ts'
 import { PageContainer } from '../../components/PageContainer.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
-import { type LocalDate, addDays, formatLocalDate, isValidLocalDate } from '../../domain/date.ts'
+import {
+  type LocalDate,
+  addDays,
+  formatInstant,
+  formatLocalDate,
+  isValidLocalDate,
+} from '../../domain/date.ts'
 import { formatVnd } from '../../domain/money.ts'
 import { type CsvCell, downloadTextFile, toCsv } from '../../lib/csv.ts'
 import { cuoiNgayToCsv } from './reportCsv.ts'
@@ -966,6 +973,176 @@ export function HangHoaReportPage() {
           ]}
         />
       </Card>
+    </PageContainer>
+  )
+}
+
+// ================================================================ Khách hỏi mà hết hàng (Nhu_cau_bi_mat)
+export function KhachHoiReportPage() {
+  const today = useToday()
+  const [params, patch] = useSearchParamState()
+  const range = useRange(params, [addDays(today, -6), today])
+  const q = useBaoCaoKhachHoi({ tuNgay: range[0], denNgay: range[1] })
+  const d = q.data
+  const exportCsv = () => {
+    if (!d) return
+    const rows: CsvCell[][] = [
+      ...d.theoMatHang.map((r): CsvCell[] => [
+        r.maSKU,
+        r.tenSanPham,
+        r.tenDonVi,
+        r.soLan,
+        r.soNgay,
+        r.soLuongUocTinh,
+        r.soLuongCoTheBan,
+        formatInstant(r.lanCuoi),
+      ]),
+      ...d.hangChuaKinhDoanh.map((r): CsvCell[] => [
+        '',
+        `${r.moTa} (chưa kinh doanh)`,
+        '',
+        r.soLan,
+        null,
+        null,
+        null,
+        formatInstant(r.lanCuoi),
+      ]),
+    ]
+    downloadTextFile(
+      `RSMart_khach-hoi-het-hang_${range[0]}_${range[1]}.csv`,
+      toCsv(
+        [
+          'Mã hàng',
+          'Hàng hóa',
+          'Đơn vị',
+          'Số lần hỏi',
+          'Số ngày',
+          'Khách cần (tổng)',
+          'Có thể bán hiện tại',
+          'Lần cuối',
+        ],
+        rows,
+      ),
+    )
+  }
+  return (
+    <PageContainer
+      title="Khách hỏi mà hết hàng"
+      description="Những lần khách hỏi mua mà cửa hàng không có (đủ) hàng — thu ngân ghi bằng F7 trên màn bán hàng."
+      extra={
+        <Flex gap={8} wrap>
+          <RangeInput value={range} max={today} onChange={(r) => patch({ tuNgay: r[0], denNgay: r[1] })} />
+          <ExportButton onExport={exportCsv} disabled={!d?.tongLan} />
+        </Flex>
+      }
+    >
+      {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
+      {q.isPending ? (
+        <Skeleton active />
+      ) : d && d.tongLan === 0 ? (
+        <Card size="small">
+          <EmptyState title="Chưa có lần ghi nào trong khoảng này — khi khách hỏi mua mà hết hàng, thu ngân bấm F7 (hoặc nút “Khách hỏi mà hết hàng”) trên màn bán hàng để ghi lại." />
+        </Card>
+      ) : d ? (
+        <Flex vertical gap={12}>
+          <SummaryBar
+            items={[
+              { label: 'Số lần khách hỏi', value: d.tongLan.toLocaleString('vi-VN') },
+              { label: 'Mặt hàng đang bán', value: d.theoMatHang.length.toLocaleString('vi-VN') },
+              { label: 'Hàng chưa kinh doanh', value: d.hangChuaKinhDoanh.length.toLocaleString('vi-VN') },
+            ]}
+          />
+          <Card size="small" title="Mặt hàng đang bán bị hỏi mà hết / không đủ">
+            <Table
+              size="small"
+              rowKey="maSKU"
+              dataSource={d.theoMatHang}
+              pagination={d.theoMatHang.length > 20 ? { pageSize: 20, showSizeChanger: false } : false}
+              locale={{ emptyText: 'Không có' }}
+              columns={[
+                {
+                  title: 'Hàng hóa',
+                  dataIndex: 'tenSanPham',
+                  render: (t: string, r) => (
+                    <span>
+                      <Link to={`/hang-hoa/${r.maSKU}`}>{t}</Link>{' '}
+                      <Typography.Text type="secondary" className="rs-mono" style={{ fontSize: 12 }}>
+                        {r.maSKU}
+                      </Typography.Text>
+                    </span>
+                  ),
+                },
+                { title: 'Số lần hỏi', dataIndex: 'soLan', align: 'right' },
+                { title: 'Số ngày', dataIndex: 'soNgay', align: 'right' },
+                {
+                  title: 'Khách cần (tổng)',
+                  dataIndex: 'soLuongUocTinh',
+                  align: 'right',
+                  render: (v: string, r) => (v === '0' ? '—' : <QtyText value={v} unit={r.tenDonVi} />),
+                },
+                {
+                  title: 'Có thể bán hiện tại',
+                  dataIndex: 'soLuongCoTheBan',
+                  align: 'right',
+                  render: (v: string, r) =>
+                    v === '0' ? (
+                      <BrandTag tone="red">Hết hàng</BrandTag>
+                    ) : (
+                      <QtyText value={v} unit={r.tenDonVi} />
+                    ),
+                },
+                { title: 'Lần cuối', dataIndex: 'lanCuoi', render: (v: string) => formatInstant(v) },
+              ]}
+            />
+            <Flex gap={16} style={{ marginTop: 8 }}>
+              <Link to="/ai/de-xuat-nhap-hang">Đề xuất nhập hàng (AI-04)</Link>
+              <Link to="/giao-dich/dat-hang-nhap">Đặt hàng nhập</Link>
+            </Flex>
+          </Card>
+          <Card size="small" title="Hàng cửa hàng chưa kinh doanh">
+            <Table
+              size="small"
+              rowKey="moTa"
+              dataSource={d.hangChuaKinhDoanh}
+              pagination={false}
+              locale={{ emptyText: 'Không có' }}
+              columns={[
+                { title: 'Khách hỏi (mô tả)', dataIndex: 'moTa' },
+                { title: 'Số lần hỏi', dataIndex: 'soLan', align: 'right' },
+                { title: 'Lần cuối', dataIndex: 'lanCuoi', render: (v: string) => formatInstant(v) },
+              ]}
+            />
+          </Card>
+          <Card
+            size="small"
+            title={`Các lần ghi gần đây${d.tongLan > d.ganDay.length ? ` (${d.ganDay.length} lần mới nhất)` : ''}`}
+          >
+            <Table
+              size="small"
+              rowKey="id"
+              dataSource={d.ganDay}
+              pagination={d.ganDay.length > 20 ? { pageSize: 20, showSizeChanger: false } : false}
+              columns={[
+                { title: 'Thời điểm', dataIndex: 'thoiDiem', render: (v: string) => formatInstant(v) },
+                {
+                  title: 'Hàng khách hỏi',
+                  key: 'hang',
+                  render: (_: unknown, r) => r.tenSanPham ?? `${r.moTaHangHoa ?? ''} (chưa kinh doanh)`,
+                },
+                {
+                  title: 'Khách cần',
+                  dataIndex: 'soLuongUocTinh',
+                  align: 'right',
+                  render: (v: string | null, r) =>
+                    v ? <QtyText value={v} unit={r.tenDonVi ?? undefined} /> : '—',
+                },
+                { title: 'Thu ngân', dataIndex: 'tenNguoiDung' },
+                { title: 'Ca', dataIndex: 'maCa', render: (v: string | null) => v ?? '—' },
+              ]}
+            />
+          </Card>
+        </Flex>
+      ) : null}
     </PageContainer>
   )
 }

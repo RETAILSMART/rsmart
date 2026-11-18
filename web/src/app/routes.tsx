@@ -37,7 +37,12 @@ import {
 } from '../pages/thiet-lap/ThietLapPages.tsx'
 import { DangNhapPage, DoiMatKhauPage } from '../pages/tai-khoan/TaiKhoanPages.tsx'
 import { TongQuanPage } from '../pages/tong-quan/TongQuanPage.tsx'
-import { BanHangReportPage, CuoiNgayPage, HangHoaReportPage } from '../pages/bao-cao/BaoCaoPages.tsx'
+import {
+  BanHangReportPage,
+  CuoiNgayPage,
+  HangHoaReportPage,
+  KhachHoiReportPage,
+} from '../pages/bao-cao/BaoCaoPages.tsx'
 import { CanhBaoTonKhoPage, DuBaoPage, HieuQuaKhuyenMaiPage } from '../pages/ai/AiPages.tsx'
 import { DeXuatGiamGiaPage } from '../pages/ai/DeXuatGiamGiaPage.tsx'
 import { DeXuatNhapPage } from '../pages/ai/DeXuatNhapPage.tsx'
@@ -50,6 +55,7 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/bao-cao/cuoi-ngay': <CuoiNgayPage />,
   '/bao-cao/ban-hang': <BanHangReportPage />,
   '/bao-cao/hang-hoa': <HangHoaReportPage />,
+  '/bao-cao/khach-hoi-het-hang': <KhachHoiReportPage />,
   '/ai/du-bao': <DuBaoPage />,
   '/ai/canh-bao-ton-kho': <CanhBaoTonKhoPage />,
   '/ai/de-xuat-nhap-hang': <DeXuatNhapPage />,

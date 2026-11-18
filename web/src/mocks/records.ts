@@ -318,6 +318,7 @@ export interface CollectionMap {
   Hoa_don: HoaDonRecord
   Tra_hang: TraHangRecord
   So_quy: SoQuyRecord
+  Nhu_cau_bi_mat: NhuCauBiMatRecord
 }
 
 /** Collection chưa có dữ liệu seed (bắt đầu rỗng). */
@@ -331,6 +332,7 @@ export const COLLECTIONS_KHONG_CO_SEED: ReadonlySet<CollectionName> = new Set([
   'Dat_hang_nhap',
   'Tra_hang_nhap',
   'AI_phan_hoi',
+  'Nhu_cau_bi_mat',
 ])
 export type CollectionName = keyof CollectionMap
 
@@ -351,6 +353,19 @@ export interface AuditLogRecord {
   sau: Record<string, unknown> | null
   diaChiIP: string | null
   ghiChu: string | null
+}
+
+/** Khách hỏi mua mà không có (đủ) hàng — lost sales (DATA_MODEL; DMC-24). */
+export interface NhuCauBiMatRecord {
+  _id: string
+  maCuaHang: string
+  maSKU: string | null
+  moTaHangHoa: string | null
+  soLuongUocTinh: DecimalString | null
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  maNguoiDung: string
+  maCa: string | null
 }
 
 export interface SuKienHetHangRecord {

@@ -136,6 +136,13 @@ export const NAV: NavItem[] = [
       { path: '/bao-cao/cuoi-ngay', label: 'Cuối ngày', phase: UI4, quyen: 'BAO_CAO_XEM', done: true },
       { path: '/bao-cao/ban-hang', label: 'Bán hàng', phase: UI4, quyen: 'BAO_CAO_XEM', done: true },
       { path: '/bao-cao/hang-hoa', label: 'Hàng hóa', phase: UI4, quyen: 'BAO_CAO_XEM', done: true },
+      {
+        path: '/bao-cao/khach-hoi-het-hang',
+        label: 'Khách hỏi hết hàng',
+        phase: UI4,
+        quyen: 'BAO_CAO_XEM',
+        done: true,
+      },
     ],
   },
   {

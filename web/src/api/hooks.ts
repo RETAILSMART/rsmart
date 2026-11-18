@@ -121,6 +121,9 @@ import type {
   TonDauKyDong,
   TonDauKyDongKetQua,
   TonDauKyTrangThai,
+  BaoCaoKhachHoi,
+  NhuCauBiMat,
+  NhuCauBiMatBody,
 } from './types.ts'
 
 export const queryKeys = {
@@ -1353,6 +1356,26 @@ export function useGhiTonDauKy() {
         body,
       ).then((r) => r.data),
     onSuccess: invalidate,
+  })
+}
+
+// ---------------------------------------------------------------- Khách hỏi mà hết hàng (Nhu_cau_bi_mat)
+export function useGhiKhachHoi() {
+  const invalidate = useInvalidate(['bao-cao'])
+  return useMutation({
+    mutationFn: (body: NhuCauBiMatBody) =>
+      apiSend<ItemResponse<NhuCauBiMat>>('POST', '/nhu-cau-bi-mat', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useBaoCaoKhachHoi(p: BaoCaoKhoangNgay) {
+  return useQuery({
+    queryKey: ['bao-cao', 'khach-hoi-het-hang', p] as const,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<BaoCaoKhachHoi>>('/bao-cao/khach-hoi-het-hang', { ...p }, signal),
+    select: (r) => r.data,
+    placeholderData: keepPreviousData,
   })
 }
 

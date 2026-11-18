@@ -118,7 +118,7 @@ Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = 
 ## Kiểm thử
 
 ```bash
-npm run check     # typecheck + prettier + vitest (250 test, ~2 phút)
+npm run check     # typecheck + prettier + vitest (253 test, ~2 phút)
 ```
 
 Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài trên máy — `MONGOMS_SYSTEM_BINARY`, mặc định Homebrew), mỗi file một database dựng từ `database/schema` (validator + index) và `database/seed`:

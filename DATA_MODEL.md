@@ -1080,7 +1080,7 @@ Khách hỏi mua nhưng không có hàng (lost sales) — tín hiệu cho AI-01/
 | `maNguoiDung` | string | ✓ |  | `^ND\d{3}$` | Người ghi nhận. |
 | `maCa` | string | ✓ | ✓ | `^CA\d{6}$` | Ca làm việc. |
 
-**Index:** `{maSKU: 1, ngayNghiepVu: 1}`
+**Index:** `{maSKU: 1, ngayNghiepVu: 1}` · `{ngayNghiepVu: 1, thoiDiem: 1}`
 
 #### `Phieu_kiem_kho`
 

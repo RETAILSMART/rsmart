@@ -2,7 +2,7 @@
 
 > Nền tảng quản lý bán lẻ (POS · kho · mua hàng · khuyến mại · công nợ · báo cáo) **tương đương KiotViet** cho tạp hóa / siêu thị mini / cửa hàng tiện lợi Việt Nam, cộng thêm **lớp AI vận hành**: dự báo nhu cầu 7 ngày, cảnh báo tồn kho, đề xuất nhập hàng, đề xuất giảm giá, đánh giá hiệu quả khuyến mãi.
 >
-> Cập nhật lần cuối: **2026-11-18** (Phase 5 xong — B1–B6: backend + đăng nhập thật, mọi module P0 trên MongoDB, Phụ lục C trên backend, đối soát, POS bán khi mất mạng; Phase 6 · S1: AI đọc DB `rsmart`; Phase 6 · S2: AI dựng lịch sử bán từ hóa đơn; Phase 6 · S3: AI-01 v4 21 ngày + P50/P90/P95 + bảng điểm phương pháp; Phase 6 · S4: AI-02 theo xác suất hết hàng, AI-04 phân vị / newsvendor / ABC-XYZ, mô phỏng chính sách; Phase 6 · S5: AI-03 theo độ co giãn + giờ vàng + tồn chậm, AI-05 phản thực + khoảng tin cậy; Phase 6 · S6: chạy ngầm theo module, máy chủ chạy AI 02:00, theo dõi + huấn luyện lại). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
+> Cập nhật lần cuối: **2026-11-18** (Phase 5 xong — B1–B6: backend + đăng nhập thật, mọi module P0 trên MongoDB, Phụ lục C trên backend, đối soát, POS bán khi mất mạng; Phase 6 · S1: AI đọc DB `rsmart`; Phase 6 · S2: AI dựng lịch sử bán từ hóa đơn; Phase 6 · S3: AI-01 v4 21 ngày + P50/P90/P95 + bảng điểm phương pháp; Phase 6 · S4: AI-02 theo xác suất hết hàng, AI-04 phân vị / newsvendor / ABC-XYZ, mô phỏng chính sách; Phase 6 · S5: AI-03 theo độ co giãn + giờ vàng + tồn chậm, AI-05 phản thực + khoảng tin cậy; Phase 6 · S6: chạy ngầm theo module, máy chủ chạy AI 02:00, theo dõi + huấn luyện lại; trước pilot: sao lưu, chế độ bán thật + tồn đầu kỳ, POS tải lại trang khi mất mạng, khách hỏi mà hết hàng F7). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
 
 ---
 
@@ -74,7 +74,7 @@ retailsmart/                      ← thư mục làm việc hiện tại
     ├── outputs/ai0{1..5}_*.json + export_status.json ← envelope mà backend đọc
     ├── reports/                  ← báo cáo markdown + snapshot CSV
     ├── notebooks/01_data_preprocessing.ipynb      ← file rỗng (0 byte)
-    ├── tests/                    ← 300 test unittest (database/seed + bộ hóa đơn mẫu tests/fixtures/rsmart_hoa_don_mau.json.gz, không cần MongoDB), PASS toàn bộ (~10 giây)
+    ├── tests/                    ← 306 test unittest (database/seed + bộ hóa đơn mẫu tests/fixtures/rsmart_hoa_don_mau.json.gz, không cần MongoDB), PASS toàn bộ (~10 giây)
     └── legacy/                   ← pipeline Favorita (Ecuador) tách khỏi src/ ngày 16/11 (F-15) + 5 test riêng
 ```
 
@@ -179,7 +179,7 @@ npm run dev                               # http://127.0.0.1:3001; giao diện: 
 npm run thu                               # máy chủ THỬ: MongoDB tạm trong RAM + seed + 4 tài khoản thử (không đụng DB thật)
 npm run sao-luu                           # sao lưu ngay (mã hóa; máy chủ tự chạy 01:30) · npm run khoi-phuc -- <file.rsmb> (vào DB mới)
 npm run doi-soat                          # đối soát CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; công nợ NCC, hàng chờ nhập (mã thoát 1 nếu lệch)
-npm run check                             # typecheck + format + 250 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
+npm run check                             # typecheck + format + 253 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
 cd web && npm run build:may-chu && cd ../backend && npm start   # CHẠY TẠI CỬA HÀNG: giao diện + API cùng http://127.0.0.1:3001 (POS tải lại trang khi mất mạng được)
 cd web && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1…UI-4 của bản demo chạy lại trên backend
 cd web && npm run e2e:may-chu             # e2e bản build do máy chủ phục vụ: mất mạng → tải lại trang → vẫn bán offline
@@ -189,7 +189,7 @@ cd web && npm run e2e:may-chu             # e2e bản build do máy chủ phục
 # Môi trường AI
 python3.13 -m venv ai/.venv && ai/.venv/bin/pip install -r ai/requirements.txt
 
-# Toàn bộ test AI (300 test, ~20s, tự đọc database/seed + bộ hóa đơn mẫu). Đặt output ra thư mục tạm để test không ghi đè ai/outputs
+# Toàn bộ test AI (306 test, ~20s, tự đọc database/seed + bộ hóa đơn mẫu). Đặt output ra thư mục tạm để test không ghi đè ai/outputs
 RETAILSMART_AI_OUTPUT_DIR=/tmp/ai_out ai/.venv/bin/python -m unittest discover -s ai/tests
 ai/.venv/bin/python -m unittest ai/tests/test_retailsmart_forecast.py      # 1 file
 
@@ -238,7 +238,7 @@ Cột "Dữ liệu cho AI" là các field **phải ghi lại từ ngày đầu**
 | Kết ca, bàn giao tiền | P0 | Tiền đầu ca/cuối ca, chênh lệch | `maCa` |
 | In hóa đơn (mẫu in tùy biến), in tem mã vạch | P0 | ESC/POS 58/80mm | — |
 | Bán offline, đồng bộ lại | P1 | `idempotencyKey`; xung đột tồn được ghi nhận | cờ `banOffline` |
-| Ghi nhận **khách hỏi mà hết hàng** (lost sales) | P1 | Nút nhanh trên POS: "Hết hàng — khách hỏi" | `Nhu_cau_bi_mat` (rất giá trị cho AI-01) |
+| Ghi nhận **khách hỏi mà hết hàng** (lost sales) — ✅ 18/11 | P1 | **F7** / nút trên POS: hàng hết, không đủ số khách cần, hoặc hàng chưa kinh doanh (mô tả); chống bấm lặp 60 giây; báo cáo riêng + ô Tổng quan | `Nhu_cau_bi_mat` → AI coi ngày đó bị kiểm duyệt (không cộng số khách nói vào cầu), lý do AI-02/04 ghi số lần 7 ngày |
 
 ### 6.2 Hàng hóa & kho
 | Chức năng | Ưu tiên | Yêu cầu chính | Dữ liệu cho AI |
@@ -395,13 +395,14 @@ Mongo (read-only) ──► build features ──► AI-01 dự báo (T+1..T+H, 
 ```
 Thứ tự module và trạng thái chạy: `export_ai_outputs.py` → `outputs/export_status.json`.
 
-### 11.2 Envelope contract v1.5 (`ai/src/ai_output_contract.py`)
+### 11.2 Envelope contract v1.6 (`ai/src/ai_output_contract.py`)
 `contractVersion, moduleId (AI-01..AI-05), moduleName, generatedAt (UTC), evaluationDate (ngày VN), dataAsOf, modelVersion, datasetVersion, provenance, isSynthetic, decisionPolicy="ADVISORY_ONLY", warnings[], summary{}, recordCount, records[]`.
 - Thêm field = tăng minor (`1.1`), đổi/xóa field = tăng major và cập nhật `backend/src/modules/ai` cùng PR.
 - v1.1 (16/11/2026): khóa SKU = mã rsmart (`SP000201`); AI-04 thêm `shelfLifeDays/shelfLifeStatus`; summary thêm `dataSource`, `coldStartSkus`, `inventoryReadAt`; `dataAsOf` của AI-02/03/04 = ngày bán cuối mà dự báo dựa vào.
 - v1.2 (17/11/2026, S2): AI-01 summary thêm `salesHistory`, `insufficientHistoryDays/Count`, `censoredHistorySkus`, `forecastMethod` (`BASELINE_MA14` | `LGBM`), `shadowModel`; record AI-01 thêm `forecastMethod`, `modelExpectedUnits` (chế độ hóa đơn thật); AI-05 có `dataAsOf` + `summary.salesHistory`; `isSynthetic` của AI-02/03/04 = dự báo mô phỏng hoặc DB còn lô `MO_PHONG`.
 - v1.3 (17/11/2026, S3): AI-01 21 ngày; record thêm `p50/p90/p95`, `demandClass`; summary thêm `methodScoreboard` (bảng điểm trên hóa đơn), `configuredMethod`, `methodLabels`, `intervalSource`, `demandClassCounts`.
 - v1.4 (17/11/2026, S4): AI-02 record thêm `riskMethod`, `protectionDays`, `stockoutProbability(Cycle)`, `secondaryAlerts[]`; summary `byRiskMethod`, `bySecondaryAlert`, `riskPolicy`. AI-04 record thêm `policy`, `abcXyz(Source)`, `serviceLevel`, `criticalRatio`, `reviewPeriodDays`, `demandQuantile`, `expectedExpiryInWindow`, `stockoutProbabilityBeforeArrival`, `expectedShortageUnits`, `priorityScoreVnd`, `packSize/moq(+Source)`, `purchaseUnit(+Factor)`, `purchaseQty`; summary `byPolicy`, `byAbcXyz`, `abcXyzSource`, `byNcc`, `serviceLevelByClass`, `policySimulation`.
+- v1.6 (18/11/2026): AI-02 / AI-04 record thêm `lostSalesCount7d` (số lần khách hỏi mà hết hàng 7 ngày qua, > 0 thì lý do thêm câu); summary `lostSales {windowDays, records, skus}`; lịch sử bán coi ngày có khách hỏi mà hết là ngày bị kiểm duyệt (chủ dự án chốt: không cộng số lượng khách nói vào cầu).
 - v1.5 (18/11/2026, S5): AI-03 record thêm `recordType` (NEAR_EXPIRY / GOLDEN_HOUR / SLOW_MOVING), `recordKey` (mã lô / mã hàng — khóa duyệt), `method`, `elasticityUsed/Source/Weight`, `expectedSellThrough(NoDiscount)`, `expectedWasteUnits(NoDiscount)`, `expectedGrossProfitImpact`, `cannibalizationCost`, `freedCapitalVnd`, `runwayDaysBefore/After`, `promoStart/End`, `timeWindowFrom/To`, `confidence`, `discountLadder[]` (tồn chậm: `batchId` rỗng, `expiryDate` null); AI-05 record thêm `baselineMethod`, `counterfactual*`, `cannibalization*`, `pullForward*`, `giftCost`, `netIncrementalGrossProfit`, `netCiLow/High`, `placeboWindows`, `conclusionBasis`, kết luận `INCONCLUSIVE`; summary AI-03 `byRecordType`, `elasticity`, `goldenHour`, `slowMoving`, AI-05 `placebo`.
 - File: `ai01_demand_forecast.json`, `ai02_inventory_alerts.json`, `ai03_markdown_recommendations.json`, `ai04_replenishment_recommendations.json`, `ai05_promotion_effectiveness.json`.
 
@@ -501,7 +502,7 @@ Thứ tự module và trạng thái chạy: `export_ai_outputs.py` → `outputs/
 - Mô phỏng FEFO kỹ: giữ chỗ, hết hạn trong lead time, hàng chờ nhập đúng ngày, không trừ trùng.
 - Rào chắn tài chính: trần giảm cấu hình được, biên ≥ 5% với sàn cứng, làm tròn lên để bảo vệ biên; không kích hoạt MOQ khi `Q_raw = 0`.
 - Trạng thái loại trừ lẫn nhau + `INSUFFICIENT_*` thay vì đoán; báo cáo nêu rõ giới hạn.
-- Test unittest PASS toàn bộ (300 sau S6).
+- Test unittest PASS toàn bộ (306 sau khi thêm khách hỏi mà hết hàng, 18/11).
 
 ### 13.3 Lỗi đã xác minh (ID dùng trong commit/PR)
 | ID | Mức | Vấn đề | Bằng chứng | Hướng sửa |
@@ -585,7 +586,7 @@ Tài liệu nền: Syntetos & Boylan (2005) về phân loại cầu; kết quả
 ## 16. Kiểm thử & quality gates
 
 ### 16.1 Test hiện có
-`ai/tests/`: 300 test unittest (AI-01 pipeline/forecast + F-03, AI-02, AI-03, AI-04, AI-05, đọc rsmart/HSD/lead time/F-07/F-14, synthetic generator, backend bridge, lịch sử bán từ hóa đơn + chuỗi AI trên hóa đơn mẫu — S2; âm lịch, đặc trưng v4, phương pháp/khoảng dự báo, bảng điểm, phương pháp quản lý bật — S3; phân phối nhu cầu, AI-02 xác suất + cảnh báo phụ, hàng chờ nhập có ngày, AI-04 phân vị / newsvendor / lịch giao / MOQ / ABC-XYZ, mô phỏng chính sách — S4; làm tròn F-16, độ co giãn, tối ưu kỳ vọng, giờ vàng, tồn chậm, phản thực + khoảng tin cậy AI-05 — S5; lịch sử đầu ra, so đề xuất ngầm với thực tế, PSI, huấn luyện lại — S6); `ai/legacy/`: 5 test Favorita. Bộ hóa đơn mẫu sinh qua API POS: `cd web && npm run fixtures:ai-hoa-don` (test web báo khi file lệch nghiệp vụ). Chạy trước và sau mọi thay đổi AI (§5).
+`ai/tests/`: 306 test unittest (AI-01 pipeline/forecast + F-03, AI-02, AI-03, AI-04, AI-05, đọc rsmart/HSD/lead time/F-07/F-14, synthetic generator, backend bridge, lịch sử bán từ hóa đơn + chuỗi AI trên hóa đơn mẫu — S2; âm lịch, đặc trưng v4, phương pháp/khoảng dự báo, bảng điểm, phương pháp quản lý bật — S3; phân phối nhu cầu, AI-02 xác suất + cảnh báo phụ, hàng chờ nhập có ngày, AI-04 phân vị / newsvendor / lịch giao / MOQ / ABC-XYZ, mô phỏng chính sách — S4; làm tròn F-16, độ co giãn, tối ưu kỳ vọng, giờ vàng, tồn chậm, phản thực + khoảng tin cậy AI-05 — S5; lịch sử đầu ra, so đề xuất ngầm với thực tế, PSI, huấn luyện lại — S6; khách hỏi mà hết hàng → ngày bị kiểm duyệt + lý do AI-02/04 — 18/11); `ai/legacy/`: 5 test Favorita. Bộ hóa đơn mẫu sinh qua API POS: `cd web && npm run fixtures:ai-hoa-don` (test web báo khi file lệch nghiệp vụ). Chạy trước và sau mọi thay đổi AI (§5).
 
 ### 16.2 Test bắt buộc phải thêm
 - **F-02:** mọi `maDanhMuc` của SKU `deHong=true` có HSD đo được (từ lô) hoặc cấu hình tường minh; fallback thì test fail.

@@ -14,16 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**116 endpoint** trong 16 nhóm.
-
-## tonDauKy
-
-| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
-|---|---|---|---|---|---|---|---|
-| GET | `/ton-dau-ky` | `NHAP_HANG` | — | — | — | `ItemResponse<TonDauKyTrangThai>` | — |
-| POST | `/ton-dau-ky` | `NHAP_HANG` | — | — | `{ dong: TonDauKyDong[]; ghiChu: string \| null }` | `ItemResponse<{ maPhieuNhap: string; soLo: number; tongCong: number }>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_LO`, 409 `DA_CO_HOA_DON`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
-| POST | `/ton-dau-ky/kiem-tra` | `NHAP_HANG` | — | — | `{ dong }` | `ItemResponse<TonDauKyDongKetQua[]>` | 400 tham số |
-| GET | `/ton-dau-ky/mau` | `NHAP_HANG` | — | — | — | `ItemResponse< Array<{ maSKU: string tenSanPham: string maDonVi: string theoDoiHanSuDung: boolean giaVonMacDinh: number \| null }> >` | — |
+**118 endpoint** trong 17 nhóm.
 
 ## Đăng nhập (chỉ backend)
 
@@ -105,6 +96,13 @@
 | POST | `/tra-hang` | `TRA_HANG` | — | — | `TraHangBody` | `ItemResponse<TraHang>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_HOA_DON`, 404 `KHONG_TIM_THAY_LO`, 409 `CHUA_MO_CA`, 409 `HOA_DON_DA_HUY`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | GET | `/tra-hang/:ma` | `TRA_HANG` | — | — | — | `ItemResponse<TraHang>` | 404 `KHONG_TIM_THAY_PHIEU` |
 
+## Khách hỏi mà hết hàng
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| GET | `/bao-cao/khach-hoi-het-hang` | `BAO_CAO_XEM` | — | `tuNgay`, `denNgay` | — | `ItemResponse<BaoCaoKhachHoi>` | 400 tham số |
+| POST | `/nhu-cau-bi-mat` | `BAN_HANG` | — | — | `NhuCauBiMatBody` | `ItemResponse<NhuCauBiMat>` | 400 tham số, 400 dữ liệu |
+
 ## Đối tác: nhà cung cấp, khách hàng
 
 | Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
@@ -143,6 +141,15 @@
 | GET | `/tra-hang-nhap` | `TRA_HANG_NHAP` | `GIA_VON_XEM` | `maNhaCungCap`, `q`, `trangThai`, `pageSize`, `currentItem` | — | `ListResponse<TraHangNhap>` | 400 tham số |
 | POST | `/tra-hang-nhap` | `TRA_HANG_NHAP` | `GIA_VON_XEM` | — | `TraHangNhapBody` | `ItemResponse<TraHangNhap>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_LO`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | GET | `/tra-hang-nhap/:ma` | `TRA_HANG_NHAP` | `GIA_VON_XEM` | — | — | `ItemResponse<TraHangNhap>` | 404 `KHONG_TIM_THAY_PHIEU` |
+
+## Tồn đầu kỳ (bắt đầu bán thật)
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| GET | `/ton-dau-ky` | `NHAP_HANG` | — | — | — | `ItemResponse<TonDauKyTrangThai>` | — |
+| POST | `/ton-dau-ky` | `NHAP_HANG` | — | — | `{ dong: TonDauKyDong[]; ghiChu: string \| null }` | `ItemResponse<{ maPhieuNhap: string; soLo: number; tongCong: number }>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_LO`, 409 `DA_CO_HOA_DON`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
+| POST | `/ton-dau-ky/kiem-tra` | `NHAP_HANG` | — | — | `{ dong }` | `ItemResponse<TonDauKyDongKetQua[]>` | 400 tham số |
+| GET | `/ton-dau-ky/mau` | `NHAP_HANG` | — | — | — | `ItemResponse< Array<{ maSKU: string tenSanPham: string maDonVi: string theoDoiHanSuDung: boolean giaVonMacDinh: number \| null }> >` | — |
 
 ## Khuyến mại
 
@@ -302,57 +309,11 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (140 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (144 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
   data: T
-}
-
-export interface TonDauKyTrangThai {
-  /** false = đã có hóa đơn → không nhập tồn đầu kỳ nữa. */
-  duocNhap: boolean
-  /** Lô mô phỏng còn trong database (nên khởi tạo chế độ bán thật trước). */
-  soLoMoPhong: number
-  soMatHangCoTon: number
-  soMatHangDangBan: number
-  phieu: Array<{
-    maPhieuNhap: string
-    thoiDiemNhap: IsoInstant | null
-    soDong: number
-    tongCong: Vnd
-    nguoiTao: string
-  }>
-}
-
-/** Tồn đầu kỳ khi bắt đầu bán thật (chủ dự án chốt 18/11/2026: file Excel/CSV + sửa trên màn hình). */
-export interface TonDauKyDong {
-  /** Mã hàng (SPxxxxxx) hoặc mã vạch. */
-  maHang: string
-  /** Trống = đơn vị cơ bản. */
-  maDonVi: string | null
-  soLuong: DecimalString
-  /** dd/mm/yyyy hoặc yyyy-mm-dd; bắt buộc với hàng theo dõi HSD. */
-  hanSuDung: string | null
-  ngaySanXuat: string | null
-  /** Giá vốn / đơn vị của dòng; null = giá nhập gần nhất NCC chính → giá vốn tham khảo. */
-  giaVon: Vnd | null
-}
-
-export interface TonDauKyDongKetQua {
-  dong: number
-  maSKU: string | null
-  tenSanPham: string | null
-  maDonVi: string | null
-  heSoQuyDoi: DecimalString
-  soLuong: string
-  soLuongQuyDoi: DecimalString | null
-  hanSuDung: LocalDate | null
-  ngaySanXuat: string | null
-  giaVon: Vnd | null
-  nguonGiaVon: 'NHAP_TAY' | 'GIA_NHAP_NCC_CHINH' | 'GIA_VON_THAM_KHAO' | null
-  thanhTien: Vnd
-  loi: Record<string, string>
 }
 
 /** GET /tai-khoan/hien-tai — người dùng đang đăng nhập và quyền của họ (nguồn quyền cho giao diện). */
@@ -1010,6 +971,55 @@ export interface TraHangBody {
   ghiChu: string | null
 }
 
+export interface BaoCaoKhachHoi {
+  tuNgay: LocalDate
+  denNgay: LocalDate
+  tongLan: number
+  theoMatHang: KhachHoiMatHang[]
+  hangChuaKinhDoanh: Array<{ moTa: string; soLan: number; lanCuoi: IsoInstant }>
+  /** 200 lần ghi gần nhất trong khoảng. */
+  ganDay: NhuCauBiMat[]
+}
+
+export interface KhachHoiMatHang {
+  maSKU: string
+  tenSanPham: string
+  tenDonVi: string
+  soLan: number
+  /** Số ngày khác nhau có khách hỏi trong khoảng. */
+  soNgay: number
+  /** Tổng số lượng khách cần (chỉ các lần có ghi số lượng). */
+  soLuongUocTinh: DecimalString
+  lanCuoi: IsoInstant
+  /** Có thể bán lúc xem báo cáo (FEFO, trừ giữ chỗ / hết hạn). */
+  soLuongCoTheBan: DecimalString
+}
+
+export interface NhuCauBiMat {
+  id: string
+  maSKU: string | null
+  tenSanPham: string | null
+  tenDonVi: string | null
+  moTaHangHoa: string | null
+  soLuongUocTinh: DecimalString | null
+  thoiDiem: IsoInstant
+  ngayNghiepVu: LocalDate
+  maNguoiDung: string
+  tenNguoiDung: string
+  maCa: string | null
+  /** true = cùng người vừa ghi cùng mặt hàng trong 60 giây (bấm lặp) — trả lại lần ghi trước, không ghi thêm. */
+  trung: boolean
+}
+
+// ---------------------------------------------------------------- Khách hỏi mà hết hàng (Nhu_cau_bi_mat, 18/11/2026)
+/** Ghi một lần khách hỏi mua mà không có (đủ) hàng: mặt hàng đang có (`maSKU`) HOẶC hàng chưa kinh doanh (`moTaHangHoa`). */
+export interface NhuCauBiMatBody {
+  maSKU: string | null
+  moTaHangHoa: string | null
+  /** Số lượng khách cần, theo đơn vị cơ bản của mặt hàng; null = không hỏi số lượng. */
+  soLuongUocTinh: DecimalString | null
+}
+
 export interface KhachHang {
   maKhachHang: string
   tenKhachHang: string
@@ -1303,6 +1313,52 @@ export interface TraHangNhapBody {
   ghiChu: string | null
 }
 
+export interface TonDauKyTrangThai {
+  /** false = đã có hóa đơn → không nhập tồn đầu kỳ nữa. */
+  duocNhap: boolean
+  /** Lô mô phỏng còn trong database (nên khởi tạo chế độ bán thật trước). */
+  soLoMoPhong: number
+  soMatHangCoTon: number
+  soMatHangDangBan: number
+  phieu: Array<{
+    maPhieuNhap: string
+    thoiDiemNhap: IsoInstant | null
+    soDong: number
+    tongCong: Vnd
+    nguoiTao: string
+  }>
+}
+
+/** Tồn đầu kỳ khi bắt đầu bán thật (chủ dự án chốt 18/11/2026: file Excel/CSV + sửa trên màn hình). */
+export interface TonDauKyDong {
+  /** Mã hàng (SPxxxxxx) hoặc mã vạch. */
+  maHang: string
+  /** Trống = đơn vị cơ bản. */
+  maDonVi: string | null
+  soLuong: DecimalString
+  /** dd/mm/yyyy hoặc yyyy-mm-dd; bắt buộc với hàng theo dõi HSD. */
+  hanSuDung: string | null
+  ngaySanXuat: string | null
+  /** Giá vốn / đơn vị của dòng; null = giá nhập gần nhất NCC chính → giá vốn tham khảo. */
+  giaVon: Vnd | null
+}
+
+export interface TonDauKyDongKetQua {
+  dong: number
+  maSKU: string | null
+  tenSanPham: string | null
+  maDonVi: string | null
+  heSoQuyDoi: DecimalString
+  soLuong: string
+  soLuongQuyDoi: DecimalString | null
+  hanSuDung: LocalDate | null
+  ngaySanXuat: string | null
+  giaVon: Vnd | null
+  nguonGiaVon: 'NHAP_TAY' | 'GIA_NHAP_NCC_CHINH' | 'GIA_VON_THAM_KHAO' | null
+  thanhTien: Vnd
+  loi: Record<string, string>
+}
+
 export interface KhuyenMai extends KhuyenMaiQuyTac {
   tenKhuyenMai: string
   moTa: string | null
@@ -1515,6 +1571,8 @@ export interface TongQuan {
     }>
     soLoHetHanChoHuy: number
   }
+  /** Khách hỏi mà hết hàng hôm nay (Nhu_cau_bi_mat): số lần + 5 mặt hàng / mô tả bị hỏi nhiều nhất. */
+  khachHoiHetHang: { homNay: number; top: Array<{ maSKU: string | null; ten: string; soLan: number }> }
   ai: AiTongQuan | null
 }
 
@@ -1626,6 +1684,8 @@ export interface AiCanhBaoTonKho {
   protectionDays: number | null
   stockoutProbability: number | null
   stockoutProbabilityCycle: number | null
+  /** Số lần "khách hỏi mà hết hàng" 7 ngày qua (envelope ≥ 1.6; bản cũ = 0). */
+  khachHoi7Ngay: number
   canhBaoPhu: AiCanhBaoPhu[]
 }
 
@@ -1759,6 +1819,8 @@ export interface AiDeXuatNhap {
   /** Chu kỳ đặt R (ngày): 7, hàng tươi 1, hoặc theo lịch giao của NCC. */
   reviewPeriodDays: number
   stockoutProbabilityBeforeArrival: number | null
+  /** Số lần "khách hỏi mà hết hàng" 7 ngày qua (envelope ≥ 1.6; bản cũ = 0). */
+  khachHoi7Ngay: number
   /** Lãi gộp có thể mất nếu không nhập (thiếu kỳ vọng × biên) — chỉ có khi có quyền GIA_VON_XEM. */
   priorityScoreVnd?: Vnd
   /** Đơn vị NCC giao và số lượng theo đơn vị đó — chỉ khi khác đơn vị cơ bản. */
