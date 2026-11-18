@@ -433,6 +433,17 @@ Chủ dự án chọn làm trước pilot (dữ liệu chỉ có nếu ghi từ 
 - [x] **AI** (envelope 1.6): `rsmart_data` đọc mã hàng / mô tả / số lượng / thời điểm (không đọc người ghi, ca); `rsmart_sales_history` coi ngày có khách hỏi mà hết là ngày bị kiểm duyệt (bỏ khỏi trung bình dự báo); AI-02 / AI-04 thêm `lostSalesCount7d` + câu trong lý do.
 - [x] **Kiểm chứng:** web 413 test (+8: ghi 3 trường hợp + ca, kiểm dữ liệu, bấm lặp, quyền, báo cáo + Tổng quan, POS F7 điền sẵn + Enter, hàng chưa kinh doanh, trang báo cáo / Tổng quan), backend 253 (+3 song sinh + kiểu BSON + index), AI 306 (+6: đọc không có người ghi, kiểm duyệt không cộng số lượng, bỏ hàng chưa kinh doanh / ngoài khoảng, cửa sổ 7 ngày, lý do AI-02 / AI-04); e2e `e2e-backend/khach-hoi.spec.ts` + e2e backend 19/19, bản demo 20/20.
 
+- **Chủ dự án duyệt (18/11, "tiếp tục"):** F7, chống bấm lặp 60 giây, cần có mạng, mô tả 2–120 ký tự, lý do đếm 7 ngày, báo cáo mặc định 7 ngày.
+
+#### Máy chủ tự bật khi mở máy — ✅ 18/11/2026
+Chủ dự án chốt: máy chủ chạy trên **chính máy Mac phát triển**; tự chạy **khi đăng nhập Mac** (không cần quyền quản trị); **giữ máy thức khi cắm sạc**; **chạy bù** sao lưu / AI khi lỡ giờ.
+- [x] **Sửa lỗi hẹn giờ:** setTimeout dài của Node trên macOS đứng yên khi máy ngủ → sao lưu / AI trễ đúng bằng thời gian ngủ, máy tắt thì bỏ đêm đó. Nay `backend/src/lichHangNgay.ts`: nhịp 30 giây so giờ thực, thức dậy sau giờ chạy → chạy một lần (ngủ nhiều đêm cũng một lần).
+- [x] **Chạy bù khi khởi động:** sao lưu khi bản mới nhất cũ hơn 24 giờ (chưa có bản nào cũng chạy); AI khi chưa chạy kể từ 02:00 gần nhất (theo `export_status.json`, tính cả "Chạy AI ngay"); thứ Hai vẫn chạy thêm huấn luyện lại.
+- [x] **`npm run tu-khoi-dong -- bat | trang-thai | tat | xem`** (`backend/scripts/tu-khoi-dong.ts`, `src/tuKhoiDong.ts`): dựng giao diện bản build, dừng MongoDB đang chạy tay, cài 2 LaunchAgent `vn.rsmart.mongodb` / `vn.rsmart.may-chu` (chạy lại khi thoát lỗi, để yên khi tắt êm; PATH Homebrew; node theo liên kết ổn định `/opt/homebrew/bin/node`), chờ máy chủ trả lời. Từ chối khi cổng 3001 đang có chương trình khác. `rsmart-mongo.sh status` báo khi tự khởi động đang bật.
+- [x] **Giữ máy thức:** máy chủ chạy `caffeinate -s -w <pid>` (chỉ khi cắm sạc, tự thoát theo máy chủ); nhật ký máy chủ mức `warn`.
+- [x] **Kiểm chứng:** backend 260 test (+7: chạy đúng giờ, ngủ qua nhiều đêm chạy một lần, chạy bù / không / lỗi khi kiểm, ngưỡng 24 giờ sao lưu, AI chạy bù + thứ Hai, nội dung + `plutil -lint` file cấu hình); thử thật với launchd bằng tác vụ tạm (thoát lỗi → chạy lại, thoát 0 → để yên, PID ghi đúng tiến trình — đã gỡ); `caffeinate -s -w` tự thoát theo tiến trình.
+- **Chủ dự án:** `cd backend && npm run tu-khoi-dong -- bat` (một lần; chạy lại sau mỗi lần cập nhật code). Tài khoản Mac phải đăng nhập sẵn (khóa màn hình vẫn chạy); cắm sạc; không gập nắp.
+
 ### Phase 7 — Pilot (2–4 tuần)
 1 cửa hàng thật, AI ở shadow mode trong 2 tuần đầu rồi chuyển sang advisory. Đo: thời gian bán/hóa đơn, lệch tồn khi kiểm kê, lượng hủy hàng, tỷ lệ chấp nhận đề xuất AI và lý do từ chối. Đạt ≥ 90 ngày dữ liệu thật thì retrain AI-01 (CLAUDE.md §16.3).
 

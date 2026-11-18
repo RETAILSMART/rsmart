@@ -234,6 +234,9 @@ cmd_status() {
     return
   fi
   say "Đang chạy: PID $(cat "$PIDFILE"), cổng $PORT, replica set $RS_NAME, dữ liệu tại $MONGO_HOME/data"
+  if launchctl print "gui/$(id -u)/vn.rsmart.mongodb" >/dev/null 2>&1; then
+    say "Tự khởi động khi đăng nhập Mac: BẬT (cd backend && npm run tu-khoi-dong -- trang-thai)"
+  fi
   admin_eval "
     const d = db.getSiblingDB('$DB_NAME');
     const names = d.getCollectionNames().sort();

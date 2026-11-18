@@ -41,6 +41,19 @@ cd ../web && npm run build:may-chu      # bản build giao diện → web/dist-m
 cd ../backend && npm start              # http://127.0.0.1:3001 — mở thẳng địa chỉ này trên máy POS
 ```
 
+**Tự chạy khi đăng nhập Mac (chủ dự án chốt 18/11/2026):**
+
+```bash
+npm run tu-khoi-dong -- bat         # dựng giao diện bản build + cài, chạy MongoDB và máy chủ (chạy lại sau mỗi lần cập nhật code)
+npm run tu-khoi-dong -- trang-thai  # đang chạy chưa, lần thoát cuối, máy chủ trả lời chưa, 5 dòng lỗi gần nhất
+npm run tu-khoi-dong -- tat         # gỡ (dừng cả hai; chạy tay lại bằng rsmart-mongo.sh start / npm start)
+npm run tu-khoi-dong -- xem         # chỉ in hai file cấu hình, không cài
+```
+
+Hai LaunchAgent của người dùng (không cần quyền quản trị, không chạy bằng root): `vn.rsmart.mongodb` (ghi PID như `rsmart-mongo.sh` nên `status` / `stop` của script vẫn đúng) và `vn.rsmart.may-chu` (`RSMART_GIU_THUC=true` → `caffeinate -s`: Mac không ngủ khi đang cắm sạc, màn hình vẫn tắt; gập nắp MacBook vẫn ngủ; `RSMART_LOG_LEVEL=warn`). Thoát lỗi → launchd chạy lại (MongoDB sau 10 giây, máy chủ sau 15 giây — máy chủ lên trước MongoDB thì tự thử lại); tắt êm → để yên tới lần đăng nhập sau. Nhật ký: `~/Library/Logs/RSMart/`. Không đụng LaunchAgent của hệ thống cũ (`com.retailsmart.*`, `sh.brew.mongodb-community` cổng 27017).
+
+Lịch 01:30 (sao lưu) / 02:00 (AI) theo **giờ thực** (`src/lichHangNgay.ts`: nhịp 30 giây so đồng hồ — bộ hẹn giờ của Node trên macOS đứng yên khi máy ngủ) và **chạy bù**: máy chủ khởi động khi bản sao lưu mới nhất cũ hơn 24 giờ → sao lưu ngay; AI chưa chạy kể từ 02:00 gần nhất (`export_status.json`) → chạy ngay; máy thức dậy sau giờ chạy → chạy một lần.
+
 Máy chủ phục vụ `RSMART_WEB_DIR` (mặc định `web/dist-may-chu`) nếu có `index.html`: file trong `/assets/` (có mã băm) lưu lâu dài, `index.html` / `pos-sw.js` / `sw-manifest.json` luôn kiểm bản mới, đường dẫn trang → `index.html`; không phục vụ file ngoài thư mục và file mô phỏng API (`mockServiceWorker.js`).
 
 Sau khi đăng nhập, chủ cửa hàng vào **Thiết lập › Người dùng › Đặt mật khẩu tạm** cho từng nhân viên; nhân viên phải đổi mật khẩu ở lần đăng nhập đầu.
@@ -81,6 +94,8 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 | `RSMART_BACKUP_DIR`                           | `database/local/backups`                                                      | Thư mục bản sao lưu trên máy (giữ 14 bản hằng ngày + 8 bản Chủ nhật)                                               |
 | `RSMART_BACKUP_COPY_DIR`                      | —                                                                             | Thư mục chép thêm một bản (ổ ngoài / iCloud / Google Drive)                                                        |
 | `RSMART_BACKUP_KEY`                           | tự sinh vào `backend/.env.local`                                              | Khóa mã hóa (64 hex). CHÉP RA NƠI AN TOÀN — mất khóa là không khôi phục được                                       |
+| `RSMART_GIU_THUC`                             | —                                                                             | `true` (macOS): giữ máy không ngủ khi cắm sạc trong lúc máy chủ chạy (tự khởi động đặt sẵn)                        |
+| `RSMART_LOG_LEVEL`                            | `info`                                                                        | Mức nhật ký của máy chủ (`warn` khi tự khởi động: không ghi từng request)                                          |
 | `RSMART_WEB_DIR`                              | `web/dist-may-chu`                                                            | Giao diện bản build phục vụ tại `/` (`npm run build:may-chu`); không có `index.html` thì bỏ qua                    |
 | `RSMART_RESTORE_MONGODB_URI`                  | `MONGODB_URI_ADMIN`                                                           | Tài khoản quản trị cho `npm run khoi-phuc`                                                                         |
 | `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                                              |
@@ -118,7 +133,7 @@ Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = 
 ## Kiểm thử
 
 ```bash
-npm run check     # typecheck + prettier + vitest (253 test, ~2 phút)
+npm run check     # typecheck + prettier + vitest (260 test, ~2 phút)
 ```
 
 Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài trên máy — `MONGOMS_SYSTEM_BINARY`, mặc định Homebrew), mỗi file một database dựng từ `database/schema` (validator + index) và `database/seed`:

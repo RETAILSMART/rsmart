@@ -1,5 +1,6 @@
 /** Khởi động backend: `npm run dev` (tự nạp lại khi sửa code) hoặc `npm start`. */
 import './envDefaults.ts'
+import { spawn } from 'node:child_process'
 import { buildApp } from './app.ts'
 import { createAiRunner } from './aiRunner.ts'
 import { createBackupService, parseKey } from './backup.ts'
@@ -27,7 +28,17 @@ const backup = createBackupService({
   log: (m) => console.log(m),
 })
 installBackend(client, db, cfg, aiRunner, backup)
-const app = await buildApp(cfg, { logger: true })
+const app = await buildApp(cfg, { logger: true, logLevel: process.env.RSMART_LOG_LEVEL || 'info' })
+
+// Tự khởi động (npm run tu-khoi-dong -- bat): giữ Mac không ngủ khi đang cắm sạc, chừng nào máy chủ còn chạy
+// (caffeinate -s chỉ có hiệu lực khi cắm điện; -w: tự thoát khi tiến trình này thoát)
+if (process.env.RSMART_GIU_THUC === 'true' && process.platform === 'darwin') {
+  try {
+    spawn('/usr/bin/caffeinate', ['-s', '-w', String(process.pid)], { stdio: 'ignore' }).unref()
+  } catch (e) {
+    console.warn(`Không bật được chế độ giữ máy thức: ${String(e)}`)
+  }
+}
 
 const stop = async () => {
   aiRunner.stop()

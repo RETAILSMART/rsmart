@@ -80,12 +80,12 @@ function serveWeb(app: FastifyInstance, dir: string): void {
 
 export async function buildApp(
   cfg: BackendConfig,
-  options: { logger?: boolean } = {},
+  options: { logger?: boolean; logLevel?: string } = {},
 ): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger
       ? {
-          level: 'info',
+          level: options.logLevel ?? 'info',
           redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
         }
       : false,

@@ -12,6 +12,7 @@
     "start": "node src/server.ts",
     "thu": "node scripts/may-chu-thu.ts",
     "doi-soat": "node scripts/doi-soat.ts",
+    "tu-khoi-dong": "node scripts/tu-khoi-dong.ts",
     "sao-luu": "node scripts/sao-luu.ts",
     "khoi-phuc": "node scripts/khoi-phuc.ts",
     "ban-that": "node scripts/ban-that.ts",

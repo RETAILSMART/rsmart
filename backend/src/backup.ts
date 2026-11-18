@@ -36,7 +36,8 @@ import { Writable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { SaoLuuTrangThai } from '../../web/src/api/types.ts'
 import type { BackupService } from '../../web/src/mocks/extraData.ts'
-import { nextRunAt, scrub } from './aiRunner.ts'
+import { scrub } from './aiRunner.ts'
+import { type DailyJob, type DailyJobOptions, startDailyJob } from './lichHangNgay.ts'
 
 const MAGIC = Buffer.from('RSMB1')
 const IV_LEN = 12
@@ -277,9 +278,16 @@ export function listBackups(dir: string, copyDir?: string | null) {
     })
 }
 
+/** Chạy bù khi khởi động: chưa có bản nào, hoặc bản mới nhất cũ hơn CATCH_UP_HOURS (chủ dự án chốt 18/11/2026). */
+export const CATCH_UP_HOURS = 24
+export function canSaoLuuBu(dir: string, now: Date): boolean {
+  const last = listBackups(dir)[0]?.taoLuc
+  return !last || now.getTime() - Date.parse(last) > CATCH_UP_HOURS * 3_600_000
+}
+
 /** Dịch vụ sao lưu cho backend: hẹn giờ + "Sao lưu ngay" + trạng thái (ghi backup_status.json trong thư mục sao lưu). */
 export function createBackupService(
-  o: BackupOptions & { schedule: string | null; log?: (m: string) => void },
+  o: BackupOptions & { schedule: string | null; log?: (m: string) => void; every?: DailyJobOptions['every'] },
 ): BackupService & {
   stop(): void
   runNow(by: string): Promise<void>
@@ -287,8 +295,7 @@ export function createBackupService(
   const now = o.now ?? (() => new Date())
   const statusFile = path.join(o.dir, 'backup_status.json')
   let running = false
-  let timer: NodeJS.Timeout | null = null
-  let nextAt: string | null = null
+  let job: DailyJob | null = null
   const readStatus = (): SaoLuuTrangThai['lanCuoi'] => {
     try {
       return JSON.parse(readFileSync(statusFile, 'utf8')) as SaoLuuTrangThai['lanCuoi']
@@ -331,19 +338,21 @@ export function createBackupService(
     o.log?.(`[Sao lưu] ${lanCuoi.thanhCong ? 'xong' : 'lỗi'}`)
   }
 
-  function schedule() {
-    if (!o.schedule) return
-    const at = nextRunAt(o.schedule, now())
-    nextAt = at.toISOString()
-    timer = setTimeout(
-      () => {
-        void run('HE_THONG').finally(schedule)
+  // Giờ thực + chạy bù (chủ dự án chốt 18/11/2026): bản mới nhất cũ hơn 24 giờ (máy tắt / ngủ lúc 01:30) → sao lưu ngay
+  if (o.schedule) {
+    job = startDailyJob({
+      schedule: o.schedule,
+      now,
+      every: o.every,
+      canChayBu: () => canSaoLuuBu(o.dir, now()),
+      run: (lyDo) => {
+        if (running) return
+        o.log?.(`[Sao lưu] ${lyDo === 'CHAY_BU' ? 'chạy bù (bản mới nhất cũ hơn 24 giờ)' : 'chạy theo lịch'}`)
+        void run('HE_THONG')
       },
-      Math.max(1000, at.getTime() - now().getTime()),
-    )
-    timer.unref?.()
+      log: o.log,
+    })
   }
-  schedule()
 
   return {
     async status() {
@@ -353,7 +362,7 @@ export function createBackupService(
       return {
         batTuDong: Boolean(o.schedule),
         lich: o.schedule,
-        lanTiepTheo: nextAt,
+        lanTiepTheo: job ? job.nextAt() : null,
         dangChay: running,
         lanCuoi,
         banMoiNhatLuc: lastOk,
@@ -373,7 +382,7 @@ export function createBackupService(
     },
     runNow: (by: string) => run(by),
     stop() {
-      if (timer) clearTimeout(timer)
+      job?.stop()
     },
   }
 }

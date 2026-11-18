@@ -179,8 +179,9 @@ npm run dev                               # http://127.0.0.1:3001; giao diện: 
 npm run thu                               # máy chủ THỬ: MongoDB tạm trong RAM + seed + 4 tài khoản thử (không đụng DB thật)
 npm run sao-luu                           # sao lưu ngay (mã hóa; máy chủ tự chạy 01:30) · npm run khoi-phuc -- <file.rsmb> (vào DB mới)
 npm run doi-soat                          # đối soát CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; công nợ NCC, hàng chờ nhập (mã thoát 1 nếu lệch)
-npm run check                             # typecheck + format + 253 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
+npm run check                             # typecheck + format + 260 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
 cd web && npm run build:may-chu && cd ../backend && npm start   # CHẠY TẠI CỬA HÀNG: giao diện + API cùng http://127.0.0.1:3001 (POS tải lại trang khi mất mạng được)
+npm run tu-khoi-dong -- bat | trang-thai | tat   # macOS: MongoDB + máy chủ tự chạy khi đăng nhập Mac, tự chạy lại khi thoát lỗi, giữ máy thức khi cắm sạc (LaunchAgent vn.rsmart.*)
 cd web && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1…UI-4 của bản demo chạy lại trên backend
 cd web && npm run e2e:may-chu             # e2e bản build do máy chủ phục vụ: mất mạng → tải lại trang → vẫn bán offline
 ```
@@ -615,7 +616,7 @@ Tài liệu nền: Syntetos & Boylan (2005) về phân loại cầu; kết quả
 - `.gitignore` tối thiểu: `.env`, `**/.venv/`, `**/__pycache__/`, `ai/data/raw/`, `ai/data/processed/**/*.csv`, `ai/outputs/`, `*.joblib` (model lưu ở artifact store, có checksum), `.DS_Store`.
 - Dữ liệu cá nhân khách hàng (SĐT, tên): tuân thủ Nghị định 13/2023/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân (hiệu lực 01/01/2026; xác minh văn bản hiện hành). Dữ liệu xuất cho AI phải ẩn danh hóa/băm `maKhachHang`; không đưa PII vào log hay prompt LLM.
 - RBAC tối thiểu: thu ngân không xem giá vốn/lợi nhuận; chỉ `QUAN_LY`/`CHU_CUA_HANG` duyệt đề xuất AI và giảm giá vượt ngưỡng.
-- Vận hành AI (S6): backend hẹn giờ 02:00 giờ VN gọi lớp AI (`backend/src/aiRunner.ts`); `export_status.json` báo `ok=false` / đầu ra cũ / lệch dữ liệu → chuông thông báo cho người duyệt AI; màn AI › Vận hành AI (đề xuất ngầm so với thực tế, PSI, WAPE theo tuần, tỷ lệ chấp nhận, huấn luyện lại). Sao lưu MongoDB: backend 01:30 giờ VN, mã hóa AES-256-GCM (`RSMART_BACKUP_KEY`), chép ra `RSMART_BACKUP_COPY_DIR`, giữ 14 ngày + 8 Chủ nhật (`backend/src/backup.ts`, Thiết lập › Sao lưu dữ liệu, `npm run sao-luu` / `npm run khoi-phuc`).
+- Vận hành AI (S6): backend hẹn giờ 02:00 giờ VN gọi lớp AI (`backend/src/aiRunner.ts`); `export_status.json` báo `ok=false` / đầu ra cũ / lệch dữ liệu → chuông thông báo cho người duyệt AI; màn AI › Vận hành AI (đề xuất ngầm so với thực tế, PSI, WAPE theo tuần, tỷ lệ chấp nhận, huấn luyện lại). Lịch 01:30 / 02:00 theo giờ thực (`backend/src/lichHangNgay.ts` — máy ngủ không làm trễ) và **chạy bù** khi máy chủ chạy lại (sao lưu: bản mới nhất > 24 giờ; AI: chưa chạy từ 02:00 gần nhất). Tự khởi động trên Mac: `npm run tu-khoi-dong -- bat` (LaunchAgent `vn.rsmart.mongodb` + `vn.rsmart.may-chu`, nhật ký `~/Library/Logs/RSMart/`; không đụng LaunchAgent `com.retailsmart.*` của hệ thống cũ). Sao lưu MongoDB: backend 01:30 giờ VN, mã hóa AES-256-GCM (`RSMART_BACKUP_KEY`), chép ra `RSMART_BACKUP_COPY_DIR`, giữ 14 ngày + 8 Chủ nhật (`backend/src/backup.ts`, Thiết lập › Sao lưu dữ liệu, `npm run sao-luu` / `npm run khoi-phuc`).
 
 ---
 

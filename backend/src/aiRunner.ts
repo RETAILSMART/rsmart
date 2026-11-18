@@ -7,9 +7,17 @@
  * Nhật ký giữ phần cuối, xóa mọi chuỗi kết nối trước khi lưu (INV-14).
  */
 import { type ChildProcess, spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { AiLuotChay } from '../../web/src/api/types.ts'
 import type { AiRunner } from '../../web/src/mocks/extraData.ts'
+import {
+  type DailyJob,
+  type DailyJobOptions,
+  nextRunAt,
+  previousRunAt,
+  startDailyJob,
+} from './lichHangNgay.ts'
 
 type Loai = 'HANG_NGAY' | 'HUAN_LUYEN'
 export type SpawnFn = (
@@ -27,19 +35,27 @@ export interface AiRunnerOptions {
   spawnFn?: SpawnFn
   now?: () => Date
   log?: (msg: string) => void
+  /** Test: thay setInterval của bộ hẹn giờ. */
+  every?: DailyJobOptions['every']
 }
 
 const VN_OFFSET_MS = 7 * 3_600_000 // Asia/Ho_Chi_Minh không có giờ mùa hè
 
-/** Lần chạy kế tiếp của "HH:mm" giờ VN sau thời điểm `now`. */
-export function nextRunAt(schedule: string, now: Date): Date {
-  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(schedule)
-  if (!m) throw new Error(`Giờ chạy AI không hợp lệ: ${schedule} (cần HH:mm)`)
-  const vn = new Date(now.getTime() + VN_OFFSET_MS)
-  const target =
-    Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate(), Number(m[1]), Number(m[2])) -
-    VN_OFFSET_MS
-  return new Date(target > now.getTime() ? target : target + 86_400_000)
+export { nextRunAt }
+
+/**
+ * Đã chạy AI kể từ giờ chạy gần nhất chưa — theo `export_status.json` (lớp AI ghi mỗi lượt, kể cả "Chạy AI ngay").
+ * Chưa có file (mới cài) = chưa chạy.
+ */
+export function aiDaChayTu(aiOutputDir: string, since: Date): boolean {
+  try {
+    const s = JSON.parse(readFileSync(path.join(aiOutputDir, 'export_status.json'), 'utf8')) as {
+      startedAt?: string
+    }
+    return Boolean(s.startedAt && Date.parse(s.startedAt) >= since.getTime())
+  } catch {
+    return false
+  }
 }
 
 export const isVnMonday = (d: Date) => new Date(d.getTime() + VN_OFFSET_MS).getUTCDay() === 1
@@ -64,7 +80,7 @@ export function createAiRunner(opts: AiRunnerOptions): AiRunner & { stop(): void
     lichHangNgay: opts.schedule,
     lanChayTiepTheo: null,
   }
-  let timer: NodeJS.Timeout | null = null
+  let job: DailyJob | null = null
 
   const commands = (loai: Loai): string[] =>
     loai === 'HANG_NGAY'
@@ -126,29 +142,28 @@ export function createAiRunner(opts: AiRunnerOptions): AiRunner & { stop(): void
     return { batDau: true }
   }
 
-  function schedule() {
-    if (!opts.schedule) return
-    const at = nextRunAt(opts.schedule, now())
-    state = { ...state, lanChayTiepTheo: at.toISOString() }
-    timer = setTimeout(
-      () => {
+  // Giờ thực + chạy bù (chủ dự án chốt 18/11/2026): máy tắt / ngủ lúc 02:00 → chạy khi máy chủ chạy lại / máy thức
+  if (opts.schedule) {
+    const sched = opts.schedule
+    job = startDailyJob({
+      schedule: sched,
+      now,
+      every: opts.every,
+      canChayBu: () => !aiDaChayTu(opts.aiOutputDir, previousRunAt(sched, now())),
+      run: (lyDo) => {
         const monday = isVnMonday(now())
+        log(`[AI] ${lyDo === 'CHAY_BU' ? 'chạy bù (lỡ giờ chạy)' : 'chạy theo lịch'}`)
         start('HANG_NGAY', 'HE_THONG', () => {
           if (monday) start('HUAN_LUYEN', 'HE_THONG')
         })
-        schedule()
       },
-      Math.max(1000, at.getTime() - now().getTime()),
-    )
-    timer.unref?.()
+      log,
+    })
   }
-  schedule()
 
   return {
     start: (loai, nguoiChay) => start(loai, nguoiChay),
-    status: () => ({ ...state }),
-    stop: () => {
-      if (timer) clearTimeout(timer)
-    },
+    status: () => ({ ...state, lanChayTiepTheo: job ? job.nextAt() : null }),
+    stop: () => job?.stop(),
   }
 }
