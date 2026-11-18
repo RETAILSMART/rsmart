@@ -5,10 +5,11 @@ import { buildApp } from './app.ts'
 import { createAiRunner } from './aiRunner.ts'
 import { createBackupService, parseKey } from './backup.ts'
 import { ROOT_DIR, loadConfig } from './config.ts'
-import { connectMongo, installBackend } from './install.ts'
+import { connectMongoCho, installBackend } from './install.ts'
 
 const cfg = loadConfig()
-const { client, db } = await connectMongo(cfg)
+// Mở máy: MongoDB và máy chủ cùng khởi động → chờ MongoDB thay vì thoát lỗi (launchd chạy lại sau 15 giây)
+const { client, db } = await connectMongoCho(cfg, { log: (m) => console.warn(m) })
 // S6: máy chủ chạy lớp AI lúc cfg.aiSchedule (giờ VN) mỗi đêm + nút "Chạy AI ngay" (RSMART_AI_SCHEDULE=off để tắt hẹn giờ)
 const aiRunner = createAiRunner({
   rootDir: ROOT_DIR,

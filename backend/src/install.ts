@@ -34,6 +34,41 @@ export async function connectMongo(
   }
 }
 
+/**
+ * Kết nối, chờ MongoDB sẵn sàng (máy chủ tự khởi động cùng lúc với MongoDB khi mở máy): thử lại mỗi `intervalMs`, tối đa
+ * `timeoutMs`; ghi MỘT dòng "đang chờ" thay cho thoát lỗi + launchd chạy lại (nhật ký đỏ mỗi lần mở máy). Lỗi cấu hình
+ * (không phải replica set) báo ngay, không chờ.
+ */
+export async function connectMongoCho(
+  cfg: Pick<BackendConfig, 'mongoUri' | 'dbName'>,
+  o: {
+    timeoutMs?: number
+    intervalMs?: number
+    log?: (m: string) => void
+    connect?: typeof connectMongo
+    sleep?: (ms: number) => Promise<void>
+  } = {},
+): ReturnType<typeof connectMongo> {
+  const timeoutMs = o.timeoutMs ?? 120_000
+  const intervalMs = o.intervalMs ?? 3_000
+  const connect = o.connect ?? connectMongo
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
+  let waited = 0
+  for (;;) {
+    try {
+      const conn = await connect(cfg)
+      if (waited) o.log?.(`Đã kết nối MongoDB sau ${Math.round(waited / 1000)} giây chờ.`)
+      return conn
+    } catch (e) {
+      if (e instanceof Error && e.message.includes('MongoDB phải chạy replica set')) throw e
+      if (waited + intervalMs > timeoutMs) throw e
+      if (!waited) o.log?.(`MongoDB chưa sẵn sàng — chờ tối đa ${Math.round(timeoutMs / 1000)} giây…`)
+      await sleep(intervalMs)
+      waited += intervalMs
+    }
+  }
+}
+
 export function authOptions(cfg: BackendConfig): AuthOptions {
   return { secret: cfg.sessionSecret, sessionHours: cfg.sessionHours, cookieSecure: cfg.cookieSecure }
 }
