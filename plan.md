@@ -454,6 +454,8 @@ Chủ dự án chốt: đo thời gian bán **từ món đầu tiên tới thanh
 - [x] **Sửa mục tiêu** (`PUT /cau-hinh/muc-tieu-chay-thu`, quyền `CAU_HINH_SUA`, nhật ký `DOI_MUC_TIEU_CHAY_THU`) → `Cau_hinh.chayThu`.
 - [x] **Áp schema** lên DB phát triển (`rsmart-mongo.sh apply-schema`), đối soát khớp.
 - [x] **Kiểm chứng:** web 422 test (+9), backend 265 (+2: hóa đơn có thời gian bán qua validator MongoDB thật, báo cáo / sửa mục tiêu giống hệt bản demo), AI 306 (bộ hóa đơn mẫu sinh lại), e2e demo 20/20.
+- **Danh sách việc cho chủ cửa hàng:** [`docs/chay-thu-tai-cua-hang.md`](docs/chay-thu-tai-cua-hang.md) (trước ngày mở bán / ngày mở bán / hằng ngày, hằng tuần / sự cố). Phát hiện khi soạn: 696/696 giá bán chưa xác minh, 696/696 mã vạch là mã nội bộ (đầu 20) — phải xử lý trước khi bán.
+- Tự khởi động đã bật trên máy chủ (18/11); lần đầu mất ~3–4 phút mới trả lời (nghi macOS hỏi quyền thư mục Downloads).
 - Cùng ngày: sửa Tổng quan lỗi 500 ở chế độ bán thật (lịch sử bán mô phỏng tự tắt khi bán thật — `02e919a`).
 
 ---

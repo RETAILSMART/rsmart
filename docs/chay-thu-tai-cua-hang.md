@@ -1,0 +1,123 @@
+# Chạy thử tại cửa hàng RSMart — danh sách việc
+
+> Dành cho chủ cửa hàng. Làm theo thứ tự từ trên xuống. Ô `[ ]` = việc cần làm; đánh `[x]` khi xong.
+> Địa chỉ dùng tại cửa hàng: **http://127.0.0.1:3001** (không dùng 5173 — bản đó không bán được khi mất mạng).
+> Số liệu hiện trạng trong tài liệu này đọc từ database ngày 18/11/2026.
+
+---
+
+## A. Trước ngày mở bán (làm một lần)
+
+### A1. Máy chủ
+- [ ] Máy Mac đặt tại quầy: **cắm sạc, không gập nắp**, tài khoản Mac đăng nhập sẵn (khóa màn hình vẫn chạy).
+- [ ] Nếu macOS hỏi *"node muốn truy cập tệp trong thư mục Tải về"* → bấm **Cho phép** (dự án đang nằm trong Downloads; không cho phép thì máy chủ không chạy sau khi khởi động lại máy).
+- [ ] Kiểm tra: `cd backend && npm run tu-khoi-dong -- trang-thai` → hai dòng "đang chạy" và "Máy chủ … đang trả lời".
+- [ ] Khởi động lại Mac một lần, đợi 2–3 phút, mở http://127.0.0.1:3001 — phải vào được mà không cần gõ lệnh gì.
+
+### A2. Sao lưu
+- [ ] Mở `backend/.env.local`, chép dòng `RSMART_BACKUP_KEY=…` ra nơi an toàn **ngoài máy này** (giấy cất két, trình quản lý mật khẩu). **Mất khóa = không khôi phục được bản sao lưu.**
+- [ ] Cắm ổ ngoài (hoặc chọn thư mục đồng bộ iCloud/Google Drive), thêm vào `backend/.env.local`:
+      `RSMART_BACKUP_COPY_DIR=/Volumes/<tên ổ>/RSMart-backup` rồi chạy lại `npm run tu-khoi-dong -- bat`.
+- [ ] Thiết lập › **Sao lưu dữ liệu** › *Sao lưu ngay* → bản mới hiện trong danh sách, cột "đã chép ra ngoài" = có.
+
+### A3. Thông tin cửa hàng & mẫu in
+- [ ] Thiết lập › **Cửa hàng**: điền số điện thoại, mã số thuế (hiện đang trống).
+- [ ] Thiết lập › **Mẫu in**: chọn khổ giấy đúng máy in nhiệt (58 hoặc 80 mm), lời cảm ơn.
+- [ ] Máy in: hóa đơn in qua hộp thoại in của trình duyệt — chọn máy in nhiệt làm mặc định, lề = không, khổ giấy đúng loại.
+- [ ] Máy quét mã vạch: loại cắm USB như bàn phím; thử quét vào một ô chữ bất kỳ → phải hiện dãy số rồi xuống dòng.
+
+### A4. Giá bán — **bắt buộc**
+Cả **696/696 mặt hàng có giá bán chưa xác minh** (673 giá từ dữ liệu mẫu, 23 giá tham khảo thị trường).
+- [ ] Hàng hóa › **Thiết lập giá**: sửa giá đúng giá bán tại cửa hàng — tối thiểu mọi mặt hàng thật sự có trên kệ.
+- [ ] Mặt hàng cửa hàng không bán: Hàng hóa › Danh sách hàng hóa › sửa › tắt "Đang kinh doanh" (để báo cáo và AI không tính).
+
+### A5. Mã vạch — **bắt buộc với hàng quét**
+Cả **696/696 mã vạch hiện có là mã nội bộ** (đầu số 20), không phải mã in trên bao bì (hàng Việt Nam thường bắt đầu 893). Quét hàng thật trên POS sẽ báo *"Không tìm thấy hàng"*.
+- [ ] Với từng mặt hàng: Hàng hóa › mở mặt hàng › Sửa › thêm **mã vạch phụ** = quét mã trên bao bì (giữ mã nội bộ).
+- [ ] Tối thiểu: làm trước cho hàng bán chạy; hàng chưa có mã thật thì thu ngân tìm theo tên bằng **F2**.
+
+### A6. Tài khoản nhân viên
+Hiện chỉ `chu_cua_hang` hoạt động; `quan_ly`, `thu_ngan_1`, `thu_kho` đang *chờ kích hoạt*.
+- [ ] Thiết lập › **Người dùng & phân quyền** › *Đặt mật khẩu tạm* cho từng người → đưa mật khẩu tạm trực tiếp (không nhắn tin). Nhân viên bắt buộc đổi mật khẩu ở lần đăng nhập đầu.
+- [ ] Mỗi người một tài khoản — không dùng chung (nhật ký ghi theo người).
+
+| Vai trò | Làm được | Không làm được |
+|---|---|---|
+| Thu ngân | Bán, giảm giá dòng (trong ngưỡng), trả hàng, khách hàng, kết ca | Xem giá vốn / lãi, hủy hóa đơn, kiểm kho, xem báo cáo |
+| Thủ kho | Đặt hàng / nhập hàng / trả hàng nhập, kiểm kho, xuất hủy, xem AI | Bán hàng |
+| Quản lý | Gần như mọi việc, duyệt kết ca, duyệt đề xuất AI | Sửa cấu hình cửa hàng, quản lý người dùng |
+| Chủ cửa hàng | Tất cả | — |
+
+### A7. Nhà cung cấp
+26 nhà cung cấp hiện có là **dữ liệu mẫu đã đổi nhãn thành thật** — cần rà lại.
+- [ ] Đối tác › **Nhà cung cấp**: sửa tên / số điện thoại đúng NCC thật, ngừng hợp tác NCC không dùng.
+- [ ] Điều kiện mua theo mặt hàng (đặt tối thiểu, quy cách thùng, ngày giao): hiện **trống cả 909 dòng** → điền dần cho NCC chính. Thiếu thì đề xuất nhập hàng của AI chỉ làm tròn theo đơn vị nhập.
+
+### A8. Tồn đầu kỳ — **phải xong TRƯỚC hóa đơn đầu tiên**
+Sau hóa đơn đầu tiên (kể cả hóa đơn bị hủy) màn Tồn đầu kỳ **khóa**; phần còn thiếu phải nhập bằng phiếu nhập / kiểm kho.
+- [ ] Đếm theo file `~/Downloads/ton_dau_ky_mau.xlsx` (xem sheet *Huong dan*): đi từng nhóm kệ, điền ô vàng.
+- [ ] Hàng hóa › **Tồn đầu kỳ** › *Chọn file đã điền* → sửa dòng lỗi trên màn hình → Ghi. Nhập theo từng khu vực được, **không nhập lại dòng đã ghi**.
+- [ ] Kiểm tra: `cd backend && npm run doi-soat` → dòng "✔ Khớp".
+- [ ] Sao lưu ngay một bản (Thiết lập › Sao lưu dữ liệu).
+
+---
+
+## B. Ngày mở bán
+
+- [ ] Thu ngân đăng nhập trên máy quầy → **Bán hàng (POS)** → mở ca, nhập **tiền đầu ca** (đếm tiền lẻ trong két).
+- [ ] Hóa đơn đầu tiên là **hóa đơn thật**: kiểm tra tổng tiền, tiền thừa, bản in. Sai → quản lý hủy ở Giao dịch › Hóa đơn (hóa đơn hủy không tính vào số liệu chạy thử, hàng tự trả về kho).
+
+**Phím tắt POS:** F2 tìm hàng · F4 khách hàng · F6 giảm giá · F7 khách hỏi mà hết hàng · F8 hóa đơn mới · F9 thanh toán · Esc xóa dòng.
+
+- [ ] **Bia / đồ có cồn:** POS nhắc xác nhận khách đủ 18 tuổi — hỏi giấy tờ khi nghi ngờ.
+- [ ] **Khách hỏi mà không có / không đủ hàng:** bấm **F7** ghi lại (kể cả hàng cửa hàng chưa bán — gõ mô tả). Đây là dữ liệu để AI biết ngày nào "bán 0 vì hết hàng".
+- [ ] **Mất mạng / mất máy chủ:** cứ bán tiếp; hóa đơn mang mã tạm `TAM…`, tự gửi khi có lại. Có thể tải lại trang. Kết ca chỉ được khi đã gửi hết hóa đơn tạm.
+- [ ] **Cuối ca:** Bán hàng › **Kết ca** → đếm tiền mặt thực tế. Có chênh lệch → quản lý / chủ nhập mật khẩu duyệt.
+- [ ] **Cuối ngày:** Báo cáo › **Cuối ngày** — đối chiếu tiền mặt + chuyển khoản với sao kê.
+
+---
+
+## C. Trong thời gian chạy thử (2–4 tuần)
+
+### Hằng ngày
+- [ ] Xem **chuông thông báo** (góc trên): sao lưu lỗi / quá hạn, AI chạy lỗi → xử lý trong ngày.
+- [ ] Hàng hết hạn / hỏng: Hàng hóa › **Xuất hủy**, chọn đúng lô và đúng lý do (hết hạn, hỏng, mất, khác).
+- [ ] Hàng về: Giao dịch › **Nhập hàng** (theo đơn đặt nếu có) — ghi đúng hạn sử dụng; ngày đặt → ngày nhận giúp AI đo thời gian giao hàng thật.
+
+### Hằng tuần
+- [ ] **Kiểm kho** một khu vực kệ (xoay vòng, mỗi tuần một khu): Hàng hóa › Kiểm kho → đếm → Cân bằng kho.
+- [ ] Báo cáo › **Theo dõi chạy thử**: xem 4 chỉ tiêu và bảng theo tuần.
+- [ ] `cd backend && npm run doi-soat` → phải "✔ Khớp". Lệch → chụp màn hình gửi hỗ trợ, chưa tự sửa.
+
+### AI trong chạy thử
+- Máy chủ tự chạy AI lúc 02:00. Đề xuất nhập hàng / giảm giá / cảnh báo tồn **chạy ngầm** (tính nhưng chưa hiện cho nhân viên) — xem so sánh ở AI › **Vận hành AI**.
+- Mỗi mặt hàng cần **≥ 28 ngày** bán thật mới có dự báo; huấn luyện lại mô hình cần **≥ 90 ngày**.
+- Chỉ bật "hiện đề xuất" từng module khi màn Vận hành AI báo đạt điều kiện. Khi duyệt / sửa / từ chối, **ghi lý do** — đó là phản hồi để đánh giá AI.
+
+---
+
+## D. Mục tiêu chạy thử
+
+Xem và sửa ở Báo cáo › Theo dõi chạy thử (nút *Sửa mục tiêu*, chỉ chủ cửa hàng).
+
+| Chỉ tiêu | Mục tiêu mặc định | Đo thế nào |
+|---|---|---|
+| Thời gian bán 5 món | ≤ 30 giây | POS tự đo từ món đầu tiên tới thanh toán xong |
+| Lệch tồn khi kiểm kê | ≤ 2% giá trị | Từ phiếu kiểm kho đã cân bằng |
+| Mặt hàng đang bán có giao dịch | ≥ 70% | Từ hóa đơn (bỏ mặt hàng đã tắt "Đang kinh doanh") |
+| Số ngày bán thật | ≥ 14 ngày | Từ hóa đơn đầu tiên |
+| Hủy hàng, khách hỏi hết hàng, phản hồi AI | theo dõi | — |
+
+Kết thúc chạy thử khi đủ số ngày và 3 chỉ tiêu còn lại đạt; ghi nhận xét của thu ngân / quản lý vào `docs/ui-feedback.md`.
+
+---
+
+## E. Khi có sự cố
+
+| Hiện tượng | Làm gì |
+|---|---|
+| Trang không mở được | `cd backend && npm run tu-khoi-dong -- trang-thai`; nhật ký ở `~/Library/Logs/RSMart/`. Trong lúc chờ, POS vẫn bán được (hóa đơn tạm). |
+| Báo "Máy chủ gặp sự cố" | Chụp màn hình + giờ xảy ra, xem `~/Library/Logs/RSMart/may-chu.err.log`. |
+| Nghi dữ liệu sai / mất | **Không** tự sửa database. `npm run khoi-phuc -- <file.rsmb>` khôi phục vào database **mới** (không ghi đè) để đối chiếu. |
+| Quên mật khẩu chủ cửa hàng | `cd backend && npm run tai-khoan:dat-mat-khau` trên máy chủ. |
+| Nhân viên quên mật khẩu | Chủ cửa hàng đặt mật khẩu tạm mới ở Thiết lập › Người dùng & phân quyền. |
