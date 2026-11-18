@@ -1,6 +1,7 @@
 # Chạy thử tại cửa hàng RSMart — danh sách việc
 
 > Dành cho chủ cửa hàng. Làm theo thứ tự từ trên xuống. Ô `[ ]` = việc cần làm; đánh `[x]` khi xong.
+> Dự án nằm ở `~/RSMart` (chuyển khỏi Downloads ngày 18/11 để máy chủ tự khởi động không phụ thuộc quyền thư mục của macOS).
 > Địa chỉ dùng tại cửa hàng: **http://127.0.0.1:3001** (không dùng 5173 — bản đó không bán được khi mất mạng).
 > Số liệu hiện trạng trong tài liệu này đọc từ database ngày 18/11/2026.
 
@@ -10,7 +11,6 @@
 
 ### A1. Máy chủ
 - [ ] Máy Mac đặt tại quầy: **cắm sạc, không gập nắp**, tài khoản Mac đăng nhập sẵn (khóa màn hình vẫn chạy).
-- [ ] Nếu macOS hỏi *"node muốn truy cập tệp trong thư mục Tải về"* → bấm **Cho phép** (dự án đang nằm trong Downloads; không cho phép thì máy chủ không chạy sau khi khởi động lại máy).
 - [ ] Kiểm tra: `cd backend && npm run tu-khoi-dong -- trang-thai` → hai dòng "đang chạy" và "Máy chủ … đang trả lời".
 - [ ] Khởi động lại Mac một lần, đợi 2–3 phút, mở http://127.0.0.1:3001 — phải vào được mà không cần gõ lệnh gì.
 

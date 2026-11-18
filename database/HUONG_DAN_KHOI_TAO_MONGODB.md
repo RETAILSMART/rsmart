@@ -42,7 +42,7 @@ Vì sao tạo server riêng? Hệ thống RSMart là hệ thống mới. Tách r
 1. Mở **Terminal** (nhấn `⌘ + Space`, gõ `Terminal`, Enter). Trong VS Code thì dùng menu **Terminal → New Terminal**.
 2. Gõ:
 ```bash
-cd ~/Downloads/retailsmart
+cd ~/RSMart
 ```
 3. Kiểm tra đã có đủ công cụ (máy bạn đã có sẵn):
 ```bash
