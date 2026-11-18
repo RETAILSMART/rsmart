@@ -37,3 +37,7 @@ ai/data/processed/rsmart_snapshot.json
 
 # ---- File nén gốc (chứa .env cũ có mật khẩu) ----
 *.zip
+
+# Sao lưu MongoDB (mã hóa) — không commit
+database/local/backups/
+*.rsmb

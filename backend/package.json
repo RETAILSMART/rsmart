@@ -12,6 +12,8 @@
     "start": "node src/server.ts",
     "thu": "node scripts/may-chu-thu.ts",
     "doi-soat": "node scripts/doi-soat.ts",
+    "sao-luu": "node scripts/sao-luu.ts",
+    "khoi-phuc": "node scripts/khoi-phuc.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "format": "prettier --write .",

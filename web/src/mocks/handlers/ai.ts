@@ -28,6 +28,7 @@ import {
   type AiModule,
   type RawEnvelope,
   currentAiRunner,
+  currentBackup,
   loadAi01History,
   loadAiFile,
   loadEnvelope,
@@ -110,6 +111,36 @@ const noOutput = (m: AiModule) =>
     `Chưa có đầu ra ${m} — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file ${AI_FILES[m]})`,
   )
 
+/** Sao lưu lỗi / quá 26 giờ chưa có bản mới / chưa chép ra ổ ngoài → chuông của chủ cửa hàng (chỉ máy chủ có sao lưu). */
+async function canhBaoSaoLuu(): Promise<AiTongQuan['canhBaoVanHanh']> {
+  const svc = await currentBackup()
+  if (!svc) return []
+  const st = await svc.status()
+  const out: AiTongQuan['canhBaoVanHanh'] = []
+  if (st.lanCuoi && !st.lanCuoi.thanhCong)
+    out.push({
+      ma: 'BACKUP_FAILED',
+      mucDo: 'CAO',
+      noiDung: `Sao lưu dữ liệu lỗi: ${st.lanCuoi.thongBao}`,
+      link: '/thiet-lap/sao-luu',
+    })
+  else if (st.quaHan)
+    out.push({
+      ma: 'BACKUP_STALE',
+      mucDo: 'CAO',
+      noiDung: 'Quá 26 giờ chưa có bản sao lưu dữ liệu mới.',
+      link: '/thiet-lap/sao-luu',
+    })
+  if (st.thuMucNgoai && !st.thuMucNgoaiSanSang)
+    out.push({
+      ma: 'BACKUP_COPY_MISSING',
+      mucDo: 'TRUNG_BINH',
+      noiDung: 'Chưa chép được bản sao lưu ra ổ ngoài (ổ chưa cắm?).',
+      link: '/thiet-lap/sao-luu',
+    })
+  return out
+}
+
 /** Chế độ ngầm / hiện đang có hiệu lực của AI-02/03/04 (S6 — DMC-23). */
 export async function cheDoNow() {
   return cheDoHieuLuc((await collection('Cau_hinh'))[0], await loadEnvelope('AI-01'))
@@ -153,13 +184,16 @@ export async function aiTongQuan(session: MockSession): Promise<AiTongQuan> {
         ).length
       : 0,
     cheDo,
-    canhBaoVanHanh: session.can('AI_DUYET')
-      ? canhBaoVanHanh(
-          status,
-          modules.map((m) => ({ moduleId: m.moduleId, meta: m.meta })),
-          theoDoi,
-        )
-      : [],
+    canhBaoVanHanh: [
+      ...(session.can('AI_DUYET')
+        ? canhBaoVanHanh(
+            status,
+            modules.map((m) => ({ moduleId: m.moduleId, meta: m.meta })),
+            theoDoi,
+          )
+        : []),
+      ...(session.can('CAU_HINH_SUA') ? await canhBaoSaoLuu() : []),
+    ],
   }
 }
 

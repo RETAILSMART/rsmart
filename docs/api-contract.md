@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**110 endpoint** trong 15 nhóm.
+**112 endpoint** trong 15 nhóm.
 
 ## Đăng nhập (chỉ backend)
 
@@ -181,7 +181,7 @@
 | GET | `/ai/du-bao` | `AI_XEM` | — | `maSKU` | — | `ItemResponse<AiDuBao>` | 404 `CHUA_CO_DAU_RA_AI`, 404 `KHONG_TIM_THAY_SAN_PHAM` |
 | GET | `/ai/hieu-qua-khuyen-mai` | `AI_XEM` | — | — | — | `ItemResponse<AiHieuQuaKm[]> & { meta: { envelope: AiEnvelopeMeta } }` | 404 `CHUA_CO_DAU_RA_AI` |
 | GET | `/ai/san-pham/:maSKU` | `AI_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<AiSanPham>` | 404 `KHONG_TIM_THAY_SAN_PHAM` |
-| GET | `/ai/tong-quan` | `AI_XEM` | `GIA_VON_XEM`, `AI_DUYET` | — | — | `ItemResponse<AiTongQuan>` | — |
+| GET | `/ai/tong-quan` | `AI_XEM` | `GIA_VON_XEM`, `AI_DUYET`, `CAU_HINH_SUA` | — | — | `ItemResponse<AiTongQuan>` | — |
 | GET | `/ai/van-hanh` | `AI_XEM` | `AI_DUYET` | — | — | `ItemResponse<AiVanHanh>` | — |
 
 ## Thiết lập
@@ -198,6 +198,8 @@
 | POST | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | `NguoiDungBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
 | PUT | `/nguoi-dung/:ma` | `NGUOI_DUNG_QUAN_LY` | — | — | `NguoiDungBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
 | POST | `/nguoi-dung/:ma/mat-khau-tam` | `NGUOI_DUNG_QUAN_LY` | — | — | `MatKhauTamBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
+| GET | `/sao-luu` | `CAU_HINH_SUA` | — | — | — | `ItemResponse<SaoLuuTrangThai \| null>` | — |
+| POST | `/sao-luu` | `CAU_HINH_SUA` | — | — | `{}` | `ItemResponse<{ batDau: boolean }>` | 409 `SAO_LUU_KHONG_KHA_DUNG` |
 | POST | `/thuong-hieu` | `HANG_HOA_SUA` | — | — | `ThuongHieuBody` | `ItemResponse<ThuongHieu>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_THUONG_HIEU` |
 | PUT | `/thuong-hieu/:ma` | `HANG_HOA_SUA` | — | — | `ThuongHieuBody` | `ItemResponse<ThuongHieu>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_THUONG_HIEU` |
 
@@ -279,6 +281,7 @@
 | 409 | `PHIEU_THEO_CHUNG_TU` | Phiếu … do hệ thống sinh${doc.maChungTuLienQuan ?  | `services/soQuy.ts` |
 | 409 | `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` | Phương pháp này chưa đạt điều kiện trên bảng điểm AI-01 (cần ≥ 8 tuần hóa đơn, sai số thấp hơn trung bình 14 ngày ít nhất 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95) | `services/thietLap.ts` |
 | 409 | `SAI_TRANG_THAI` | Không thể chuyển … từ … sang … | `services/khuyenMai.ts` |
+| 409 | `SAO_LUU_KHONG_KHA_DUNG` | Bản demo không sao lưu — sao lưu chạy trên máy chủ backend | `handlers/thietLap.ts` |
 | 409 | `TON_KHO_KHONG_DU` | Lô … chỉ còn … | `services/banHang.ts`, `services/inventory.ts` |
 | 409 | `TONG_TIEN_DA_THAY_DOI` | Khuyến mại vừa thay đổi — khách cần trả …, POS đang thu … | `services/banHang.ts` |
 | 409 | `TRUNG_MA_PLU` | Mã PLU … đã dùng cho … | `services/sanPham.ts` |
@@ -289,7 +292,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (135 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (137 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -1921,6 +1924,39 @@ export interface NguoiDungBody {
 /** POST /nguoi-dung/:ma/mat-khau-tam — chủ cửa hàng đặt mật khẩu tạm; nhân viên phải đổi ở lần đăng nhập đầu. */
 export interface MatKhauTamBody {
   matKhauTam: string
+}
+
+export interface SaoLuuTrangThai {
+  batTuDong: boolean
+  lich: string | null
+  lanTiepTheo: IsoInstant | null
+  dangChay: boolean
+  lanCuoi: {
+    luc: IsoInstant
+    thanhCong: boolean
+    file: string | null
+    thongBao: string
+    chepRaNgoai: boolean
+    nguoiChay: string
+  } | null
+  banMoiNhatLuc: IsoInstant | null
+  /** Quá 26 giờ chưa có bản sao lưu mới. */
+  quaHan: boolean
+  thuMuc: string
+  thuMucNgoai: string | null
+  thuMucNgoaiSanSang: boolean
+  /** Mã nhận diện khóa (8 ký tự đầu SHA-256) — để đối chiếu khóa đã chép ra ngoài, KHÔNG phải khóa. */
+  maKhoa: string
+  giu: { ngay: number; chuNhat: number }
+  danhSach: SaoLuuBan[]
+}
+
+/** Sao lưu MongoDB (§17 — chủ dự án chốt 18/11/2026: mã hóa, chép ra ngoài, 01:30, giữ 14 ngày + 8 Chủ nhật). */
+export interface SaoLuuBan {
+  file: string
+  taoLuc: IsoInstant
+  kichThuoc: number
+  daChepRaNgoai: boolean
 }
 
 export interface ThuongHieuBody {

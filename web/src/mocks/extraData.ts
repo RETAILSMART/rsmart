@@ -3,7 +3,7 @@
  * CLAUDE.md INV-02) và lịch sử bán mô phỏng (Tổng quan / Báo cáo / AI-01). Sinh bởi `npm run fixtures`;
  * thiếu file → trả null (giao diện báo "chưa có dữ liệu").
  */
-import type { AiLuotChay } from '../api/types.ts'
+import type { AiLuotChay, SaoLuuTrangThai } from '../api/types.ts'
 
 export const AI_FILES = {
   'AI-01': 'ai01_demand_forecast.json',
@@ -60,6 +60,13 @@ export interface ExtraDataSource {
   aiFile?(name: 'export_status.json' | 'ai_monitoring.json'): Promise<Record<string, unknown> | null>
   /** S6: chạy lớp AI (chỉ máy chủ backend có Python); bản demo không có. */
   aiRunner?: AiRunner
+  /** Sao lưu MongoDB (chỉ máy chủ backend); bản demo không có. */
+  backup?: BackupService
+}
+
+export interface BackupService {
+  status(): Promise<SaoLuuTrangThai>
+  start(nguoiChay: string): { batDau: boolean; lyDo?: string }
 }
 
 /** Bộ chạy lớp AI (backend): một lượt một lúc; HANG_NGAY = xuất AI-01…05 + theo dõi, HUAN_LUYEN = huấn luyện lại khi đến hạn. */
@@ -87,3 +94,4 @@ export const loadAi01History = async () => (await current()).ai01History()
 export const loadAiFile = async (name: 'export_status.json' | 'ai_monitoring.json') =>
   (await current()).aiFile?.(name) ?? null
 export const currentAiRunner = async () => (await current()).aiRunner ?? null
+export const currentBackup = async () => (await current()).backup ?? null

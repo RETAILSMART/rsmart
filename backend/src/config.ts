@@ -45,6 +45,11 @@ export interface BackendConfig {
   /** S6: Python của lớp AI và giờ chạy hằng đêm ("HH:mm" giờ VN; null = tắt hẹn giờ — RSMART_AI_SCHEDULE=off). */
   aiPython: string
   aiSchedule: string | null
+  /** Sao lưu (§17): thư mục trên máy, thư mục chép ra ngoài (ổ ngoài / đồng bộ), khóa AES-256 (hex), giờ chạy VN. */
+  backupDir: string
+  backupCopyDir: string | null
+  backupKey: string
+  backupSchedule: string | null
 }
 
 function dbNameFromUri(uri: string): string | null {
@@ -54,6 +59,21 @@ function dbNameFromUri(uri: string): string | null {
   } catch {
     return null
   }
+}
+
+/** Khóa mã hóa sao lưu (32 byte hex): RSMART_BACKUP_KEY → backend/.env.local (tự sinh lần đầu, quyền 600). */
+function ensureBackupKey(): string {
+  if (process.env.RSMART_BACKUP_KEY) return process.env.RSMART_BACKUP_KEY
+  const local = readEnvFile(BACKEND_ENV_FILE)
+  if (local.RSMART_BACKUP_KEY) return local.RSMART_BACKUP_KEY
+  const key = randomBytes(32).toString('hex')
+  const lines = existsSync(BACKEND_ENV_FILE) ? readFileSync(BACKEND_ENV_FILE, 'utf8').trimEnd() + '\n' : ''
+  writeFileSync(
+    BACKEND_ENV_FILE,
+    `${lines}# Khóa mã hóa bản sao lưu MongoDB — tự sinh. CHÉP RA NƠI AN TOÀN: mất khóa là KHÔNG khôi phục được. KHÔNG commit\nRSMART_BACKUP_KEY=${key}\n`,
+  )
+  chmodSync(BACKEND_ENV_FILE, 0o600)
+  return key
 }
 
 function ensureSessionSecret(): string {
@@ -111,5 +131,20 @@ export function loadConfig(overrides: Partial<BackendConfig> = {}): BackendConfi
         : process.env.RSMART_AI_SCHEDULE === 'off'
           ? null
           : (process.env.RSMART_AI_SCHEDULE ?? '02:00'),
+    backupDir:
+      overrides.backupDir ??
+      process.env.RSMART_BACKUP_DIR ??
+      path.join(ROOT_DIR, 'database', 'local', 'backups'),
+    backupCopyDir:
+      overrides.backupCopyDir !== undefined
+        ? overrides.backupCopyDir
+        : (process.env.RSMART_BACKUP_COPY_DIR ?? null),
+    backupKey: overrides.backupKey ?? ensureBackupKey(),
+    backupSchedule:
+      overrides.backupSchedule !== undefined
+        ? overrides.backupSchedule
+        : process.env.RSMART_BACKUP_SCHEDULE === 'off'
+          ? null
+          : (process.env.RSMART_BACKUP_SCHEDULE ?? '01:30'),
   }
 }

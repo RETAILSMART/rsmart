@@ -116,6 +116,7 @@ import type {
   AiCheDoModule,
   AiModuleDeXuat,
   AiVanHanh,
+  SaoLuuTrangThai,
 } from './types.ts'
 
 export const queryKeys = {
@@ -1297,6 +1298,24 @@ export function useDoiPhuongPhapDuBao() {
   return useMutation({
     mutationFn: (body: PhuongPhapDuBaoBody) =>
       apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/phuong-phap-du-bao', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+// ---------------------------------------------------------------- Sao lưu dữ liệu (§17)
+export function useSaoLuu() {
+  return useQuery({
+    queryKey: ['sao-luu'] as const,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<SaoLuuTrangThai | null>>('/sao-luu', undefined, signal).then((r) => r.data),
+    refetchInterval: (q) => (q.state.data?.dangChay ? 3000 : false),
+  })
+}
+
+export function useSaoLuuNgay() {
+  const invalidate = useInvalidate(['sao-luu', 'ai'])
+  return useMutation({
+    mutationFn: () => apiSend<ItemResponse<{ batDau: boolean }>>('POST', '/sao-luu', {}).then((r) => r.data),
     onSuccess: invalidate,
   })
 }

@@ -2,6 +2,7 @@
 import './envDefaults.ts'
 import { buildApp } from './app.ts'
 import { createAiRunner } from './aiRunner.ts'
+import { createBackupService, parseKey } from './backup.ts'
 import { ROOT_DIR, loadConfig } from './config.ts'
 import { connectMongo, installBackend } from './install.ts'
 
@@ -15,11 +16,22 @@ const aiRunner = createAiRunner({
   schedule: cfg.aiSchedule,
   log: (m) => console.log(m),
 })
-installBackend(client, db, cfg, aiRunner)
+// Sao lưu MongoDB lúc cfg.backupSchedule (mặc định 01:30 giờ VN), mã hóa, chép ra ngoài (RSMART_BACKUP_SCHEDULE=off để tắt)
+const backup = createBackupService({
+  mongoUri: cfg.mongoUri,
+  dbName: cfg.dbName,
+  key: parseKey(cfg.backupKey),
+  dir: cfg.backupDir,
+  copyDir: cfg.backupCopyDir,
+  schedule: cfg.backupSchedule,
+  log: (m) => console.log(m),
+})
+installBackend(client, db, cfg, aiRunner, backup)
 const app = await buildApp(cfg, { logger: true })
 
 const stop = async () => {
   aiRunner.stop()
+  backup.stop()
   await app.close()
   await client.close()
   process.exit(0)

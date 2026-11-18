@@ -1,0 +1,379 @@
+/**
+ * Sao lưu MongoDB hằng đêm (CLAUDE.md §17) — chủ dự án chốt 18/11/2026:
+ * - Lưu vào thư mục trên máy (RSMART_BACKUP_DIR) + chép sang ổ ngoài / thư mục đồng bộ (RSMART_BACKUP_COPY_DIR) nếu có.
+ * - MÃ HÓA AES-256-GCM bằng khóa tự sinh trên máy (RSMART_BACKUP_KEY trong backend/.env.local, chỉ chủ máy đọc được).
+ *   Mất khóa = không khôi phục được → chủ cửa hàng chép khóa ra nơi an toàn.
+ * - 01:30 giờ VN mỗi đêm (trước lượt AI 02:00), giữ 14 bản hằng ngày + 8 bản Chủ nhật gần nhất, có nút "Sao lưu ngay".
+ *
+ * Định dạng file `.rsmb`: "RSMB1" (5 byte) + IV (12 byte) + dữ liệu mã hóa (mongodump --archive --gzip) + thẻ GCM (16 byte).
+ * Chuỗi kết nối truyền cho mongodump qua file cấu hình tạm quyền 600 (không lộ trên dòng lệnh — INV-14).
+ */
+import { spawn } from 'node:child_process'
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
+import {
+  type Stats,
+  chmodSync,
+  closeSync,
+  copyFileSync,
+  createReadStream,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  readSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { Writable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import type { SaoLuuTrangThai } from '../../web/src/api/types.ts'
+import type { BackupService } from '../../web/src/mocks/extraData.ts'
+import { nextRunAt, scrub } from './aiRunner.ts'
+
+const MAGIC = Buffer.from('RSMB1')
+const IV_LEN = 12
+const TAG_LEN = 16
+export const KEEP_DAILY = 14
+export const KEEP_WEEKLY = 8
+export const STALE_HOURS = 26
+const VN_OFFSET_MS = 7 * 3_600_000
+const FILE_RE = /^rsmart_(\d{8})T(\d{4})\.rsmb$/
+
+export const keyId = (key: Buffer) => createHash('sha256').update(key).digest('hex').slice(0, 8)
+
+export function parseKey(hex: string): Buffer {
+  if (!/^[0-9a-f]{64}$/i.test(hex)) throw new Error('Khóa sao lưu phải là 64 ký tự hex (32 byte)')
+  return Buffer.from(hex, 'hex')
+}
+
+/** Ngày giờ VN của tên file: rsmart_20261118T0130.rsmb */
+export function backupName(at: Date): string {
+  const vn = new Date(at.getTime() + VN_OFFSET_MS).toISOString()
+  return `rsmart_${vn.slice(0, 10).replaceAll('-', '')}T${vn.slice(11, 16).replace(':', '')}.rsmb`
+}
+
+/** Giữ: bản mới nhất mỗi ngày của 14 ngày gần nhất + bản mới nhất mỗi Chủ nhật của 8 Chủ nhật gần nhất + bản mới nhất. */
+export function filesToDelete(names: string[], keepDaily = KEEP_DAILY, keepWeekly = KEEP_WEEKLY): string[] {
+  const sorted = names
+    .filter((n) => FILE_RE.test(n))
+    .sort()
+    .reverse()
+  const keep = new Set<string>(sorted.slice(0, 1))
+  const days: string[] = []
+  const sundays: string[] = []
+  for (const n of sorted) {
+    const day = (FILE_RE.exec(n) as RegExpExecArray)[1] as string
+    if (!days.includes(day)) {
+      days.push(day)
+      if (days.length <= keepDaily) keep.add(n)
+      const d = new Date(Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)))
+      if (d.getUTCDay() === 0 && !sundays.includes(day)) {
+        sundays.push(day)
+        if (sundays.length <= keepWeekly) keep.add(n)
+      }
+    }
+  }
+  return sorted.filter((n) => !keep.has(n))
+}
+
+export interface BackupOptions {
+  mongoUri: string
+  dbName: string
+  key: Buffer
+  dir: string
+  copyDir?: string | null
+  mongodump?: string
+  now?: () => Date
+}
+
+export interface BackupResult {
+  file: string
+  sizeBytes: number
+  sha256: string
+  copied: boolean
+  copyError: string | null
+  deleted: string[]
+}
+
+function withUriConfig<T>(uri: string, fn: (cfgFile: string) => Promise<T>): Promise<T> {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'rsmart-sl-'))
+  const cfgFile = path.join(tmp, 'mongo.yaml')
+  writeFileSync(cfgFile, `uri: ${JSON.stringify(uri)}\n`, { mode: 0o600 })
+  return fn(cfgFile).finally(() => rmSync(tmp, { recursive: true, force: true }))
+}
+
+/** mongodump → gzip archive → AES-256-GCM → file .rsmb (ghi file tạm rồi đổi tên). */
+export async function createBackup(o: BackupOptions): Promise<BackupResult> {
+  mkdirSync(o.dir, { recursive: true })
+  const name = backupName((o.now ?? (() => new Date()))())
+  const target = path.join(o.dir, name)
+  const tmpFile = `${target}.tmp`
+  const iv = randomBytes(IV_LEN)
+  const cipher = createCipheriv('aes-256-gcm', o.key, iv)
+  await withUriConfig(o.mongoUri, async (cfgFile) => {
+    const child = spawn(
+      o.mongodump ?? 'mongodump',
+      ['--config', cfgFile, '--db', o.dbName, '--archive', '--gzip', '--quiet'],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    let err = ''
+    child.stderr.on('data', (b: Buffer) => (err = (err + b.toString()).slice(-2000)))
+    const exited = new Promise<number>((resolve, reject) => {
+      child.on('error', reject)
+      child.on('close', (code) => resolve(code ?? 1))
+    })
+    const out = createWriteStream(tmpFile, { mode: 0o600 })
+    out.write(Buffer.concat([MAGIC, iv]))
+    try {
+      await pipeline(child.stdout, cipher, out, { end: false })
+    } finally {
+      await new Promise<void>((r) => out.end(r))
+    }
+    const code = await exited
+    if (code !== 0) {
+      rmSync(tmpFile, { force: true })
+      throw new Error(`mongodump lỗi (mã ${code}): ${scrub(err).trim().slice(-300)}`)
+    }
+  })
+  writeFileSync(tmpFile, cipher.getAuthTag(), { flag: 'a' })
+  renameSync(tmpFile, target)
+  const buf = readFileSync(target)
+  const result: BackupResult = {
+    file: name,
+    sizeBytes: buf.length,
+    sha256: createHash('sha256').update(buf).digest('hex'),
+    copied: false,
+    copyError: null,
+    deleted: [],
+  }
+  // Chép sang ổ ngoài / thư mục đồng bộ (nếu có cấu hình và đang cắm)
+  if (o.copyDir) {
+    if (existsSync(o.copyDir)) {
+      try {
+        copyFileSync(target, path.join(o.copyDir, `${name}.tmp`))
+        renameSync(path.join(o.copyDir, `${name}.tmp`), path.join(o.copyDir, name))
+        result.copied = true
+        for (const n of filesToDelete(readdirSync(o.copyDir))) unlinkSync(path.join(o.copyDir, n))
+      } catch (e) {
+        result.copyError = scrub(String(e)).slice(0, 300)
+      }
+    } else result.copyError = `Không thấy thư mục chép ra ngoài (ổ ngoài chưa cắm?)`
+  }
+  for (const n of filesToDelete(readdirSync(o.dir))) {
+    unlinkSync(path.join(o.dir, n))
+    result.deleted.push(n)
+  }
+  return result
+}
+
+function readHeaderAndTag(file: string): { iv: Buffer; tag: Buffer; size: number } {
+  const size = statSync(file).size
+  if (size < MAGIC.length + IV_LEN + TAG_LEN) throw new Error('File sao lưu hỏng (quá ngắn)')
+  const fd = openSync(file, 'r')
+  try {
+    const head = Buffer.alloc(MAGIC.length + IV_LEN)
+    readSync(fd, head, 0, head.length, 0)
+    if (!head.subarray(0, MAGIC.length).equals(MAGIC))
+      throw new Error('Không phải file sao lưu RSMart (.rsmb)')
+    const tag = Buffer.alloc(TAG_LEN)
+    readSync(fd, tag, 0, TAG_LEN, size - TAG_LEN)
+    return { iv: head.subarray(MAGIC.length), tag, size }
+  } finally {
+    closeSync(fd)
+  }
+}
+
+/** Giải mã sang `sink` (luồng ghi); sai khóa / file bị sửa → lỗi ở cuối (thẻ GCM). */
+export async function decryptBackup(file: string, key: Buffer, sink: NodeJS.WritableStream): Promise<void> {
+  const { iv, tag, size } = readHeaderAndTag(file)
+  const decipher = createDecipheriv('aes-256-gcm', key, iv)
+  decipher.setAuthTag(tag)
+  const body = createReadStream(file, { start: MAGIC.length + IV_LEN, end: size - TAG_LEN - 1 })
+  try {
+    await pipeline(body, decipher, sink)
+  } catch (e) {
+    throw new Error(
+      String(e).includes('authenticate') ? 'Sai khóa sao lưu hoặc file đã bị sửa / hỏng' : scrub(String(e)),
+    )
+  }
+}
+
+/** Kiểm file giải mã được trọn vẹn với khóa (không khôi phục). */
+export async function verifyBackup(file: string, key: Buffer): Promise<number> {
+  let n = 0
+  await decryptBackup(
+    file,
+    key,
+    new Writable({
+      write(chunk: Buffer, _e, cb) {
+        n += chunk.length
+        cb()
+      },
+    }),
+  )
+  return n
+}
+
+/** Khôi phục vào DB `toDb` (mặc định DB MỚI, không đụng DB đang chạy); `drop` = xóa collection đích trước. */
+export async function restoreBackup(o: {
+  file: string
+  key: Buffer
+  mongoUri: string
+  fromDb: string
+  toDb: string
+  drop?: boolean
+  mongorestore?: string
+}): Promise<void> {
+  await verifyBackup(o.file, o.key) // kiểm trọn vẹn TRƯỚC khi ghi bất cứ gì
+  await withUriConfig(o.mongoUri, async (cfgFile) => {
+    const args = [
+      '--config',
+      cfgFile,
+      '--archive',
+      '--gzip',
+      '--quiet',
+      `--nsFrom=${o.fromDb}.*`,
+      `--nsTo=${o.toDb}.*`,
+    ]
+    if (o.drop) args.push('--drop')
+    const child = spawn(o.mongorestore ?? 'mongorestore', args, { stdio: ['pipe', 'ignore', 'pipe'] })
+    let err = ''
+    child.stderr.on('data', (b: Buffer) => (err = (err + b.toString()).slice(-2000)))
+    const exited = new Promise<number>((resolve, reject) => {
+      child.on('error', reject)
+      child.on('close', (code) => resolve(code ?? 1))
+    })
+    await decryptBackup(o.file, o.key, child.stdin)
+    const code = await exited
+    if (code !== 0) throw new Error(`mongorestore lỗi (mã ${code}): ${scrub(err).trim().slice(-300)}`)
+  })
+}
+
+export function listBackups(dir: string, copyDir?: string | null) {
+  if (!existsSync(dir)) return []
+  const copied = copyDir && existsSync(copyDir) ? new Set(readdirSync(copyDir)) : new Set<string>()
+  return readdirSync(dir)
+    .filter((n) => FILE_RE.test(n))
+    .sort()
+    .reverse()
+    .map((n) => {
+      const st: Stats = statSync(path.join(dir, n))
+      const [, d, t] = FILE_RE.exec(n) as RegExpExecArray
+      const taoLuc = new Date(
+        Date.UTC(+d!.slice(0, 4), +d!.slice(4, 6) - 1, +d!.slice(6, 8), +t!.slice(0, 2), +t!.slice(2, 4)) -
+          VN_OFFSET_MS,
+      ).toISOString()
+      return { file: n, taoLuc, kichThuoc: st.size, daChepRaNgoai: copied.has(n) }
+    })
+}
+
+/** Dịch vụ sao lưu cho backend: hẹn giờ + "Sao lưu ngay" + trạng thái (ghi backup_status.json trong thư mục sao lưu). */
+export function createBackupService(
+  o: BackupOptions & { schedule: string | null; log?: (m: string) => void },
+): BackupService & {
+  stop(): void
+  runNow(by: string): Promise<void>
+} {
+  const now = o.now ?? (() => new Date())
+  const statusFile = path.join(o.dir, 'backup_status.json')
+  let running = false
+  let timer: NodeJS.Timeout | null = null
+  let nextAt: string | null = null
+  const readStatus = (): SaoLuuTrangThai['lanCuoi'] => {
+    try {
+      return JSON.parse(readFileSync(statusFile, 'utf8')) as SaoLuuTrangThai['lanCuoi']
+    } catch {
+      return null
+    }
+  }
+
+  async function run(by: string) {
+    running = true
+    const startedAt = now().toISOString()
+    let lanCuoi: NonNullable<SaoLuuTrangThai['lanCuoi']>
+    try {
+      const r = await createBackup(o)
+      lanCuoi = {
+        luc: startedAt,
+        thanhCong: true,
+        file: r.file,
+        thongBao: r.copyError
+          ? `Đã sao lưu ${r.file}; CHƯA chép ra ngoài: ${r.copyError}`
+          : `Đã sao lưu ${r.file}${o.copyDir ? ' và chép ra ngoài' : ''}`,
+        chepRaNgoai: r.copied,
+        nguoiChay: by,
+      }
+    } catch (e) {
+      lanCuoi = {
+        luc: startedAt,
+        thanhCong: false,
+        file: null,
+        thongBao: scrub(String(e)).slice(0, 500),
+        chepRaNgoai: false,
+        nguoiChay: by,
+      }
+    } finally {
+      running = false
+    }
+    mkdirSync(o.dir, { recursive: true })
+    writeFileSync(statusFile, JSON.stringify(lanCuoi, null, 2))
+    chmodSync(statusFile, 0o600)
+    o.log?.(`[Sao lưu] ${lanCuoi.thanhCong ? 'xong' : 'lỗi'}`)
+  }
+
+  function schedule() {
+    if (!o.schedule) return
+    const at = nextRunAt(o.schedule, now())
+    nextAt = at.toISOString()
+    timer = setTimeout(
+      () => {
+        void run('HE_THONG').finally(schedule)
+      },
+      Math.max(1000, at.getTime() - now().getTime()),
+    )
+    timer.unref?.()
+  }
+  schedule()
+
+  return {
+    async status() {
+      const lanCuoi = readStatus()
+      const list = listBackups(o.dir, o.copyDir)
+      const lastOk = list[0]?.taoLuc ?? null
+      return {
+        batTuDong: Boolean(o.schedule),
+        lich: o.schedule,
+        lanTiepTheo: nextAt,
+        dangChay: running,
+        lanCuoi,
+        banMoiNhatLuc: lastOk,
+        quaHan: !lastOk || now().getTime() - new Date(lastOk).getTime() > STALE_HOURS * 3_600_000,
+        thuMuc: o.dir,
+        thuMucNgoai: o.copyDir ?? null,
+        thuMucNgoaiSanSang: Boolean(o.copyDir && existsSync(o.copyDir)),
+        maKhoa: keyId(o.key),
+        giu: { ngay: KEEP_DAILY, chuNhat: KEEP_WEEKLY },
+        danhSach: list,
+      }
+    },
+    start(by: string) {
+      if (running) return { batDau: false, lyDo: 'Đang sao lưu — đợi lượt này xong' }
+      void run(by)
+      return { batDau: true }
+    },
+    runNow: (by: string) => run(by),
+    stop() {
+      if (timer) clearTimeout(timer)
+    },
+  }
+}

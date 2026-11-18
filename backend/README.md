@@ -55,20 +55,32 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 
 ## Biến môi trường
 
-| Biến                                          | Mặc định                                                                      | Ý nghĩa                                                                                        |
-| --------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `RSMART_BACKEND_MONGODB_URI`                  | `backend/.env.local`, rồi `MONGODB_URI_APP` trong `database/local/.env.local` | Chuỗi kết nối (user `rsmart_app`, role `readWrite` trên `rsmart`). **Không in, không commit.** |
-| `RSMART_DB_NAME`                              | tên DB trong URI, rồi `rsmart`                                                |                                                                                                |
-| `RSMART_SESSION_SECRET`                       | tự sinh vào `backend/.env.local` (chmod 600) ở lần chạy đầu                   | Khóa ký cookie phiên. Đổi khóa = mọi người phải đăng nhập lại                                  |
-| `RSMART_BACKEND_HOST` / `RSMART_BACKEND_PORT` | `127.0.0.1` / `3001`                                                          |                                                                                                |
-| `RSMART_COOKIE_SECURE`                        | `false`                                                                       | Bật `true` khi chạy sau HTTPS                                                                  |
-| `RSMART_TRUST_PROXY`                          | `false`                                                                       | Bật khi đứng sau reverse proxy (lấy IP thật từ `X-Forwarded-For`)                              |
-| `RSMART_SESSION_HOURS`                        | `12`                                                                          | Thời hạn phiên (1 ca)                                                                          |
-| `RSMART_AI_OUTPUT_DIR`                        | `ai/outputs`                                                                  | Thư mục envelope AI                                                                            |
-| `RSMART_DEMO_HISTORY`                         | bật                                                                           | Lịch sử bán mô phỏng cho báo cáo/tổng quan khi chưa có hóa đơn thật (`false` để tắt)           |
+| Biến                                          | Mặc định                                                                      | Ý nghĩa                                                                                                            |
+| --------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `RSMART_BACKEND_MONGODB_URI`                  | `backend/.env.local`, rồi `MONGODB_URI_APP` trong `database/local/.env.local` | Chuỗi kết nối (user `rsmart_app`, role `readWrite` trên `rsmart`). **Không in, không commit.**                     |
+| `RSMART_DB_NAME`                              | tên DB trong URI, rồi `rsmart`                                                |                                                                                                                    |
+| `RSMART_SESSION_SECRET`                       | tự sinh vào `backend/.env.local` (chmod 600) ở lần chạy đầu                   | Khóa ký cookie phiên. Đổi khóa = mọi người phải đăng nhập lại                                                      |
+| `RSMART_BACKEND_HOST` / `RSMART_BACKEND_PORT` | `127.0.0.1` / `3001`                                                          |                                                                                                                    |
+| `RSMART_COOKIE_SECURE`                        | `false`                                                                       | Bật `true` khi chạy sau HTTPS                                                                                      |
+| `RSMART_TRUST_PROXY`                          | `false`                                                                       | Bật khi đứng sau reverse proxy (lấy IP thật từ `X-Forwarded-For`)                                                  |
+| `RSMART_SESSION_HOURS`                        | `12`                                                                          | Thời hạn phiên (1 ca)                                                                                              |
+| `RSMART_AI_OUTPUT_DIR`                        | `ai/outputs`                                                                  | Thư mục envelope AI                                                                                                |
+| `RSMART_DEMO_HISTORY`                         | bật                                                                           | Lịch sử bán mô phỏng cho báo cáo/tổng quan khi chưa có hóa đơn thật (`false` để tắt)                               |
 | `RSMART_AI_SCHEDULE`                          | `02:00`                                                                       | S6: giờ chạy lớp AI mỗi đêm (giờ VN; thứ Hai chạy thêm huấn luyện lại khi đủ 90 ngày hóa đơn); `off` = tắt hẹn giờ |
-| `RSMART_AI_PYTHON`                            | `ai/.venv/bin/python`                                                         | S6: Python của lớp AI (máy chủ gọi `export_ai_outputs.py --source mongo`, `retrain_real.py --if-due`) |
-| `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                          |
+| `RSMART_AI_PYTHON`                            | `ai/.venv/bin/python`                                                         | S6: Python của lớp AI (máy chủ gọi `export_ai_outputs.py --source mongo`, `retrain_real.py --if-due`)              |
+| `RSMART_BACKUP_SCHEDULE`                      | `01:30`                                                                       | Sao lưu MongoDB mỗi đêm (giờ VN), mã hóa AES-256-GCM; `off` = tắt hẹn giờ                                          |
+| `RSMART_BACKUP_DIR`                           | `database/local/backups`                                                      | Thư mục bản sao lưu trên máy (giữ 14 bản hằng ngày + 8 bản Chủ nhật)                                               |
+| `RSMART_BACKUP_COPY_DIR`                      | —                                                                             | Thư mục chép thêm một bản (ổ ngoài / iCloud / Google Drive)                                                        |
+| `RSMART_BACKUP_KEY`                           | tự sinh vào `backend/.env.local`                                              | Khóa mã hóa (64 hex). CHÉP RA NƠI AN TOÀN — mất khóa là không khôi phục được                                       |
+| `RSMART_RESTORE_MONGODB_URI`                  | `MONGODB_URI_ADMIN`                                                           | Tài khoản quản trị cho `npm run khoi-phuc`                                                                         |
+| `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                                              |
+
+## Sao lưu & khôi phục
+
+- Máy chủ (`npm start` / `npm run dev`) tự sao lưu lúc 01:30 giờ VN: `mongodump` → nén → mã hóa AES-256-GCM → `database/local/backups/rsmart_<ngày>T<giờ>.rsmb` (quyền 600) → chép sang `RSMART_BACKUP_COPY_DIR` nếu có → xóa bản cũ (giữ 14 ngày + 8 Chủ nhật). Màn **Thiết lập › Sao lưu dữ liệu**: trạng thái, danh sách, "Sao lưu ngay"; chuông báo khi lỗi / quá 26 giờ / chưa chép ra ngoài.
+- `npm run sao-luu` — sao lưu ngay từ dòng lệnh.
+- `npm run khoi-phuc -- <file.rsmb>` — kiểm trọn vẹn rồi khôi phục vào database MỚI `rsmart_khoi_phuc_<ngày>`; `--kiem-tra` chỉ kiểm; `--vao <db>`; `--ghi-de` ghi đè database đang chạy (gõ `GHI DE` để xác nhận).
+- Chuỗi kết nối truyền cho mongodump / mongorestore qua file cấu hình tạm quyền 600, không lộ trên dòng lệnh (INV-14).
 
 ## Bảo mật đăng nhập
 

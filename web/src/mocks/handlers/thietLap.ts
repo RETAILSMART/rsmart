@@ -16,10 +16,11 @@ import {
   AI_MODULE_DE_XUAT,
   type AiCheDo,
   type AiModuleDeXuat,
+  type SaoLuuTrangThai,
 } from '../../api/types.ts'
 import { passwordError } from '../../domain/password.ts'
 import { collection } from '../db.ts'
-import { loadAiFile, loadEnvelope } from '../extraData.ts'
+import { currentBackup, loadAiFile, loadEnvelope } from '../extraData.ts'
 import { doiCheDoAi, doiMoHinhDuBao } from '../services/aiVanHanh.ts'
 import type { NguoiDungRecord } from '../records.ts'
 import { invalid } from '../services/core.ts'
@@ -39,6 +40,7 @@ import {
   authorize,
   badRequest,
   businessErrorResponse,
+  errorResponse,
   readJsonBody,
   runWrite,
   simulateLatency,
@@ -167,6 +169,37 @@ export const thietLapHandlers = [
       )
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })
+    },
+  ),
+  /** Sao lưu MongoDB (§17): trạng thái + danh sách bản sao lưu (chỉ máy chủ backend; bản demo: null). */
+  http.get<PathParams, DefaultBodyType, ItemResponse<SaoLuuTrangThai | null> | ApiErrorBody>(
+    apiPath('/sao-luu'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'CAU_HINH_SUA' })
+      if (session instanceof Response) return session
+      const svc = await currentBackup()
+      return HttpResponse.json<ItemResponse<SaoLuuTrangThai | null>>({
+        data: svc ? await svc.status() : null,
+      })
+    },
+  ),
+  http.post<PathParams, DefaultBodyType, ItemResponse<{ batDau: boolean }> | ApiErrorBody>(
+    apiPath('/sao-luu'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'CAU_HINH_SUA' })
+      if (session instanceof Response) return session
+      const svc = await currentBackup()
+      if (!svc)
+        return errorResponse(
+          409,
+          'SAO_LUU_KHONG_KHA_DUNG',
+          'Bản demo không sao lưu — sao lưu chạy trên máy chủ backend',
+        )
+      const r = svc.start(session.nguoiDung.maNguoiDung)
+      if (!r.batDau) return errorResponse(409, 'SAO_LUU_DANG_CHAY', r.lyDo ?? 'Đang sao lưu')
+      return HttpResponse.json<ItemResponse<{ batDau: boolean }>>({ data: { batDau: true } }, { status: 202 })
     },
   ),
   /** S6 (DMC-23): bật / tắt "hiện đề xuất" của AI-02/03/04 (chạy ngầm ↔ hiện) — quyền duyệt AI, có nhật ký. */

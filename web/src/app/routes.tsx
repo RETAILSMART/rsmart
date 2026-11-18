@@ -26,6 +26,7 @@ import { XuatHuyListPage } from '../pages/kho/XuatHuyListPage.tsx'
 import { NotFoundPage } from '../pages/NotFoundPage.tsx'
 import { RouteErrorPage } from '../pages/RouteErrorPage.tsx'
 import { GiaoDienPage } from '../pages/thiet-lap/GiaoDienPage.tsx'
+import { SaoLuuPage } from '../pages/thiet-lap/SaoLuuPage.tsx'
 import {
   CuaHangPage,
   MauInPage,
@@ -55,6 +56,7 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/ai/hieu-qua-khuyen-mai': <HieuQuaKhuyenMaiPage />,
   '/ai/van-hanh': <VanHanhAiPage />,
   '/thiet-lap/cua-hang': <CuaHangPage />,
+  '/thiet-lap/sao-luu': <SaoLuuPage />,
   '/thiet-lap/nguoi-dung': <NguoiDungPage />,
   '/thiet-lap/quy-tac-kinh-doanh': <QuyTacKinhDoanhPage />,
   '/thiet-lap/mau-in': <MauInPage />,

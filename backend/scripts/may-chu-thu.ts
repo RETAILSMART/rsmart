@@ -49,6 +49,10 @@ const cfg: BackendConfig = {
   cookieSecure: false,
   aiPython: 'python3',
   aiSchedule: null, // máy chủ thử / test: không hẹn giờ chạy AI
+  backupDir: path.join(tmpdir(), 'rsmart-backup-thu'),
+  backupCopyDir: null,
+  backupKey: '0'.repeat(64),
+  backupSchedule: null,
   aiOutputDir:
     process.env.RSMART_THU_AI === 'frozen'
       ? mkdtempSync(path.join(tmpdir(), 'rsmart-thu-ai-'))

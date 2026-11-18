@@ -1243,6 +1243,38 @@ export interface AiTongQuan {
   canhBaoVanHanh: AiCanhBaoVanHanh[]
 }
 
+/** Sao lưu MongoDB (§17 — chủ dự án chốt 18/11/2026: mã hóa, chép ra ngoài, 01:30, giữ 14 ngày + 8 Chủ nhật). */
+export interface SaoLuuBan {
+  file: string
+  taoLuc: IsoInstant
+  kichThuoc: number
+  daChepRaNgoai: boolean
+}
+export interface SaoLuuTrangThai {
+  batTuDong: boolean
+  lich: string | null
+  lanTiepTheo: IsoInstant | null
+  dangChay: boolean
+  lanCuoi: {
+    luc: IsoInstant
+    thanhCong: boolean
+    file: string | null
+    thongBao: string
+    chepRaNgoai: boolean
+    nguoiChay: string
+  } | null
+  banMoiNhatLuc: IsoInstant | null
+  /** Quá 26 giờ chưa có bản sao lưu mới. */
+  quaHan: boolean
+  thuMuc: string
+  thuMucNgoai: string | null
+  thuMucNgoaiSanSang: boolean
+  /** Mã nhận diện khóa (8 ký tự đầu SHA-256) — để đối chiếu khóa đã chép ra ngoài, KHÔNG phải khóa. */
+  maKhoa: string
+  giu: { ngay: number; chuNhat: number }
+  danhSach: SaoLuuBan[]
+}
+
 export interface AiLuotChay {
   dangChay: boolean
   loai: 'HANG_NGAY' | 'HUAN_LUYEN' | null

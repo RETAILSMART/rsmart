@@ -12,6 +12,7 @@ import {
   type Ai01History,
   type AiModule,
   type AiRunner,
+  type BackupService,
   type ExtraDataSource,
   type RawEnvelope,
   type SalesHistory,
@@ -22,6 +23,7 @@ export function createExtraSource(
   aiOutputDir: string,
   demoHistory: boolean,
   aiRunner?: AiRunner,
+  backup?: BackupService,
 ): ExtraDataSource {
   const envelopes = new Map<string, { mtimeMs: number; data: RawEnvelope }>()
   let history: Promise<{ moPhong: SalesHistory; ai01: Ai01History } | null> | null = null
@@ -65,5 +67,6 @@ export function createExtraSource(
       }
     },
     ...(aiRunner ? { aiRunner } : {}),
+    ...(backup ? { backup } : {}),
   }
 }

@@ -177,6 +177,7 @@ export const NAV: NavItem[] = [
         done: true,
       },
       { path: '/thiet-lap/mau-in', label: 'Mẫu in', phase: UI4, quyen: 'CAU_HINH_SUA', done: true },
+      { path: '/thiet-lap/sao-luu', label: 'Sao lưu dữ liệu', phase: UI4, quyen: 'CAU_HINH_SUA', done: true },
       { path: '/thiet-lap/thuong-hieu', label: 'Thương hiệu', phase: UI4, quyen: 'HANG_HOA_SUA', done: true },
       { path: '/thiet-lap/giao-dien', label: 'Giao diện & màu sắc', phase: 'Phase 0', done: true },
     ],
