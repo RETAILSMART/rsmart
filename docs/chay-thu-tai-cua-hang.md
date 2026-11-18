@@ -19,6 +19,8 @@
 - [ ] Cắm ổ ngoài (hoặc chọn thư mục đồng bộ iCloud/Google Drive), thêm vào `backend/.env.local`:
       `RSMART_BACKUP_COPY_DIR=/Volumes/<tên ổ>/RSMart-backup` rồi chạy lại `npm run tu-khoi-dong -- bat`.
 - [ ] Thiết lập › **Sao lưu dữ liệu** › *Sao lưu ngay* → bản mới hiện trong danh sách, cột "đã chép ra ngoài" = có.
+- Máy chủ tự sao lưu lúc 01:30 mỗi đêm. Giữ: mọi bản trong 48 giờ + 14 ngày + 8 Chủ nhật; bản tự tạo trước thao tác xóa / ghi đè dữ liệu (nhãn cam *"Trước … · giữ vĩnh viễn"*) không bao giờ tự xóa — khi không cần nữa thì tự xóa file trong `database/local/backups/`.
+- Đã diễn tập khôi phục ngày 18/11: bản sao lưu khôi phục được, dữ liệu khớp 100%.
 
 ### A3. Thông tin cửa hàng & mẫu in
 - [ ] Thiết lập › **Cửa hàng**: điền số điện thoại, mã số thuế (hiện đang trống).

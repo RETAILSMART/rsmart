@@ -41,8 +41,10 @@ try {
           dbName: cfg.dbName,
           key: parseKey(cfg.backupKey),
           dir: cfg.backupDir,
+          copyDir: cfg.backupCopyDir,
+          truoc: 'ban-that',
         })
-        console.log(`Đã sao lưu trước khi chuyển: ${b.file}`)
+        console.log(`Đã sao lưu trước khi chuyển (giữ vĩnh viễn): ${b.file}`)
       }
       await chuyenSangBanThat(db, conn.client)
       const ds = await doiSoatKho(db)

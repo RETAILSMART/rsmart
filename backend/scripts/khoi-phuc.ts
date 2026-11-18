@@ -12,7 +12,7 @@
 import path from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { ROOT_DIR, loadConfig, readEnvFile } from '../src/config.ts'
-import { keyId, parseKey, restoreBackup, verifyBackup } from '../src/backup.ts'
+import { createBackup, keyId, parseKey, restoreBackup, verifyBackup } from '../src/backup.ts'
 
 const args = process.argv.slice(2)
 const file = args.find((a) => !a.startsWith('--'))
@@ -45,6 +45,16 @@ try {
       console.log('Đã hủy.')
       process.exit(1)
     }
+    // Sao lưu dữ liệu đang chạy trước khi ghi đè — giữ vĩnh viễn (khôi phục nhầm bản vẫn quay lại được)
+    const truoc = await createBackup({
+      mongoUri: cfg.mongoUri,
+      dbName: cfg.dbName,
+      key,
+      dir: cfg.backupDir,
+      copyDir: cfg.backupCopyDir,
+      truoc: 'khoi-phuc-ghi-de',
+    })
+    console.log(`Đã sao lưu dữ liệu hiện tại trước khi ghi đè (giữ vĩnh viễn): ${truoc.file}`)
   }
   await restoreBackup({ file, key, mongoUri: adminUri, fromDb: cfg.dbName, toDb, drop: overwrite })
   console.log(`Đã khôi phục vào database "${toDb}".`)

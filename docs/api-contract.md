@@ -2193,6 +2193,8 @@ export interface SaoLuuBan {
   taoLuc: IsoInstant
   kichThuoc: number
   daChepRaNgoai: boolean
+  /** Bản tự tạo trước thao tác xóa / ghi đè dữ liệu (vd. "ban-that") — giữ vĩnh viễn; null = bản thường. */
+  truocThaoTac?: string | null
 }
 
 export interface ThuongHieuBody {

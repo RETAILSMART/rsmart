@@ -21,6 +21,7 @@ import {
   createBackup,
   createBackupService,
   filesToDelete,
+  listBackups,
   keyId,
   restoreBackup,
   verifyBackup,
@@ -84,6 +85,22 @@ describe('Sao lưu → khôi phục', () => {
     )
   })
 
+  it('bản trước thao tác lớn: tên _truoc-…, danh sách ghi nhãn, bản tạo sau cùng phút không xóa nó', async () => {
+    const at = new Date('2026-11-18T07:36:00Z')
+    const r = await createBackup({ mongoUri: uri(), dbName: DB, key, dir, now: () => at, truoc: 'ban-that' })
+    expect(r.file).toBe('rsmart_20261118T1436_truoc-ban-that.rsmb')
+    const r2 = await createBackup({
+      mongoUri: uri(),
+      dbName: DB,
+      key,
+      dir,
+      now: () => new Date(at.getTime() + 60_000),
+    })
+    expect(r2.deleted).not.toContain(r.file)
+    expect(listBackups(dir).find((b) => b.file === r.file)).toMatchObject({ truocThaoTac: 'ban-that' })
+    expect(listBackups(dir).find((b) => b.file === r2.file)).toMatchObject({ truocThaoTac: null })
+  })
+
   it('ổ ngoài chưa cắm → vẫn sao lưu, báo chưa chép; lỗi kết nối không lộ chuỗi kết nối', async () => {
     const r = await createBackup({
       mongoUri: uri(),
@@ -112,9 +129,13 @@ describe('Sao lưu → khôi phục', () => {
   })
 })
 
-describe('Giữ 14 ngày + 8 Chủ nhật', () => {
+describe('Giữ mọi bản 48 giờ + 14 ngày + 8 Chủ nhật + bản trước thao tác lớn', () => {
   it('tên file theo giờ VN', () => {
     expect(backupName(new Date('2026-11-17T18:30:00Z'))).toBe('rsmart_20261118T0130.rsmb')
+    expect(backupName(new Date('2026-11-18T07:36:00Z'), 'ban-that')).toBe(
+      'rsmart_20261118T1436_truoc-ban-that.rsmb',
+    )
+    expect(() => backupName(new Date(), 'Bán thật')).toThrow('Nhãn thao tác')
   })
 
   it('bản mới nhất mỗi ngày của 14 ngày + mỗi Chủ nhật của 8 Chủ nhật, bỏ bản trùng ngày', () => {
@@ -128,10 +149,11 @@ describe('Giữ 14 ngày + 8 Chủ nhật', () => {
       if (i === 0) names.push(`rsmart_${d}T1000.rsmb`) // sao lưu tay cùng ngày
     }
     names.push('backup_status.json')
-    const del = new Set(filesToDelete(names))
+    // "Bây giờ" = 3 ngày sau bản mới nhất → ngoài 48 giờ, quy tắc theo ngày áp như cũ
+    const del = new Set(filesToDelete(names, new Date('2026-11-21T03:00:00Z')))
     const kept = names.filter((n) => n.endsWith('.rsmb') && !del.has(n))
     expect(kept).toContain('rsmart_20261118T1000.rsmb')
-    expect(kept).not.toContain('rsmart_20261118T0130.rsmb') // trùng ngày, giữ bản mới hơn
+    expect(kept).not.toContain('rsmart_20261118T0130.rsmb') // trùng ngày, quá 48 giờ → giữ bản mới hơn
     const days = kept.map((n) => n.slice(7, 15))
     const sundays = days.filter(
       (d) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T00:00:00Z`).getUTCDay() === 0,
@@ -139,6 +161,24 @@ describe('Giữ 14 ngày + 8 Chủ nhật', () => {
     expect(sundays.length).toBe(8 + 0) // 8 Chủ nhật gần nhất (2 trong 14 ngày đã gồm sẵn)
     expect(kept.length).toBe(14 + 8 - 2)
     expect(del.has('backup_status.json')).toBe(false)
+  })
+
+  it('trong 48 giờ giữ MỌI bản (bản tạo tay không thay bản tự động cùng ngày); bản trước thao tác lớn không bao giờ xóa', () => {
+    // Sự cố diễn tập 18/11/2026: bản tự sao lưu trước init-db --ban-that (14:36) bị bản tạo tay 21:13 cùng ngày xóa
+    const names = [
+      'rsmart_20261118T1436_truoc-ban-that.rsmb',
+      'rsmart_20261118T2113.rsmb',
+      'rsmart_20261117T0130.rsmb',
+      'rsmart_20261117T0900.rsmb',
+      'rsmart_20250101T0900_truoc-tao-lai.rsmb', // rất cũ, ngoài 14 ngày / 8 Chủ nhật
+      'rsmart_20250102T0130.rsmb', // vẫn trong "14 ngày có bản sao lưu" gần nhất
+    ]
+    const now = new Date('2026-11-18T14:20:00Z') // 21:20 giờ VN
+    expect(filesToDelete(names, now)).toEqual([])
+    // 3 ngày sau: bản thường cùng ngày cũ bị gộp, bản trước thao tác lớn vẫn còn
+    const later = filesToDelete(names, new Date('2026-11-21T14:20:00Z'))
+    expect(later).toEqual(['rsmart_20261117T0130.rsmb'])
+    expect(later).not.toContain('rsmart_20261118T1436_truoc-ban-that.rsmb')
   })
 })
 

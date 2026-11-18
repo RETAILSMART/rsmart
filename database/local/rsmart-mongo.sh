@@ -189,9 +189,22 @@ cmd_init_db() {
     command -v node >/dev/null 2>&1 || die "Cần Node.js để chạy backend/scripts/ban-that.ts"
     if (cd "$ROOT/backend" && node scripts/ban-that.ts --kiem-tra >/dev/null 2>&1); then
       say "Sao lưu database hiện tại trước khi tạo lại..."
-      (cd "$ROOT/backend" && node scripts/sao-luu.ts) || die "Sao lưu thất bại — dừng để không mất dữ liệu"
+      (cd "$ROOT/backend" && node scripts/sao-luu.ts --truoc ban-that) || die "Sao lưu thất bại — dừng để không mất dữ liệu"
     fi
     args+=("--force")
+  else
+    # --force XÓA database rồi tạo lại → sao lưu trước nếu database đang có dữ liệu (bản giữ vĩnh viễn)
+    local a
+    for a in ${args[@]+"${args[@]}"}; do
+      if [ "$a" = "--force" ]; then
+        local n
+        n="$(mongosh "$MONGODB_URI_ADMIN" --quiet --eval "db.getSiblingDB('$DB_NAME').getCollectionNames().length" 2>/dev/null || echo 0)"
+        if [ "${n:-0}" != "0" ]; then
+          say "Sao lưu database hiện tại trước khi xóa và tạo lại..."
+          (cd "$ROOT/backend" && node scripts/sao-luu.ts --truoc tao-lai) || die "Sao lưu thất bại — dừng để không mất dữ liệu"
+        fi
+      fi
+    done
   fi
   say "Tạo database '$DB_NAME' và nạp dữ liệu (khoảng 10–30 giây)..."
   MONGODB_URI="$MONGODB_URI_ADMIN" DB_NAME="$DB_NAME" "$ROOT/database/scripts/init_db.sh" ${args[@]+"${args[@]}"}

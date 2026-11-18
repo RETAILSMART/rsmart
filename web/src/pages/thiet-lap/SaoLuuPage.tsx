@@ -1,6 +1,7 @@
 /**
  * Sao lưu dữ liệu (CLAUDE.md §17) — chủ dự án chốt 18/11/2026: máy chủ sao lưu MongoDB lúc 01:30 mỗi đêm, MÃ HÓA bằng
  * khóa riêng trên máy, chép sang ổ ngoài / thư mục đồng bộ, giữ 14 bản hằng ngày + 8 bản Chủ nhật; nút "Sao lưu ngay".
+ * Giữ thêm (chủ dự án chốt 18/11): mọi bản trong 48 giờ; bản tự tạo trước thao tác xóa / ghi đè dữ liệu giữ vĩnh viễn.
  */
 import { Alert, App, Button, Card, Descriptions, Flex, Skeleton, Table, Typography } from 'antd'
 import { useSaoLuu, useSaoLuuNgay } from '../../api/hooks.ts'
@@ -12,6 +13,12 @@ import { QueryError } from '../../components/QueryError.tsx'
 
 const mb = (n: number) => `${(n / 1_048_576).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`
 
+/** Nhãn bản sao lưu tạo trước thao tác lớn (tên file `_truoc-<mã>`). */
+const TRUOC_THAO_TAC: Record<string, string> = {
+  'ban-that': 'chuyển chế độ bán thật',
+  'tao-lai': 'tạo lại database',
+  'khoi-phuc-ghi-de': 'khôi phục ghi đè',
+}
 export function SaoLuuPage() {
   const { message } = App.useApp()
   const q = useSaoLuu()
@@ -62,7 +69,8 @@ export function SaoLuuPage() {
                 <DateText instant={d.banMoiNhatLuc} />
               </Descriptions.Item>
               <Descriptions.Item label="Giữ lại">
-                {d.giu.ngay} bản hằng ngày + {d.giu.chuNhat} bản Chủ nhật gần nhất
+                Mọi bản trong 48 giờ + {d.giu.ngay} bản hằng ngày + {d.giu.chuNhat} bản Chủ nhật gần nhất; bản
+                tạo trước thao tác xóa / ghi đè dữ liệu giữ vĩnh viễn
               </Descriptions.Item>
               <Descriptions.Item label="Thư mục trên máy">
                 <span className="rs-mono">{d.thuMuc}</span>
@@ -122,7 +130,16 @@ export function SaoLuuPage() {
                 {
                   title: 'File',
                   dataIndex: 'file',
-                  render: (v: string) => <span className="rs-mono">{v}</span>,
+                  render: (v: string, r) => (
+                    <span>
+                      <span className="rs-mono">{v}</span>
+                      {r.truocThaoTac ? (
+                        <BrandTag tone="orange">
+                          Trước {TRUOC_THAO_TAC[r.truocThaoTac] ?? r.truocThaoTac} · giữ vĩnh viễn
+                        </BrandTag>
+                      ) : null}
+                    </span>
+                  ),
                 },
                 { title: 'Dung lượng', dataIndex: 'kichThuoc', align: 'right', render: (v: number) => mb(v) },
                 {
