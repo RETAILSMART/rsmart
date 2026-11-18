@@ -36,6 +36,7 @@ Cả **696/696 mặt hàng có giá bán chưa xác minh** (673 giá từ dữ l
 - [ ] Hàng hóa › **Mã vạch & giá từ file** › chọn chính file đó → xem kiểm tra (lỗi ghi đúng số hàng Excel) → **Ghi**. Có lỗi thì sửa trong Excel, chọn lại file. Làm được nhiều lần, cả trước và sau khi mở bán.
 - [ ] Mã vạch thật được thêm làm *mã vạch phụ* (mã nội bộ vẫn giữ để in tem); giá đổi được ghi lịch sử giá; mặt hàng đã nhập giá được đánh dấu "giá đã xác minh".
 - [ ] Mặt hàng cửa hàng không bán: Hàng hóa › Danh sách hàng hóa › sửa › tắt "Đang kinh doanh" (để báo cáo và AI không tính).
+- Sửa giá từng mặt hàng ở Hàng hóa › Thiết lập giá (hoặc form hàng hóa) cũng được tính là *đã xác minh*.
 - Hàng chưa có mã thật: thu ngân tìm theo tên bằng **F2**.
 
 ### A6. Tài khoản nhân viên

@@ -265,6 +265,8 @@ export function updateSanPham(
   if (priceChanged && !ctx.can('GIA_BAN_SUA')) {
     throw new BusinessError(403, 'KHONG_CO_QUYEN', 'Vai trò này không có quyền sửa giá bán (GIA_BAN_SUA)')
   }
+  // Người có quyền sửa giá vừa đặt giá → giá đã đối chiếu thực tế (chủ dự án chốt 18/11/2026)
+  if (priceChanged) Object.assign(record, { giaDaXacMinh: true, nguonGia: NGUON_GIA_SUA_TAY })
   tx.put('San_pham', record)
   const ton = tx.all('Ton_kho').find((t) => t.maSKU === maSKU && t.maCuaHang === ctx.maCuaHang)
   if (ton && (ton.mucTonToiThieu !== input.mucTonToiThieu || ton.mucTonToiDa !== input.mucTonToiDa)) {
@@ -292,6 +294,10 @@ export function updateSanPham(
   })
   return record
 }
+
+/** Nguồn giá khi người có quyền GIA_BAN_SUA tự đặt giá → giaDaXacMinh = true. */
+const NGUON_GIA_SUA_TAY = 'Sửa tay — form hàng hóa'
+const NGUON_GIA_THIET_LAP = 'Sửa tay — Thiết lập giá'
 
 export interface PriceChange {
   maSKU: string
@@ -366,7 +372,7 @@ export function updatePrices(
   }
   let count = 0
   for (const { before, after } of updates) {
-    tx.put('San_pham', after)
+    tx.put('San_pham', { ...after, giaDaXacMinh: true, nguonGia: NGUON_GIA_THIET_LAP })
     count += recordPriceChanges(tx, ctx, after.maSKU, pricesOf(before), pricesOf(after), 'THU_CONG', ghiChu)
   }
   audit(tx, ctx, {

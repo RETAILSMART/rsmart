@@ -150,3 +150,39 @@ describe('Mã vạch & giá — API', () => {
     expect((await ghi([d('SP000001', { maVach: MA_A })])).soMaVachThem).toBe(1)
   })
 })
+
+describe('Sửa giá tay cũng là giá đã xác minh (chủ dự án chốt 18/11/2026)', () => {
+  const xacMinh = async (ma: string) =>
+    (await collection('San_pham')).find((s) => s.maSKU === ma)?.giaDaXacMinh
+
+  it('Thiết lập giá và form hàng hóa đổi giá → đã xác minh; sửa form không đổi giá → giữ nguyên', async () => {
+    expect(await xacMinh('SP000001')).toBe(false)
+    await apiSend('PATCH', '/bang-gia', { thayDoi: [{ maSKU: 'SP000001', maDonVi: 'GOI', giaBan: 23_000 }] })
+    expect(await xacMinh('SP000001')).toBe(true)
+
+    const sua = async (ma: string, doiGia: boolean) => {
+      const s = await sp(ma)
+      return apiSend('PUT', `/san-pham/${ma}`, {
+        ...s,
+        donViQuyDoi: s.donViQuyDoi.map(({ maDonVi, heSoQuyDoi, giaBan, maVach }) => ({
+          maDonVi,
+          heSoQuyDoi,
+          giaBan,
+          maVach,
+        })),
+        giaVonThamKhao: s.giaVonThamKhao!,
+        mucTonToiThieu: null,
+        mucTonToiDa: null,
+        moTa: 'sửa mô tả',
+        giaBan: doiGia ? s.giaBan + 500 : s.giaBan,
+        phienBan: s.ngayCapNhat,
+      })
+    }
+    await sua('SP000002', false)
+    expect(await xacMinh('SP000002')).toBe(false)
+    await sua('SP000003', true)
+    expect(await xacMinh('SP000003')).toBe(true)
+    const doc = (await collection('San_pham')).find((s) => s.maSKU === 'SP000003')
+    expect(doc?.nguonGia).toBe('Sửa tay — form hàng hóa')
+  })
+})
