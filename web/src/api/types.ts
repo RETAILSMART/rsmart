@@ -1991,3 +1991,35 @@ export interface BaoCaoChayThu {
   /** Tiến độ tới 90 ngày hóa đơn thật (điều kiện huấn luyện lại AI-01 — CLAUDE.md §16.3). */
   ngayToiHuanLuyenAi: number
 }
+
+// ---------------------------------------------------------------- Mã vạch thật & giá bán từ file (Phase 7, 18/11/2026)
+/** Một dòng file: mã hàng + mã vạch thật (một hoặc nhiều, cách nhau bởi , ; hoặc khoảng trắng) và/hoặc giá bán. */
+export interface MaVachGiaDong {
+  maHang: string
+  /** Đơn vị của giá bán (mã hoặc tên); null = đơn vị cơ bản. */
+  maDonVi: string | null
+  maVach: string | null
+  giaBan: number | null
+}
+
+export interface MaVachGiaDongKetQua {
+  /** Thứ tự dòng trong danh sách gửi lên (0…). */
+  dong: number
+  maSKU: string | null
+  tenSanPham: string | null
+  maDonVi: string | null
+  /** Mã vạch sẽ thêm (đã bỏ mã trùng chính mặt hàng này). */
+  maVachThem: string[]
+  giaCu: number | null
+  giaMoi: number | null
+  /** Lỗi theo field: maHang, maDonVi, maVach, giaBan. */
+  loi: Record<string, string>
+}
+
+export interface MaVachGiaKetQua {
+  soMatHang: number
+  soMaVachThem: number
+  soGiaDoi: number
+  /** Mặt hàng có giá được xác nhận (kể cả giá không đổi) → giaDaXacMinh = true. */
+  soGiaXacMinh: number
+}

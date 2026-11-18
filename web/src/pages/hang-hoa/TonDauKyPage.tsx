@@ -111,6 +111,9 @@ export function TonDauKyPage() {
             null,
             s.theoDoiHanSuDung ? 'Có' : 'Không',
             s.giaVonMacDinh,
+            null,
+            null,
+            s.giaBan,
           ]),
         ],
         'Ton dau ky',
@@ -204,6 +207,10 @@ export function TonDauKyPage() {
               <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0, fontSize: 12 }}>
                 Chỉ điền dòng có hàng; mỗi hạn sử dụng khác nhau là một dòng (chép thêm dòng cùng mã hàng).
                 Ngày ghi dd/mm/yyyy. Giá vốn để trống thì dùng cột "Giá vốn mặc định".
+              </Typography.Paragraph>
+              <Typography.Paragraph type="secondary" style={{ marginTop: 4, marginBottom: 0, fontSize: 12 }}>
+                Cùng file có cột "Mã vạch thật (quét)" và "Giá bán (VND)" — tải lên ở{' '}
+                <Link to="/hang-hoa/ma-vach-gia">Mã vạch & giá từ file</Link> (làm được cả sau khi đã bán).
               </Typography.Paragraph>
             </Card>
           ) : null}

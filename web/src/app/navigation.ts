@@ -71,6 +71,13 @@ export const NAV: NavItem[] = [
       },
       { path: '/hang-hoa/kiem-kho', label: 'Kiểm kho', phase: UI1, quyen: 'KIEM_KHO', done: true },
       { path: '/hang-hoa/ton-dau-ky', label: 'Tồn đầu kỳ', phase: UI1, quyen: 'NHAP_HANG', done: true },
+      {
+        path: '/hang-hoa/ma-vach-gia',
+        label: 'Mã vạch & giá từ file',
+        phase: UI1,
+        quyen: 'HANG_HOA_SUA',
+        done: true,
+      },
       { path: '/hang-hoa/xuat-huy', label: 'Xuất hủy', phase: UI1, quyen: 'XUAT_HUY', done: true },
     ],
   },

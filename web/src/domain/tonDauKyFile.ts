@@ -33,12 +33,21 @@ export const dateColumns = (header: string[]) => {
   return new Set([m.hanSuDung, m.ngaySanXuat].filter((x): x is number => x !== undefined))
 }
 
-/** "45.000", "45,000 ₫", "45000" → 45000; trống → null; không hiểu → NaN (máy chủ báo lỗi). */
+/** "45.000", "45,000 ₫", "45000" → 45000; trống → null; không hiểu → NaN. */
 export function parseTien(v: string): number | null {
   const s = v.replace(/[₫đ\s]/gi, '')
   if (!s) return null
   if (/^\d{1,3}([.,]\d{3})+$/.test(s)) return Number(s.replace(/[.,]/g, ''))
   return /^\d+$/.test(s) ? Number(s) : Number.NaN
+}
+
+/**
+ * Số tiền để GỬI máy chủ: không hiểu → -1 (máy chủ báo "số nguyên ≥ 0" đúng dòng). Không gửi NaN: JSON đổi NaN thành
+ * null, tức "để trống" → dòng sai bị thay bằng giá mặc định mà không báo.
+ */
+export function tienHoacLoi(v: string): number | null {
+  const n = parseTien(v)
+  return n !== null && Number.isNaN(n) ? -1 : n
 }
 
 export interface DocFileKetQua {
@@ -71,7 +80,7 @@ export function rowsFromTable(table: string[][], unitCodeByName: ReadonlyMap<str
       soLuong,
       hanSuDung: cell(r, 'hanSuDung') || null,
       ngaySanXuat: cell(r, 'ngaySanXuat') || null,
-      giaVon: gv ? parseTien(gv) : null,
+      giaVon: gv ? tienHoacLoi(gv) : null,
     })
   }
   return { dong, boQua, loi: null }
@@ -87,4 +96,8 @@ export const TEMPLATE_HEADER = [
   'Giá vốn (VND)',
   'Theo dõi HSD',
   'Giá vốn mặc định',
+  // Cùng file: mã vạch thật + giá bán (đọc ở Hàng hóa › Mã vạch & giá từ file — domain/maVachGiaFile.ts)
+  'Mã vạch thật (quét)',
+  'Giá bán (VND)',
+  'Giá bán hiện tại',
 ]

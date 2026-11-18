@@ -67,7 +67,7 @@ export const tonDauKyHandlers = [
       })
     },
   ),
-  /** Dữ liệu file mẫu: mọi mặt hàng đang kinh doanh có quản lý tồn (mã, tên, đơn vị, theo dõi HSD, giá vốn mặc định). */
+  /** Dữ liệu file mẫu: mọi mặt hàng đang kinh doanh có quản lý tồn (mã, tên, đơn vị, theo dõi HSD, giá vốn mặc định, giá bán). */
   http.get<
     PathParams,
     DefaultBodyType,
@@ -78,6 +78,7 @@ export const tonDauKyHandlers = [
           maDonVi: string
           theoDoiHanSuDung: boolean
           giaVonMacDinh: number | null
+          giaBan: number
         }>
       >
     | ApiErrorBody
@@ -99,6 +100,7 @@ export const tonDauKyHandlers = [
           maDonVi: s.maDonVi,
           theoDoiHanSuDung: s.theoDoiHanSuDung,
           giaVonMacDinh: main.get(s.maSKU) ?? s.giaVonThamKhao ?? null,
+          giaBan: s.giaBan,
         })),
     })
   }),

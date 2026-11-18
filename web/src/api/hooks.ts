@@ -65,6 +65,9 @@ import type {
   LoHangListMeta,
   LoHangListParams,
   MatKhauTamBody,
+  MaVachGiaDong,
+  MaVachGiaDongKetQua,
+  MaVachGiaKetQua,
   MauIn,
   MucTieuChayThu,
   MoCaBody,
@@ -1333,6 +1336,7 @@ export async function taiMauTonDauKy() {
           maDonVi: string
           theoDoiHanSuDung: boolean
           giaVonMacDinh: number | null
+          giaBan: number
         }>
       >
     >('/ton-dau-ky/mau')
@@ -1378,6 +1382,25 @@ export function useBaoCaoKhachHoi(p: BaoCaoKhoangNgay) {
       apiGet<ItemResponse<BaoCaoKhachHoi>>('/bao-cao/khach-hoi-het-hang', { ...p }, signal),
     select: (r) => r.data,
     placeholderData: keepPreviousData,
+  })
+}
+
+// ---------------------------------------------------------------- Mã vạch thật & giá bán từ file (Phase 7)
+export function useKiemTraMaVachGia() {
+  return useMutation({
+    mutationFn: (dong: MaVachGiaDong[]) =>
+      apiSend<ItemResponse<MaVachGiaDongKetQua[]>>('POST', '/san-pham/ma-vach-gia/kiem-tra', { dong }).then(
+        (r) => r.data,
+      ),
+  })
+}
+
+export function useGhiMaVachGia() {
+  const invalidate = useInvalidate(['san-pham', 'bang-gia', 'bao-cao'])
+  return useMutation({
+    mutationFn: (dong: MaVachGiaDong[]) =>
+      apiSend<ItemResponse<MaVachGiaKetQua>>('POST', '/san-pham/ma-vach-gia', { dong }).then((r) => r.data),
+    onSuccess: invalidate,
   })
 }
 

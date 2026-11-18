@@ -26,15 +26,15 @@
 - [ ] Máy in: hóa đơn in qua hộp thoại in của trình duyệt — chọn máy in nhiệt làm mặc định, lề = không, khổ giấy đúng loại.
 - [ ] Máy quét mã vạch: loại cắm USB như bàn phím; thử quét vào một ô chữ bất kỳ → phải hiện dãy số rồi xuống dòng.
 
-### A4. Giá bán — **bắt buộc**
-Cả **696/696 mặt hàng có giá bán chưa xác minh** (673 giá từ dữ liệu mẫu, 23 giá tham khảo thị trường).
-- [ ] Hàng hóa › **Thiết lập giá**: sửa giá đúng giá bán tại cửa hàng — tối thiểu mọi mặt hàng thật sự có trên kệ.
+### A4. Giá bán & mã vạch thật — **bắt buộc**, làm cùng lúc khi đi đếm
+Cả **696/696 mặt hàng có giá bán chưa xác minh** (673 giá từ dữ liệu mẫu, 23 giá tham khảo thị trường) và **696/696 mã vạch là mã nội bộ** (đầu số 20, không in trên bao bì — hàng Việt Nam thường bắt đầu 893). Chưa làm thì bán sai giá và quét hàng thật trên POS báo *"Không tìm thấy hàng"*.
+- [ ] Trong file `~/Downloads/ton_dau_ky_mau.xlsx`, ô **xanh**:
+  - **Mã vạch thật (quét)**: bấm vào ô, quét mã trên bao bì (nhiều mã: cách nhau bằng `;`).
+  - **Giá bán (VND)**: giá bán thật theo cột "Đơn vị". Giá đúng rồi cũng gõ lại (so với cột "Giá bán hiện tại") — để đánh dấu đã kiểm.
+- [ ] Hàng hóa › **Mã vạch & giá từ file** › chọn chính file đó → xem kiểm tra (lỗi ghi đúng số hàng Excel) → **Ghi**. Có lỗi thì sửa trong Excel, chọn lại file. Làm được nhiều lần, cả trước và sau khi mở bán.
+- [ ] Mã vạch thật được thêm làm *mã vạch phụ* (mã nội bộ vẫn giữ để in tem); giá đổi được ghi lịch sử giá; mặt hàng đã nhập giá được đánh dấu "giá đã xác minh".
 - [ ] Mặt hàng cửa hàng không bán: Hàng hóa › Danh sách hàng hóa › sửa › tắt "Đang kinh doanh" (để báo cáo và AI không tính).
-
-### A5. Mã vạch — **bắt buộc với hàng quét**
-Cả **696/696 mã vạch hiện có là mã nội bộ** (đầu số 20), không phải mã in trên bao bì (hàng Việt Nam thường bắt đầu 893). Quét hàng thật trên POS sẽ báo *"Không tìm thấy hàng"*.
-- [ ] Với từng mặt hàng: Hàng hóa › mở mặt hàng › Sửa › thêm **mã vạch phụ** = quét mã trên bao bì (giữ mã nội bộ).
-- [ ] Tối thiểu: làm trước cho hàng bán chạy; hàng chưa có mã thật thì thu ngân tìm theo tên bằng **F2**.
+- Hàng chưa có mã thật: thu ngân tìm theo tên bằng **F2**.
 
 ### A6. Tài khoản nhân viên
 Hiện chỉ `chu_cua_hang` hoạt động; `quan_ly`, `thu_ngan_1`, `thu_kho` đang *chờ kích hoạt*.
@@ -55,7 +55,7 @@ Hiện chỉ `chu_cua_hang` hoạt động; `quan_ly`, `thu_ngan_1`, `thu_kho` �
 
 ### A8. Tồn đầu kỳ — **phải xong TRƯỚC hóa đơn đầu tiên**
 Sau hóa đơn đầu tiên (kể cả hóa đơn bị hủy) màn Tồn đầu kỳ **khóa**; phần còn thiếu phải nhập bằng phiếu nhập / kiểm kho.
-- [ ] Đếm theo file `~/Downloads/ton_dau_ky_mau.xlsx` (xem sheet *Huong dan*): đi từng nhóm kệ, điền ô vàng.
+- [ ] Đếm theo file `~/Downloads/ton_dau_ky_mau.xlsx` (xem sheet *Huong dan*): đi từng nhóm kệ, điền ô vàng (và ô xanh — mục A4).
 - [ ] Hàng hóa › **Tồn đầu kỳ** › *Chọn file đã điền* → sửa dòng lỗi trên màn hình → Ghi. Nhập theo từng khu vực được, **không nhập lại dòng đã ghi**.
 - [ ] Kiểm tra: `cd backend && npm run doi-soat` → dòng "✔ Khớp".
 - [ ] Sao lưu ngay một bản (Thiết lập › Sao lưu dữ liệu).

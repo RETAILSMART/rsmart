@@ -2,8 +2,10 @@
  * Dịch vụ hàng hóa: thêm, sửa, đổi giá hàng loạt. Quy tắc hợp lệ dùng chung với form (domain/sanPhamRules.ts).
  * Đổi giá ⇒ đóng bản ghi Lich_su_gia đang hiệu lực + mở bản ghi mới (DATA_MODEL §6, B-08) + Audit_log.
  */
-import { internalBarcode, internalUnitBarcode } from '../../domain/barcode.ts'
+import type { MaVachGiaDong, MaVachGiaDongKetQua, MaVachGiaKetQua } from '../../api/types.ts'
+import { internalBarcode, internalUnitBarcode, isValidSecondaryBarcode } from '../../domain/barcode.ts'
 import { normalizeDecimal } from '../../domain/decimal.ts'
+import { isVnd } from '../../domain/money.ts'
 import {
   DANH_MUC_HAN_CHE_TUOI,
   type SanPhamInput,
@@ -375,4 +377,235 @@ export function updatePrices(
     ghiChu,
   })
   return count
+}
+
+// ---------------------------------------------------------------- Mã vạch thật & giá bán từ file (Phase 7, 18/11/2026)
+// Chủ dự án chốt: thêm cột "Mã vạch thật" + "Giá bán" vào file Excel đếm tồn. Mã vạch thật thêm vào mã vạch PHỤ (giữ mã
+// nội bộ để in tem / tra cứu cũ); giá theo đơn vị của dòng, qua đúng quy tắc giá (biên, giá thùng ≤ giá lẻ × hệ số) và
+// ghi Lich_su_gia; mặt hàng được nhập giá → giaDaXacMinh = true (kể cả khi giá không đổi — chủ cửa hàng đã đối chiếu).
+
+export const MAX_DONG_MA_VACH_GIA = 3000
+const NGUON_GIA_FILE = 'Chủ cửa hàng xác nhận — nhập từ file mã vạch & giá'
+
+/** "8934563138165; 8936036020052" → 2 mã — tách theo dấu phẩy, chấm phẩy, xuống dòng, tab, khoảng trắng. */
+export function tachMaVach(v: string | null): string[] {
+  return [
+    ...new Set(
+      (v ?? '')
+        .split(/[\s,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  ]
+}
+
+interface KeHoachMatHang {
+  sp: SanPhamRecord
+  next: SanPhamRecord
+  rows: number[]
+  coGia: boolean
+}
+
+function lapKeHoachMaVachGia(
+  tx: Tx,
+  ctx: ServiceContext,
+  rows: readonly MaVachGiaDong[],
+): { ketQua: MaVachGiaDongKetQua[]; keHoach: Map<string, KeHoachMatHang> } {
+  if (!rows.length) throw invalid('File không có dòng nào có mã vạch thật hoặc giá bán')
+  if (rows.length > MAX_DONG_MA_VACH_GIA)
+    throw invalid(
+      `Tối đa ${MAX_DONG_MA_VACH_GIA.toLocaleString('vi-VN')} dòng mỗi lần — chia file theo khu vực`,
+    )
+  const sanPham = tx.all('San_pham')
+  const donViTheoTen = new Map(tx.all('Don_vi_tinh').map((d) => [normalizeTen(d.tenDonVi), d.maDonVi]))
+  const findSp = (ma: string) => {
+    const m = ma.trim()
+    return sanPham.find((s) => s.maSKU === m || s.maVach === m || s.maVachPhu.includes(m))
+  }
+  // Mã vạch đang dùng trong database → mặt hàng
+  const maVachDb = new Map<string, string>()
+  for (const s of sanPham)
+    for (const c of [s.maVach, ...s.maVachPhu, ...s.donViQuyDoi.map((d) => d.maVach)])
+      maVachDb.set(c, s.maSKU)
+  const maVachFile = new Map<string, { maSKU: string; dong: number }>()
+  const giaFile = new Map<string, { gia: number; dong: number }>() // maSKU|maDonVi
+  const keHoach = new Map<string, KeHoachMatHang>()
+
+  const ketQua = rows.map((d, i): MaVachGiaDongKetQua => {
+    const loi: Record<string, string> = {}
+    const out: MaVachGiaDongKetQua = {
+      dong: i,
+      maSKU: null,
+      tenSanPham: null,
+      maDonVi: null,
+      maVachThem: [],
+      giaCu: null,
+      giaMoi: d.giaBan,
+      loi,
+    }
+    const sp = d.maHang.trim() ? findSp(d.maHang) : undefined
+    if (!d.maHang.trim()) loi.maHang = 'Thiếu mã hàng'
+    else if (!sp) loi.maHang = `Không có hàng "${d.maHang.trim()}"`
+    if (!sp) return out
+    out.maSKU = sp.maSKU
+    out.tenSanPham = sp.tenSanPham
+    const plan =
+      keHoach.get(sp.maSKU) ??
+      keHoach.set(sp.maSKU, { sp, next: edit(sp), rows: [], coGia: false }).get(sp.maSKU)!
+    plan.rows.push(i)
+
+    // Đơn vị của giá: mã hoặc tên ("Thùng"), trống = đơn vị cơ bản
+    const dvRaw = (d.maDonVi ?? '').trim()
+    const maDonVi = !dvRaw
+      ? sp.maDonVi
+      : sp.maDonVi === dvRaw.toUpperCase() || sp.donViQuyDoi.some((u) => u.maDonVi === dvRaw.toUpperCase())
+        ? dvRaw.toUpperCase()
+        : (donViTheoTen.get(normalizeTen(dvRaw)) ?? dvRaw.toUpperCase())
+    out.maDonVi = maDonVi
+    const unit = maDonVi === sp.maDonVi ? null : sp.donViQuyDoi.find((u) => u.maDonVi === maDonVi)
+    if (maDonVi !== sp.maDonVi && !unit) loi.maDonVi = `${sp.tenSanPham} không có đơn vị ${dvRaw}`
+    out.giaCu = unit ? unit.giaBan : maDonVi === sp.maDonVi ? sp.giaBan : null
+
+    // Mã vạch thật → mã vạch phụ
+    for (const code of tachMaVach(d.maVach)) {
+      if (!isValidSecondaryBarcode(code)) {
+        loi.maVach = `"${code}" không phải mã vạch hợp lệ (8–14 chữ số, đúng số kiểm tra)`
+        continue
+      }
+      const db = maVachDb.get(code)
+      if (db === sp.maSKU) continue // đã có trên chính mặt hàng này
+      if (db) {
+        loi.maVach = `Mã ${code} đang dùng cho ${db}`
+        continue
+      }
+      const f = maVachFile.get(code)
+      if (f && f.maSKU !== sp.maSKU) {
+        loi.maVach = `Mã ${code} trùng dòng ${f.dong + 1} (${f.maSKU})`
+        continue
+      }
+      if (f) continue // cùng mặt hàng, dòng khác (nhiều lô) đã thêm
+      maVachFile.set(code, { maSKU: sp.maSKU, dong: i })
+      plan.next.maVachPhu = [...plan.next.maVachPhu, code]
+      out.maVachThem.push(code)
+    }
+
+    // Giá bán theo đơn vị
+    if (d.giaBan !== null && !loi.maDonVi) {
+      if (!isVnd(d.giaBan) || d.giaBan <= 0) loi.giaBan = 'Giá bán là số nguyên > 0 (VND)'
+      else {
+        const key = `${sp.maSKU}|${maDonVi}`
+        const truoc = giaFile.get(key)
+        if (truoc && truoc.gia !== d.giaBan)
+          loi.giaBan = `Khác giá ở dòng ${truoc.dong + 1} (${truoc.gia.toLocaleString('vi-VN')})`
+        else {
+          giaFile.set(key, { gia: d.giaBan, dong: truoc?.dong ?? i })
+          plan.coGia = true
+          if (unit) {
+            const u = plan.next.donViQuyDoi.find((x) => x.maDonVi === maDonVi)
+            if (u) u.giaBan = d.giaBan
+          } else plan.next.giaBan = d.giaBan
+        }
+      }
+    }
+    return out
+  })
+
+  // Kiểm lại toàn bộ quy tắc của từng mặt hàng sau khi áp mọi dòng (biên lãi, giá thùng, mã vạch)
+  for (const [maSKU, plan] of keHoach) {
+    const n = plan.next
+    const errors = validateSanPham(
+      {
+        tenSanPham: n.tenSanPham,
+        maVach: n.maVach,
+        maVachPhu: n.maVachPhu,
+        maPLU: n.maPLU,
+        maDanhMuc: n.maDanhMuc,
+        maThuongHieu: n.maThuongHieu,
+        maDonVi: n.maDonVi,
+        donViQuyDoi: n.donViQuyDoi,
+        giaBan: n.giaBan,
+        giaVonThamKhao: n.giaVonThamKhao,
+        quyCach: n.quyCach,
+        theoDoiHanSuDung: n.theoDoiHanSuDung,
+        deHong: n.deHong,
+        dieuKienBaoQuan: n.dieuKienBaoQuan,
+        soNgayCanhBaoHSD: n.soNgayCanhBaoHSD,
+        thueSuatGTGT: n.thueSuatGTGT,
+        moTa: n.moTa,
+        dangKinhDoanh: n.dangKinhDoanh,
+        mucTonToiThieu: null,
+        mucTonToiDa: null,
+      },
+      ruleContext(tx, ctx, maSKU),
+    )
+    for (const [path, msg] of Object.entries(errors)) {
+      const m = /^donViQuyDoi\.(\d+)\.giaBan$/.exec(path)
+      const unitCode = path === 'giaBan' ? n.maDonVi : m ? n.donViQuyDoi[Number(m[1])]?.maDonVi : null
+      const phu = /^maVachPhu\.(\d+)$/.exec(path)
+      const code = phu ? n.maVachPhu[Number(phu[1])] : null
+      // Gắn lỗi vào dòng gây ra (dòng đặt giá đơn vị đó / dòng thêm mã đó); không có → dòng đầu của mặt hàng
+      const dongGia = unitCode ? giaFile.get(`${maSKU}|${unitCode}`)?.dong : undefined
+      const dongMa = code ? maVachFile.get(code)?.dong : undefined
+      const target: number = dongGia ?? dongMa ?? (plan.rows[0] as number)
+      const field = unitCode ? 'giaBan' : code ? 'maVach' : 'maHang'
+      const r = ketQua[target]!
+      r.loi[field] ??=
+        unitCode && !giaFile.has(`${maSKU}|${unitCode}`)
+          ? `Giá ${unitCode} hiện tại không hợp lệ: ${msg} — nhập giá mới cho đơn vị này`
+          : msg
+    }
+  }
+  return { ketQua, keHoach }
+}
+
+/** Xem trước (không ghi): kết quả từng dòng. */
+export function kiemTraMaVachGia(
+  tx: Tx,
+  ctx: ServiceContext,
+  rows: readonly MaVachGiaDong[],
+): MaVachGiaDongKetQua[] {
+  return lapKeHoachMaVachGia(tx, ctx, rows).ketQua
+}
+
+/** Ghi tất cả hoặc không: một dòng lỗi → không ghi gì. Đổi giá cần thêm quyền GIA_BAN_SUA. */
+export function ghiMaVachGia(tx: Tx, ctx: ServiceContext, rows: readonly MaVachGiaDong[]): MaVachGiaKetQua {
+  const { ketQua, keHoach } = lapKeHoachMaVachGia(tx, ctx, rows)
+  const loi = ketQua.filter((r) => Object.keys(r.loi).length)
+  if (loi.length)
+    throw invalid(`${loi.length} dòng chưa hợp lệ — chưa ghi dòng nào`, {
+      dongLoi: loi.map((r) => r.dong),
+    })
+  if ([...keHoach.values()].some((p) => p.coGia) && !ctx.can('GIA_BAN_SUA'))
+    throw new BusinessError(403, 'KHONG_CO_QUYEN', 'Vai trò này không có quyền sửa giá bán (GIA_BAN_SUA)')
+  let soMaVachThem = 0
+  let soGiaDoi = 0
+  let soGiaXacMinh = 0
+  let soMatHang = 0
+  for (const { sp, next, coGia } of keHoach.values()) {
+    const them = next.maVachPhu.length - sp.maVachPhu.length
+    const doiGia = [...pricesOf(next)].some(([u, g]) => pricesOf(sp).get(u) !== g)
+    if (!them && !coGia) continue
+    const doc: SanPhamRecord = {
+      ...next,
+      ...(coGia ? { giaDaXacMinh: true, nguonGia: NGUON_GIA_FILE } : {}),
+      ngayCapNhat: ctx.now,
+    }
+    tx.put('San_pham', doc)
+    if (doiGia)
+      soGiaDoi += recordPriceChanges(
+        tx,
+        ctx,
+        sp.maSKU,
+        pricesOf(sp),
+        pricesOf(next),
+        'THU_CONG',
+        NGUON_GIA_FILE,
+      )
+    soMaVachThem += them
+    if (coGia) soGiaXacMinh++
+    soMatHang++
+  }
+  const kq = { soMatHang, soMaVachThem, soGiaDoi, soGiaXacMinh }
+  audit(tx, ctx, { hanhDong: 'NHAP_MA_VACH_GIA', collection: 'San_pham', ma: null, sau: { ...kq } })
+  return kq
 }

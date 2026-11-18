@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**120 endpoint** trong 18 nhóm.
+**122 endpoint** trong 19 nhóm.
 
 ## chayThu
 
@@ -22,6 +22,13 @@
 |---|---|---|---|---|---|---|---|
 | GET | `/bao-cao/chay-thu` | `BAO_CAO_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<BaoCaoChayThu>` | — |
 | PUT | `/cau-hinh/muc-tieu-chay-thu` | `CAU_HINH_SUA` | — | — | `MucTieuChayThu` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
+
+## maVachGia
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| POST | `/san-pham/ma-vach-gia` | `HANG_HOA_SUA` | — | — | `{ dong }` | `ItemResponse<MaVachGiaKetQua>` | 400 tham số, 400 dữ liệu, 403 `KHONG_CO_QUYEN` |
+| POST | `/san-pham/ma-vach-gia/kiem-tra` | `HANG_HOA_SUA` | — | — | `{ dong }` | `ItemResponse<MaVachGiaDongKetQua[]>` | 400 tham số, 400 dữ liệu |
 
 ## Đăng nhập (chỉ backend)
 
@@ -156,7 +163,7 @@
 | GET | `/ton-dau-ky` | `NHAP_HANG` | — | — | — | `ItemResponse<TonDauKyTrangThai>` | — |
 | POST | `/ton-dau-ky` | `NHAP_HANG` | — | — | `{ dong: TonDauKyDong[]; ghiChu: string \| null }` | `ItemResponse<{ maPhieuNhap: string; soLo: number; tongCong: number }>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_LO`, 409 `DA_CO_HOA_DON`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | POST | `/ton-dau-ky/kiem-tra` | `NHAP_HANG` | — | — | `{ dong }` | `ItemResponse<TonDauKyDongKetQua[]>` | 400 tham số |
-| GET | `/ton-dau-ky/mau` | `NHAP_HANG` | — | — | — | `ItemResponse< Array<{ maSKU: string tenSanPham: string maDonVi: string theoDoiHanSuDung: boolean giaVonMacDinh: number \| null }> >` | — |
+| GET | `/ton-dau-ky/mau` | `NHAP_HANG` | — | — | — | `ItemResponse< Array<{ maSKU: string tenSanPham: string maDonVi: string theoDoiHanSuDung: boolean giaVonMacDinh: number \| null giaBan: number }> >` | — |
 
 ## Khuyến mại
 
@@ -316,7 +323,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (151 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (153 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -462,6 +469,28 @@ export interface MauIn {
   loiCamOn: string
   /** ≤ 200 ký tự. */
   ghiChuCuoi: string
+}
+
+export interface MaVachGiaKetQua {
+  soMatHang: number
+  soMaVachThem: number
+  soGiaDoi: number
+  /** Mặt hàng có giá được xác nhận (kể cả giá không đổi) → giaDaXacMinh = true. */
+  soGiaXacMinh: number
+}
+
+export interface MaVachGiaDongKetQua {
+  /** Thứ tự dòng trong danh sách gửi lên (0…). */
+  dong: number
+  maSKU: string | null
+  tenSanPham: string | null
+  maDonVi: string | null
+  /** Mã vạch sẽ thêm (đã bỏ mã trùng chính mặt hàng này). */
+  maVachThem: string[]
+  giaCu: number | null
+  giaMoi: number | null
+  /** Lỗi theo field: maHang, maDonVi, maVach, giaBan. */
+  loi: Record<string, string>
 }
 
 /** GET /tai-khoan/hien-tai — người dùng đang đăng nhập và quyền của họ (nguồn quyền cho giao diện). */

@@ -27,6 +27,7 @@ import { NotFoundPage } from '../pages/NotFoundPage.tsx'
 import { RouteErrorPage } from '../pages/RouteErrorPage.tsx'
 import { GiaoDienPage } from '../pages/thiet-lap/GiaoDienPage.tsx'
 import { SaoLuuPage } from '../pages/thiet-lap/SaoLuuPage.tsx'
+import { MaVachGiaPage } from '../pages/hang-hoa/MaVachGiaPage.tsx'
 import { TonDauKyPage } from '../pages/hang-hoa/TonDauKyPage.tsx'
 import {
   CuaHangPage,
@@ -73,6 +74,7 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/hang-hoa': <HangHoaListPage />,
   '/hang-hoa/thiet-lap-gia': <ThietLapGiaPage />,
   '/hang-hoa/ton-dau-ky': <TonDauKyPage />,
+  '/hang-hoa/ma-vach-gia': <MaVachGiaPage />,
   '/hang-hoa/kiem-kho': <KiemKhoListPage />,
   '/hang-hoa/xuat-huy': <XuatHuyListPage />,
   '/giao-dich/hoa-don': <HoaDonListPage />,
