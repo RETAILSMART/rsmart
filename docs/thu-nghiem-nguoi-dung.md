@@ -1,13 +1,15 @@
 # Thử giao diện với người dùng thật (Phase 3 · 3.3)
 
-Mục tiêu: xem **thu ngân** và **chủ cửa hàng** dùng được giao diện mà không cần hướng dẫn hay không, đo thời gian, ghi lại chỗ bị vấp. Đây là việc chủ dự án làm (Claude không thay được người dùng thật). Mọi chỗ vấp ghi vào [`ui-feedback.md`](ui-feedback.md).
+Mục tiêu: xem **thu ngân** và **chủ cửa hàng** dùng được giao diện mà không cần hướng dẫn hay không, đo thời gian, ghi lại chỗ bị vấp. Đây là việc chủ dự án làm (Claude không thay được người dùng thật). Mọi chỗ vấp ghi vào [`ui-feedback.md`](ui-feedback.md). **Làm trước ngày mở bán** (plan.md: muộn nhất trước Phase 7) — chỗ vấp sửa được trước khi khách thật đứng chờ.
+
+> Cập nhật 18/11/2026: chạy trên **bản demo** (không đụng database bán thật), không cần máy quét / máy in, thời gian bán đo tự động, thêm tác vụ 6–8 cho chức năng mới (khách hỏi hết hàng F7, VietQR, in tem).
 
 ## Chuẩn bị (10 phút)
 
-1. Máy tính có Chrome, màn hình ≥ 1366 px. Nếu có: máy quét mã vạch USB (kiểu bàn phím) và một máy in nhiệt 80 mm.
-2. Chạy giao diện: `cd web && npm run dev` → mở http://127.0.0.1:5173.
+1. Máy tính có Chrome, màn hình ≥ 1366 px. Chưa có máy quét mã vạch: người thử **gõ mã hàng hoặc tìm theo tên (F2)** — ghi rõ "không máy quét" trong bảng ghi (tác vụ 1 sẽ chậm hơn mục tiêu, bình thường). Chưa có máy in: bấm In → hộp thoại in của trình duyệt → Hủy (chỉ kiểm tra bố cục).
+2. Chạy **bản demo** (dữ liệu mô phỏng trong trình duyệt — KHÔNG đụng database bán thật ở http://127.0.0.1:3001): `cd web && npm run dev` → mở http://127.0.0.1:5173.
 3. Đặt lại dữ liệu demo về ban đầu: menu tài khoản (góc phải trên) → **Khôi phục dữ liệu demo gốc…**. Đổi vai trò (Thu ngân / Chủ cửa hàng) cũng ở menu này.
-4. In sẵn mã vạch để quét (hoặc gõ tay mã hàng):
+4. Mã để quét / gõ (có máy in tem thì in sẵn bằng Hàng hóa › tick hàng › **In tem**):
 
 | Hàng | Mã hàng | Mã vạch | Ghi chú |
 |---|---|---|---|
@@ -30,6 +32,18 @@ Mục tiêu: xem **thu ngân** và **chủ cửa hàng** dùng được giao di�
 
 Tác vụ 5 cần thu ngân kết ca trước (đếm đúng tiền dự kiến).
 
+Thời gian bán của tác vụ 1–2 **máy tự đo** (từ món đầu tiên tới thanh toán xong): chủ cửa hàng xem ở Báo cáo › **Theo dõi chạy thử** (ô "Thời gian bán 5 món") để đối chiếu với đồng hồ bấm giờ.
+
+### Tác vụ bổ sung (chức năng thêm sau 15/11)
+
+| # | Vai trò | Đề bài đọc cho người thử | Đạt khi | Mục tiêu thời gian |
+|---|---|---|---|---|
+| 6 | Thu ngân | "Khách hỏi mua pin AAA, cửa hàng không bán. Ghi lại để chủ cửa hàng biết." | Báo cáo › Khách hỏi hết hàng có "pin AAA" | < 20 giây |
+| 7 | Chủ cửa hàng → Thu ngân | Chủ: "Khai tài khoản ngân hàng của cửa hàng để khách chuyển khoản." Thu ngân: "Khách mua 2 gói bánh La Gustosa, chuyển khoản." | Màn thanh toán hiện mã QR đúng 44.000 ₫; hóa đơn phương thức Chuyển khoản | Chủ < 2 phút · thu ngân < 30 giây |
+| 8 | Chủ cửa hàng | "In 5 tem giá cho thùng Coca để dán lên thùng." | Hộp in tem: Coca, đơn vị Thùng, 5 tem; bấm In | < 1 phút |
+
+Tác vụ 7 trên bản demo dùng số tài khoản bất kỳ (6–19 số) — **không quét QR bằng app ngân hàng thật** ở bản demo.
+
 ## Bảng ghi (mỗi người một bảng)
 
 Người thử: ……………… · Vai trò: ……………… · Ngày: ……/……/2026 · Đã từng dùng KiotViet/POS khác: có / không
@@ -41,6 +55,9 @@ Người thử: ……………… · Vai trò: ……………… · Ngày: …
 | 3 | | | | | |
 | 4 | | | | | |
 | 5 | | | | | |
+| 6 | | | | | |
+| 7 | | | | | |
+| 8 | | | | | |
 
 Câu hỏi cuối buổi (ghi nguyên văn câu trả lời):
 1. Chỗ nào làm anh/chị chậm nhất?
