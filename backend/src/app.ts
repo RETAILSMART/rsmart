@@ -3,6 +3,8 @@
  * `getResponse` của MSW — một nguồn logic, một hợp đồng API (docs/api-contract.md). Handler đăng nhập (auth/phien.ts)
  * đứng trước. Fastify lo phần vận hành: giới hạn body, log (che cookie), header bảo mật, kiểm nguồn yêu cầu ghi.
  */
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { handlers } from '../../web/src/mocks/handlers/index.ts'
 import { CLIENT_IP_HEADER } from '../../web/src/mocks/handlers/http.ts'
@@ -21,6 +23,7 @@ const STRIP_HEADERS = new Set([
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 const errorBody = (code: string, message: string) => ({ error: { code, message } })
+const khongCoApi = () => errorBody('KHONG_TIM_THAY_API', 'Không có API này.')
 
 /** Origin hợp lệ phải trùng host đang phục vụ; "null" (iframe sandbox, file://) hay chuỗi hỏng đều bị từ chối. */
 function sameOrigin(origin: string, host: string): boolean {
@@ -31,6 +34,48 @@ function sameOrigin(origin: string, host: string): boolean {
   } catch {
     return false
   }
+}
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+}
+
+/**
+ * Phục vụ giao diện bản build (một địa chỉ cho cả giao diện và API — chạy thử tại cửa hàng): file có mã băm trong
+ * /assets/ lưu lâu dài; index.html, Service Worker và danh sách file luôn kiểm bản mới; đường dẫn khác → index.html (SPA).
+ * Không có file mô phỏng API (mockServiceWorker.js) trong bản máy chủ.
+ */
+function serveWeb(app: FastifyInstance, dir: string): void {
+  const root = path.resolve(dir)
+  app.get('/*', async (req, reply) => {
+    let pathname: string
+    try {
+      pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+    } catch {
+      pathname = '/'
+    }
+    if (pathname.startsWith('/api/')) return reply.code(404).send(khongCoApi())
+    let file = path.resolve(root, `.${pathname}`)
+    if (!file.startsWith(root + path.sep) || path.basename(file) === 'mockServiceWorker.js')
+      file = path.join(root, 'index.html')
+    if (!existsSync(file) || !statSync(file).isFile()) file = path.join(root, 'index.html')
+    const ext = path.extname(file)
+    const immutable = file.startsWith(path.join(root, 'assets') + path.sep)
+    reply
+      .header('content-type', MIME[ext] ?? 'application/octet-stream')
+      .header('x-content-type-options', 'nosniff')
+      .header('cache-control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache')
+    if (path.basename(file) === 'index.html') reply.header('x-frame-options', 'DENY')
+    return reply.send(readFileSync(file))
+  })
 }
 
 export async function buildApp(
@@ -54,6 +99,7 @@ export async function buildApp(
   const all = [...authHandlers(authOptions(cfg)), ...handlers]
 
   app.get('/healthz', async () => ({ ok: true }))
+  if (cfg.webDir && existsSync(path.join(cfg.webDir, 'index.html'))) serveWeb(app, cfg.webDir)
 
   app.all('/api/v1/*', async (req, reply) => {
     reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff')

@@ -53,6 +53,7 @@ const cfg: BackendConfig = {
   backupCopyDir: null,
   backupKey: '0'.repeat(64),
   backupSchedule: null,
+  webDir: process.env.RSMART_WEB_DIR ?? null, // e2e tải lại trang khi mất mạng: giao diện bản build cùng địa chỉ
   aiOutputDir:
     process.env.RSMART_THU_AI === 'frozen'
       ? mkdtempSync(path.join(tmpdir(), 'rsmart-thu-ai-'))

@@ -34,6 +34,15 @@ npm run dev                             # http://127.0.0.1:3001 (tự nạp lạ
 cd ../web && npm run dev:backend        # giao diện ở chế độ backend: http://127.0.0.1:5173 (/api chuyển tiếp tới 3001)
 ```
 
+**Chạy tại cửa hàng (một địa chỉ cho giao diện + API, POS tải lại trang khi mất mạng được):**
+
+```bash
+cd ../web && npm run build:may-chu      # bản build giao diện → web/dist-may-chu (làm lại sau mỗi lần cập nhật code)
+cd ../backend && npm start              # http://127.0.0.1:3001 — mở thẳng địa chỉ này trên máy POS
+```
+
+Máy chủ phục vụ `RSMART_WEB_DIR` (mặc định `web/dist-may-chu`) nếu có `index.html`: file trong `/assets/` (có mã băm) lưu lâu dài, `index.html` / `pos-sw.js` / `sw-manifest.json` luôn kiểm bản mới, đường dẫn trang → `index.html`; không phục vụ file ngoài thư mục và file mô phỏng API (`mockServiceWorker.js`).
+
 Sau khi đăng nhập, chủ cửa hàng vào **Thiết lập › Người dùng › Đặt mật khẩu tạm** cho từng nhân viên; nhân viên phải đổi mật khẩu ở lần đăng nhập đầu.
 
 **Máy chủ thử** (không đụng DB thật — MongoDB tạm trong RAM, nạp `database/seed`, 4 tài khoản thử in ra màn hình):
@@ -72,6 +81,7 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 | `RSMART_BACKUP_DIR`                           | `database/local/backups`                                                      | Thư mục bản sao lưu trên máy (giữ 14 bản hằng ngày + 8 bản Chủ nhật)                                               |
 | `RSMART_BACKUP_COPY_DIR`                      | —                                                                             | Thư mục chép thêm một bản (ổ ngoài / iCloud / Google Drive)                                                        |
 | `RSMART_BACKUP_KEY`                           | tự sinh vào `backend/.env.local`                                              | Khóa mã hóa (64 hex). CHÉP RA NƠI AN TOÀN — mất khóa là không khôi phục được                                       |
+| `RSMART_WEB_DIR`                              | `web/dist-may-chu`                                                            | Giao diện bản build phục vụ tại `/` (`npm run build:may-chu`); không có `index.html` thì bỏ qua                    |
 | `RSMART_RESTORE_MONGODB_URI`                  | `MONGODB_URI_ADMIN`                                                           | Tài khoản quản trị cho `npm run khoi-phuc`                                                                         |
 | `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                                              |
 
@@ -108,7 +118,7 @@ Kiểm trực tiếp trên MongoDB (`src/doiSoat.ts`): mỗi lô `soLuongTon` = 
 ## Kiểm thử
 
 ```bash
-npm run check     # typecheck + prettier + vitest (230 test, ~2 phút)
+npm run check     # typecheck + prettier + vitest (250 test, ~2 phút)
 ```
 
 Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài trên máy — `MONGOMS_SYSTEM_BINARY`, mặc định Homebrew), mỗi file một database dựng từ `database/schema` (validator + index) và `database/seed`:

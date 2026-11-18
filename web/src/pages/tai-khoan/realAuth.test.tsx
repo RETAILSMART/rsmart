@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event'
 import { HttpResponse, getResponse, http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DangNhapBody, DoiMatKhauBody } from '../../api/types.ts'
+import { OFFLINE_CACHE_KEY, clearOfflineCache } from '../../app/offlineCache.ts'
 import { safeNextPath } from '../../auth/authPaths.ts'
 import { transaction } from '../../mocks/db.ts'
 import { handlers } from '../../mocks/handlers/index.ts'
@@ -77,6 +78,7 @@ async function setAccount(ma: string, patch: Partial<NguoiDungRecord>) {
 }
 
 beforeEach(async () => {
+  clearOfflineCache()
   phien = null
   calls.length = 0
   ACCOUNTS.thu_ngan_1 = { ma: 'ND003', matKhau: 'Tam-thoi-2026' }
@@ -134,6 +136,7 @@ describe('Chạy với backend: đăng nhập', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/dang-nhap'))
     expect(calls).toContain('DELETE /phien')
     expect(phien).toBeNull()
+    expect(localStorage.getItem(OFFLINE_CACHE_KEY)).toBeNull() // máy dùng chung: không để lại phiên / dữ liệu trên máy
   })
 
   it('hết phiên giữa chừng → lần gọi API kế tiếp đưa về trang đăng nhập', async () => {
@@ -191,5 +194,42 @@ describe('Chạy với backend: mật khẩu tạm', () => {
     expect(await screen.findByText('Mật khẩu hiện tại không đúng')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/doi-mat-khau')
     expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument()
+  })
+})
+
+describe('Chạy với backend: tải lại trang khi mất mạng', () => {
+  const matMang = () => server.use(http.all('*/api/v1/*', () => HttpResponse.error()))
+
+  it('đã đăng nhập trên máy này → mất mạng vẫn vào thẳng trang làm việc bằng phiên đã lưu', async () => {
+    phien = 'ND001'
+    const first = renderApp('/hang-hoa')
+    expect(await screen.findByText('Chủ cửa hàng · Chủ cửa hàng')).toBeInTheDocument()
+    await waitFor(() => expect(localStorage.getItem(OFFLINE_CACHE_KEY)).toContain('ND001'), { timeout: 3000 })
+    first.unmount()
+
+    matMang()
+    const { router } = renderApp('/hang-hoa')
+    expect(await screen.findByText('Chủ cửa hàng · Chủ cửa hàng')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 300)) // chờ lần kiểm phiên với máy chủ thất bại
+    expect(router.state.location.pathname).toBe('/hang-hoa')
+    expect(screen.queryByText('Không kết nối được máy chủ RSMart')).not.toBeInTheDocument()
+  })
+
+  it('chưa từng đăng nhập trên máy này → mất mạng báo không kết nối được, không vào được', async () => {
+    matMang()
+    renderApp('/hang-hoa')
+    expect(await screen.findByText('Không kết nối được máy chủ RSMart')).toBeInTheDocument()
+  })
+
+  it('có phiên đã lưu nhưng máy chủ báo hết phiên (401) → vẫn về trang đăng nhập', async () => {
+    phien = 'ND001'
+    const first = renderApp('/hang-hoa')
+    expect(await screen.findByText('Chủ cửa hàng · Chủ cửa hàng')).toBeInTheDocument()
+    await waitFor(() => expect(localStorage.getItem(OFFLINE_CACHE_KEY)).toContain('ND001'), { timeout: 3000 })
+    first.unmount()
+
+    phien = null
+    const { router } = renderApp('/hang-hoa')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dang-nhap'))
   })
 })

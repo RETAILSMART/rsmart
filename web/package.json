@@ -17,6 +17,7 @@
     "dev:backend": "VITE_USE_MOCK=false vite --host 127.0.0.1",
     "prebuild": "npm run fixtures",
     "build": "tsc -b && vite build",
+    "build:may-chu": "tsc -b && VITE_USE_MOCK=false vite build --outDir dist-may-chu --emptyOutDir",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc -b",
     "lint": "eslint .",
@@ -29,6 +30,7 @@
     "pree2e": "RSMART_AI_FIXTURES=frozen npm run fixtures",
     "e2e": "playwright test",
     "e2e:backend": "playwright test -c playwright.backend.config.ts",
+    "e2e:may-chu": "playwright test -c playwright.may-chu.config.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
   },
   "dependencies": {

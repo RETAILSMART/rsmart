@@ -1,4 +1,6 @@
 dist
+dist-may-chu
+dist-e2e-may-chu
 coverage
 node_modules
 src/mocks/fixtures

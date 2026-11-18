@@ -4,6 +4,7 @@ import { Navigate, useLocation } from 'react-router'
 import { ApiError } from '../api/client.ts'
 import { useTaiKhoan } from '../api/hooks.ts'
 import { ENV } from '../config/env.ts'
+import { isNetworkError } from '../pages/pos/offline.ts'
 import { loginPath } from './authPaths.ts'
 
 /**
@@ -24,6 +25,8 @@ function RealAuthGate({ children }: { children: ReactNode }) {
         <Spin description="Đang kiểm tra đăng nhập…" />
       </div>
     )
+  // Mất mạng nhưng còn phiên đã lưu trên máy (tải lại trang lúc mất mạng) → cho vào, POS bán offline như thường
+  if (q.isError && q.data && isNetworkError(q.error) && !q.data.batBuocDoiMatKhau) return children
   if (q.isError) {
     if (q.error instanceof ApiError && q.error.status === 401)
       return <Navigate to={loginPath(location.pathname + location.search)} replace />

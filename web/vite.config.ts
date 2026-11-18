@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
-import { loadEnv } from 'vite'
+import { createHash } from 'node:crypto'
+import { type Plugin, loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 /**
@@ -13,8 +14,35 @@ const backendProxy = (mode: string) => {
   return { '/api': { target: env.RSMART_BACKEND_URL ?? 'http://127.0.0.1:3001', changeOrigin: false } }
 }
 
+/**
+ * Bản build chạy với máy chủ (VITE_USE_MOCK=false — `npm run build:may-chu`): sinh sw-manifest.json liệt kê mọi file
+ * giao diện để Service Worker (public/pos-sw.js) lưu sẵn → POS mở lại được khi mất mạng. Bản demo dùng MSW, không cần.
+ */
+const swManifest = (mode: string): Plugin => ({
+  name: 'rsmart-sw-manifest',
+  apply: 'build',
+  generateBundle(_opts, bundle) {
+    const env = loadEnv(mode, process.cwd(), ['VITE_'])
+    if (env.VITE_USE_MOCK !== 'false') return
+    // Bỏ khối chỉ chứa mã / dữ liệu của API giả lập (src/mocks/fixtures, bộ đầu ra AI cố định) — bản máy chủ không tải
+    const mockOnly = (f: string) => {
+      const c = bundle[f]
+      return (
+        c?.type === 'chunk' &&
+        c.moduleIds.length > 0 &&
+        c.moduleIds.every((m) => /[\\/]src[\\/]mocks[\\/](fixtures|extra)|[\\/]ai-frozen[\\/]/.test(m))
+      )
+    }
+    const files = Object.keys(bundle)
+      .filter((f) => f !== 'index.html' && !f.endsWith('.map') && !mockOnly(f))
+      .sort()
+    const build = createHash('sha256').update(files.join('|')).digest('hex').slice(0, 12)
+    this.emitFile({ type: 'asset', fileName: 'sw-manifest.json', source: JSON.stringify({ build, files }) })
+  },
+})
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), swManifest(mode)],
   server: { port: 5173, strictPort: true, proxy: backendProxy(mode) },
   preview: { port: 4173, strictPort: true, proxy: backendProxy(mode) },
   build: {

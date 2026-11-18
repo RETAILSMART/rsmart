@@ -8,6 +8,8 @@ import tseslint from 'typescript-eslint'
 export default defineConfig([
   globalIgnores([
     'dist',
+    'dist-may-chu',
+    'dist-e2e-may-chu',
     'coverage',
     'src/mocks/fixtures',
     'public/mockServiceWorker.js',

@@ -41,3 +41,5 @@ ai/data/processed/rsmart_snapshot.json
 # Sao lưu MongoDB (mã hóa) — không commit
 database/local/backups/
 *.rsmb
+web/dist-may-chu/
+web/dist-e2e-may-chu/

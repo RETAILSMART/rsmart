@@ -17,6 +17,18 @@ async function enableMocking(): Promise<void> {
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
 }
 
+/** Chạy với máy chủ (bản build): Service Worker giữ giao diện để POS mở lại được khi mất mạng. */
+function registerServiceWorker(): void {
+  if (ENV.useMock || !import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/pos-sw.js').catch(() => {
+      /* trình duyệt chặn (VD: không phải localhost / HTTPS) — vẫn bán offline được, chỉ không tải lại trang khi mất mạng */
+    })
+  })
+}
+
+registerServiceWorker()
+
 void enableMocking().then(() => {
   const container = document.getElementById('root')
   if (!container) throw new Error('Không tìm thấy phần tử #root trong index.html')

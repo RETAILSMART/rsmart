@@ -50,6 +50,8 @@ export interface BackendConfig {
   backupCopyDir: string | null
   backupKey: string
   backupSchedule: string | null
+  /** Thư mục giao diện bản build cho máy chủ (`cd web && npm run build:may-chu`); có thì phục vụ tại "/". */
+  webDir: string | null
 }
 
 function dbNameFromUri(uri: string): string | null {
@@ -146,5 +148,9 @@ export function loadConfig(overrides: Partial<BackendConfig> = {}): BackendConfi
         : process.env.RSMART_BACKUP_SCHEDULE === 'off'
           ? null
           : (process.env.RSMART_BACKUP_SCHEDULE ?? '01:30'),
+    webDir:
+      overrides.webDir !== undefined
+        ? overrides.webDir
+        : (process.env.RSMART_WEB_DIR ?? path.join(ROOT_DIR, 'web', 'dist-may-chu')),
   }
 }

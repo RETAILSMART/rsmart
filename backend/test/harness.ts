@@ -30,7 +30,7 @@ export interface TestBackend {
 /** `demoCustomers`: nạp thêm 300 khách mô phỏng như dữ liệu demo của web (cho test đối chiếu khách hàng / POS). */
 export async function startBackend(
   dbName: string,
-  options: { aiOutputDir?: string; demoCustomers?: boolean; frozenAi?: boolean } = {},
+  options: { aiOutputDir?: string; demoCustomers?: boolean; frozenAi?: boolean; webDir?: string } = {},
 ): Promise<TestBackend> {
   // frozenAi: đọc bộ đầu ra AI cố định 12/11 (giống bộ test của web) thay cho ai/outputs
   let aiOutputDir = options.aiOutputDir
@@ -52,6 +52,7 @@ export async function startBackend(
     backupCopyDir: null,
     backupKey: '0'.repeat(64),
     backupSchedule: null,
+    webDir: options.webDir ?? null,
     aiOutputDir: aiOutputDir ?? path.join(ROOT_DIR, 'ai', 'outputs'),
     sessionHours: 12,
   }

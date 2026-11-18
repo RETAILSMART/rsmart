@@ -138,7 +138,7 @@ retailsmart/                      ← thư mục làm việc hiện tại
 - **Modular monolith** cho backend; không tách microservice khi chưa có nhu cầu scale thật.
 - **MongoDB replica set bắt buộc** vì hóa đơn + ledger + lô + tồn phải ghi nguyên tử.
 - **AI dạng batch** đọc DB và ghi file. Backend không import Python. Giai đoạn sau có thể thêm AI service (FastAPI) cho truy vấn "what-if" theo yêu cầu, nhưng vẫn giữ INV-01.
-- **POS bán khi mất mạng** (Phase 5 · B6, phạm vi chốt 17/11: 1 máy, tối đa 1 ca): hóa đơn lưu hàng đợi trên máy (`web/src/pages/pos/offline.ts`, mã tạm TAM…), gửi lại `POST /hoa-don` với `banOffline` + `thoiDiemBan` + `idempotencyKey` (server dedupe); máy chủ kiểm giá/KM theo lúc bán, thiếu tồn → tự kiểm kê thừa. Chưa có Service Worker (tải lại trang khi mất mạng chưa hỗ trợ).
+- **POS bán khi mất mạng** (Phase 5 · B6, phạm vi chốt 17/11: 1 máy, tối đa 1 ca): hóa đơn lưu hàng đợi trên máy (`web/src/pages/pos/offline.ts`, mã tạm TAM…), gửi lại `POST /hoa-don` với `banOffline` + `thoiDiemBan` + `idempotencyKey` (server dedupe); máy chủ kiểm giá/KM theo lúc bán, thiếu tồn → tự kiểm kê thừa. **Tải lại trang khi mất mạng (18/11):** chạy bản build `cd web && npm run build:may-chu` do backend phục vụ cùng địa chỉ với API (`RSMART_WEB_DIR`, mặc định `web/dist-may-chu`) — Service Worker `web/public/pos-sw.js` giữ mã giao diện, `web/src/app/offlineCache.ts` lưu phiên / cửa hàng / cấu hình / nhóm hàng / đơn vị / ca / KM đang áp dụng tối đa 24 giờ (xóa khi đăng xuất). `npm run dev:backend` (Vite) không có Service Worker.
 
 **Tech stack**
 
@@ -179,8 +179,10 @@ npm run dev                               # http://127.0.0.1:3001; giao diện: 
 npm run thu                               # máy chủ THỬ: MongoDB tạm trong RAM + seed + 4 tài khoản thử (không đụng DB thật)
 npm run sao-luu                           # sao lưu ngay (mã hóa; máy chủ tự chạy 01:30) · npm run khoi-phuc -- <file.rsmb> (vào DB mới)
 npm run doi-soat                          # đối soát CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; công nợ NCC, hàng chờ nhập (mã thoát 1 nếu lệch)
-npm run check                             # typecheck + format + 246 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
+npm run check                             # typecheck + format + 250 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
+cd web && npm run build:may-chu && cd ../backend && npm start   # CHẠY TẠI CỬA HÀNG: giao diện + API cùng http://127.0.0.1:3001 (POS tải lại trang khi mất mạng được)
 cd web && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1…UI-4 của bản demo chạy lại trên backend
+cd web && npm run e2e:may-chu             # e2e bản build do máy chủ phục vụ: mất mạng → tải lại trang → vẫn bán offline
 ```
 
 ```bash

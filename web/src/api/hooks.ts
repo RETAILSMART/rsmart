@@ -1,3 +1,4 @@
+import { clearOfflineCache } from '../app/offlineCache.ts'
 import {
   type QueryClient,
   keepPreviousData,
@@ -254,7 +255,10 @@ export function useDangXuat() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => apiSend<ItemResponse<null>>('DELETE', '/phien'),
-    onSettled: () => queryClient.clear(),
+    onSettled: () => {
+      clearOfflineCache() // không để phiên / dữ liệu cửa hàng lại trên máy sau khi đăng xuất
+      queryClient.clear()
+    },
   })
 }
 
