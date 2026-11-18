@@ -242,21 +242,34 @@ export async function restoreBackup(o: {
       cfgFile,
       '--archive',
       '--gzip',
-      '--quiet',
+      // Không --quiet: --quiet nuốt cả dòng "Failed: …" (diễn tập 18/11/2026 chỉ thấy "mã 1" không lý do)
       `--nsFrom=${o.fromDb}.*`,
       `--nsTo=${o.toDb}.*`,
     ]
     if (o.drop) args.push('--drop')
     const child = spawn(o.mongorestore ?? 'mongorestore', args, { stdio: ['pipe', 'ignore', 'pipe'] })
     let err = ''
-    child.stderr.on('data', (b: Buffer) => (err = (err + b.toString()).slice(-2000)))
+    const failed: string[] = []
+    child.stderr.on('data', (b: Buffer) => {
+      err = (err + b.toString()).slice(-2000)
+      for (const l of b.toString().split('\n'))
+        if (/\bFailed:|\berror\b/i.test(l) && !/0 document\(s\) failed/.test(l)) failed.push(l.trim())
+    })
     const exited = new Promise<number>((resolve, reject) => {
       child.on('error', reject)
       child.on('close', (code) => resolve(code ?? 1))
     })
-    await decryptBackup(o.file, o.key, child.stdin)
+    // mongorestore dừng giữa chừng → ghi vào ống báo EPIPE; lý do thật nằm ở mã thoát + dòng lỗi của mongorestore
+    const ghi = await decryptBackup(o.file, o.key, child.stdin).then(
+      () => null,
+      (e: unknown) => e,
+    )
     const code = await exited
-    if (code !== 0) throw new Error(`mongorestore lỗi (mã ${code}): ${scrub(err).trim().slice(-300)}`)
+    if (code !== 0) {
+      const why = failed.length ? failed.slice(-3).join(' | ') : err.trim().slice(-300)
+      throw new Error(`mongorestore lỗi (mã ${code}): ${scrub(why)}`)
+    }
+    if (ghi) throw ghi
   })
 }
 

@@ -68,6 +68,8 @@ export function toPlist(dict: { [k: string]: PlistValue }): string {
 /** Tiến trình thoát lỗi → launchd chạy lại (sau ThrottleInterval giây); tắt êm (thoát 0) → để yên tới lần đăng nhập sau. */
 const KEEP_ALIVE_ON_FAILURE = { SuccessfulExit: false }
 
+export const MONGO_MAX_FILES = 10240
+
 export function mongoPlist(p: TuKhoiDongPaths): string {
   const conf = path.join(p.mongoHome, 'mongod.conf')
   const pidFile = path.join(p.mongoHome, 'mongod.pid')
@@ -78,6 +80,11 @@ export function mongoPlist(p: TuKhoiDongPaths): string {
     RunAtLoad: true,
     KeepAlive: KEEP_ALIVE_ON_FAILURE,
     ThrottleInterval: 10,
+    // launchd mặc định chỉ cho mở 256 file; MongoDB cần một file mỗi collection + mỗi index (rsmart ≈ 110) cộng kết nối,
+    // sao lưu / khôi phục → chạm trần "Too many open files" (phát hiện khi diễn tập khôi phục 18/11/2026). MongoDB khuyên
+    // 64.000 nhưng macOS giới hạn mỗi tiến trình ở kern.maxfilesperproc (mặc định 10.240).
+    SoftResourceLimits: { NumberOfFiles: MONGO_MAX_FILES },
+    HardResourceLimits: { NumberOfFiles: MONGO_MAX_FILES },
     ProcessType: 'Background',
     StandardOutPath: path.join(p.logDir, 'mongodb.out.log'),
     StandardErrorPath: path.join(p.logDir, 'mongodb.err.log'),

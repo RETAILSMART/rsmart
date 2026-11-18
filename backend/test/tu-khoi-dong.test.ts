@@ -163,6 +163,13 @@ describe('Cấu hình LaunchAgent', () => {
     }
     expect(m).toContain('/Users/a/.rsmart/mongodb/mongod.conf')
     expect(m).toContain('/Users/a/.rsmart/mongodb/mongod.pid')
+    // launchd mặc định 256 file → MongoDB "Too many open files" khi khôi phục (diễn tập 18/11/2026)
+    expect(m).toMatch(
+      /<key>SoftResourceLimits<\/key>\s*<dict>\s*<key>NumberOfFiles<\/key>\s*<integer>10240<\/integer>/,
+    )
+    expect(m).toMatch(
+      /<key>HardResourceLimits<\/key>\s*<dict>\s*<key>NumberOfFiles<\/key>\s*<integer>10240<\/integer>/,
+    )
     expect(s).toContain('<string>/Users/a/retailsmart/backend</string>')
     expect(s).toMatch(/<key>RSMART_GIU_THUC<\/key>\s*<string>true<\/string>/)
     expect(s).toMatch(/<key>PATH<\/key>\s*<string>\/opt\/homebrew\/bin:/)
