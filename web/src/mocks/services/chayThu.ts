@@ -143,7 +143,7 @@ export function baoCaoChayThu(
       ketQua: lech === null ? 'CHUA_CO_DU_LIEU' : lech <= mucTieu.lechTonToiDaPhanTram ? 'DAT' : 'CHUA_DAT',
       ghiChu: kiemKho.length
         ? `Theo giá trị: tổng |chênh lệch| / giá trị tồn trên hệ thống của ${kiemKho.length} phiếu kiểm kho đã cân bằng.`
-        : 'Chưa có phiếu kiểm kho đã cân bằng — kiểm kê định kỳ ở Kho › Kiểm kho.',
+        : 'Chưa có phiếu kiểm kho đã cân bằng — kiểm kê định kỳ ở Hàng hóa › Kiểm kho.',
     },
     {
       ma: 'MAT_HANG_CO_GIAO_DICH',
