@@ -930,7 +930,7 @@ function HanSuDungTab() {
       />
       <Flex gap={16}>
         <Link to="/hang-hoa/xuat-huy">Lập phiếu xuất hủy lô hết hạn</Link>
-        <Link to="/ai/de-xuat-giam-gia">Đề xuất giảm giá lô cận hạn (AI-03)</Link>
+        <Link to="/ai/de-xuat-giam-gia">Đề xuất giảm giá (AI-03)</Link>
       </Flex>
     </Flex>
   )

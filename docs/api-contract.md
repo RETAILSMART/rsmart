@@ -237,7 +237,7 @@
 | 404 | `CHUA_CO_DAU_RA_AI` | Chưa có đầu ra … — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file …) | `handlers/ai.ts` |
 | 404 | `KHONG_TIM_THAY` | Chưa có thông tin cửa hàng | `handlers/heThong.ts` |
 | 404 | `KHONG_TIM_THAY_CA` | Không tìm thấy ca … | `handlers/banHang.ts`, `services/banHang.ts` |
-| 404 | `KHONG_TIM_THAY_DE_XUAT` | Không có đề xuất cho lô … | `services/ai.ts` |
+| 404 | `KHONG_TIM_THAY_DE_XUAT` | Không có đề xuất … | `services/ai.ts` |
 | 404 | `KHONG_TIM_THAY_DON` | Không tìm thấy đơn … | `handlers/muaHang.ts`, `services/muaHang.ts` |
 | 404 | `KHONG_TIM_THAY_HOA_DON` | Không tìm thấy hóa đơn … | `handlers/banHang.ts`, `services/banHang.ts` |
 | 404 | `KHONG_TIM_THAY_KHACH_HANG` | Không tìm thấy khách hàng … | `handlers/doiTac.ts`, `services/doiTac.ts` |
@@ -255,7 +255,7 @@
 | 409 | `DA_CO_CA_DANG_MO` | Bạn đang có một ca chưa kết | `services/banHang.ts` |
 | 409 | `DA_CO_TRA_HANG` | Hóa đơn đã có phiếu trả hàng — không hủy được | `services/banHang.ts` |
 | 409 | `DE_XUAT_DA_CU` | AI vừa chạy lại — danh sách đề xuất đã thay đổi, tải lại trang rồi duyệt lại | `services/ai.ts` |
-| 409 | `DE_XUAT_DA_XU_LY` | Đề xuất lô … đã được xử lý | `services/ai.ts` |
+| 409 | `DE_XUAT_DA_XU_LY` | Đề xuất … đã được xử lý | `services/ai.ts` |
 | 409 | `DON_DA_GUI` | Đơn … đã gửi nhà cung cấp, không sửa được | `services/muaHang.ts` |
 | 409 | `GIA_DA_THAY_DOI` | Giá bán vừa thay đổi — POS đã cập nhật giá mới, kiểm tra lại trước khi thu tiền | `services/banHang.ts` |
 | 409 | `GIA_KHONG_KHOP_LUC_BAN` | Giá trên hóa đơn bán offline không khớp giá có hiệu lực lúc bán — quản lý kiểm tra rồi gửi lại | `services/banHang.ts` |
@@ -266,7 +266,7 @@
 | 409 | `KHONG_KET_THUC_DUOC` | Chỉ kết thúc được đơn đang nhận một phần | `services/muaHang.ts` |
 | 409 | `KM_HET_HAN` | … đã quá ngày kết thúc — sửa ngày hoặc tạo KM mới | `services/khuyenMai.ts` |
 | 409 | `LO_KHONG_BAN_DUOC` | Lô … không bán được (hết hạn, tạm khóa hoặc hết hàng) | `services/banHang.ts` |
-| 409 | `LO_KHONG_CON_BAN` | Lô … đã hết hàng hoặc hết hạn — không cần giảm giá nữa | `services/ai.ts` |
+| 409 | `LO_KHONG_CON_BAN` | … đã ngừng kinh doanh — không cần giảm giá nữa | `services/ai.ts` |
 | 409 | `PHIEU_DA_CHOT` | Phiếu … đã …, không sửa được | `services/muaHang.ts`, `services/xuatHuy.ts` |
 | 409 | `PHIEU_DA_HUY` | Phiếu … đã hủy | `services/soQuy.ts` |
 | 409 | `PHIEU_THEO_CHUNG_TU` | Phiếu … do hệ thống sinh${doc.maChungTuLienQuan ?  | `services/soQuy.ts` |
@@ -282,7 +282,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (127 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (128 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -1549,12 +1549,15 @@ export interface AiCanhBaoPhu {
 export type AiLoaiCanhBaoPhu = 'NEAR_EXPIRY' | 'DEAD_STOCK' | 'LEDGER_MISMATCH'
 
 export interface AiDeXuatGiamGia {
+  /** Khóa duyệt: mã lô (lô cận hạn, giờ vàng) hoặc mã hàng (tồn chậm). */
   maBanGhi: string
+  recordType: AiLoaiDeXuatGiamGia
   maSKU: string | null
   tenSanPham: string
-  maLoHang: string
-  hanSuDung: LocalDate
-  daysUntilExpiry: number
+  /** null với tồn chậm (KM áp cho cả mặt hàng). */
+  maLoHang: string | null
+  hanSuDung: LocalDate | null
+  daysUntilExpiry: number | null
   availableQuantity: number
   tonLoHienTai: DecimalString | null
   allocatedDemand: number
@@ -1571,7 +1574,30 @@ export interface AiDeXuatGiamGia {
   status: string
   reason: string
   phanHoi: AiPhanHoi | null
+  /** S5: EXPECTED_VALUE (tối ưu theo độ co giãn) / TARGET_RUNWAY (tồn chậm) / TRIAL (tồn đọng — thử) / HEURISTIC_IPR. */
+  method: string
+  elasticityUsed: number | null
+  /** ELASTICITY_PRIOR_CONFIG (số tham khảo theo nhóm) / ELASTICITY_CATEGORY_INVOICE / ELASTICITY_INVOICE_SHRUNK. */
+  elasticitySource: string | null
+  /** LOW (số tham khảo) / MEDIUM / HIGH (đo trên hóa đơn của chính mặt hàng). */
+  confidence: string
+  expectedSellThrough: number | null
+  expectedSellThroughNoDiscount: number | null
+  expectedWasteUnits: number | null
+  expectedWasteUnitsNoDiscount: number | null
+  runwayDaysBefore: number | null
+  runwayDaysAfter: number | null
+  promoStart: LocalDate | null
+  promoEnd: LocalDate | null
+  /** Giờ vàng: khung giờ áp dụng (giờ VN). */
+  khungGio: { tu: string; den: string } | null
+  /** Tiền — chỉ có khi có quyền GIA_VON_XEM: thay đổi doanh thu thu hồi (lô) / lãi gộp (tồn chậm), vốn giải phóng. */
+  expectedGrossProfitImpact?: Vnd | null
+  freedCapitalVnd?: Vnd | null
 }
+
+/** S5: lô cận hạn 1–7 ngày / giờ vàng cuối ngày (lô, theo khung giờ) / tồn chậm – tồn đọng (cả mặt hàng). */
+export type AiLoaiDeXuatGiamGia = 'NEAR_EXPIRY' | 'GOLDEN_HOUR' | 'SLOW_MOVING'
 
 /** Phản hồi mới nhất của người duyệt với một bản ghi đề xuất (AI_phan_hoi). */
 export interface AiPhanHoi {
@@ -1747,6 +1773,22 @@ export interface AiHieuQuaKm {
   duringRevenue: number | null
   baselineRevenue: number | null
   evaluationNotes: string[]
+  /**
+   * S5: số liệu nền phản thực (dự báo AI-01 lập từ ngày trước KM) và lãi ròng tăng thêm = lãi tăng thêm − ăn mòn hàng
+   * cùng nhóm − kéo cầu sớm 14 ngày sau − hàng tặng, kèm khoảng tin cậy 95% từ các cửa sổ không KM.
+   */
+  baselineMethod: string | null
+  counterfactualUnits: number | null
+  incrementalGrossProfitCf: number | null
+  cannibalizationGrossProfit: number | null
+  pullForwardGrossProfit: number | null
+  giftCost: number | null
+  netIncrementalGrossProfit: number | null
+  netCiLow: number | null
+  netCiHigh: number | null
+  placeboWindows: number
+  /** CI95_PLACEBO / KHONG_DU_CUA_SO_PLACEBO / KHONG_AP_DUNG. */
+  conclusionBasis: string | null
 }
 
 export interface AiSanPham {

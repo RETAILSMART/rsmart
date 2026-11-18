@@ -41,6 +41,7 @@ class PromotionOutcomeStatus(str, Enum):
     INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
     INSUFFICIENT_BASELINE = "INSUFFICIENT_BASELINE"
     NOT_EVALUABLE = "NOT_EVALUABLE"
+    INCONCLUSIVE = "INCONCLUSIVE"            # S5: khoảng tin cậy chứa 0 hoặc chưa đủ cửa sổ placebo
 
 
 class PromotionScope(str, Enum):
@@ -89,6 +90,8 @@ class SalesLineItem:
     is_promo_applied: bool
     line_margin_pct: float
     violation_flags: List[str] = field(default_factory=list)
+    promo_ids: List[str] = field(default_factory=list)   # S5: KM ghi trên dòng (quà tặng / chi phí KM)
+    is_gift: bool = False
 
 
 @dataclass
@@ -200,3 +203,20 @@ class PromotionEvaluationResult:
     scenario_type: str = "MONGODB_PROMOTION_SIMULATION"
     audit_flags: List[str] = field(default_factory=list)
     evaluation_notes: List[str] = field(default_factory=list)
+    # Phase 6 · S5 (envelope 1.5): số liệu nền phản thực + ăn mòn + kéo cầu sớm + khoảng tin cậy (placebo)
+    baseline_method: Optional[str] = None                  # phương pháp dự báo AI-01 dùng làm số liệu nền (as-of trước KM)
+    counterfactual_units: Optional[float] = None
+    counterfactual_gross_profit: Optional[float] = None
+    incremental_units_cf: Optional[float] = None           # thực tế − phản thực (mặt hàng KM)
+    incremental_gross_profit_cf: Optional[float] = None
+    cannibalization_units: Optional[float] = None          # Σ(phản thực − thực tế) hàng cùng nhóm không KM (+ ăn mòn, − lan tỏa)
+    cannibalization_gross_profit: Optional[float] = None
+    pull_forward_units: Optional[float] = None             # thiếu hụt 14 ngày sau KM so với phản thực (+ kéo cầu sớm)
+    pull_forward_gross_profit: Optional[float] = None
+    pull_forward_days: Optional[int] = None
+    gift_cost: Optional[float] = None                      # giá vốn hàng tặng (dòng quà tặng ghi mã KM) ngoài nhóm hàng KM
+    net_incremental_gross_profit: Optional[float] = None   # = lãi tăng thêm − ăn mòn − kéo cầu sớm − hàng tặng
+    net_ci_low: Optional[float] = None                     # khoảng tin cậy 95% của lãi ròng tăng thêm (VND)
+    net_ci_high: Optional[float] = None
+    placebo_windows: int = 0                               # số cửa sổ không KM dùng ước lượng sai số
+    conclusion_basis: Optional[str] = None                 # CI95_PLACEBO / KHONG_DU_CUA_SO_PLACEBO / KHONG_AP_DUNG

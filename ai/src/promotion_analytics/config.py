@@ -44,13 +44,19 @@ POST_PROMOTION_DIP_THRESHOLD = 0.25 # 25.0% drop in daily sales (After vs Before
 # Bản chạy thật (Phase 6 · S2): chỉ hóa đơn trong DB. Nhãn mô phỏng dưới đây chỉ còn cho bộ mô phỏng dùng trong test.
 REAL_PROVENANCE_TAG = "RSMART_HOA_DON"
 REAL_SCENARIO_TYPE = "RSMART_HOA_DON"
-CONFIDENCE_LEVEL_REAL = "POINT_ESTIMATE_NO_CI"  # chưa có khoảng tin cậy bootstrap (S5)
+CONFIDENCE_LEVEL_REAL = "POINT_ESTIMATE_NO_CI"  # trước lớp phản thực S5 (ghi đè bằng CI95_PLACEBO / NO_CI)
+# ---- Phase 6 · S5: số liệu nền phản thực + khoảng tin cậy placebo (causal.py). POC, chưa kiểm chứng ----
+PLACEBO_MIN_WINDOWS = 20            # cửa sổ không KM tối thiểu để có khoảng tin cậy 95% (ít hơn → chưa kết luận được)
+PLACEBO_LOOKBACK_DAYS = 182         # tìm cửa sổ placebo trong 26 tuần trước KM
+PLACEBO_MAX_FALSE_POSITIVE = 0.10   # gate §16.3 AI-05
+CONFIDENCE_LEVEL_CI = "CI95_PLACEBO"
+CONFIDENCE_LEVEL_NO_CI = "NO_CI"
 PROVENANCE_TAG = "MO_PHONG_KIEM_THU_AI05"
 COST_PROVENANCE_TAG = "GIA_VON_THAM_KHAO_MO_PHONG"
 PRICE_PROVENANCE_TAG = "GIA_BAN_HIEN_TAI_CO_DINH"
 AI03_HYPOTHETICAL_TAG = "HYPOTHETICAL_AI03_CLEARANCE_SCENARIO"
 APPROVAL_STATUS_DEFAULT = "CHO_PHE_DUYET"
-CONFIDENCE_LEVEL_SIMULATED = "SIMULATED_HIGH_CONFIDENCE"
+CONFIDENCE_LEVEL_SIMULATED = "POINT_ESTIMATE_SIMULATED"  # S5: bỏ nhãn gán cứng SIMULATED_HIGH_CONFIDENCE
 
 # Unit of Measure (UOM) Configuration
 # In Chuoi_Ban_le Don_vi_tinh, only continuous measurement units allow fractional/decimal sales (choPhepSoLe: true)

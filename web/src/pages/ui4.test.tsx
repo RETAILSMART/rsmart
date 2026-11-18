@@ -120,7 +120,7 @@ describe('AI Center', () => {
   it('tab AI trong chi tiết hàng hóa hiện đề xuất giảm giá theo lô', async () => {
     renderApp('/hang-hoa/SP000644')
     await userEvent.click(await screen.findByRole('tab', { name: 'AI' }))
-    expect(await screen.findByText('Đề xuất giảm giá lô cận hạn (AI-03)')).toBeInTheDocument()
+    expect(await screen.findByText('Đề xuất giảm giá (AI-03)')).toBeInTheDocument()
     expect(screen.getByText('LH202610_0609')).toBeInTheDocument()
   })
 })

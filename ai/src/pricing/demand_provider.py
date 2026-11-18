@@ -93,3 +93,10 @@ class AI01PricingAdapter(NearExpiryDemandProvider):
     ) -> Dict[date, float]:
         return self.reader.daily_demands(sku, current_date, horizon_days=7)
 
+    def get_forecast(self, sku: str, start_date: date, horizon_days: int = 21) -> Dict[date, float]:
+        """S5: nhu cầu kỳ vọng tới 21 ngày (tồn chậm cần trung bình dài hơn 7 ngày)."""
+        return self.reader.daily_demands(sku, start_date, horizon_days=horizon_days)
+
+    def get_quantiles(self, sku: str, start_date: date, horizon_days: int = 21):
+        """{ngày: (P50, P90)} — rỗng nếu AI-01 không có khoảng dự báo."""
+        return self.reader.daily_quantiles(sku, start_date, horizon_days=horizon_days)

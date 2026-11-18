@@ -1,5 +1,29 @@
-import type { AiDeXuatNhap, AiLoaiCanhBaoPhu, AiMucCanhBao, PhuongPhapDuBao } from '../../api/types.ts'
+import type {
+  AiDeXuatGiamGia,
+  AiDeXuatNhap,
+  AiLoaiCanhBaoPhu,
+  AiMucCanhBao,
+  PhuongPhapDuBao,
+} from '../../api/types.ts'
 import type { BrandTone } from '../../components/BrandTag.tsx'
+
+/** AI-03 (S5): loại đề xuất giảm giá; tồn chậm "thử" (tồn đọng, không đo được cầu) tách nhãn riêng. */
+export const LOAI_GIAM_GIA: Record<string, { label: string; tone: BrandTone }> = {
+  NEAR_EXPIRY: { label: 'Cận hạn', tone: 'orange' },
+  GOLDEN_HOUR: { label: 'Giờ vàng', tone: 'orange' },
+  SLOW_MOVING: { label: 'Tồn chậm', tone: 'neutral' },
+  DEAD_STOCK: { label: 'Tồn đọng — thử giảm', tone: 'neutral' },
+}
+export const loaiGiamGia = (r: Pick<AiDeXuatGiamGia, 'recordType' | 'method'>) =>
+  r.recordType === 'SLOW_MOVING' && r.method === 'TRIAL' ? 'DEAD_STOCK' : r.recordType
+
+export const NGUON_CO_GIAN: Record<string, string> = {
+  ELASTICITY_PRIOR_CONFIG: 'số tham khảo theo nhóm hàng (chưa kiểm chứng)',
+  ELASTICITY_CATEGORY_INVOICE: 'đo trên hóa đơn của nhóm hàng',
+  ELASTICITY_INVOICE_SHRUNK: 'đo trên hóa đơn của mặt hàng',
+}
+
+export const DO_TIN_CAY: Record<string, string> = { LOW: 'thấp', MEDIUM: 'vừa', HIGH: 'cao' }
 
 /** Tỷ lệ 0–1 → "30%". */
 export const pct = (v: number) => `${Math.round(v * 100)}%`

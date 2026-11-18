@@ -27,7 +27,7 @@ import { PageContainer } from '../../components/PageContainer.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
 import { diffDays } from '../../domain/date.ts'
 import { AiEnvelopeBanner, ChungTuTaoLink, PhanHoiTag } from './AiShared.tsx'
-import { RUI_RO, labelOr } from './aiLabels.ts'
+import { DO_TIN_CAY, LOAI_GIAM_GIA, NGUON_CO_GIAN, RUI_RO, labelOr, loaiGiamGia } from './aiLabels.ts'
 import { pctError, previewPrice } from './aiRules.ts'
 
 export function DeXuatGiamGiaPage() {
@@ -56,13 +56,18 @@ export function DeXuatGiamGiaPage() {
       void q.refetch()
   }
 
+  const doiTuong = (r: AiDeXuatGiamGia) => (r.maLoHang ? `lô ${r.maLoHang}` : r.tenSanPham)
   const doApprove = (r: AiDeXuatGiamGia) => {
     if (!envelope) return
     const p = pctOf(r)
     modal.confirm({
-      title: `Duyệt giảm ${p.replace('.', ',')}% cho lô ${r.maLoHang}?`,
+      title: `Duyệt giảm ${p.replace('.', ',')}% cho ${doiTuong(r)}?`,
       content:
-        'Hệ thống tạo một khuyến mại NHÁP chỉ áp dụng cho số lượng bán ra từ lô này (FEFO), hiệu lực tới trước hạn sử dụng. Giá bán chưa đổi cho tới khi bạn kích hoạt khuyến mại (có kiểm tra sàn biên lãi).',
+        r.recordType === 'SLOW_MOVING'
+          ? `Hệ thống tạo một khuyến mại NHÁP giảm giá cả mặt hàng${r.promoEnd ? ` tới ${r.promoEnd.split('-').reverse().join('/')}` : ''} để xả tồn. Giá bán chưa đổi cho tới khi bạn kích hoạt khuyến mại (có kiểm tra sàn biên lãi).`
+          : r.recordType === 'GOLDEN_HOUR'
+            ? `Hệ thống tạo một khuyến mại NHÁP chỉ áp dụng cho lô này trong khung ${r.khungGio?.tu ?? ''}–${r.khungGio?.den ?? ''} hôm nay (sửa khung giờ trong KM trước khi kích hoạt nếu cần).`
+            : 'Hệ thống tạo một khuyến mại NHÁP chỉ áp dụng cho số lượng bán ra từ lô này (FEFO), hiệu lực tới trước hạn sử dụng. Giá bán chưa đổi cho tới khi bạn kích hoạt khuyến mại (có kiểm tra sàn biên lãi).',
       okText: 'Duyệt & tạo KM nháp',
       cancelText: 'Xem lại',
       onOk: async () => {
@@ -100,8 +105,8 @@ export function DeXuatGiamGiaPage() {
   const withCost = rows.some((r) => r.unitCost !== undefined)
   return (
     <PageContainer
-      title="Đề xuất giảm giá lô cận hạn (AI-03)"
-      description="Theo từng lô sắp hết hạn: mức giảm trong trần an toàn, giá sau giảm và biên lãi. Duyệt để tạo khuyến mại nháp theo lô."
+      title="Đề xuất giảm giá (AI-03)"
+      description="Lô cận hạn, giờ vàng cuối ngày cho món chế biến sẵn / bánh mì, và hàng tồn chậm. Mức giảm chọn theo số bán thêm dự kiến (độ co giãn giá), luôn trong trần an toàn — không bán dưới sàn biên lãi. Duyệt để tạo khuyến mại nháp."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {envelope ? <AiEnvelopeBanner meta={envelope} /> : q.isPending ? <Skeleton active /> : null}
@@ -131,30 +136,49 @@ export function DeXuatGiamGiaPage() {
         loading={q.isFetching}
         dataSource={rows}
         pagination={false}
-        scroll={{ x: 1650 }}
-        locale={{ emptyText: <EmptyState title="Không có lô cận hạn nào cần giảm giá" /> }}
+        scroll={{ x: 1900 }}
+        locale={{ emptyText: <EmptyState title="Không có hàng nào cần giảm giá" /> }}
         columns={[
           {
-            title: 'Lô / hàng hóa',
-            width: 240,
-            render: (_v, r) => (
-              <Flex vertical>
-                {r.maSKU ? (
-                  <Link to={`/hang-hoa/${r.maSKU}`}>{r.tenSanPham}</Link>
-                ) : (
-                  <span>{r.tenSanPham}</span>
-                )}
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  <span className="rs-mono">{r.maLoHang}</span>
-                </Typography.Text>
-              </Flex>
-            ),
+            title: 'Hàng hóa',
+            width: 260,
+            render: (_v, r) => {
+              const loai = labelOr(LOAI_GIAM_GIA, loaiGiamGia(r), { label: r.recordType, tone: 'neutral' })
+              return (
+                <Flex vertical gap={2} align="flex-start">
+                  {r.maSKU ? (
+                    <Link to={`/hang-hoa/${r.maSKU}`}>{r.tenSanPham}</Link>
+                  ) : (
+                    <span>{r.tenSanPham}</span>
+                  )}
+                  <span>
+                    <BrandTag tone={loai.tone}>{loai.label}</BrandTag>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {r.maLoHang ? <span className="rs-mono">{r.maLoHang}</span> : 'cả mặt hàng'}
+                    </Typography.Text>
+                  </span>
+                </Flex>
+              )
+            },
           },
           {
-            title: 'HSD',
-            dataIndex: 'hanSuDung',
-            width: 120,
-            render: (d: string) => {
+            title: 'Hạn / thời gian',
+            width: 140,
+            render: (_v, r) => {
+              if (r.recordType === 'SLOW_MOVING')
+                return (
+                  <Flex vertical>
+                    <span className="rs-num">
+                      đủ bán {r.runwayDaysBefore === null ? '—' : `${Math.round(r.runwayDaysBefore)} ngày`}
+                    </span>
+                    {r.promoEnd ? (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        KM tới <DateText date={r.promoEnd} />
+                      </Typography.Text>
+                    ) : null}
+                  </Flex>
+                )
+              const d = r.hanSuDung as string
               const left = diffDays(d, today)
               return (
                 <Flex vertical>
@@ -162,6 +186,11 @@ export function DeXuatGiamGiaPage() {
                   <Typography.Text style={{ fontSize: 12, color: left <= 3 ? BRAND.red : BRAND.orange }}>
                     {left < 0 ? 'đã hết hạn' : left === 0 ? 'hết hạn hôm nay' : `còn ${left} ngày`}
                   </Typography.Text>
+                  {r.khungGio ? (
+                    <Typography.Text style={{ fontSize: 12 }}>
+                      giờ vàng {r.khungGio.tu}–{r.khungGio.den}
+                    </Typography.Text>
+                  ) : null}
                 </Flex>
               )
             },
@@ -183,18 +212,37 @@ export function DeXuatGiamGiaPage() {
           },
           {
             title: (
-              <Tooltip title="Cầu dự báo phân bổ cho lô này tới HSD (FEFO) — tỷ lệ áp lực tồn IPR = tồn / cầu">
-                Cầu tới HSD · IPR
+              <Tooltip title="Lượng bán và hàng còn lại khi hết hạn dự kiến: không giảm → ở mức AI đề xuất (tồn chậm: bán trong thời gian KM và số ngày đủ bán sau đó)">
+                Bán / hủy dự kiến
               </Tooltip>
             ),
-            width: 120,
+            width: 190,
             align: 'right',
-            render: (_v, r) => (
-              <span className="rs-num">
-                {r.allocatedDemand.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} ·{' '}
-                {r.inventoryPressureRatio.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}
-              </span>
-            ),
+            render: (_v, r) => {
+              const n = (x: number | null) =>
+                x === null ? '—' : x.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+              if (r.expectedSellThrough === null)
+                return (
+                  <Tooltip title="Cầu dự báo phân bổ cho lô · tỷ lệ áp lực tồn (tồn / cầu)">
+                    <span className="rs-num">
+                      {n(r.allocatedDemand)} ·{' '}
+                      {r.inventoryPressureRatio.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}
+                    </span>
+                  </Tooltip>
+                )
+              return (
+                <Flex vertical align="flex-end">
+                  <span className="rs-num">
+                    bán {n(r.expectedSellThroughNoDiscount)} → {n(r.expectedSellThrough)}
+                  </span>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }} className="rs-num">
+                    {r.recordType === 'SLOW_MOVING'
+                      ? `đủ bán còn ${n(r.runwayDaysAfter)} ngày`
+                      : `hủy ${n(r.expectedWasteUnitsNoDiscount)} → ${n(r.expectedWasteUnits)}`}
+                  </Typography.Text>
+                </Flex>
+              )
+            },
           },
           {
             title: 'Giá bán',
@@ -210,6 +258,30 @@ export function DeXuatGiamGiaPage() {
                   width: 100,
                   align: 'right' as const,
                   render: (v?: number) => (v === undefined ? '—' : <MoneyText value={v} />),
+                },
+                {
+                  title: (
+                    <Tooltip title="Lô: doanh thu thu hồi thêm so với không giảm (đã trừ phần ăn mòn lô mới). Tồn chậm: lãi gộp thay đổi trong thời gian KM và vốn giải phóng thêm.">
+                      Hiệu quả dự kiến
+                    </Tooltip>
+                  ),
+                  width: 140,
+                  align: 'right' as const,
+                  render: (_v: unknown, r: AiDeXuatGiamGia) =>
+                    r.expectedGrossProfitImpact === null || r.expectedGrossProfitImpact === undefined ? (
+                      '—'
+                    ) : (
+                      <Flex vertical align="flex-end">
+                        <span style={{ color: r.expectedGrossProfitImpact < 0 ? BRAND.red : undefined }}>
+                          <MoneyText value={r.expectedGrossProfitImpact} />
+                        </span>
+                        {r.freedCapitalVnd ? (
+                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                            giải phóng vốn <MoneyText value={r.freedCapitalVnd} />
+                          </Typography.Text>
+                        ) : null}
+                      </Flex>
+                    ),
                 },
               ]
             : []),
@@ -240,7 +312,7 @@ export function DeXuatGiamGiaPage() {
                       suffix="%"
                       style={{ width: 110 }}
                       onChange={(x) => setEdits((e) => ({ ...e, [r.maBanGhi]: x ?? '' }))}
-                      aria-label={`Mức giảm lô ${r.maLoHang}`}
+                      aria-label={`Mức giảm ${doiTuong(r)}`}
                     />
                   </Tooltip>
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -280,7 +352,32 @@ export function DeXuatGiamGiaPage() {
               return <BrandTag tone={l.tone}>{l.label}</BrandTag>
             },
           },
-          { title: 'Lý do', dataIndex: 'reason', width: 260 },
+          {
+            title: 'Lý do',
+            dataIndex: 'reason',
+            width: 300,
+            render: (t: string, r) => (
+              <Flex vertical>
+                <Typography.Paragraph
+                  style={{ marginBottom: 0 }}
+                  ellipsis={{
+                    rows: 3,
+                    expandable: 'collapsible',
+                    symbol: (open: boolean) => (open ? 'Thu gọn' : 'Xem thêm'),
+                  }}
+                >
+                  {t}
+                </Typography.Paragraph>
+                {r.elasticityUsed !== null ? (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    Độ co giãn {r.elasticityUsed.toLocaleString('vi-VN')} ·{' '}
+                    {NGUON_CO_GIAN[r.elasticitySource ?? ''] ?? r.elasticitySource ?? '—'} · tin cậy{' '}
+                    {DO_TIN_CAY[r.confidence] ?? r.confidence}
+                  </Typography.Text>
+                ) : null}
+              </Flex>
+            ),
+          },
           {
             title: '',
             width: 210,
@@ -311,7 +408,7 @@ export function DeXuatGiamGiaPage() {
       />
       <Modal
         open={Boolean(rejecting)}
-        title={rejecting ? `Từ chối đề xuất giảm giá lô ${rejecting.maLoHang}` : ''}
+        title={rejecting ? `Từ chối đề xuất giảm giá ${doiTuong(rejecting)}` : ''}
         okText="Từ chối"
         okButtonProps={{ danger: true, disabled: !lyDo.trim(), loading: reject.isPending }}
         cancelText="Hủy"

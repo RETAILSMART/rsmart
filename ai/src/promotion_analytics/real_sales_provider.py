@@ -63,6 +63,8 @@ def real_sales_lines(snap: RsmartSnapshot, data_end: date) -> Dict[str, List[Sal
                 line_discount_cost=discount,
                 is_promo_applied=bool(line.get("khuyenMai")) and not gift,
                 line_margin_pct=round((revenue - cost * qty) / revenue * 100.0, 2) if revenue > 0 else 0.0,
+                promo_ids=[k.get("maKhuyenMai") for k in line.get("khuyenMai") or [] if k.get("maKhuyenMai")],
+                is_gift=gift,
             )
             out[item.sku_id].append(item)
             lines_of[(code, int(line.get("dong") or 0))] = item

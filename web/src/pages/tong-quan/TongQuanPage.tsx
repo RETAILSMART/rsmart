@@ -250,7 +250,7 @@ function AiCard({ data }: { data: TongQuan }) {
   const meta = ai.modules.find((m) => m.meta)?.meta
   const items = [
     { to: '/ai/de-xuat-nhap-hang', label: 'Đề xuất nhập hàng chờ duyệt', n: ai.choDuyet.nhapHang },
-    { to: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá lô cận hạn chờ duyệt', n: ai.choDuyet.giamGia },
+    { to: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá chờ duyệt', n: ai.choDuyet.giamGia },
     {
       to: '/ai/canh-bao-ton-kho',
       label: 'Cảnh báo tồn kho ưu tiên (hết hàng / sắp hết)',

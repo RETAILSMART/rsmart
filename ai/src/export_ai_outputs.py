@@ -183,20 +183,35 @@ def export_ai03(eval_date: date, reader: AI01ForecastReader) -> None:
     import pricing.config as pcfg
     from pricing.db_reader import load_pricing_data
     from pricing.demand_provider import AI01PricingAdapter
-    from pricing.runner import run_pricing_analysis
+    from pricing.runner import LAST_RUN as PRICING_RUN, run_pricing_analysis
     adapter = AI01PricingAdapter(reader=reader)
     reader.weekday_aligned_days = 0
-    results, is_historical = run_pricing_analysis(current_date=eval_date, demand_provider=adapter)
+    history = _sales_history(eval_date)
+    results, is_historical = run_pricing_analysis(
+        current_date=eval_date, demand_provider=adapter, sales_history=history, snapshot=_snap(),
+    )
     records = _records(results, adapter.get_provenance())
     near = [b for b in load_pricing_data(_snap())[0] if 1 <= (b.expiry_date - eval_date).days <= pcfg.NEAR_EXPIRY_MAX_DAYS]
     skipped = [b for b in near if adapter.unavailable_reason(b.sku, eval_date)]
     rules = load_business_rules()
+    book = PRICING_RUN.get("elasticity_book")
+    el_src = _count(records, "elasticitySource")
+    dead_total, dead_kept = PRICING_RUN.get("dead_stock_candidates", 0), PRICING_RUN.get("dead_stock_proposed", 0)
     warnings = _data_warnings() + [
         f"Trần giảm giá {pcfg.MAX_DISCOUNT_RATE*100:.0f}% (quản lý cấu hình, R10-11); biên gộp tối thiểu "
-        f"{pcfg.MIN_GROSS_MARGIN*100:.0f}%; làm tròn bội {pcfg.PRICE_ROUNDING_UNIT}đ (R10-10) — nguồn {rules.get('source')}.",
-        "Mọi đề xuất ở trạng thái CHO_PHE_DUYET; AI không tự đổi giá. Thanh lý chịu lỗ là quy trình riêng.",
-        "Giá vốn lấy từ giá nhập của lô / giaVonThamKhao (chưa xác minh).",
+        f"{pcfg.MIN_GROSS_MARGIN*100:.0f}%; làm tròn bội {pcfg.PRICE_ROUNDING_UNIT}đ, 0,5 lên (R10-10, F-16) — nguồn {rules.get('source')}.",
+        "Mọi đề xuất ở trạng thái CHO_PHE_DUYET; AI không tự đổi giá. Không đề xuất bán dưới giá vốn (chủ dự án chốt "
+        "17/11/2026) — lô không bán hết ở trần an toàn ghi số dự kiến hủy.",
+        "Mức giảm chọn theo kỳ vọng (doanh thu thu hồi − ăn mòn lô mới) với độ co giãn: "
+        + ", ".join(f"{k} {v}" for k, v in sorted(el_src.items()) if k != "None")
+        + " (ELASTICITY_PRIOR_CONFIG = số tham khảo theo nhóm, chưa kiểm chứng).",
+        "Giá vốn lấy từ giá nhập của lô / giá vốn bình quân / giaVonThamKhao (chưa xác minh).",
     ]
+    if dead_total > dead_kept:
+        warnings.append(
+            f"Tồn đọng (30 ngày không bán): {dead_total} mặt hàng, chỉ đề xuất thử giảm cho {dead_kept} mặt hàng giam nhiều "
+            f"vốn nhất (≥ {pcfg.DEAD_STOCK_MIN_VALUE_VND:,}đ) — còn lại xem cảnh báo AI-02.".replace(",", ".")
+        )
     if skipped:
         warnings.append(
             f"{len(skipped)}/{len(near)} lô cận hạn (1–{pcfg.NEAR_EXPIRY_MAX_DAYS} ngày) chưa đánh giá: "
@@ -211,6 +226,17 @@ def export_ai03(eval_date: date, reader: AI01ForecastReader) -> None:
         warnings=warnings,
         summary={
             "byStatus": _count(records, "status"),
+            "byRecordType": _count(records, "recordType"),
+            "suggestedByRecordType": _count([r for r in records if r.get("status") == "SUGGESTED"], "recordType"),
+            "byElasticitySource": el_src,
+            "elasticity": book.summary() if book is not None else None,
+            "goldenHour": {"from": pcfg.GOLDEN_HOUR_START, "to": pcfg.GOLDEN_HOUR_END,
+                           "demandShare": PRICING_RUN.get("golden_hour_share"),
+                           "demandShareSource": PRICING_RUN.get("golden_hour_share_source"),
+                           "leafCategories": list(pcfg.GOLDEN_HOUR_LEAF_CATEGORIES)},
+            "slowMoving": {"runwayDays": pcfg.SLOW_MOVING_RUNWAY_DAYS, "promoDays": pcfg.SLOW_MOVING_PROMO_DAYS,
+                           "deadStockDays": pcfg.DEAD_STOCK_DAYS, "deadStockCandidates": dead_total,
+                           "deadStockProposed": dead_kept},
             "byRiskLevel": _count(records, "riskLevel"),
             "nearExpiryLots": len(near),
             "nearExpiryLotsWithoutForecast": len(skipped),
@@ -291,7 +317,8 @@ def export_ai04(eval_date: date, reader: AI01ForecastReader) -> None:
 
 def export_ai05(eval_date: date) -> None:
     import promotion_analytics.config as acfg
-    from promotion_analytics.runner import run_promotion_evaluations
+    from promotion_analytics.causal import placebo_false_positive_rate
+    from promotion_analytics.runner import LAST_RUN as PROMO_RUN, run_promotion_evaluations
     history = _sales_history(eval_date)
     results = run_promotion_evaluations(snapshot=_snap(), as_of=eval_date)
     records = _records(results)
@@ -305,8 +332,9 @@ def export_ai05(eval_date: date) -> None:
             if history.has_real_data else "Chưa có hóa đơn thật trong DB. "
         ) + "Không dùng doanh số mô phỏng (chủ dự án chốt 17/11/2026).",
         f"{not_evaluated}/{len(records)} KM chưa đánh giá được (thiếu 14 ngày hóa đơn trước KM, hoặc KM chưa kết thúc).",
-        "Kết luận là ước lượng điểm so với số liệu nền 14 ngày trước KM — chưa có khoảng tin cậy, ăn mòn nội bộ, kéo cầu "
-        "sớm (sprint S5); không chứng minh quan hệ nhân quả.",
+        f"Số liệu nền phản thực = dự báo {PROMO_RUN.get('method')} lập từ ngày trước KM; lãi ròng = lãi tăng thêm − ăn mòn "
+        "hàng cùng nhóm − kéo cầu sớm 14 ngày sau − hàng tặng. Chỉ kết luận hiệu quả / không hiệu quả khi khoảng tin cậy "
+        f"95% (từ ≥ {acfg.PLACEBO_MIN_WINDOWS} cửa sổ không KM) không chứa 0; ngược lại 'chưa kết luận được'.",
         f"Rào chắn tài chính dùng chung quy tắc với AI-03 ({rules.get('source')}) — F-07.",
     ]
     write_envelope(build_envelope(
@@ -316,8 +344,19 @@ def export_ai05(eval_date: date) -> None:
         is_synthetic=any(l.get("loaiDuLieu") == "MO_PHONG" for l in _snap().coll("Lo_hang")),
         warnings=warnings,
         summary={"byOutcome": by_outcome, "byFinancialSafety": _count(records, "financialSafety"),
+                 "byConclusionBasis": _count([r for r in records if r.get("conclusionBasis")], "conclusionBasis"),
+                 "baselineMethod": PROMO_RUN.get("method"),
+                 "placebo": _placebo_summary(placebo_false_positive_rate((PROMO_RUN.get("placebo") or {}).values()),
+                                             acfg),
                  "dataSource": _snap().provenance, "salesHistory": hist},
     ))
+
+
+def _placebo_summary(fpr_total, acfg) -> Dict[str, Any]:
+    fpr, total = fpr_total
+    return {"windows": total, "falsePositiveRate": fpr, "maxFalsePositiveRate": acfg.PLACEBO_MAX_FALSE_POSITIVE,
+            "minWindowsPerPromotion": acfg.PLACEBO_MIN_WINDOWS,
+            "gatePassed": None if fpr is None else fpr <= acfg.PLACEBO_MAX_FALSE_POSITIVE}
 
 
 def _write_status(status: Dict[str, Any]) -> None:

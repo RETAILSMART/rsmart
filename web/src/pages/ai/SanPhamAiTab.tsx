@@ -154,13 +154,21 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
             {d.deXuatGiamGia.length ? (
               <Card
                 size="small"
-                title="Đề xuất giảm giá lô cận hạn (AI-03)"
+                title="Đề xuất giảm giá (AI-03)"
                 extra={<Link to="/ai/de-xuat-giam-gia">Duyệt ở AI-03</Link>}
               >
                 {d.deXuatGiamGia.map((r) => (
                   <Flex key={r.maBanGhi} justify="space-between" gap={8} wrap>
                     <span>
-                      Lô <span className="rs-mono">{r.maLoHang}</span> · HSD <DateText date={r.hanSuDung} /> ·
+                      {r.maLoHang ? (
+                        <>
+                          Lô <span className="rs-mono">{r.maLoHang}</span> · HSD{' '}
+                          <DateText date={r.hanSuDung} />
+                          {r.khungGio ? ` · giờ vàng ${r.khungGio.tu}–${r.khungGio.den}` : ''} ·
+                        </>
+                      ) : (
+                        'Tồn chậm, cả mặt hàng ·'
+                      )}{' '}
                       giảm {r.proposedDiscountPct.replace('.', ',')}% →{' '}
                       <MoneyText value={r.discountedPrice} />
                     </span>

@@ -341,13 +341,15 @@ export function deXuatGiamGiaRows(env: RawEnvelope, d: AiRefData, withCost: bool
     const maSKU = ix.newCode(r.sku)
     const sp = maSKU ? ix.product.get(maSKU) : undefined
     const lot = lotBy.get(str(r.batchId))
+    const recordType = recordTypeOf(r)
     const row: AiDeXuatGiamGia = {
-      maBanGhi: str(r.batchId),
+      maBanGhi: ai03Key(r),
+      recordType,
       maSKU,
       tenSanPham: sp?.tenSanPham ?? str(r.skuName),
-      maLoHang: str(r.batchId),
-      hanSuDung: str(r.expiryDate),
-      daysUntilExpiry: num(r.daysUntilExpiry),
+      maLoHang: str(r.batchId) || null,
+      hanSuDung: strOrNull(r.expiryDate),
+      daysUntilExpiry: numOrNull(r.daysUntilExpiry),
       availableQuantity: num(r.availableQuantity),
       tonLoHienTai: lot ? lot.soLuongTon : null,
       allocatedDemand: num(r.allocatedDemand),
@@ -360,14 +362,40 @@ export function deXuatGiamGiaRows(env: RawEnvelope, d: AiRefData, withCost: bool
       riskLevel: str(r.riskLevel),
       status: str(r.status),
       reason: str(r.reason),
-      phanHoi: feedbackView(fb.get(str(r.batchId)), ix.users),
+      phanHoi: feedbackView(fb.get(ai03Key(r)), ix.users),
+      method: str(r.method) || 'HEURISTIC_IPR',
+      elasticityUsed: numOrNull(r.elasticityUsed),
+      elasticitySource: strOrNull(r.elasticitySource),
+      confidence: str(r.confidence) || 'LOW',
+      expectedSellThrough: numOrNull(r.expectedSellThrough),
+      expectedSellThroughNoDiscount: numOrNull(r.expectedSellThroughNoDiscount),
+      expectedWasteUnits: numOrNull(r.expectedWasteUnits),
+      expectedWasteUnitsNoDiscount: numOrNull(r.expectedWasteUnitsNoDiscount),
+      runwayDaysBefore: numOrNull(r.runwayDaysBefore),
+      runwayDaysAfter: numOrNull(r.runwayDaysAfter),
+      promoStart: strOrNull(r.promoStart),
+      promoEnd: strOrNull(r.promoEnd),
+      khungGio:
+        recordType === 'GOLDEN_HOUR' && strOrNull(r.timeWindowFrom) && strOrNull(r.timeWindowTo)
+          ? { tu: str(r.timeWindowFrom), den: str(r.timeWindowTo) }
+          : null,
     }
     if (withCost) {
       row.unitCost = Math.round(num(r.unitCost))
       row.effectiveGrossMarginPct = pct(r.effectiveGrossMargin)
+      row.expectedGrossProfitImpact = numOrNull(r.expectedGrossProfitImpact)
+      row.freedCapitalVnd = numOrNull(r.freedCapitalVnd)
     }
     return row
   })
+}
+
+/** Khóa đề xuất AI-03: recordKey (envelope ≥ 1.5) — mã lô với đề xuất theo lô, mã hàng với tồn chậm; bản cũ: mã lô. */
+export const ai03Key = (r: Record<string, unknown>) => str(r.recordKey) || str(r.batchId)
+
+function recordTypeOf(r: Record<string, unknown>): AiDeXuatGiamGia['recordType'] {
+  const t = str(r.recordType)
+  return t === 'GOLDEN_HOUR' || t === 'SLOW_MOVING' ? t : 'NEAR_EXPIRY'
 }
 
 // ---------------------------------------------------------------- AI-05
@@ -379,6 +407,17 @@ export function hieuQuaKmRows(env: RawEnvelope, d: AiRefData): AiHieuQuaKm[] {
     return {
       maBanGhi: str(r.promotionId),
       promotionId: str(r.promotionId),
+      baselineMethod: strOrNull(r.baselineMethod),
+      counterfactualUnits: numOrNull(r.counterfactualUnits),
+      incrementalGrossProfitCf: numOrNull(r.incrementalGrossProfitCf),
+      cannibalizationGrossProfit: numOrNull(r.cannibalizationGrossProfit),
+      pullForwardGrossProfit: numOrNull(r.pullForwardGrossProfit),
+      giftCost: numOrNull(r.giftCost),
+      netIncrementalGrossProfit: numOrNull(r.netIncrementalGrossProfit),
+      netCiLow: numOrNull(r.netCiLow),
+      netCiHigh: numOrNull(r.netCiHigh),
+      placeboWindows: numOrNull(r.placeboWindows) ?? 0,
+      conclusionBasis: strOrNull(r.conclusionBasis),
       promotionName: str(r.promotionName),
       coTrongCuaHang: known.has(str(r.promotionId)),
       scenarioType: str(r.scenarioType),
@@ -542,7 +581,7 @@ export function duyetDeXuatNhap(
   return { donNhap }
 }
 
-/** Duyệt đề xuất giảm giá lô cận hạn (AI-03) → KM NHÁP giảm giá hàng chỉ cho lô đó (quản lý kích hoạt ở Khuyến mại). */
+/** Duyệt đề xuất giảm giá (AI-03) → KM NHÁP: lô cận hạn / giờ vàng chỉ cho lô đó (giờ vàng kèm khung giờ), tồn chậm cho cả mặt hàng (quản lý kích hoạt ở Khuyến mại). */
 export function duyetDeXuatGiamGia(
   tx: Tx,
   ctx: ServiceContext,
@@ -552,18 +591,40 @@ export function duyetDeXuatGiamGia(
   assertSameRun(env, input.generatedAt)
   const d = refFromTx(tx, ctx)
   const row = deXuatGiamGiaRows(env, d, true).find((r) => r.maBanGhi === input.maBanGhi)
-  if (!row)
-    throw new BusinessError(404, 'KHONG_TIM_THAY_DE_XUAT', `Không có đề xuất cho lô ${input.maBanGhi}`)
-  if (row.phanHoi)
-    throw new BusinessError(409, 'DE_XUAT_DA_XU_LY', `Đề xuất lô ${row.maLoHang} đã được xử lý`)
-  const lot = d.loHang.find((l) => l.maLoHang === row.maLoHang)
-  const rules = { soNgayNgungBanTruocHSD: d.soNgayNgungBanTruocHSD }
-  if (!lot || !row.maSKU || lot.maSKU !== row.maSKU || !isLotSellable(lot, ctx.today, rules)) {
-    throw new BusinessError(
-      409,
-      'LO_KHONG_CON_BAN',
-      `Lô ${row.maLoHang} đã hết hàng hoặc hết hạn — không cần giảm giá nữa`,
-    )
+  if (!row) throw new BusinessError(404, 'KHONG_TIM_THAY_DE_XUAT', `Không có đề xuất ${input.maBanGhi}`)
+  const doiTuong = row.maLoHang ? `lô ${row.maLoHang}` : `mặt hàng ${row.maSKU ?? row.maBanGhi}`
+  if (row.phanHoi) throw new BusinessError(409, 'DE_XUAT_DA_XU_LY', `Đề xuất ${doiTuong} đã được xử lý`)
+  const sp = row.maSKU ? d.sanPham.find((s) => s.maSKU === row.maSKU) : undefined
+  const tuNgay = ctx.today
+  let denNgay: string
+  if (row.recordType === 'SLOW_MOVING') {
+    // Tồn chậm (S5): KM cho cả mặt hàng, chạy tới ngày AI đề xuất (mặc định 30 ngày)
+    if (!sp?.dangKinhDoanh)
+      throw new BusinessError(
+        409,
+        'LO_KHONG_CON_BAN',
+        `${row.tenSanPham} đã ngừng kinh doanh — không cần giảm giá nữa`,
+      )
+    denNgay = row.promoEnd && row.promoEnd > ctx.today ? row.promoEnd : addDays(ctx.today, 29)
+  } else {
+    const lot = d.loHang.find((l) => l.maLoHang === row.maLoHang)
+    const rules = { soNgayNgungBanTruocHSD: d.soNgayNgungBanTruocHSD }
+    if (
+      !lot ||
+      !row.maSKU ||
+      lot.maSKU !== row.maSKU ||
+      !isLotSellable(lot, ctx.today, rules) ||
+      !row.hanSuDung
+    ) {
+      throw new BusinessError(
+        409,
+        'LO_KHONG_CON_BAN',
+        `Lô ${row.maLoHang} đã hết hàng hoặc hết hạn — không cần giảm giá nữa`,
+      )
+    }
+    // Lô còn bán được tới hết ngày HSD − N − 1
+    const lastDay = addDays(row.hanSuDung, -(d.soNgayNgungBanTruocHSD + 1))
+    denNgay = lastDay > ctx.today ? lastDay : ctx.today
   }
   const p = input.phanTramGiam
   const maxSafe = row.maxSafeDiscountPct
@@ -572,23 +633,27 @@ export function duyetDeXuatGiamGia(
       truongLoi: { phanTramGiam: '% giảm không hợp lệ' },
     })
   if (compareDecimal(p, maxSafe) > 0)
-    throw invalid(`Không vượt trần an toàn ${maxSafe}% của lô này`, {
+    throw invalid(`Không vượt trần an toàn ${maxSafe}% của ${doiTuong}`, {
       truongLoi: { phanTramGiam: `Tối đa ${maxSafe}%` },
     })
-  // Lô còn bán được tới hết ngày HSD − N − 1
-  const lastDay = addDays(row.hanSuDung, -(d.soNgayNgungBanTruocHSD + 1))
-  const sp = d.sanPham.find((s) => s.maSKU === row.maSKU) as SanPhamRecord
+  const san = sp as SanPhamRecord
+  const ten =
+    row.recordType === 'GOLDEN_HOUR'
+      ? `Giờ vàng giảm ${normalizeDecimal(p)}% lô ${row.maLoHang}`
+      : row.recordType === 'SLOW_MOVING'
+        ? `Giảm ${normalizeDecimal(p)}% xả tồn ${san.maSKU}`
+        : `Giảm ${normalizeDecimal(p)}% lô cận hạn ${row.maLoHang}`
   // FB-10: tên ngắn (giỏ hàng & hóa đơn in đã có tên hàng); tên hàng nằm ở mô tả
   const km = saveKhuyenMai(tx, ctx, null, {
-    tenKhuyenMai: `Giảm ${normalizeDecimal(p)}% lô cận hạn ${row.maLoHang}`,
-    moTa: `${sp.tenSanPham} (${sp.maSKU}). Đề xuất AI-03 (${env.generatedAt}): ${row.reason}`.slice(0, 500),
+    tenKhuyenMai: ten,
+    moTa: `${san.tenSanPham} (${san.maSKU}). Đề xuất AI-03 (${env.generatedAt}): ${row.reason}`.slice(0, 500),
     hinhThuc: 'GIAM_GIA_HANG',
     apDungCho: {
       loai: 'SAN_PHAM',
       maDanhMuc: [],
       baoGomDanhMucCon: false,
       maDanhMucLoaiTru: [],
-      maSKU: [sp.maSKU],
+      maSKU: [san.maSKU],
     },
     dieuKien: { soLuongToiThieuMoiDong: null, giaTriDonToiThieu: null },
     uuDai: {
@@ -598,9 +663,10 @@ export function duyetDeXuatGiamGia(
       giamToiDaHoaDon: null,
       hangTang: null,
     },
-    tuNgay: ctx.today,
-    denNgay: lastDay > ctx.today ? lastDay : ctx.today,
-    lichApDung: { thuTrongTuan: null, khungGio: null },
+    tuNgay,
+    denNgay,
+    // Giờ vàng (S5): khung giờ AI đề xuất — quản lý sửa trong KM nháp trước khi kích hoạt
+    lichApDung: { thuTrongTuan: null, khungGio: row.khungGio ? [row.khungGio] : null },
     nhomKhachHangApDung: null,
     choPhepCongDon: false,
     uuTien: 200,
@@ -610,9 +676,9 @@ export function duyetDeXuatGiamGia(
   })
   const doc: KhuyenMaiRecord = {
     ...km,
-    maLoHangApDung: [row.maLoHang],
+    ...(row.maLoHang ? { maLoHangApDung: [row.maLoHang] } : {}),
     nguonDeXuat: 'AI-03',
-    maDeXuatAI: `AI-03@${env.generatedAt}#${row.maLoHang}`,
+    maDeXuatAI: `AI-03@${env.generatedAt}#${row.maBanGhi}`,
   }
   tx.put('Khuyen_mai', doc)
   const sua = compareDecimal(normalizeDecimal(p), row.proposedDiscountPct) !== 0
@@ -628,7 +694,7 @@ export function duyetDeXuatGiamGia(
     hanhDong: 'DUYET_DE_XUAT_GIAM_GIA', // AI-03
     collection: 'Khuyen_mai',
     ma: doc.maKhuyenMai,
-    sau: { maLoHang: row.maLoHang, phanTramGiam: p },
+    sau: { loai: row.recordType, maLoHang: row.maLoHang, maSKU: san.maSKU, phanTramGiam: p },
   })
   return doc
 }
@@ -649,11 +715,12 @@ export function tuChoiDeXuat(
   if (!input.maBanGhi.length) throw invalid('Chọn đề xuất cần từ chối')
   const d = refFromTx(tx, ctx)
   const fb = latestFeedback(d, env.moduleId, env.generatedAt)
-  const keys = new Set(env.records.map((r) => str(env.moduleId === 'AI-03' ? r.batchId : r.sku)))
+  const keyOf = (r: Record<string, unknown>) => (env.moduleId === 'AI-03' ? ai03Key(r) : str(r.sku))
+  const keys = new Set(env.records.map(keyOf))
   for (const ma of input.maBanGhi) {
     if (!keys.has(ma)) throw new BusinessError(404, 'KHONG_TIM_THAY_DE_XUAT', `Không có đề xuất ${ma}`)
     if (fb.get(ma)) throw new BusinessError(409, 'DE_XUAT_DA_XU_LY', `Đề xuất ${ma} đã được xử lý`)
-    const raw = env.records.find((r) => str(env.moduleId === 'AI-03' ? r.batchId : r.sku) === ma) ?? {}
+    const raw = env.records.find((r) => keyOf(r) === ma) ?? {}
     feedback(tx, ctx, env, {
       maBanGhi: ma,
       hanhDong: 'TU_CHOI',

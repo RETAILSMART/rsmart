@@ -38,7 +38,10 @@ const PYTHON_CASES: Array<{ P: number; C: number; d: number; pyMaxSafe: number; 
   { P: 21000, C: 14000, d: 0.05, pyMaxSafe: 0.298246, pyPrice: 20000 },
 ]
 
-/** Điểm giữa đúng 0,5 đơn vị làm tròn: Python round() làm tròn về số chẵn, hệ thống làm tròn 0,5 lên (F-16). */
+/**
+ * Điểm giữa đúng 0,5 đơn vị làm tròn: trước F-16 Python round() làm tròn về số chẵn (`pyPrice`); từ Phase 6 · S5 Python
+ * tính bằng số nguyên, 0,5 lên như hệ thống (`tsPrice`) — ai/tests/test_ai_s5.py kiểm cùng bộ ca.
+ */
 const BANKERS_ROUNDING_CASES = [
   { P: 25000, C: 15000, d: 0.15, raw: 21250, pyPrice: 21200, tsPrice: 21300 },
   { P: 13000, C: 8000, d: 0.15, raw: 11050, pyPrice: 11000, tsPrice: 11100 },
@@ -53,7 +56,7 @@ describe('pricing — khớp Python AI-03 trên 13 ca mẫu', () => {
   })
 
   it.each(BANKERS_ROUNDING_CASES)(
-    'điểm giữa $raw: Python $pyPrice (làm tròn về số chẵn) ≠ hệ thống $tsPrice (0,5 lên) — F-16',
+    'điểm giữa $raw: hệ thống $tsPrice (0,5 lên; Python cũ $pyPrice — F-16 đã sửa)',
     ({ P, C, d, tsPrice }) => {
       const r = safeDiscountedPrice(P, C, bps(d), RULES)
       expect(r.giaSauGiam).toBe(tsPrice)

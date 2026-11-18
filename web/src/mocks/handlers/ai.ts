@@ -52,7 +52,7 @@ import { simulateLatency } from './http.ts'
 const NAMES: Record<AiModuleId, string> = {
   'AI-01': 'Dự báo nhu cầu 7 ngày',
   'AI-02': 'Cảnh báo tồn kho',
-  'AI-03': 'Đề xuất giảm giá lô cận hạn',
+  'AI-03': 'Đề xuất giảm giá',
   'AI-04': 'Đề xuất nhập hàng',
   'AI-05': 'Hiệu quả khuyến mại',
 }

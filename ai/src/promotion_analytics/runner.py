@@ -92,10 +92,27 @@ def run_promotion_evaluations(
     Thiếu → INSUFFICIENT_BASELINE / NOT_EVALUABLE kèm lý do, không đoán. `clearance_only` = chỉ KM theo lô cận hạn (AI-03).
     """
     snap = snapshot or load_snapshot()
-    promotions_list, _products, category_to_skus_map, _ai03 = get_promotion_catalog_data(snap)
+    promotions_list, products, category_to_skus_map, _ai03 = get_promotion_catalog_data(snap)
     history = build_sales_history(snap, as_of=as_of)
     lines_by_sku = real_sales_lines(snap, history.data_end) if history.has_real_data else {}
     results: List[PromotionEvaluationResult] = []
+
+    # S5: lớp phản thực (dùng chung cho mọi KM)
+    from promotion_analytics.causal import SalesCube, baseline_method, promo_days_by_sku
+    cau_hinh = (snap.collections.get("Cau_hinh") or [{}])[0]
+    method = baseline_method(((cau_hinh.get("ai") or {}).get("phuongPhapDuBao")))
+    leaf_of = {s: p.get("maDanhMuc") for s, p in products.items()}
+    unit_gp = {s: float(p.get("giaBanHienTai") or 0) - float(p.get("giaVonThamKhao") or 0) for s, p in products.items()}
+    cube = SalesCube(history, lines_by_sku, unit_gp) if history.has_real_data else None
+
+    def scope_of(p: Dict) -> List[str]:
+        if p.get("phamViApDung", "DANH_MUC") == "DANH_MUC":
+            return sorted({s for c in p.get("maDanhMucApDung") or [] for s in category_to_skus_map.get(c, [])})
+        return sorted(set(p.get("maSKUApDung") or []))
+
+    busy = promo_days_by_sku(promotions_list, scope_of)
+    LAST_RUN.clear()
+    LAST_RUN.update(method=method, placebo={})
 
     for promo in promotions_list:
         promo_id = promo.get("maKhuyenMai")
@@ -168,8 +185,93 @@ def run_promotion_evaluations(
                 f"Giai đoạn sau KM mới có dữ liệu tới {after_end.isoformat()} (đủ {cfg.DEFAULT_AFTER_DAYS} ngày vào "
                 f"{w['after_end'].isoformat()})."
             )
+        if cube is not None:
+            apply_counterfactual(res, cube, promo, target_skus, start_d, end_d, method, leaf_of, busy, lines_by_sku)
         results.append(res)
     return results
+
+
+LAST_RUN: Dict[str, object] = {}  # tóm tắt lượt chạy gần nhất cho export (phương pháp nền, cửa sổ placebo)
+
+_KEEP = {
+    PromotionOutcomeStatus.FINANCIAL_SAFETY_VIOLATION, PromotionOutcomeStatus.NO_REVENUE,
+    PromotionOutcomeStatus.INSUFFICIENT_DATA, PromotionOutcomeStatus.INSUFFICIENT_BASELINE,
+    PromotionOutcomeStatus.NOT_EVALUABLE, PromotionOutcomeStatus.CLEARANCE_SUCCESS,
+    PromotionOutcomeStatus.CLEARANCE_PARTIAL_OR_FAILED, PromotionOutcomeStatus.CLEARANCE_NOT_APPLICABLE,
+}
+
+
+def _vnd(x: float) -> str:
+    return f"{x:,.0f}đ".replace(",", ".")
+
+
+def apply_counterfactual(res: PromotionEvaluationResult, cube, promo: Dict, targets: List[str], start: date, end: date,
+                         method: str, leaf_of: Dict[str, str], busy: Dict, lines_by_sku: Dict) -> None:
+    """S5: số liệu nền phản thực (AI-01 as-of trước KM), ăn mòn cùng nhóm lá, kéo cầu sớm, hàng tặng, khoảng tin cậy
+    placebo → kết luận chỉ khi khoảng tin cậy 95% của lãi ròng không chứa 0 (CLAUDE.md §12 AI-05)."""
+    from promotion_analytics.causal import evaluate
+    pid = promo.get("maKhuyenMai")
+    window = {start + timedelta(days=i) for i in range((end - start).days + 1)}
+    tset = set(targets)
+    leaves = {leaf_of.get(s) for s in targets}
+    others = sorted(s for s, l in leaf_of.items()
+                    if l in leaves and s not in tset and not (busy.get(s, set()) & window))
+    gift = sum(l.total_cogs for s, ls in lines_by_sku.items() if s not in tset for l in ls
+               if l.is_gift and pid in l.promo_ids and start <= l.sale_date <= end)
+    r = evaluate(cube, targets, others, start, end, method, busy, gift_cost=gift)
+    res.baseline_method = method
+    if r is None:
+        res.conclusion_basis = "KHONG_AP_DUNG"
+        res.evaluation_notes.append("Không lập được số liệu nền phản thực (mặt hàng chưa có lịch sử bán trước KM).")
+        if res.outcome_status not in _KEEP:
+            res.outcome_status = PromotionOutcomeStatus.INCONCLUSIVE
+        return
+    st = r.stat
+    res.counterfactual_units = round(st.units_cf, 2)
+    res.counterfactual_gross_profit = round(st.gp_cf)
+    res.incremental_units_cf = round(st.units_actual - st.units_cf, 2)
+    res.incremental_gross_profit_cf = round(st.incremental_gp)
+    res.cannibalization_units = round(st.cannib_units, 2)
+    res.cannibalization_gross_profit = round(st.cannib_gp)
+    res.pull_forward_units = round(st.pull_units, 2)
+    res.pull_forward_gross_profit = round(st.pull_gp)
+    res.pull_forward_days = r.post_days
+    res.gift_cost = round(r.gift_cost)
+    res.net_incremental_gross_profit = round(r.net)
+    res.placebo_windows = len(r.placebo)
+    LAST_RUN["placebo"][pid] = r.placebo
+    if r.ci is not None:
+        res.net_ci_low, res.net_ci_high = round(r.ci[0]), round(r.ci[1])
+    res.evaluation_notes.append(
+        f"Số liệu nền phản thực ({method}, lập từ {(start - timedelta(days=1)).isoformat()}): lãi tăng thêm "
+        f"{_vnd(st.incremental_gp)}, ăn mòn hàng cùng nhóm {_vnd(st.cannib_gp)}, kéo cầu sớm {r.post_days} ngày sau "
+        f"{_vnd(st.pull_gp)}, hàng tặng {_vnd(r.gift_cost)} → lãi ròng {_vnd(r.net)}"
+        + (f", khoảng tin cậy 95% [{_vnd(r.ci[0])}; {_vnd(r.ci[1])}] từ {len(r.placebo)} cửa sổ không KM."
+           if r.ci else f"; chưa đủ {cfg.PLACEBO_MIN_WINDOWS} cửa sổ không KM để ước lượng độ bất định "
+                        f"(có {len(r.placebo)}).")
+    )
+    if res.outcome_status in _KEEP:
+        res.conclusion_basis = "KHONG_AP_DUNG"
+        return
+    uplift = (st.units_actual - st.units_cf) / st.units_cf * 100 if st.units_cf > 0 else None
+    if r.ci is None:
+        res.conclusion_basis = "KHONG_DU_CUA_SO_PLACEBO"
+        res.confidence_level = cfg.CONFIDENCE_LEVEL_NO_CI
+        res.outcome_status = PromotionOutcomeStatus.INCONCLUSIVE
+        return
+    res.conclusion_basis = cfg.CONFIDENCE_LEVEL_CI
+    res.confidence_level = cfg.CONFIDENCE_LEVEL_CI
+    lo, hi = r.ci
+    if lo > 0:
+        res.outcome_status = (PromotionOutcomeStatus.HIGHLY_EFFECTIVE
+                              if uplift is not None and uplift >= cfg.SALES_UPLIFT_STRONG_THRESHOLD * 100
+                              else PromotionOutcomeStatus.MODERATELY_EFFECTIVE)
+    elif hi < 0:
+        res.outcome_status = (PromotionOutcomeStatus.MARGIN_DILUTION_TRAP
+                              if uplift is not None and uplift >= cfg.SALES_UPLIFT_LOW_THRESHOLD * 100
+                              else PromotionOutcomeStatus.INEFFECTIVE)
+    else:
+        res.outcome_status = PromotionOutcomeStatus.INCONCLUSIVE
 
 
 def export_csv_snapshot(results: List[PromotionEvaluationResult], output_path: Path):

@@ -1344,13 +1344,19 @@ export interface AiDeXuatNhapNhom {
   tongLaiGopCoTheMat?: Vnd
 }
 
+/** S5: lô cận hạn 1–7 ngày / giờ vàng cuối ngày (lô, theo khung giờ) / tồn chậm – tồn đọng (cả mặt hàng). */
+export type AiLoaiDeXuatGiamGia = 'NEAR_EXPIRY' | 'GOLDEN_HOUR' | 'SLOW_MOVING'
+
 export interface AiDeXuatGiamGia {
+  /** Khóa duyệt: mã lô (lô cận hạn, giờ vàng) hoặc mã hàng (tồn chậm). */
   maBanGhi: string
+  recordType: AiLoaiDeXuatGiamGia
   maSKU: string | null
   tenSanPham: string
-  maLoHang: string
-  hanSuDung: LocalDate
-  daysUntilExpiry: number
+  /** null với tồn chậm (KM áp cho cả mặt hàng). */
+  maLoHang: string | null
+  hanSuDung: LocalDate | null
+  daysUntilExpiry: number | null
   availableQuantity: number
   tonLoHienTai: DecimalString | null
   allocatedDemand: number
@@ -1367,6 +1373,26 @@ export interface AiDeXuatGiamGia {
   status: string
   reason: string
   phanHoi: AiPhanHoi | null
+  /** S5: EXPECTED_VALUE (tối ưu theo độ co giãn) / TARGET_RUNWAY (tồn chậm) / TRIAL (tồn đọng — thử) / HEURISTIC_IPR. */
+  method: string
+  elasticityUsed: number | null
+  /** ELASTICITY_PRIOR_CONFIG (số tham khảo theo nhóm) / ELASTICITY_CATEGORY_INVOICE / ELASTICITY_INVOICE_SHRUNK. */
+  elasticitySource: string | null
+  /** LOW (số tham khảo) / MEDIUM / HIGH (đo trên hóa đơn của chính mặt hàng). */
+  confidence: string
+  expectedSellThrough: number | null
+  expectedSellThroughNoDiscount: number | null
+  expectedWasteUnits: number | null
+  expectedWasteUnitsNoDiscount: number | null
+  runwayDaysBefore: number | null
+  runwayDaysAfter: number | null
+  promoStart: LocalDate | null
+  promoEnd: LocalDate | null
+  /** Giờ vàng: khung giờ áp dụng (giờ VN). */
+  khungGio: { tu: string; den: string } | null
+  /** Tiền — chỉ có khi có quyền GIA_VON_XEM: thay đổi doanh thu thu hồi (lô) / lãi gộp (tồn chậm), vốn giải phóng. */
+  expectedGrossProfitImpact?: Vnd | null
+  freedCapitalVnd?: Vnd | null
 }
 
 /** Phương pháp dự báo AI-01 (Phase 6 · S3). Mặc định trung bình 14 ngày — chủ dự án chốt 17/11/2026. */
@@ -1457,6 +1483,22 @@ export interface AiHieuQuaKm {
   duringRevenue: number | null
   baselineRevenue: number | null
   evaluationNotes: string[]
+  /**
+   * S5: số liệu nền phản thực (dự báo AI-01 lập từ ngày trước KM) và lãi ròng tăng thêm = lãi tăng thêm − ăn mòn hàng
+   * cùng nhóm − kéo cầu sớm 14 ngày sau − hàng tặng, kèm khoảng tin cậy 95% từ các cửa sổ không KM.
+   */
+  baselineMethod: string | null
+  counterfactualUnits: number | null
+  incrementalGrossProfitCf: number | null
+  cannibalizationGrossProfit: number | null
+  pullForwardGrossProfit: number | null
+  giftCost: number | null
+  netIncrementalGrossProfit: number | null
+  netCiLow: number | null
+  netCiHigh: number | null
+  placeboWindows: number
+  /** CI95_PLACEBO / KHONG_DU_CUA_SO_PLACEBO / KHONG_AP_DUNG. */
+  conclusionBasis: string | null
 }
 
 export interface AiSanPham {

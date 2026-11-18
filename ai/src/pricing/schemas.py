@@ -79,3 +79,26 @@ class DiscountRecommendation:
     date_provenance: str = "DANH_GIA_HIEN_TAI"
     pricing_provenance: str = "MO_PHONG_TU_FILE_GOC"
     cost_provenance: str = "GIA_VON_THAM_KHAO_TU_SAN_PHAM"
+    # Phase 6 · S5 (envelope 1.5)
+    record_type: str = "NEAR_EXPIRY"            # NEAR_EXPIRY (lô 1–7 ngày) / GOLDEN_HOUR (giờ vàng) / SLOW_MOVING (tồn chậm)
+    record_key: str = ""                        # khóa duyệt: mã lô (lô) hoặc mã hàng (tồn chậm)
+    method: str = "HEURISTIC_IPR"               # EXPECTED_VALUE (tối ưu theo độ co giãn) / HEURISTIC_IPR / TARGET_RUNWAY / TRIAL
+    elasticity_used: Optional[float] = None
+    elasticity_source: Optional[str] = None
+    elasticity_weight: Optional[float] = None
+    expected_sell_through: Optional[float] = None             # lượng bán kỳ vọng ở mức đề xuất
+    expected_sell_through_no_discount: Optional[float] = None
+    expected_waste_units: Optional[float] = None              # còn lại khi hết hạn (lô) ở mức đề xuất
+    expected_waste_units_no_discount: Optional[float] = None
+    expected_gross_profit_impact: Optional[float] = None      # VND so với không giảm (đã trừ ăn mòn lô mới)
+    cannibalization_cost: Optional[float] = None
+    freed_capital_vnd: Optional[float] = None                 # tồn chậm: vốn giải phóng thêm (giá vốn × lượng bán thêm)
+    runway_days_before: Optional[float] = None
+    runway_days_after: Optional[float] = None
+    promo_start: Optional[date] = None
+    promo_end: Optional[date] = None
+    time_window_from: Optional[str] = None                    # giờ vàng
+    time_window_to: Optional[str] = None
+    demand_share_source: Optional[str] = None                 # giờ vàng: MEASURED_FROM_INVOICES / CONFIGURED
+    confidence: str = "LOW"                                   # LOW (số tham khảo) / MEDIUM / HIGH (đo trên hóa đơn)
+    discount_ladder: List[Dict] = field(default_factory=list)

@@ -21,6 +21,7 @@ import {
   type AiCanhBaoTonKho,
   type AiHieuQuaKm,
   type AiMucCanhBao,
+  type PhuongPhapDuBao,
 } from '../../api/types.ts'
 import { BRAND } from '../../app/brand.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
@@ -43,6 +44,7 @@ import {
   LEAD_TIME_STATUS,
   MUC_CANH_BAO,
   NHAN_LICH_SU,
+  PHUONG_PHAP_TEN,
   TANG_TRUONG,
   labelOr,
   nhanDuBao,
@@ -52,6 +54,8 @@ import {
 const units = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
 const pct = (v: number | null) =>
   v === null ? '—' : `${v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
+
+const vndOrDash = (v: number | null) => (v === null ? '—' : formatVnd(v))
 
 // ================================================================ AI-01 Dự báo nhu cầu
 export function DuBaoPage() {
@@ -550,7 +554,7 @@ export function HieuQuaKhuyenMaiPage() {
         rowKey="maBanGhi"
         loading={q.isFetching}
         dataSource={rows}
-        scroll={{ x: 1200 }}
+        scroll={{ x: 1370 }}
         pagination={{ pageSize: 20, hideOnSinglePage: true }}
         expandable={{
           expandedRowRender: (r) => (
@@ -558,11 +562,24 @@ export function HieuQuaKhuyenMaiPage() {
               {r.evaluationNotes.map((n) => (
                 <Typography.Text key={n}>{n}</Typography.Text>
               ))}
+              {r.netIncrementalGrossProfit !== null ? (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  Lãi tăng thêm so với số liệu nền {vndOrDash(r.incrementalGrossProfitCf)} − ăn mòn hàng cùng
+                  nhóm {vndOrDash(r.cannibalizationGrossProfit)} − kéo cầu sớm sau KM{' '}
+                  {vndOrDash(r.pullForwardGrossProfit)} − hàng tặng {vndOrDash(r.giftCost)} = lãi ròng{' '}
+                  {vndOrDash(r.netIncrementalGrossProfit)}
+                  {r.netCiLow !== null && r.netCiHigh !== null
+                    ? ` · khoảng tin cậy 95%: ${formatVnd(r.netCiLow)} … ${formatVnd(r.netCiHigh)} (từ ${r.placeboWindows} cửa sổ không KM)`
+                    : ` · chưa đủ cửa sổ không KM để ước lượng độ bất định (có ${r.placeboWindows})`}
+                </Typography.Text>
+              ) : null}
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 Doanh thu trong KM {r.duringRevenue === null ? '—' : formatVnd(Math.round(r.duringRevenue))} ·
-                nền (không KM) {r.baselineRevenue === null ? '—' : formatVnd(Math.round(r.baselineRevenue))} ·
-                độ tin cậy: {r.confidenceLevel} (gán cứng trên dữ liệu mô phỏng — sẽ thay bằng khoảng tin cậy
-                bootstrap, CLAUDE.md §12 AI-05)
+                nền 14 ngày trước KM{' '}
+                {r.baselineRevenue === null ? '—' : formatVnd(Math.round(r.baselineRevenue))}
+                {r.baselineMethod
+                  ? ` · số liệu nền phản thực: ${PHUONG_PHAP_TEN[r.baselineMethod as PhuongPhapDuBao] ?? r.baselineMethod}`
+                  : ''}
               </Typography.Text>
             </Flex>
           ),
@@ -617,6 +634,31 @@ export function HieuQuaKhuyenMaiPage() {
                 <span style={{ color: v < 0 ? BRAND.red : undefined }}>
                   <MoneyText value={Math.round(v)} />
                 </span>
+              ),
+          },
+          {
+            title: (
+              <Tooltip title="Lãi tăng thêm so với số liệu nền phản thực, đã trừ ăn mòn hàng cùng nhóm, kéo cầu sớm 14 ngày sau KM và hàng tặng; dòng dưới là khoảng tin cậy 95%. Chỉ kết luận khi khoảng không chứa 0.">
+                Lãi ròng tăng thêm
+              </Tooltip>
+            ),
+            dataIndex: 'netIncrementalGrossProfit',
+            width: 170,
+            align: 'right',
+            render: (v: number | null, r) =>
+              v === null ? (
+                '—'
+              ) : (
+                <Flex vertical align="flex-end">
+                  <span style={{ color: v < 0 ? BRAND.red : undefined }}>
+                    <MoneyText value={v} />
+                  </span>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }} className="rs-num">
+                    {r.netCiLow !== null && r.netCiHigh !== null
+                      ? `${formatVnd(r.netCiLow)} … ${formatVnd(r.netCiHigh)}`
+                      : 'chưa có khoảng tin cậy'}
+                  </Typography.Text>
+                </Flex>
               ),
           },
           {
