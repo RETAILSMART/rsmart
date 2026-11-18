@@ -159,7 +159,8 @@ retailsmart/                      ← thư mục làm việc hiện tại
 
 ```bash
 # MongoDB phát triển của RSMart (127.0.0.1:27020, replica set rs_rsmart, có đăng nhập) — hướng dẫn: database/HUONG_DAN_KHOI_TAO_MONGODB.md
-./database/local/rsmart-mongo.sh setup | init-db [--force] | start | stop | status | shell [admin|app|ai] | uri | destroy
+./database/local/rsmart-mongo.sh setup | init-db [--force | --ban-that] | start | stop | status | shell [admin|app|ai] | uri | destroy
+# init-db --ban-that: sao lưu → tạo lại → bỏ tồn / lô / KM mô phỏng (chế độ bán thật); rồi nhập ở Hàng hóa › Tồn đầu kỳ (.xlsx / .csv)
 # KHÔNG dùng localhost:27017/27018 — đó là MongoDB của hệ thống cũ và container Docker.
 ```
 
@@ -178,7 +179,7 @@ npm run dev                               # http://127.0.0.1:3001; giao diện: 
 npm run thu                               # máy chủ THỬ: MongoDB tạm trong RAM + seed + 4 tài khoản thử (không đụng DB thật)
 npm run sao-luu                           # sao lưu ngay (mã hóa; máy chủ tự chạy 01:30) · npm run khoi-phuc -- <file.rsmb> (vào DB mới)
 npm run doi-soat                          # đối soát CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; công nợ NCC, hàng chờ nhập (mã thoát 1 nếu lệch)
-npm run check                             # typecheck + format + 243 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
+npm run check                             # typecheck + format + 246 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
 cd web && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1…UI-4 của bản demo chạy lại trên backend
 ```
 

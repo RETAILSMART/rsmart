@@ -1243,6 +1243,50 @@ export interface AiTongQuan {
   canhBaoVanHanh: AiCanhBaoVanHanh[]
 }
 
+/** Tồn đầu kỳ khi bắt đầu bán thật (chủ dự án chốt 18/11/2026: file Excel/CSV + sửa trên màn hình). */
+export interface TonDauKyDong {
+  /** Mã hàng (SPxxxxxx) hoặc mã vạch. */
+  maHang: string
+  /** Trống = đơn vị cơ bản. */
+  maDonVi: string | null
+  soLuong: DecimalString
+  /** dd/mm/yyyy hoặc yyyy-mm-dd; bắt buộc với hàng theo dõi HSD. */
+  hanSuDung: string | null
+  ngaySanXuat: string | null
+  /** Giá vốn / đơn vị của dòng; null = giá nhập gần nhất NCC chính → giá vốn tham khảo. */
+  giaVon: Vnd | null
+}
+export interface TonDauKyDongKetQua {
+  dong: number
+  maSKU: string | null
+  tenSanPham: string | null
+  maDonVi: string | null
+  heSoQuyDoi: DecimalString
+  soLuong: string
+  soLuongQuyDoi: DecimalString | null
+  hanSuDung: LocalDate | null
+  ngaySanXuat: string | null
+  giaVon: Vnd | null
+  nguonGiaVon: 'NHAP_TAY' | 'GIA_NHAP_NCC_CHINH' | 'GIA_VON_THAM_KHAO' | null
+  thanhTien: Vnd
+  loi: Record<string, string>
+}
+export interface TonDauKyTrangThai {
+  /** false = đã có hóa đơn → không nhập tồn đầu kỳ nữa. */
+  duocNhap: boolean
+  /** Lô mô phỏng còn trong database (nên khởi tạo chế độ bán thật trước). */
+  soLoMoPhong: number
+  soMatHangCoTon: number
+  soMatHangDangBan: number
+  phieu: Array<{
+    maPhieuNhap: string
+    thoiDiemNhap: IsoInstant | null
+    soDong: number
+    tongCong: Vnd
+    nguoiTao: string
+  }>
+}
+
 /** Sao lưu MongoDB (§17 — chủ dự án chốt 18/11/2026: mã hóa, chép ra ngoài, 01:30, giữ 14 ngày + 8 Chủ nhật). */
 export interface SaoLuuBan {
   file: string

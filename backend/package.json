@@ -14,6 +14,7 @@
     "doi-soat": "node scripts/doi-soat.ts",
     "sao-luu": "node scripts/sao-luu.ts",
     "khoi-phuc": "node scripts/khoi-phuc.ts",
+    "ban-that": "node scripts/ban-that.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "format": "prettier --write .",

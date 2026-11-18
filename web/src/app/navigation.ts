@@ -70,6 +70,7 @@ export const NAV: NavItem[] = [
         done: true,
       },
       { path: '/hang-hoa/kiem-kho', label: 'Kiểm kho', phase: UI1, quyen: 'KIEM_KHO', done: true },
+      { path: '/hang-hoa/ton-dau-ky', label: 'Tồn đầu kỳ', phase: UI1, quyen: 'NHAP_HANG', done: true },
       { path: '/hang-hoa/xuat-huy', label: 'Xuất hủy', phase: UI1, quyen: 'XUAT_HUY', done: true },
     ],
   },

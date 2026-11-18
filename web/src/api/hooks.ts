@@ -117,6 +117,9 @@ import type {
   AiModuleDeXuat,
   AiVanHanh,
   SaoLuuTrangThai,
+  TonDauKyDong,
+  TonDauKyDongKetQua,
+  TonDauKyTrangThai,
 } from './types.ts'
 
 export const queryKeys = {
@@ -1298,6 +1301,53 @@ export function useDoiPhuongPhapDuBao() {
   return useMutation({
     mutationFn: (body: PhuongPhapDuBaoBody) =>
       apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/phuong-phap-du-bao', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+// ---------------------------------------------------------------- Tồn đầu kỳ (bắt đầu bán thật)
+export function useTonDauKy() {
+  return useQuery({
+    queryKey: ['ton-dau-ky'] as const,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<TonDauKyTrangThai>>('/ton-dau-ky', undefined, signal).then((r) => r.data),
+  })
+}
+
+export async function taiMauTonDauKy() {
+  return (
+    await apiGet<
+      ItemResponse<
+        Array<{
+          maSKU: string
+          tenSanPham: string
+          maDonVi: string
+          theoDoiHanSuDung: boolean
+          giaVonMacDinh: number | null
+        }>
+      >
+    >('/ton-dau-ky/mau')
+  ).data
+}
+
+export function useKiemTraTonDauKy() {
+  return useMutation({
+    mutationFn: (dong: TonDauKyDong[]) =>
+      apiSend<ItemResponse<TonDauKyDongKetQua[]>>('POST', '/ton-dau-ky/kiem-tra', { dong }).then(
+        (r) => r.data,
+      ),
+  })
+}
+
+export function useGhiTonDauKy() {
+  const invalidate = useInvalidate(['ton-dau-ky', 'san-pham', 'ton-kho', 'phieu-nhap', 'bao-cao', 'ai'])
+  return useMutation({
+    mutationFn: (body: { dong: TonDauKyDong[]; ghiChu: string | null }) =>
+      apiSend<ItemResponse<{ maPhieuNhap: string; soLo: number; tongCong: number }>>(
+        'POST',
+        '/ton-dau-ky',
+        body,
+      ).then((r) => r.data),
     onSuccess: invalidate,
   })
 }

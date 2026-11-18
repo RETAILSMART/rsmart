@@ -241,3 +241,12 @@ Không bắt buộc. Hai lệnh này không xóa dữ liệu, chỉ tắt.
 ## 10. Bước sau
 
 Khi `verify_db: TẤT CẢ ĐẠT` và mở được dữ liệu trong Compass, database đã sẵn sàng. Bước tiếp theo theo [plan.md](../plan.md) là **Phase 0**: dựng giao diện `web/` (React + Ant Design). Giao diện sẽ đọc dữ liệu từ `database/seed` trước, rồi chuyển sang đọc MongoDB thật khi có backend (Phase 5, dùng tài khoản `rsmart_app`).
+
+## Bắt đầu bán thật (chế độ bán thật)
+
+Khi sẵn sàng bán thật tại cửa hàng:
+
+1. `./database/local/rsmart-mongo.sh init-db --ban-that` — tự sao lưu database hiện có, tạo lại database, bỏ toàn bộ tồn / lô / khuyến mại / sự kiện hết hàng mô phỏng (giữ danh mục 691 mặt hàng, nhà cung cấp, người dùng, cấu hình). Lệnh từ chối nếu database đã có hóa đơn thật.
+2. Chạy backend (`cd backend && npm start`), đăng nhập chủ cửa hàng.
+3. **Hàng hóa › Tồn đầu kỳ**: tải file mẫu, điền số đếm thực tế (mỗi hạn sử dụng một dòng, ngày dd/mm/yyyy, giá vốn để trống nếu chưa biết), tải lên, sửa dòng lỗi, ghi. Ghi nhiều lần theo từng khu vực kệ được — cho tới khi bán hóa đơn đầu tiên.
+4. Chép khóa sao lưu `RSMART_BACKUP_KEY` trong `backend/.env.local` ra nơi an toàn.

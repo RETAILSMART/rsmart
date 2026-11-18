@@ -75,6 +75,11 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 | `RSMART_RESTORE_MONGODB_URI`                  | `MONGODB_URI_ADMIN`                                                           | Tài khoản quản trị cho `npm run khoi-phuc`                                                                         |
 | `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                                              |
 
+## Bắt đầu bán thật
+
+- `./database/local/rsmart-mongo.sh init-db --ban-that` — sao lưu database hiện có, tạo lại, rồi `npm run ban-that -- --xac-nhan`: bỏ lô / sổ kho / phiếu tồn đầu kỳ / khuyến mại / sự kiện hết hàng mô phỏng, giữ danh mục + NCC (đổi nhãn dữ liệu thật), tồn = 0. Từ chối nếu database đã có hóa đơn / phiếu trả / phiếu nhập mua / kiểm kho / xuất hủy. `npm run ban-that` (không tham số) chỉ xem trước.
+- Sau đó: **Hàng hóa › Tồn đầu kỳ** — tải file mẫu .xlsx, điền số đếm (mỗi hạn sử dụng một dòng), tải lên, sửa lỗi, ghi (nhiều lần theo khu vực kệ). Khóa khi đã có hóa đơn đầu tiên.
+
 ## Sao lưu & khôi phục
 
 - Máy chủ (`npm start` / `npm run dev`) tự sao lưu lúc 01:30 giờ VN: `mongodump` → nén → mã hóa AES-256-GCM → `database/local/backups/rsmart_<ngày>T<giờ>.rsmb` (quyền 600) → chép sang `RSMART_BACKUP_COPY_DIR` nếu có → xóa bản cũ (giữ 14 ngày + 8 Chủ nhật). Màn **Thiết lập › Sao lưu dữ liệu**: trạng thái, danh sách, "Sao lưu ngay"; chuông báo khi lỗi / quá 26 giờ / chưa chép ra ngoài.

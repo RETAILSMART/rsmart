@@ -14,7 +14,16 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**112 endpoint** trong 15 nhóm.
+**116 endpoint** trong 16 nhóm.
+
+## tonDauKy
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| GET | `/ton-dau-ky` | `NHAP_HANG` | — | — | — | `ItemResponse<TonDauKyTrangThai>` | — |
+| POST | `/ton-dau-ky` | `NHAP_HANG` | — | — | `{ dong: TonDauKyDong[]; ghiChu: string \| null }` | `ItemResponse<{ maPhieuNhap: string; soLo: number; tongCong: number }>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_LO`, 409 `DA_CO_HOA_DON`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
+| POST | `/ton-dau-ky/kiem-tra` | `NHAP_HANG` | — | — | `{ dong }` | `ItemResponse<TonDauKyDongKetQua[]>` | 400 tham số |
+| GET | `/ton-dau-ky/mau` | `NHAP_HANG` | — | — | — | `ItemResponse< Array<{ maSKU: string tenSanPham: string maDonVi: string theoDoiHanSuDung: boolean giaVonMacDinh: number \| null }> >` | — |
 
 ## Đăng nhập (chỉ backend)
 
@@ -261,6 +270,7 @@
 | 409 | `CA_DA_KET` | Hóa đơn thuộc ca đã kết — dùng chức năng trả hàng thay vì hủy | `services/banHang.ts` |
 | 409 | `CHUA_MO_CA` | Chưa mở ca — mở ca (nhập tiền đầu ca) trước khi bán hoặc hoàn tiền | `services/banHang.ts` |
 | 409 | `DA_CO_CA_DANG_MO` | Bạn đang có một ca chưa kết | `services/banHang.ts` |
+| 409 | `DA_CO_HOA_DON` | Cửa hàng đã bán (đã có hóa đơn) — không nhập tồn đầu kỳ nữa; dùng Nhập hàng hoặc Kiểm kho | `services/tonDauKy.ts` |
 | 409 | `DA_CO_TRA_HANG` | Hóa đơn đã có phiếu trả hàng — không hủy được | `services/banHang.ts` |
 | 409 | `DE_XUAT_DA_CU` | AI vừa chạy lại — danh sách đề xuất đã thay đổi, tải lại trang rồi duyệt lại | `services/ai.ts` |
 | 409 | `DE_XUAT_DA_XU_LY` | Đề xuất … đã được xử lý | `services/ai.ts` |
@@ -292,11 +302,57 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (137 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (140 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
   data: T
+}
+
+export interface TonDauKyTrangThai {
+  /** false = đã có hóa đơn → không nhập tồn đầu kỳ nữa. */
+  duocNhap: boolean
+  /** Lô mô phỏng còn trong database (nên khởi tạo chế độ bán thật trước). */
+  soLoMoPhong: number
+  soMatHangCoTon: number
+  soMatHangDangBan: number
+  phieu: Array<{
+    maPhieuNhap: string
+    thoiDiemNhap: IsoInstant | null
+    soDong: number
+    tongCong: Vnd
+    nguoiTao: string
+  }>
+}
+
+/** Tồn đầu kỳ khi bắt đầu bán thật (chủ dự án chốt 18/11/2026: file Excel/CSV + sửa trên màn hình). */
+export interface TonDauKyDong {
+  /** Mã hàng (SPxxxxxx) hoặc mã vạch. */
+  maHang: string
+  /** Trống = đơn vị cơ bản. */
+  maDonVi: string | null
+  soLuong: DecimalString
+  /** dd/mm/yyyy hoặc yyyy-mm-dd; bắt buộc với hàng theo dõi HSD. */
+  hanSuDung: string | null
+  ngaySanXuat: string | null
+  /** Giá vốn / đơn vị của dòng; null = giá nhập gần nhất NCC chính → giá vốn tham khảo. */
+  giaVon: Vnd | null
+}
+
+export interface TonDauKyDongKetQua {
+  dong: number
+  maSKU: string | null
+  tenSanPham: string | null
+  maDonVi: string | null
+  heSoQuyDoi: DecimalString
+  soLuong: string
+  soLuongQuyDoi: DecimalString | null
+  hanSuDung: LocalDate | null
+  ngaySanXuat: string | null
+  giaVon: Vnd | null
+  nguonGiaVon: 'NHAP_TAY' | 'GIA_NHAP_NCC_CHINH' | 'GIA_VON_THAM_KHAO' | null
+  thanhTien: Vnd
+  loi: Record<string, string>
 }
 
 /** GET /tai-khoan/hien-tai — người dùng đang đăng nhập và quyền của họ (nguồn quyền cho giao diện). */

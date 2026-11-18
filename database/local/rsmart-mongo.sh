@@ -5,6 +5,7 @@
 #
 #   ./database/local/rsmart-mongo.sh setup          # lần đầu: tạo server + 3 tài khoản + file mật khẩu
 #   ./database/local/rsmart-mongo.sh init-db        # tạo database 'rsmart' + nạp dữ liệu (thêm --force để làm lại)
+#   ./database/local/rsmart-mongo.sh init-db --ban-that  # tạo lại database CHẾ ĐỘ BÁN THẬT (sao lưu trước; bỏ tồn / lô / KM mô phỏng)
 #   ./database/local/rsmart-mongo.sh apply-schema   # cập nhật validator + index theo database/schema (giữ nguyên dữ liệu)
 #   ./database/local/rsmart-mongo.sh start|stop|status
 #   ./database/local/rsmart-mongo.sh shell [admin|app|ai]
@@ -179,8 +180,27 @@ start_mongod_first() {
 cmd_init_db() {
   load_env
   is_running || start_mongod
+  local ban_that=0 args=()
+  for a in "$@"; do
+    if [ "$a" = "--ban-that" ]; then ban_that=1; else args+=("$a"); fi
+  done
+  if [ "$ban_that" = 1 ]; then
+    # Chế độ bán thật (chủ dự án chốt 18/11/2026): sao lưu DB hiện tại (nếu có) → tạo lại → bỏ dữ liệu mô phỏng
+    command -v node >/dev/null 2>&1 || die "Cần Node.js để chạy backend/scripts/ban-that.ts"
+    if (cd "$ROOT/backend" && node scripts/ban-that.ts --kiem-tra >/dev/null 2>&1); then
+      say "Sao lưu database hiện tại trước khi tạo lại..."
+      (cd "$ROOT/backend" && node scripts/sao-luu.ts) || die "Sao lưu thất bại — dừng để không mất dữ liệu"
+    fi
+    args+=("--force")
+  fi
   say "Tạo database '$DB_NAME' và nạp dữ liệu (khoảng 10–30 giây)..."
-  MONGODB_URI="$MONGODB_URI_ADMIN" DB_NAME="$DB_NAME" "$ROOT/database/scripts/init_db.sh" "$@"
+  MONGODB_URI="$MONGODB_URI_ADMIN" DB_NAME="$DB_NAME" "$ROOT/database/scripts/init_db.sh" ${args[@]+"${args[@]}"}
+  if [ "$ban_that" = 1 ]; then
+    say "Chuyển sang chế độ bán thật (bỏ tồn / lô / khuyến mại mô phỏng)..."
+    (cd "$ROOT/backend" && node scripts/ban-that.ts --xac-nhan --khong-sao-luu) || die "Chuyển chế độ bán thật thất bại"
+    say "XONG. Tiếp theo: chạy backend, vào Hàng hóa › Tồn đầu kỳ để nhập số đếm thực tế."
+    return
+  fi
   say "Xem dữ liệu: ./database/local/rsmart-mongo.sh shell   hoặc mở MongoDB Compass với chuỗi kết nối từ lệnh 'uri'."
 }
 
