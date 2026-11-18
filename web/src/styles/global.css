@@ -131,13 +131,64 @@ body {
 .rs-receipt-line {
   margin-bottom: 4px;
 }
+/* Tem mã vạch (InTemModal) */
+.rs-tem {
+  box-sizing: border-box;
+  padding: 1mm 1mm 0.5mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  font-family: Arial, 'Helvetica Neue', sans-serif;
+}
+.rs-tem-ten {
+  width: 100%;
+  text-align: center;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rs-tem-gia {
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rs-tem-preview {
+  display: inline-block;
+  margin-top: 4px;
+  border: 1px dashed #bbb;
+}
+.rs-tem-in {
+  display: none;
+}
 @media print {
   body * {
     visibility: hidden;
   }
   .rs-receipt,
-  .rs-receipt * {
+  .rs-receipt *,
+  .rs-tem-in,
+  .rs-tem-in * {
     visibility: visible;
+  }
+  .rs-tem-in {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .rs-tem-in .rs-tem {
+    break-after: page;
+  }
+  /* Đang mở hộp in tem: bỏ hẳn phần còn lại khỏi bố cục (visibility chỉ ẩn, vẫn chiếm chỗ → thừa trang trắng = phí tem) */
+  body.rs-dang-in-tem > *:not(.rs-tem-in) {
+    display: none !important;
+  }
+  body.rs-dang-in-tem .rs-tem-in {
+    position: static;
   }
   .rs-receipt {
     position: absolute;

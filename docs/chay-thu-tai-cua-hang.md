@@ -27,6 +27,7 @@
 - [ ] Thiết lập › **Mẫu in**: chọn khổ giấy đúng máy in nhiệt (58 hoặc 80 mm), lời cảm ơn.
 - [ ] Máy in: hóa đơn in qua hộp thoại in của trình duyệt — chọn máy in nhiệt làm mặc định, lề = không, khổ giấy đúng loại.
 - [ ] Máy quét mã vạch: loại cắm USB như bàn phím; thử quét vào một ô chữ bất kỳ → phải hiện dãy số rồi xuống dòng.
+- [ ] Máy in tem: Hàng hóa › tick các mặt hàng › **In tem** → chọn khổ tem (40×30 / 50×30 / 35×22 mm), đơn vị, số tem → In. Trong hộp thoại in: chọn máy in tem, khổ giấy đúng cỡ tem, lề = không, tỷ lệ 100%. In thử 1 tem rồi **quét thử trên POS**. Dán tem cho hàng không có mã trên bao bì (rau củ, đồ chế biến, hàng chia lẻ).
 
 ### A4. Giá bán & mã vạch thật — **bắt buộc**, làm cùng lúc khi đi đếm
 Cả **696/696 mặt hàng có giá bán chưa xác minh** (673 giá từ dữ liệu mẫu, 23 giá tham khảo thị trường) và **696/696 mã vạch là mã nội bộ** (đầu số 20, không in trên bao bì — hàng Việt Nam thường bắt đầu 893). Chưa làm thì bán sai giá và quét hàng thật trên POS báo *"Không tìm thấy hàng"*.

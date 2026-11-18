@@ -1,4 +1,4 @@
-import { DownloadOutlined, ImportOutlined, PlusOutlined } from '@ant-design/icons'
+import { DownloadOutlined, ImportOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
 import {
   App,
   Button,
@@ -39,6 +39,7 @@ import { formatVnd } from '../../domain/money.ts'
 import { downloadTextFile } from '../../lib/csv.ts'
 import { exportFileName, fetchAllSanPham, sanPhamToCsv } from './exportCsv.ts'
 import { HangHoaFilters } from './HangHoaFilters.tsx'
+import { InTemModal } from './InTemModal.tsx'
 import { SanPhamDetail } from './SanPhamDetail.tsx'
 import { SanPhamFormDrawer } from './SanPhamFormDrawer.tsx'
 
@@ -80,6 +81,9 @@ export function HangHoaListPage() {
   const [expanded, setExpanded] = useState<string[]>([])
   const [exporting, setExporting] = useState(false)
   const [creating, setCreating] = useState(false)
+  // In tem: giữ hàng đã chọn qua các trang / bộ lọc
+  const [chonTem, setChonTem] = useState<Map<string, SanPhamListItem>>(new Map())
+  const [inTem, setInTem] = useState(false)
 
   const columnOptions: ColumnOption[] = [
     { key: 'maSKU', title: 'Mã hàng', required: true },
@@ -301,6 +305,9 @@ export function HangHoaListPage() {
               Import
             </Button>
           </Tooltip>
+          <Button icon={<PrinterOutlined />} disabled={!chonTem.size} onClick={() => setInTem(true)}>
+            In tem{chonTem.size ? ` (${chonTem.size})` : ''}
+          </Button>
           <Button
             icon={<DownloadOutlined />}
             onClick={() => void exportCsv()}
@@ -357,6 +364,21 @@ export function HangHoaListPage() {
           tableLayout="fixed"
           scroll={{ x: scrollX }}
           sticky={{ offsetHeader: 94 }}
+          rowSelection={{
+            columnWidth: 40,
+            preserveSelectedRowKeys: true,
+            selectedRowKeys: [...chonTem.keys()],
+            onChange: (_keys, rows) =>
+              setChonTem((prev) => {
+                // antd trả các dòng đang chọn trên trang này (dòng trang khác là undefined khi giữ khóa)
+                const next = new Map<string, SanPhamListItem>()
+                for (const k of _keys) {
+                  const r = rows.find((x) => x?.maSKU === k) ?? prev.get(String(k))
+                  if (r) next.set(r.maSKU, r)
+                }
+                return next
+              }),
+          }}
           expandable={{
             expandedRowKeys: expanded,
             expandRowByClick: true,
@@ -400,6 +422,7 @@ export function HangHoaListPage() {
           }}
         />
       )}
+      <InTemModal open={inTem} items={[...chonTem.values()]} onClose={() => setInTem(false)} />
       <SanPhamFormDrawer
         open={creating}
         onClose={() => setCreating(false)}
