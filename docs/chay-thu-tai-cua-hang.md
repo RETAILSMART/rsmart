@@ -27,9 +27,7 @@
 ### A3. Thông tin cửa hàng & mẫu in
 
 - [ ] Thiết lập › **Cửa hàng**: điền số điện thoại, mã số thuế (hiện đang trống).
-- [ ] Thiết lập › **Mẫu in**: chọn khổ giấy đúng máy in nhiệt (58 hoặc 80 mm), lời cảm ơn.
-- [ ] Máy in: hóa đơn in qua hộp thoại in của trình duyệt — chọn máy in nhiệt làm mặc định, lề = không, khổ giấy đúng loại.
-- [ ] Máy quét mã vạch: loại cắm USB như bàn phím; thử quét vào một ô chữ bất kỳ → phải hiện dãy số rồi xuống dòng.
+- [ ] Chưa có máy in (19/11): sau thanh toán bỏ qua bước in (hộp thoại in → Hủy). Khi mua máy in nhiệt: Thiết lập › **Mẫu in** chọn khổ 58 / 80 mm, đặt máy in nhiệt làm mặc định trong hộp thoại in, lề = không.
 - [ ] Không có máy quét mã vạch (chủ dự án chốt 19/11): trên POS chọn hàng ở **Chọn nhanh** (Hay bán / Đã ghim / theo nhóm) hoặc gõ tên không dấu / chữ cái đầu (VD `sttt`). Ghim sẵn 20–30 mặt hàng bán nhiều nhất trên máy POS.
 
 ### A3b. Nhận chuyển khoản (VietQR)
@@ -38,18 +36,12 @@
 - [ ] **Quét mã QR thử 1.000 ₫** bằng app ngân hàng trên điện thoại: app phải hiện đúng tên chủ tài khoản → chuyển thử → xem tiền về đúng tài khoản cửa hàng. Rồi mới Lưu và dùng.
 - Khi bán: chọn _Chuyển khoản_ → khách quét mã trên màn hình (đúng số tiền) → **chỉ bấm hoàn tất khi đã thấy tiền về** (chưa đối soát tự động). Nội dung chuyển khoản `RSM …` được lưu trên hóa đơn để đối chiếu sao kê.
 
-### A4. Giá bán & mã vạch thật — **bắt buộc**, làm cùng lúc khi đi đếm
+### A4. Giá bán
 
-Cả **696/696 mặt hàng có giá bán chưa xác minh** (673 giá từ dữ liệu mẫu, 23 giá tham khảo thị trường) và **696/696 mã vạch là mã nội bộ** (đầu số 20, không in trên bao bì — hàng Việt Nam thường bắt đầu 893). Chưa làm thì bán sai giá và quét hàng thật trên POS báo _"Không tìm thấy hàng"_.
+Giá bán của 696 mặt hàng đã nhập từ file ước tính (19/11, đánh dấu "giá đã xác minh") — **kiểm lại khi đi đếm hàng**. Cửa hàng không dùng mã vạch (19/11) → không cần điền mã vạch thật.
 
-- [ ] Trong file `~/Downloads/ton_dau_ky_mau.xlsx`, ô **xanh**:
-  - **Mã vạch thật (quét)**: bấm vào ô, quét mã trên bao bì (nhiều mã: cách nhau bằng `;`).
-  - **Giá bán (VND)**: giá bán thật theo cột "Đơn vị". Giá đúng rồi cũng gõ lại (so với cột "Giá bán hiện tại") — để đánh dấu đã kiểm.
-- [ ] Hàng hóa › **Mã vạch & giá từ file** › chọn chính file đó → xem kiểm tra (lỗi ghi đúng số hàng Excel) → **Ghi**. Có lỗi thì sửa trong Excel, chọn lại file. Làm được nhiều lần, cả trước và sau khi mở bán.
-- [ ] Mã vạch thật được thêm làm _mã vạch phụ_ (mã nội bộ vẫn giữ); giá đổi được ghi lịch sử giá; mặt hàng đã nhập giá được đánh dấu "giá đã xác minh".
+- [ ] Sửa giá từng mặt hàng ở Hàng hóa › **Thiết lập giá** (hoặc form hàng hóa); sửa nhiều mặt hàng: Hàng hóa › **Nhập từ file** › Giá bán & mã vạch (.xlsx).
 - [ ] Mặt hàng cửa hàng không bán: Hàng hóa › Danh sách hàng hóa › sửa › tắt "Đang kinh doanh" (để báo cáo và AI không tính).
-- Sửa giá từng mặt hàng ở Hàng hóa › Thiết lập giá (hoặc form hàng hóa) cũng được tính là _đã xác minh_.
-- Hàng chưa có mã thật: thu ngân tìm theo tên bằng **F2**.
 
 ### A6. Tài khoản nhân viên
 

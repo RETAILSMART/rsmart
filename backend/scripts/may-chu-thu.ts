@@ -99,4 +99,8 @@ for (const [ten, mk] of Object.entries(TEST_PASSWORDS))
   console.log(
     `  ${ten.padEnd(14)} ${mk}${mustChange.includes(ten) ? '   (phải đổi mật khẩu khi đăng nhập)' : ''}`,
   )
-console.log('Giao diện: cd web && npm run dev:backend → http://127.0.0.1:5173')
+console.log(
+  cfg.webDir
+    ? `Giao diện (bản build ${cfg.webDir}): http://127.0.0.1:${cfg.port}`
+    : 'Giao diện: cd web && npm run dev → http://127.0.0.1:5173 (hoặc chạy với RSMART_WEB_DIR=../web/dist-may-chu)',
+)
