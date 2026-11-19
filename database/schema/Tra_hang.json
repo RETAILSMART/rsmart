@@ -146,7 +146,7 @@
      },
      "lo": {
       "bsonType": "array",
-      "description": "Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng.",
+      "description": "Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. Rỗng ⇔ dòng combo (lô nằm ở thanhPhan[].lo — DMC-27).",
       "items": {
        "bsonType": "object",
        "description": "Một lô được trừ/cộng.",
@@ -165,6 +165,61 @@
          "description": "Số lượng theo đơn vị cơ bản.",
          "minimum": 0,
          "exclusiveMinimum": true
+        }
+       },
+       "additionalProperties": false
+      },
+      "minItems": 0
+     },
+     "thanhPhan": {
+      "bsonType": "array",
+      "description": "Trả dòng combo (DMC-27): thành phần trả về đúng lô đã bán.",
+      "items": {
+       "bsonType": "object",
+       "description": "Một thành phần.",
+       "required": [
+        "maSKU",
+        "soLuongQuyDoi",
+        "lo"
+       ],
+       "properties": {
+        "maSKU": {
+         "bsonType": "string",
+         "description": "Mã hàng thành phần.",
+         "pattern": "^SP\\d{6}$"
+        },
+        "soLuongQuyDoi": {
+         "bsonType": "decimal",
+         "description": "Số lượng thành phần (đơn vị cơ bản) = SL combo × định mức.",
+         "minimum": 0,
+         "exclusiveMinimum": true
+        },
+        "lo": {
+         "bsonType": "array",
+         "description": "Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng.",
+         "items": {
+          "bsonType": "object",
+          "description": "Một lô được trừ/cộng.",
+          "required": [
+           "maLoHang",
+           "soLuongQuyDoi"
+          ],
+          "properties": {
+           "maLoHang": {
+            "bsonType": "string",
+            "description": "Mã lô.",
+            "pattern": "^LH\\d{6}_\\d{4}$"
+           },
+           "soLuongQuyDoi": {
+            "bsonType": "decimal",
+            "description": "Số lượng theo đơn vị cơ bản.",
+            "minimum": 0,
+            "exclusiveMinimum": true
+           }
+          },
+          "additionalProperties": false
+         },
+         "minItems": 1
         }
        },
        "additionalProperties": false

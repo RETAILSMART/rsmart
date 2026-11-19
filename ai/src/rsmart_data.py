@@ -60,11 +60,12 @@ COLLECTIONS: Dict[str, Optional[Dict[str, int]]] = {
         "chiTiet.dong": 1, "chiTiet.maSKU": 1, "chiTiet.maDonVi": 1, "chiTiet.heSoQuyDoi": 1, "chiTiet.soLuong": 1,
         "chiTiet.soLuongQuyDoi": 1, "chiTiet.donGia": 1, "chiTiet.giamGiaDong": 1, "chiTiet.khuyenMai": 1,
         "chiTiet.laHangTang": 1, "chiTiet.giamGiaHoaDonPhanBo": 1, "chiTiet.thanhTien": 1, "chiTiet.giaVonDonVi": 1,
-        "chiTiet.lo": 1,
+        "chiTiet.lo": 1, "chiTiet.thanhPhan.maSKU": 1, "chiTiet.thanhPhan.soLuongQuyDoi": 1,  # combo — DMC-27
     },
     "Tra_hang": {
         "maTraHang": 1, "maHoaDonGoc": 1, "trangThai": 1, "thoiDiem": 1, "ngayNghiepVu": 1,
         "chiTiet.maSKU": 1, "chiTiet.soLuongQuyDoi": 1, "chiTiet.dongHoaDonGoc": 1, "chiTiet.thanhTienHoan": 1,
+        "chiTiet.thanhPhan.maSKU": 1, "chiTiet.thanhPhan.soLuongQuyDoi": 1,
     },
     "Su_kien_het_hang": None,
     "Lich_su_gia": None,

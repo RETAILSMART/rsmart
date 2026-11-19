@@ -481,6 +481,16 @@ export interface HoaDonRecord {
     thanhTien: number
     giaVonDonVi: number
     lo: DongLo[]
+    /** DMC-27: dòng combo — thành phần đã xuất theo lô (lo của dòng rỗng). */
+    thanhPhan?: Array<{
+      maSKU: string
+      soLuongQuyDoi: DecimalString
+      /** Số lượng thành phần trong 1 combo lúc bán. */
+      dinhMuc: DecimalString
+      giaVonDonVi: number
+      doanhThuPhanBo: number
+      lo: DongLo[]
+    }>
   }>
   tongTienHang: number
   giamGiaHoaDon: number
@@ -523,6 +533,8 @@ export interface DatHangRecord {
     donGia: number
     giamGiaDong: number
     thanhTien: number
+    /** DMC-27: đặt combo — thành phần đang giữ chỗ (chụp lúc đặt). */
+    thanhPhan?: Array<{ maSKU: string; soLuongQuyDoi: DecimalString }>
   }>
   tongTien: number
   tienCoc: number
@@ -558,6 +570,8 @@ export interface TraHangRecord {
     thanhTienHoan: number
     nhapLaiKho: boolean
     lo: DongLo[]
+    /** DMC-27: trả dòng combo — thành phần trả về đúng lô đã bán. */
+    thanhPhan?: Array<{ maSKU: string; soLuongQuyDoi: DecimalString; lo: DongLo[] }>
   }>
   tongTienHoan: number
   phiTraHang: number

@@ -74,6 +74,13 @@ export function parseSanPhamInput(b: Obj): Parsed<SanPhamInput> {
     need(bool(b.dangKinhDoanh), 'dangKinhDoanh')
     need(strOrNull(b.mucTonToiThieu), 'mucTonToiThieu')
     need(strOrNull(b.mucTonToiDa), 'mucTonToiDa')
+    need(
+      b.thanhPhanCombo === undefined ||
+        b.thanhPhanCombo === null ||
+        (Array.isArray(b.thanhPhanCombo) &&
+          b.thanhPhanCombo.every((c) => isObj(c) && str(c.maSKU) && str(c.soLuong))),
+      'thanhPhanCombo',
+    )
     const d = b as unknown as SanPhamInput
     // Chỉ lấy đúng các field cho phép (bỏ field lạ — giống additionalProperties: false)
     return {
@@ -102,6 +109,9 @@ export function parseSanPhamInput(b: Obj): Parsed<SanPhamInput> {
       dangKinhDoanh: d.dangKinhDoanh,
       mucTonToiThieu: d.mucTonToiThieu,
       mucTonToiDa: d.mucTonToiDa,
+      ...(d.thanhPhanCombo?.length
+        ? { thanhPhanCombo: d.thanhPhanCombo.map((c) => ({ maSKU: c.maSKU, soLuong: c.soLuong })) }
+        : {}),
     }
   })
 }

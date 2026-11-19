@@ -139,12 +139,28 @@ NGUOI_TAO = ma(P_ND, "Mã người dùng tạo chứng từ.")
 LOAI_DL = F(STR, "Nguồn gốc dữ liệu: MO_PHONG (demo), THAT (vận hành), NHAP_KIOTVIET (chuyển đổi).", enum=LOAI_DU_LIEU)
 
 
-def line_lo() -> F:
-    return A("Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng.",
+def line_lo(min_items: int = 1, desc: str = "Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng.") -> F:
+    return A(desc,
              O("Một lô được trừ/cộng.", {
                  "maLoHang": ma(P_LO, "Mã lô."),
                  "soLuongQuyDoi": positive_dec("Số lượng theo đơn vị cơ bản."),
-             }), minItems=1)
+             }), minItems=min_items)
+
+
+LO_DONG_BAN = ("Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. Rỗng ⇔ dòng combo "
+               "(lô nằm ở thanhPhan[].lo — DMC-27).")
+
+
+def combo_parts(desc: str, extra: Dict[str, F], lo: bool = True) -> F:
+    """Thành phần của dòng combo (DMC-27): mã hàng thành phần + số lượng cơ bản (+ lô đã trừ / cộng)."""
+    props = {
+        "maSKU": ma(P_SKU, "Mã hàng thành phần."),
+        "soLuongQuyDoi": positive_dec("Số lượng thành phần (đơn vị cơ bản) = SL combo × định mức."),
+    }
+    props.update(extra)
+    if lo:
+        props["lo"] = line_lo()
+    return A(desc, O("Một thành phần.", props), req=False, minItems=1)
 
 
 def common_line(extra: Dict[str, F]) -> Dict[str, F]:
@@ -359,6 +375,11 @@ coll("San_pham", "Hàng hóa", "Hàng hóa. Giá bán theo đơn vị cơ bản 
         "maVach": ma(P_EAN13, "Mã vạch của đơn vị này."),
     })),
     "loaiHang": F(STR, "Loại hàng.", enum=["HANG_HOA", "DICH_VU", "COMBO"]),
+    "thanhPhanCombo": A("Thành phần của hàng COMBO (DMC-27): combo không có tồn / lô riêng; bán combo trừ kho từng thành phần "
+                        "theo FEFO. Vắng với hàng thường.", O("Một thành phần.", {
+        "maSKU": ma(P_SKU, "Mã hàng thành phần (hàng hóa thường, quản lý tồn kho)."),
+        "soLuong": positive_dec("Số lượng thành phần trong 1 combo (đơn vị cơ bản của thành phần)."),
+    }), req=False, minItems=2, maxItems=20),
     "giaBan": money("Giá bán lẻ đơn vị cơ bản (VND, đã gồm thuế, bội số 100).", minimum=100, multipleOf=100),
     "giaVonThamKhao": money("Giá vốn tham khảo (dùng khi chưa có tồn kho). Giá vốn thực tế ở Ton_kho.giaVonBinhQuan."),
     "quyCach": F(STR, "Quy cách trích từ tên (VD 'hộp 1L', 'lốc 4 hộp 200ml').", null=True),
@@ -723,8 +744,14 @@ coll("Hoa_don", "Bán hàng", "Hóa đơn bán (header + dòng nhúng). Ghi cùn
         "laHangTang": F(BOOL, "Dòng quà tặng của KM tặng hàng (MUA_HANG_TANG_HANG) — báo cáo và AI-05 đọc thẳng, không suy luận (DMC-11)."),
         "giamGiaHoaDonPhanBo": money("Phần giảm giá hóa đơn phân bổ xuống dòng (theo tỷ lệ thành tiền)."),
         "thanhTien": money("= round(soLuong × donGia) − giamGiaDong − Σ khuyenMai.soTienGiam."),
-        "giaVonDonVi": money("Giá vốn bình quân / đơn vị cơ bản tại thời điểm bán."),
-        "lo": line_lo(),
+        "giaVonDonVi": money("Giá vốn bình quân / đơn vị cơ bản tại thời điểm bán (combo: Σ giá vốn thành phần × định mức)."),
+        "lo": line_lo(0, LO_DONG_BAN),
+        "thanhPhan": combo_parts("Dòng combo (DMC-27): thành phần đã xuất kho theo lô + giá vốn + doanh thu phân bổ theo tỷ lệ giá "
+                                 "bán lẻ (cho AI / báo cáo theo mặt hàng). Vắng với dòng thường.", {
+            "dinhMuc": positive_dec("Số lượng thành phần trong 1 combo lúc bán (đơn vị cơ bản) — trả k combo = k × định mức."),
+            "giaVonDonVi": money("Giá vốn bình quân / đơn vị cơ bản của thành phần lúc bán."),
+            "doanhThuPhanBo": money("Phần doanh thu thực thu của dòng (thành tiền − giảm giá hóa đơn phân bổ) chia cho thành phần."),
+        }),
     })), minItems=1),
     "tongTienHang": money("Σ thanhTien các dòng."),
     "giamGiaHoaDon": money("Giảm thủ công cả hóa đơn."),
@@ -775,7 +802,8 @@ coll("Tra_hang", "Bán hàng", "Khách trả hàng (theo hóa đơn gốc). Hoà
         "donGiaHoan": money("Đơn giá hoàn / đơn vị giao dịch — chỉ để hiển thị (= round(thanhTienHoan / soLuong))."),
         "thanhTienHoan": money("Tiền hoàn của dòng = phân bổ theo tỷ lệ số tiền khách thực trả của dòng gốc (sau KM và giảm giá hóa đơn phân bổ): round(thựcTrả × SL trả / SL mua); lần trả hết phần còn lại hoàn đúng phần dư để Σ các lần hoàn = số khách đã trả (DMC-06)."),
         "nhapLaiKho": F(BOOL, "false = hàng hỏng, chuyển xuất hủy."),
-        "lo": line_lo(),
+        "lo": line_lo(0, LO_DONG_BAN),
+        "thanhPhan": combo_parts("Trả dòng combo (DMC-27): thành phần trả về đúng lô đã bán.", {}),
     })), minItems=1),
     "tongTienHoan": money("Σ thanhTienHoan."),
     "phiTraHang": money("Phí trả hàng."),
@@ -801,6 +829,7 @@ coll("Dat_hang", "Bán hàng", "Đơn đặt hàng của khách (giữ chỗ →
         "donGia": money("Đơn giá."),
         "giamGiaDong": money("Giảm trên dòng."),
         "thanhTien": money("Thành tiền."),
+        "thanhPhan": combo_parts("Đặt combo (DMC-27): thành phần đang giữ chỗ (chụp lúc đặt).", {}, lo=False),
     })), minItems=1),
     "tongTien": money("Tổng tiền."),
     "tienCoc": money("Tiền cọc."),

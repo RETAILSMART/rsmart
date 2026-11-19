@@ -75,9 +75,24 @@ export async function assertInvariants() {
         lineAmount(l.soLuong, l.donGia) - l.giamGiaDong - km,
       )
       expect(l.soLuongQuyDoi).toBe(mulDecimal(l.soLuong, l.heSoQuyDoi))
-      expect(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi)), `${h.maHoaDon} Σ lô dòng ${l.dong}`).toBe(
-        l.soLuongQuyDoi,
-      )
+      if (l.thanhPhan) {
+        // DMC-27: dòng combo — không lô riêng; mỗi thành phần Σ lô = SL thành phần = SL combo × định mức
+        expect(l.lo, `${h.maHoaDon} dòng combo ${l.dong} không có lô riêng`).toEqual([])
+        for (const p of l.thanhPhan) {
+          expect(
+            sumDecimal(p.lo.map((x) => x.soLuongQuyDoi)),
+            `${h.maHoaDon} combo ${l.dong} ${p.maSKU}`,
+          ).toBe(p.soLuongQuyDoi)
+          expect(p.soLuongQuyDoi).toBe(mulDecimal(l.soLuongQuyDoi, p.dinhMuc))
+        }
+        expect(
+          l.thanhPhan.reduce((s, p) => s + p.doanhThuPhanBo, 0),
+          `${h.maHoaDon} combo ${l.dong} doanh thu phân bổ`,
+        ).toBe(l.thanhTien - l.giamGiaHoaDonPhanBo)
+      } else
+        expect(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi)), `${h.maHoaDon} Σ lô dòng ${l.dong}`).toBe(
+          l.soLuongQuyDoi,
+        )
       tong += l.thanhTien
     }
     const kmHd = h.khuyenMaiHoaDon.reduce((s, k) => s + k.soTienGiam, 0)
@@ -104,7 +119,11 @@ export async function assertInvariants() {
   }
   for (const t of traHang) {
     expect(t.tongTienHoan).toBe(t.chiTiet.reduce((s, l) => s + l.thanhTienHoan, 0))
-    for (const l of t.chiTiet) expect(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi))).toBe(l.soLuongQuyDoi)
+    for (const l of t.chiTiet)
+      if (l.thanhPhan)
+        for (const p of l.thanhPhan)
+          expect(sumDecimal(p.lo.map((x) => x.soLuongQuyDoi))).toBe(p.soLuongQuyDoi)
+      else expect(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi))).toBe(l.soLuongQuyDoi)
   }
   // ---- Đơn đặt (DMC-26): giữ chỗ = Σ đơn đang giữ; tiền đơn; phiếu cọc
   const giu = new Map<string, string>()
@@ -117,7 +136,8 @@ export async function assertInvariants() {
       expect(l.soLuongQuyDoi).toBe(mulDecimal(l.soLuong, l.heSoQuyDoi))
       tong += l.thanhTien
       if (d.trangThai === 'DA_XAC_NHAN')
-        giu.set(l.maSKU, addDecimal(giu.get(l.maSKU) ?? '0', l.soLuongQuyDoi))
+        for (const x of l.thanhPhan ?? [{ maSKU: l.maSKU, soLuongQuyDoi: l.soLuongQuyDoi }])
+          giu.set(x.maSKU, addDecimal(giu.get(x.maSKU) ?? '0', x.soLuongQuyDoi))
     }
     expect(d.tongTien, `${d.maDatHang} tổng`).toBe(tong)
     expect(d.tienCoc >= 0 && d.tienCoc <= d.tongTien, `${d.maDatHang} cọc`).toBe(true)

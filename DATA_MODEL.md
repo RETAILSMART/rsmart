@@ -856,6 +856,9 @@ Hàng hóa. Giá bán theo đơn vị cơ bản + danh sách đơn vị quy đ�
 | `donViQuyDoi[].giaBan` | int (VND) | ✓ |  | ≥ 100; bội 100 | Giá bán của đơn vị này (VND, bội số 100). |
 | `donViQuyDoi[].maVach` | string | ✓ |  | `^\d{13}$` | Mã vạch của đơn vị này. |
 | `loaiHang` | string | ✓ |  | ∈ {HANG_HOA, DICH_VU, COMBO} | Loại hàng. |
+| `thanhPhanCombo` | array<object> |  |  | ≥ 2 phần tử | Thành phần của hàng COMBO (DMC-27): combo không có tồn / lô riêng; bán combo trừ kho từng thành phần theo FEFO. Vắng với hàng thường. |
+| `thanhPhanCombo[].maSKU` | string | ✓ |  | `^SP\d{6}$` | Mã hàng thành phần (hàng hóa thường, quản lý tồn kho). |
+| `thanhPhanCombo[].soLuong` | Decimal128 | ✓ |  | > 0 | Số lượng thành phần trong 1 combo (đơn vị cơ bản của thành phần). |
 | `giaBan` | int (VND) | ✓ |  | ≥ 100; bội 100 | Giá bán lẻ đơn vị cơ bản (VND, đã gồm thuế, bội số 100). |
 | `giaVonThamKhao` | int (VND) | ✓ |  | ≥ 0 | Giá vốn tham khảo (dùng khi chưa có tồn kho). Giá vốn thực tế ở Ton_kho.giaVonBinhQuan. |
 | `quyCach` | string | ✓ | ✓ |  | Quy cách trích từ tên (VD 'hộp 1L', 'lốc 4 hộp 200ml'). |
@@ -1311,10 +1314,19 @@ Hóa đơn bán (header + dòng nhúng). Ghi cùng transaction với The_kho, Lo
 | `chiTiet[].laHangTang` | bool | ✓ |  |  | Dòng quà tặng của KM tặng hàng (MUA_HANG_TANG_HANG) — báo cáo và AI-05 đọc thẳng, không suy luận (DMC-11). |
 | `chiTiet[].giamGiaHoaDonPhanBo` | int (VND) | ✓ |  | ≥ 0 | Phần giảm giá hóa đơn phân bổ xuống dòng (theo tỷ lệ thành tiền). |
 | `chiTiet[].thanhTien` | int | ✓ |  | ≥ 0 | = round(soLuong × donGia) − giamGiaDong − Σ khuyenMai.soTienGiam. |
-| `chiTiet[].giaVonDonVi` | int (VND) | ✓ |  | ≥ 0 | Giá vốn bình quân / đơn vị cơ bản tại thời điểm bán. |
-| `chiTiet[].lo` | array<object> | ✓ |  | ≥ 1 phần tử | Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. |
+| `chiTiet[].giaVonDonVi` | int (VND) | ✓ |  | ≥ 0 | Giá vốn bình quân / đơn vị cơ bản tại thời điểm bán (combo: Σ giá vốn thành phần × định mức). |
+| `chiTiet[].lo` | array<object> | ✓ |  | ≥ 0 phần tử | Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. Rỗng ⇔ dòng combo (lô nằm ở thanhPhan[].lo — DMC-27). |
 | `chiTiet[].lo[].maLoHang` | string | ✓ |  | `^LH\d{6}_\d{4}$` | Mã lô. |
 | `chiTiet[].lo[].soLuongQuyDoi` | Decimal128 | ✓ |  | > 0 | Số lượng theo đơn vị cơ bản. |
+| `chiTiet[].thanhPhan` | array<object> |  |  | ≥ 1 phần tử | Dòng combo (DMC-27): thành phần đã xuất kho theo lô + giá vốn + doanh thu phân bổ theo tỷ lệ giá bán lẻ (cho AI / báo cáo theo mặt hàng). Vắng với dòng thường. |
+| `chiTiet[].thanhPhan[].maSKU` | string | ✓ |  | `^SP\d{6}$` | Mã hàng thành phần. |
+| `chiTiet[].thanhPhan[].soLuongQuyDoi` | Decimal128 | ✓ |  | > 0 | Số lượng thành phần (đơn vị cơ bản) = SL combo × định mức. |
+| `chiTiet[].thanhPhan[].dinhMuc` | Decimal128 | ✓ |  | > 0 | Số lượng thành phần trong 1 combo lúc bán (đơn vị cơ bản) — trả k combo = k × định mức. |
+| `chiTiet[].thanhPhan[].giaVonDonVi` | int (VND) | ✓ |  | ≥ 0 | Giá vốn bình quân / đơn vị cơ bản của thành phần lúc bán. |
+| `chiTiet[].thanhPhan[].doanhThuPhanBo` | int (VND) | ✓ |  | ≥ 0 | Phần doanh thu thực thu của dòng (thành tiền − giảm giá hóa đơn phân bổ) chia cho thành phần. |
+| `chiTiet[].thanhPhan[].lo` | array<object> | ✓ |  | ≥ 1 phần tử | Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. |
+| `chiTiet[].thanhPhan[].lo[].maLoHang` | string | ✓ |  | `^LH\d{6}_\d{4}$` | Mã lô. |
+| `chiTiet[].thanhPhan[].lo[].soLuongQuyDoi` | Decimal128 | ✓ |  | > 0 | Số lượng theo đơn vị cơ bản. |
 | `tongTienHang` | int | ✓ |  | ≥ 0 | Σ thanhTien các dòng. |
 | `giamGiaHoaDon` | int | ✓ |  | ≥ 0 | Giảm thủ công cả hóa đơn. |
 | `khuyenMaiHoaDon` | array<object> | ✓ |  |  | KM cấp hóa đơn. |
@@ -1364,9 +1376,15 @@ Khách trả hàng (theo hóa đơn gốc). Hoàn theo giá thực trả; nhập
 | `chiTiet[].donGiaHoan` | int (VND) | ✓ |  | ≥ 0 | Đơn giá hoàn / đơn vị giao dịch — chỉ để hiển thị (= round(thanhTienHoan / soLuong)). |
 | `chiTiet[].thanhTienHoan` | int (VND) | ✓ |  | ≥ 0 | Tiền hoàn của dòng = phân bổ theo tỷ lệ số tiền khách thực trả của dòng gốc (sau KM và giảm giá hóa đơn phân bổ): round(thựcTrả × SL trả / SL mua); lần trả hết phần còn lại hoàn đúng phần dư để Σ các lần hoàn = số khách đã trả (DMC-06). |
 | `chiTiet[].nhapLaiKho` | bool | ✓ |  |  | false = hàng hỏng, chuyển xuất hủy. |
-| `chiTiet[].lo` | array<object> | ✓ |  | ≥ 1 phần tử | Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. |
+| `chiTiet[].lo` | array<object> | ✓ |  | ≥ 0 phần tử | Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. Rỗng ⇔ dòng combo (lô nằm ở thanhPhan[].lo — DMC-27). |
 | `chiTiet[].lo[].maLoHang` | string | ✓ |  | `^LH\d{6}_\d{4}$` | Mã lô. |
 | `chiTiet[].lo[].soLuongQuyDoi` | Decimal128 | ✓ |  | > 0 | Số lượng theo đơn vị cơ bản. |
+| `chiTiet[].thanhPhan` | array<object> |  |  | ≥ 1 phần tử | Trả dòng combo (DMC-27): thành phần trả về đúng lô đã bán. |
+| `chiTiet[].thanhPhan[].maSKU` | string | ✓ |  | `^SP\d{6}$` | Mã hàng thành phần. |
+| `chiTiet[].thanhPhan[].soLuongQuyDoi` | Decimal128 | ✓ |  | > 0 | Số lượng thành phần (đơn vị cơ bản) = SL combo × định mức. |
+| `chiTiet[].thanhPhan[].lo` | array<object> | ✓ |  | ≥ 1 phần tử | Phân bổ số lượng theo lô (FEFO). Tổng soLuongQuyDoi = soLuongQuyDoi của dòng. |
+| `chiTiet[].thanhPhan[].lo[].maLoHang` | string | ✓ |  | `^LH\d{6}_\d{4}$` | Mã lô. |
+| `chiTiet[].thanhPhan[].lo[].soLuongQuyDoi` | Decimal128 | ✓ |  | > 0 | Số lượng theo đơn vị cơ bản. |
 | `tongTienHoan` | int | ✓ |  | ≥ 0 | Σ thanhTienHoan. |
 | `phiTraHang` | int | ✓ |  | ≥ 0 | Phí trả hàng. |
 | `phuongThucHoan` | string | ✓ |  | ∈ {TIEN_MAT, CHUYEN_KHOAN, THE, VI_DIEN_TU} | Phương thức hoàn. |
@@ -1401,6 +1419,9 @@ Khách trả hàng (theo hóa đơn gốc). Hoàn theo giá thực trả; nhập
 | `chiTiet[].donGia` | int (VND) | ✓ |  | ≥ 0 | Đơn giá. |
 | `chiTiet[].giamGiaDong` | int | ✓ |  | ≥ 0 | Giảm trên dòng. |
 | `chiTiet[].thanhTien` | int (VND) | ✓ |  | ≥ 0 | Thành tiền. |
+| `chiTiet[].thanhPhan` | array<object> |  |  | ≥ 1 phần tử | Đặt combo (DMC-27): thành phần đang giữ chỗ (chụp lúc đặt). |
+| `chiTiet[].thanhPhan[].maSKU` | string | ✓ |  | `^SP\d{6}$` | Mã hàng thành phần. |
+| `chiTiet[].thanhPhan[].soLuongQuyDoi` | Decimal128 | ✓ |  | > 0 | Số lượng thành phần (đơn vị cơ bản) = SL combo × định mức. |
 | `tongTien` | int (VND) | ✓ |  | ≥ 0 | Tổng tiền. |
 | `tienCoc` | int (VND) | ✓ |  | ≥ 0 | Tiền cọc. |
 | `phuongThucCoc` | string | ✓ | ✓ | ∈ {TIEN_MAT, CHUYEN_KHOAN, THE, VI_DIEN_TU} | Phương thức nhận cọc (null khi không cọc) — hoàn cọc bằng đúng phương thức này (DMC-26). |

@@ -2,7 +2,7 @@
 
 > Nền tảng quản lý bán lẻ (POS · kho · mua hàng · khuyến mại · công nợ · báo cáo) **tương đương KiotViet** cho tạp hóa / siêu thị mini / cửa hàng tiện lợi Việt Nam, cộng thêm **lớp AI vận hành**: dự báo nhu cầu 7 ngày, cảnh báo tồn kho, đề xuất nhập hàng, đề xuất giảm giá, đánh giá hiệu quả khuyến mãi.
 >
-> Cập nhật lần cuối: **2026-11-19** (Đặt hàng giữ hàng cho khách — DMC-26; Phase 6 · S7: AI-01 v5 học thêm hóa đơn thật KiotViet của một cửa hàng khác; Phase 5 xong — B1–B6: backend + đăng nhập thật, mọi module P0 trên MongoDB, Phụ lục C trên backend, đối soát, POS bán khi mất mạng; Phase 6 · S1: AI đọc DB `rsmart`; Phase 6 · S2: AI dựng lịch sử bán từ hóa đơn; Phase 6 · S3: AI-01 v4 21 ngày + P50/P90/P95 + bảng điểm phương pháp; Phase 6 · S4: AI-02 theo xác suất hết hàng, AI-04 phân vị / newsvendor / ABC-XYZ, mô phỏng chính sách; Phase 6 · S5: AI-03 theo độ co giãn + giờ vàng + tồn chậm, AI-05 phản thực + khoảng tin cậy; Phase 6 · S6: chạy ngầm theo module, máy chủ chạy AI 02:00, theo dõi + huấn luyện lại; trước pilot: sao lưu, chế độ bán thật + tồn đầu kỳ, POS tải lại trang khi mất mạng, khách hỏi mà hết hàng F7, Báo cáo › Theo dõi chạy thử — DMC-25). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
+> Cập nhật lần cuối: **2026-11-19** (Hàng combo — DMC-27; Đặt hàng giữ hàng cho khách — DMC-26; Phase 6 · S7: AI-01 v5 học thêm hóa đơn thật KiotViet của một cửa hàng khác; Phase 5 xong — B1–B6: backend + đăng nhập thật, mọi module P0 trên MongoDB, Phụ lục C trên backend, đối soát, POS bán khi mất mạng; Phase 6 · S1: AI đọc DB `rsmart`; Phase 6 · S2: AI dựng lịch sử bán từ hóa đơn; Phase 6 · S3: AI-01 v4 21 ngày + P50/P90/P95 + bảng điểm phương pháp; Phase 6 · S4: AI-02 theo xác suất hết hàng, AI-04 phân vị / newsvendor / ABC-XYZ, mô phỏng chính sách; Phase 6 · S5: AI-03 theo độ co giãn + giờ vàng + tồn chậm, AI-05 phản thực + khoảng tin cậy; Phase 6 · S6: chạy ngầm theo module, máy chủ chạy AI 02:00, theo dõi + huấn luyện lại; trước pilot: sao lưu, chế độ bán thật + tồn đầu kỳ, POS tải lại trang khi mất mạng, khách hỏi mà hết hàng F7, Báo cáo › Theo dõi chạy thử — DMC-25). Ngôn ngữ làm việc: tiếng Việt. Identifier trong code: theo quy ước hiện có (collection `Pascal_Snake` tiếng Việt không dấu, field `camelCase` tiếng Việt không dấu, code Python tiếng Anh).
 
 ---
 
@@ -75,7 +75,7 @@ retailsmart/                      ← thư mục làm việc hiện tại
     ├── reports/                  ← báo cáo markdown + snapshot CSV
     ├── notebooks/01_data_preprocessing.ipynb      ← file rỗng (0 byte)
     ├── data/raw/kiotviet/ + data/processed/kiotviet/ ← S7: hóa đơn KiotViet 09/2026 của cửa hàng khác + bộ kéo dài (gitignore)
-    ├── tests/                    ← 315 test unittest (database/seed + bộ hóa đơn mẫu tests/fixtures/rsmart_hoa_don_mau.json.gz, không cần MongoDB), PASS toàn bộ (~10 giây)
+    ├── tests/                    ← 316 test unittest (database/seed + bộ hóa đơn mẫu tests/fixtures/rsmart_hoa_don_mau.json.gz, không cần MongoDB), PASS toàn bộ (~10 giây)
     └── legacy/                   ← pipeline Favorita (Ecuador) tách khỏi src/ ngày 16/11 (F-15) + 5 test riêng
 ```
 
@@ -191,7 +191,7 @@ cd web && npm run e2e:may-chu             # e2e bản build do máy chủ phục
 # Môi trường AI
 python3.13 -m venv ai/.venv && ai/.venv/bin/pip install -r ai/requirements.txt
 
-# Toàn bộ test AI (315 test, ~20s, tự đọc database/seed + bộ hóa đơn mẫu). Đặt output ra thư mục tạm để test không ghi đè ai/outputs
+# Toàn bộ test AI (316 test, ~20s, tự đọc database/seed + bộ hóa đơn mẫu). Đặt output ra thư mục tạm để test không ghi đè ai/outputs
 RETAILSMART_AI_OUTPUT_DIR=/tmp/ai_out ai/.venv/bin/python -m unittest discover -s ai/tests
 ai/.venv/bin/python -m unittest ai/tests/test_retailsmart_forecast.py      # 1 file
 
@@ -250,7 +250,7 @@ Cột "Dữ liệu cho AI" là các field **phải ghi lại từ ngày đầu**
 | Hàng hóa thường, nhiều mã vạch, nhiều đơn vị tính quy đổi (thùng/lốc/chai) | P0 | `heSoQuyDoi`; giá theo từng đơn vị | đơn vị cơ bản |
 | Danh mục 3 cấp, thương hiệu, thuộc tính/biến thể | P0 | Danh mục đã có 44 mã | `maDanhMuc` |
 | Hàng **Lô – Hạn sử dụng** | P0 | Bật/tắt theo SKU (`theoDoiHanSuDung`); `deHong` | `ngaySanXuat`, `hanSuDung` → **HSD thực tế cho AI-04** |
-| Hàng Combo – Đóng gói | P1 | Trừ kho thành phần khi bán combo | phân rã về SKU thành phần |
+| Hàng Combo — ✅ 19/11 (đóng gói sẵn có tồn riêng: để sau) | P1 | Combo 2–20 thành phần, giá riêng, giá vốn tự tính, có thể bán = số bộ ghép được; bán / trả nguyên bộ / hủy / đặt combo trừ hoặc giữ kho từng thành phần FEFO; thành phần ngừng KD → combo ngừng bán — DMC-27 | phân rã về SKU thành phần (`chiTiet[].thanhPhan`: lô, định mức, giá vốn, doanh thu phân bổ theo giá lẻ); AI-01 cộng nhu cầu combo vào thành phần |
 | Hàng dịch vụ (không tồn kho) | P2 | — | loại khỏi AI |
 | Thiết lập giá, bảng giá theo chi nhánh / nhóm KH / thời gian | P0 (giá chung) · P1 (bảng giá) | **Lịch sử giá** bắt buộc | `Lich_su_gia` → độ co giãn giá (AI-03) |
 | Kiểm kho (theo lô) | P0 | Phiếu tạm → cân bằng kho → ledger điều chỉnh | chênh lệch kiểm kê (hao hụt) |
@@ -509,7 +509,7 @@ Thứ tự module và trạng thái chạy: `export_ai_outputs.py` → `outputs/
 - Mô phỏng FEFO kỹ: giữ chỗ, hết hạn trong lead time, hàng chờ nhập đúng ngày, không trừ trùng.
 - Rào chắn tài chính: trần giảm cấu hình được, biên ≥ 5% với sàn cứng, làm tròn lên để bảo vệ biên; không kích hoạt MOQ khi `Q_raw = 0`.
 - Trạng thái loại trừ lẫn nhau + `INSUFFICIENT_*` thay vì đoán; báo cáo nêu rõ giới hạn.
-- Test unittest PASS toàn bộ (315 sau S7, 19/11).
+- Test unittest PASS toàn bộ (316 sau combo, 19/11).
 
 ### 13.3 Lỗi đã xác minh (ID dùng trong commit/PR)
 | ID | Mức | Vấn đề | Bằng chứng | Hướng sửa |
@@ -594,7 +594,7 @@ Tài liệu nền: Syntetos & Boylan (2005) về phân loại cầu; kết quả
 ## 16. Kiểm thử & quality gates
 
 ### 16.1 Test hiện có
-`ai/tests/`: 315 test unittest (bộ KiotViet: ghép nhóm / đơn vị có thật, làm sạch + ẩn danh, hệ số nhân, kéo dài không rò rỉ từ ngày chấm, file ngoài git — S7; AI-01 pipeline/forecast + F-03, AI-02, AI-03, AI-04, AI-05, đọc rsmart/HSD/lead time/F-07/F-14, synthetic generator, backend bridge, lịch sử bán từ hóa đơn + chuỗi AI trên hóa đơn mẫu — S2; âm lịch, đặc trưng v4, phương pháp/khoảng dự báo, bảng điểm, phương pháp quản lý bật — S3; phân phối nhu cầu, AI-02 xác suất + cảnh báo phụ, hàng chờ nhập có ngày, AI-04 phân vị / newsvendor / lịch giao / MOQ / ABC-XYZ, mô phỏng chính sách — S4; làm tròn F-16, độ co giãn, tối ưu kỳ vọng, giờ vàng, tồn chậm, phản thực + khoảng tin cậy AI-05 — S5; lịch sử đầu ra, so đề xuất ngầm với thực tế, PSI, huấn luyện lại — S6; khách hỏi mà hết hàng → ngày bị kiểm duyệt + lý do AI-02/04 — 18/11); `ai/legacy/`: 5 test Favorita. Bộ hóa đơn mẫu sinh qua API POS: `cd web && npm run fixtures:ai-hoa-don` (test web báo khi file lệch nghiệp vụ). Chạy trước và sau mọi thay đổi AI (§5).
+`ai/tests/`: 316 test unittest (bộ KiotViet: ghép nhóm / đơn vị có thật, làm sạch + ẩn danh, hệ số nhân, kéo dài không rò rỉ từ ngày chấm, file ngoài git — S7; AI-01 pipeline/forecast + F-03, AI-02, AI-03, AI-04, AI-05, đọc rsmart/HSD/lead time/F-07/F-14, synthetic generator, backend bridge, lịch sử bán từ hóa đơn + chuỗi AI trên hóa đơn mẫu — S2; âm lịch, đặc trưng v4, phương pháp/khoảng dự báo, bảng điểm, phương pháp quản lý bật — S3; phân phối nhu cầu, AI-02 xác suất + cảnh báo phụ, hàng chờ nhập có ngày, AI-04 phân vị / newsvendor / lịch giao / MOQ / ABC-XYZ, mô phỏng chính sách — S4; làm tròn F-16, độ co giãn, tối ưu kỳ vọng, giờ vàng, tồn chậm, phản thực + khoảng tin cậy AI-05 — S5; lịch sử đầu ra, so đề xuất ngầm với thực tế, PSI, huấn luyện lại — S6; khách hỏi mà hết hàng → ngày bị kiểm duyệt + lý do AI-02/04 — 18/11); `ai/legacy/`: 5 test Favorita. Bộ hóa đơn mẫu sinh qua API POS: `cd web && npm run fixtures:ai-hoa-don` (test web báo khi file lệch nghiệp vụ). Chạy trước và sau mọi thay đổi AI (§5).
 
 ### 16.2 Test bắt buộc phải thêm
 - **F-02:** mọi `maDanhMuc` của SKU `deHong=true` có HSD đo được (từ lô) hoặc cấu hình tường minh; fallback thì test fail.

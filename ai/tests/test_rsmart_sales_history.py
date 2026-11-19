@@ -227,6 +227,27 @@ class TestSalesHistoryRules(unittest.TestCase):
         self.assertNotIn("SP000041", h.sku_start)  # lô hết hạn trước khi mở POS, chưa từng bán
         self.assertEqual(h.frame[h.frame["sku"] == "SP000013"]["sales_units"].sum(), 0)
 
+    def test_combo_line_counts_component_demand(self):
+        """DMC-27: dòng combo → nhu cầu của từng thành phần (combo không có tồn / dự báo riêng); trả combo trừ thành phần."""
+        combo = inv("HD1", "2026-03-01T09:00:00", sku="SP999999", qty="2")
+        combo["chiTiet"][0]["lo"] = []
+        combo["chiTiet"][0]["thanhPhan"] = [
+            {"maSKU": "SP000001", "soLuongQuyDoi": "4", "dinhMuc": "2", "lo": []},
+            {"maSKU": "SP000013", "soLuongQuyDoi": "2", "dinhMuc": "1", "lo": []},
+        ]
+        ret = {"maTraHang": "TH1", "maHoaDonGoc": "HD1", "trangThai": "HOAN_THANH", "thoiDiem": utc("2026-03-02T10:00:00"),
+               "ngayNghiepVu": "2026-03-02",
+               "chiTiet": [{"maSKU": "SP999999", "soLuongQuyDoi": "1", "dongHoaDonGoc": 1, "thanhTienHoan": 45000,
+                            "thanhPhan": [{"maSKU": "SP000001", "soLuongQuyDoi": "2"}, {"maSKU": "SP000013", "soLuongQuyDoi": "1"}]}]}
+        snap = tiny_snapshot([combo, inv("HD2", "2026-03-10T09:00:00")],
+                             [lot("SP000001", "2026-02-01"), lot("SP000013", "2026-02-01")], returns=[ret])
+        h = build_sales_history(snap, as_of=date(2026, 3, 11))
+        f = h.frame.set_index(["date", "sku"])["sales_units"]
+        self.assertEqual(f[("2026-03-01", "SP000001")], 2.0)  # 4 bán qua combo − 2 trả
+        self.assertEqual(f[("2026-03-01", "SP000013")], 1.0)
+        self.assertNotIn("SP999999", set(h.frame["sku"]))
+        self.assertEqual(h.stats["outsideCatalog"] if "outsideCatalog" in h.stats else 0, 0)
+
     def test_today_is_never_in_history(self):
         snap = tiny_snapshot([inv("HD1", "2026-03-01T09:00:00"), inv("HD2", "2026-03-21T01:00:00")],
                              [lot("SP000001", "2026-02-01")])

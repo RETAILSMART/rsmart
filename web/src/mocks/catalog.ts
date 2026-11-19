@@ -10,7 +10,9 @@ import type {
   SanPhamChiTiet,
   SanPhamListItem,
 } from '../api/types.ts'
+import { soBoGhepDuoc } from '../domain/combo.ts'
 import { isPositiveDecimal, sumDecimal } from '../domain/decimal.ts'
+import { lineAmount } from '../domain/money.ts'
 import {
   availableQuantity,
   compareFefo,
@@ -92,6 +94,57 @@ export async function loadCatalog(today: LocalDate): Promise<CatalogContext> {
   }
 }
 
+const spCache = new WeakMap<CatalogContext, Map<string, SanPhamRecord>>()
+const spBy = (ctx: CatalogContext) => {
+  let m = spCache.get(ctx)
+  if (!m) spCache.set(ctx, (m = new Map(ctx.sanPham.map((s) => [s.maSKU, s]))))
+  return m
+}
+
+/** Có thể bán của một hàng thường (đơn vị cơ bản). */
+export function coTheBanCua(ctx: CatalogContext, maSKU: string) {
+  const rules = { soNgayNgungBanTruocHSD: ctx.cauHinh.tonKho.soNgayNgungBanTruocHSD }
+  return availableQuantity(
+    ctx.lotsBy.get(maSKU) ?? [],
+    ctx.tonBy.get(maSKU)?.soLuongDaGiuCho ?? '0',
+    ctx.today,
+    rules,
+  )
+}
+
+/** Combo (DMC-27): số bộ ghép được, thành phần hiển thị, cảnh báo thành phần ngừng kinh doanh, giá vốn hiện tại. */
+function comboView(ctx: CatalogContext, sp: SanPhamRecord) {
+  const by = spBy(ctx)
+  const unit = (ma: string) => ctx.donViBy.get(ma)?.tenDonVi ?? ma
+  const parts = (sp.thanhPhanCombo ?? []).map((c) => {
+    const t = by.get(c.maSKU)
+    return {
+      maSKU: c.maSKU,
+      soLuong: c.soLuong,
+      tenSanPham: t?.tenSanPham ?? c.maSKU,
+      tenDonVi: t ? unit(t.maDonVi) : '',
+      soLuongCoTheBan: coTheBanCua(ctx, c.maSKU),
+      dangKinhDoanh: !!t?.dangKinhDoanh,
+    }
+  })
+  const ngung = parts.filter((p) => !p.dangKinhDoanh)
+  const soBo = soBoGhepDuoc(parts, (m) => parts.find((p) => p.maSKU === m)?.soLuongCoTheBan)
+  const giaVon = parts.reduce((s, p) => {
+    const t = by.get(p.maSKU)
+    return (
+      s + lineAmount(p.soLuong, Math.max(t?.giaVonThamKhao ?? 0, ctx.tonBy.get(p.maSKU)?.giaVonBinhQuan ?? 0))
+    )
+  }, 0)
+  return {
+    parts,
+    soBo: ngung.length ? '0' : soBo,
+    canhBao: ngung.length
+      ? `Thành phần ngừng kinh doanh: ${ngung.map((p) => p.tenSanPham).join(', ')}`
+      : null,
+    giaVon,
+  }
+}
+
 /** Một dòng danh sách hàng hóa. `withCost` = vai trò có quyền GIA_VON_XEM. */
 export function toListItem(ctx: CatalogContext, sp: SanPhamRecord, withCost: boolean): SanPhamListItem {
   const { giaVonThamKhao: _cost, donViQuyDoi, ...rest } = sp
@@ -119,6 +172,22 @@ export function toListItem(ctx: CatalogContext, sp: SanPhamRecord, withCost: boo
   if (withCost) {
     item.giaVonBinhQuan = ton?.giaVonBinhQuan ?? null
     item.giaVonKiemSanBien = Math.max(sp.giaVonThamKhao, ton?.giaVonBinhQuan ?? 0)
+  }
+  if (sp.loaiHang === 'COMBO') {
+    const c = comboView(ctx, sp)
+    Object.assign(item, {
+      soLuongTon: c.soBo,
+      soLuongCoTheBan: c.soBo,
+      soLuongHetHan: '0',
+      soLoHetHanConTon: 0,
+      hsdGanNhat: null,
+      thanhPhanComboChiTiet: c.parts,
+      canhBaoCombo: c.canhBao,
+    })
+    if (withCost) {
+      item.giaVonBinhQuan = null
+      item.giaVonKiemSanBien = c.giaVon
+    }
   }
   return item
 }

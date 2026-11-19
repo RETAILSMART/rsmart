@@ -211,6 +211,8 @@ export interface SanPham {
   maDonVi: string
   donViQuyDoi: DonViQuyDoi[]
   loaiHang: 'HANG_HOA' | 'DICH_VU' | 'COMBO'
+  /** Hàng COMBO (DMC-27): thành phần + số lượng (đơn vị cơ bản của thành phần) trong 1 combo. Vắng với hàng thường. */
+  thanhPhanCombo?: ThanhPhanCombo[]
   giaBan: Vnd
   giaVonThamKhao: Vnd
   quyCach: string | null
@@ -228,6 +230,19 @@ export interface SanPham {
   nguonGia: string
   ngayTao: IsoInstant
   ngayCapNhat: IsoInstant
+}
+
+export interface ThanhPhanCombo {
+  maSKU: string
+  soLuong: DecimalString
+}
+
+/** Thành phần combo khi hiển thị (danh sách / chi tiết hàng hóa). */
+export interface ThanhPhanComboHienThi extends ThanhPhanCombo {
+  tenSanPham: string
+  tenDonVi: string
+  soLuongCoTheBan: DecimalString
+  dangKinhDoanh: boolean
 }
 
 export interface DonViHienThi {
@@ -261,6 +276,10 @@ export interface SanPhamListItem extends Omit<SanPham, 'giaVonThamKhao' | 'donVi
   giaVonBinhQuan?: Vnd | null
   /** Giá vốn dùng để kiểm sàn biên khi đặt giá = max(giá vốn tham khảo, giá vốn bình quân). Chỉ có khi có GIA_VON_XEM. */
   giaVonKiemSanBien?: Vnd
+  /** Combo (DMC-27): thành phần kèm tên + có thể bán; "có thể bán" của combo = số bộ ghép được. */
+  thanhPhanComboChiTiet?: ThanhPhanComboHienThi[]
+  /** Combo không bán được vì thành phần ngừng kinh doanh (tên thành phần) — null khi bán được. */
+  canhBaoCombo?: string | null
 }
 
 export type LocTonKho = 'CON_HANG' | 'HET_HANG' | 'DUOI_DINH_MUC' | 'VUOT_DINH_MUC'

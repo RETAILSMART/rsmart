@@ -85,7 +85,7 @@
 |---|---|---|---|---|---|---|---|
 | PATCH | `/bang-gia` | `GIA_BAN_SUA` | — | — | `CapNhatGiaBody` | `ItemResponse<CapNhatGiaKetQua>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_SAN_PHAM` |
 | POST | `/san-pham` | `HANG_HOA_SUA` | `GIA_VON_XEM` | — | `SanPhamInput` | `ItemResponse<SanPhamChiTiet>` | 400 tham số, 400 dữ liệu, 409 `TRUNG_MA_PLU`, 409 `TRUNG_MA_VACH` |
-| PUT | `/san-pham/:maSKU` | `HANG_HOA_SUA` | `GIA_VON_XEM` | — | `SanPhamUpdateBody` | `ItemResponse<SanPhamChiTiet>` | 400 tham số, 400 dữ liệu, 403 `KHONG_CO_QUYEN`, 404 `KHONG_TIM_THAY_SAN_PHAM`, 409 `KHONG_DOI_DON_VI_CO_BAN`, 409 `KHONG_DOI_THEO_DOI_HSD`, 409 `TRUNG_MA_PLU`, 409 `TRUNG_MA_VACH`, 409 `XUNG_DOT_PHIEN_BAN` |
+| PUT | `/san-pham/:maSKU` | `HANG_HOA_SUA` | `GIA_VON_XEM` | — | `SanPhamUpdateBody` | `ItemResponse<SanPhamChiTiet>` | 400 tham số, 400 dữ liệu, 403 `KHONG_CO_QUYEN`, 404 `KHONG_TIM_THAY_SAN_PHAM`, 409 `KHONG_DOI_DON_VI_CO_BAN`, 409 `KHONG_DOI_LOAI_HANG`, 409 `KHONG_DOI_THEO_DOI_HSD`, 409 `TRUNG_MA_PLU`, 409 `TRUNG_MA_VACH`, 409 `XUNG_DOT_PHIEN_BAN` |
 
 ## Kho: lô, kiểm kho, xuất hủy
 
@@ -313,6 +313,7 @@
 | 409 | `HOA_DON_DA_HUY` | Hóa đơn … đã hủy | `services/banHang.ts` |
 | 409 | `KHONG_CON_NO` | Cửa hàng không còn nợ … | `services/muaHang.ts` |
 | 409 | `KHONG_DOI_DON_VI_CO_BAN` | Hàng đã có lô/tồn kho — không đổi được đơn vị cơ bản | `services/sanPham.ts` |
+| 409 | `KHONG_DOI_LOAI_HANG` | Hàng thường không đổi thành combo — tạo combo mới | `services/sanPham.ts` |
 | 409 | `KHONG_DOI_THEO_DOI_HSD` | Hàng đã có lô — không bật/tắt được theo dõi hạn sử dụng | `services/sanPham.ts` |
 | 409 | `KHONG_KET_THUC_DUOC` | Chỉ kết thúc được đơn đang nhận một phần | `services/muaHang.ts` |
 | 409 | `KM_HET_HAN` | … đã quá ngày kết thúc — sửa ngày hoặc tạo KM mới | `services/khuyenMai.ts` |
@@ -325,7 +326,7 @@
 | 409 | `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` | Phương pháp này chưa đạt điều kiện trên bảng điểm AI-01 (cần ≥ 8 tuần hóa đơn, sai số thấp hơn trung bình 14 ngày ít nhất 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95) | `services/thietLap.ts` |
 | 409 | `SAI_TRANG_THAI` | Không thể chuyển … từ … sang … | `services/khuyenMai.ts` |
 | 409 | `SAO_LUU_KHONG_KHA_DUNG` | Bản demo không sao lưu — sao lưu chạy trên máy chủ backend | `handlers/thietLap.ts` |
-| 409 | `TON_KHO_KHONG_DU` | Lô … chỉ còn … | `services/banHang.ts`, `services/inventory.ts` |
+| 409 | `TON_KHO_KHONG_DU` | …: thiếu … … | `services/banHang.ts`, `services/inventory.ts` |
 | 409 | `TONG_TIEN_DA_THAY_DOI` | Khuyến mại vừa thay đổi — khách cần trả …, POS đang thu … | `services/banHang.ts` |
 | 409 | `TRUNG_MA_PLU` | Mã PLU … đã dùng cho … | `services/sanPham.ts` |
 | 409 | `TRUNG_MA_VACH` | Mã vạch … đã dùng cho … — nhập mã vạch khác | `services/sanPham.ts` |
@@ -335,7 +336,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (162 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (164 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -790,6 +791,10 @@ export interface SanPhamListItem extends Omit<SanPham, 'giaVonThamKhao' | 'donVi
   giaVonBinhQuan?: Vnd | null
   /** Giá vốn dùng để kiểm sàn biên khi đặt giá = max(giá vốn tham khảo, giá vốn bình quân). Chỉ có khi có GIA_VON_XEM. */
   giaVonKiemSanBien?: Vnd
+  /** Combo (DMC-27): thành phần kèm tên + có thể bán; "có thể bán" của combo = số bộ ghép được. */
+  thanhPhanComboChiTiet?: ThanhPhanComboHienThi[]
+  /** Combo không bán được vì thành phần ngừng kinh doanh (tên thành phần) — null khi bán được. */
+  canhBaoCombo?: string | null
 }
 
 export interface SanPham {
@@ -805,6 +810,8 @@ export interface SanPham {
   maDonVi: string
   donViQuyDoi: DonViQuyDoi[]
   loaiHang: 'HANG_HOA' | 'DICH_VU' | 'COMBO'
+  /** Hàng COMBO (DMC-27): thành phần + số lượng (đơn vị cơ bản của thành phần) trong 1 combo. Vắng với hàng thường. */
+  thanhPhanCombo?: ThanhPhanCombo[]
   giaBan: Vnd
   giaVonThamKhao: Vnd
   quyCach: string | null
@@ -831,10 +838,23 @@ export interface DonViQuyDoi {
   maVach: string
 }
 
+export interface ThanhPhanCombo {
+  maSKU: string
+  soLuong: DecimalString
+}
+
 // ---------- Hàng hóa ----------
 export type DieuKienBaoQuan = 'THUONG' | 'MAT' | 'DONG_LANH'
 
 export type LoaiDuLieu = 'MO_PHONG' | 'THAT' | 'NHAP_KIOTVIET'
+
+/** Thành phần combo khi hiển thị (danh sách / chi tiết hàng hóa). */
+export interface ThanhPhanComboHienThi extends ThanhPhanCombo {
+  tenSanPham: string
+  tenDonVi: string
+  soLuongCoTheBan: DecimalString
+  dangKinhDoanh: boolean
+}
 
 export interface LoHangChiTiet {
   maLoHang: string

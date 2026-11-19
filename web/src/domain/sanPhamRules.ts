@@ -46,6 +46,11 @@ export interface SanPhamInput {
   dangKinhDoanh: boolean
   mucTonToiThieu: DecimalString | null
   mucTonToiDa: DecimalString | null
+  /**
+   * Hàng COMBO (DMC-27): 2–20 thành phần (hàng thường), số lượng theo đơn vị cơ bản của thành phần. Chỉ khai khi TẠO
+   * (loại hàng không đổi sau khi tạo); sửa combo thì gửi lại danh sách thành phần. Vắng / null = hàng thường.
+   */
+  thanhPhanCombo?: Array<{ maSKU: string; soLuong: DecimalString }> | null
 }
 
 export interface SanPhamRuleContext {

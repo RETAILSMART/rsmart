@@ -4,8 +4,9 @@
  */
 import type { MaVachGiaDong, MaVachGiaDongKetQua, MaVachGiaKetQua } from '../../api/types.ts'
 import { internalBarcode, internalUnitBarcode, isValidSecondaryBarcode } from '../../domain/barcode.ts'
-import { normalizeDecimal } from '../../domain/decimal.ts'
-import { isVnd } from '../../domain/money.ts'
+import { compareDecimal, isDecimalString, normalizeDecimal } from '../../domain/decimal.ts'
+import { isVnd, lineAmount } from '../../domain/money.ts'
+import { isQuantityValidForUnit } from '../../domain/uom.ts'
 import {
   DANH_MUC_HAN_CHE_TUOI,
   type SanPhamInput,
@@ -80,6 +81,69 @@ function clean(input: SanPhamInput): SanPhamInput {
   }
 }
 
+/** Thành phần combo đã kiểm (DMC-27). */
+interface ComboChuan {
+  thanhPhan: NonNullable<SanPhamRecord['thanhPhanCombo']>
+  giaVon: number
+  hanCheDoTuoi: 18 | null
+}
+
+export const COMBO_TOI_THIEU = 2
+export const COMBO_TOI_DA = 20
+
+/**
+ * Hàng COMBO (DMC-27, chủ dự án chốt 19/11/2026): 2–20 thành phần là hàng thường đang kinh doanh, không trùng, số lượng
+ * hợp lệ theo đơn vị cơ bản của thành phần; combo không có đơn vị quy đổi, không theo dõi HSD, không dễ hỏng, đơn vị
+ * không lẻ. Giá vốn = Σ max(giá vốn tham khảo, bình quân) × số lượng; có bia → hạn chế 18 tuổi.
+ */
+function chuanCombo(tx: Tx, ctx: ServiceContext, input: SanPhamInput, selfSKU: string | null): ComboChuan {
+  const list = input.thanhPhanCombo ?? []
+  const errors: Record<string, string> = {}
+  if (list.length < COMBO_TOI_THIEU || list.length > COMBO_TOI_DA)
+    errors.thanhPhanCombo = `Combo gồm ${COMBO_TOI_THIEU}–${COMBO_TOI_DA} mặt hàng thành phần`
+  if (input.donViQuyDoi.length) errors.donViQuyDoi = 'Combo không có đơn vị quy đổi'
+  if (input.theoDoiHanSuDung) errors.theoDoiHanSuDung = 'Combo không theo dõi HSD (lô nằm ở thành phần)'
+  if (input.deHong) errors.deHong = 'Combo không đánh dấu dễ hỏng'
+  if (input.mucTonToiThieu || input.mucTonToiDa) errors.mucTonToiThieu = 'Combo không có định mức tồn'
+  const units = new Map(tx.all('Don_vi_tinh').map((d) => [d.maDonVi, d]))
+  if (units.get(input.maDonVi)?.choPhepSoLe) errors.maDonVi = 'Combo bán theo đơn vị nguyên (bộ, cái, hộp…)'
+  const products = new Map(tx.all('San_pham').map((x) => [x.maSKU, x]))
+  const ton = new Map(
+    tx
+      .all('Ton_kho')
+      .filter((t) => t.maCuaHang === ctx.maCuaHang)
+      .map((t) => [t.maSKU, t]),
+  )
+  const seen = new Set<string>()
+  let giaVon = 0
+  let tuoi: 18 | null = null
+  const thanhPhan = list.map((c, i) => {
+    const path = `thanhPhanCombo.${i}`
+    const sp = products.get(c.maSKU)
+    if (!sp || c.maSKU === selfSKU) errors[`${path}.maSKU`] = `Không có hàng ${c.maSKU}`
+    else if (sp.loaiHang !== 'HANG_HOA') errors[`${path}.maSKU`] = `${sp.tenSanPham} không phải hàng thường`
+    else if (!sp.dangKinhDoanh) errors[`${path}.maSKU`] = `${sp.tenSanPham} đã ngừng kinh doanh`
+    if (seen.has(c.maSKU)) errors[`${path}.maSKU`] = 'Thành phần bị lặp'
+    seen.add(c.maSKU)
+    const qty = (c.soLuong ?? '').trim()
+    const unit = sp ? units.get(sp.maDonVi) : undefined
+    if (!isDecimalString(qty) || compareDecimal(qty, '0') <= 0) errors[`${path}.soLuong`] = 'Số lượng > 0'
+    else if (unit && !isQuantityValidForUnit(qty, unit))
+      errors[`${path}.soLuong`] = unit.choPhepSoLe
+        ? `Tối đa ${unit.soChuSoThapPhan} chữ số thập phân`
+        : `${unit.tenDonVi} không cho số lẻ`
+    if (sp && !errors[`${path}.soLuong`] && isDecimalString(qty)) {
+      const cost = Math.max(sp.giaVonThamKhao, ton.get(sp.maSKU)?.giaVonBinhQuan ?? 0)
+      giaVon += lineAmount(qty, cost)
+      if (sp.hanCheDoTuoi) tuoi = sp.hanCheDoTuoi
+    }
+    return { maSKU: c.maSKU, soLuong: isDecimalString(qty) ? normalizeDecimal(qty) : qty }
+  })
+  if (Object.keys(errors).length)
+    throw invalid(`Combo chưa hợp lệ (${Object.keys(errors).length} lỗi)`, { truongLoi: errors })
+  return { thanhPhan, giaVon, hanCheDoTuoi: tuoi }
+}
+
 function assertValid(input: SanPhamInput, rc: SanPhamRuleContext): void {
   const errors = validateSanPham(input, rc)
   if (Object.keys(errors).length) {
@@ -131,8 +195,10 @@ function buildRecord(
   input: SanPhamInput,
   base: Partial<SanPhamRecord> & Pick<SanPhamRecord, 'maSKU'>,
   ctx: ServiceContext,
+  combo: ComboChuan | null = null,
 ): SanPhamRecord {
   return {
+    ...(combo ? { thanhPhanCombo: combo.thanhPhan } : {}),
     _id: base._id ?? newObjectId(new Date(ctx.now)),
     maSKU: base.maSKU,
     maSKUCu: base.maSKUCu ?? [],
@@ -149,7 +215,7 @@ function buildRecord(
       giaBan: d.giaBan,
       maVach: d.maVach ?? internalUnitBarcode(base.maSKU, Number(d.heSoQuyDoi)),
     })),
-    loaiHang: base.loaiHang ?? 'HANG_HOA',
+    loaiHang: combo ? 'COMBO' : (base.loaiHang ?? 'HANG_HOA'),
     giaBan: input.giaBan,
     giaVonThamKhao: input.giaVonThamKhao,
     quyCach: input.quyCach,
@@ -157,7 +223,9 @@ function buildRecord(
     deHong: input.deHong,
     dieuKienBaoQuan: input.dieuKienBaoQuan,
     soNgayCanhBaoHSD: input.soNgayCanhBaoHSD,
-    hanCheDoTuoi: DANH_MUC_HAN_CHE_TUOI[input.maDanhMuc] ?? null,
+    hanCheDoTuoi: combo
+      ? (combo.hanCheDoTuoi ?? DANH_MUC_HAN_CHE_TUOI[input.maDanhMuc] ?? null)
+      : (DANH_MUC_HAN_CHE_TUOI[input.maDanhMuc] ?? null),
     thueSuatGTGT: input.thueSuatGTGT,
     moTa: input.moTa,
     anhSanPham: base.anhSanPham ?? [],
@@ -192,10 +260,12 @@ function assertGeneratedCodesFree(record: SanPhamRecord, rc: SanPhamRuleContext)
 
 export function createSanPham(tx: Tx, ctx: ServiceContext, raw: SanPhamInput): SanPhamRecord {
   const input = clean(raw)
+  const combo = input.thanhPhanCombo?.length ? chuanCombo(tx, ctx, input, null) : null
+  if (combo) input.giaVonThamKhao = combo.giaVon // giá vốn combo tự tính từ thành phần
   const rc = ruleContext(tx, ctx, null)
   assertValid(input, rc)
   const { ma: maSKU } = nextCounter(tx, 'SP')
-  const record = buildRecord(input, { maSKU }, ctx)
+  const record = buildRecord(input, { maSKU }, ctx, combo)
   assertGeneratedCodesFree(record, rc)
   tx.put('San_pham', record)
   tx.put('Ton_kho', {
@@ -238,6 +308,9 @@ export function updateSanPham(
     )
   }
   const input = clean(raw)
+  // DMC-27: loại hàng không đổi sau khi tạo; combo sửa thì gửi lại thành phần
+  if (current.loaiHang !== 'COMBO' && input.thanhPhanCombo?.length)
+    throw new BusinessError(409, 'KHONG_DOI_LOAI_HANG', 'Hàng thường không đổi thành combo — tạo combo mới')
   const hasLots = tx.all('Lo_hang').some((l) => l.maSKU === maSKU)
   if (hasLots && input.maDonVi !== current.maDonVi) {
     throw new BusinessError(
@@ -253,9 +326,12 @@ export function updateSanPham(
       'Hàng đã có lô — không bật/tắt được theo dõi hạn sử dụng',
     )
   }
+  const combo = current.loaiHang === 'COMBO' ? chuanCombo(tx, ctx, input, maSKU) : null
+  if (combo) input.giaVonThamKhao = combo.giaVon
   const rc = ruleContext(tx, ctx, maSKU)
+  if (combo) rc.giaVonBinhQuan = null // combo không có tồn riêng
   assertValid(input, rc)
-  const record = buildRecord(input, current, ctx)
+  const record = buildRecord(input, current, ctx, combo)
   assertGeneratedCodesFree(record, rc)
   const before = pricesOf(current)
   const after = pricesOf(record)

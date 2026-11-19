@@ -333,7 +333,17 @@ export async function doiSoatBanHang(db: Db, maCuaHang = 'CH001'): Promise<KetQu
         sai(`dòng ${l.dong}: thành tiền ${l.thanhTien} ≠ SL × đơn giá − giảm giá − KM`)
       if (compareDecimal(l.soLuongQuyDoi, mulDecimal(l.soLuong, l.heSoQuyDoi)) !== 0)
         sai(`dòng ${l.dong}: số lượng quy đổi sai`)
-      if (compareDecimal(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi)), l.soLuongQuyDoi) !== 0)
+      if (l.thanhPhan) {
+        // DMC-27: dòng combo — lô ở từng thành phần; doanh thu phân bổ đủ
+        for (const p of l.thanhPhan) {
+          if (compareDecimal(sumDecimal(p.lo.map((x) => x.soLuongQuyDoi)), p.soLuongQuyDoi) !== 0)
+            sai(`dòng ${l.dong} (combo): Σ lô ${p.maSKU} ≠ số lượng thành phần`)
+          if (compareDecimal(p.soLuongQuyDoi, mulDecimal(l.soLuongQuyDoi, p.dinhMuc)) !== 0)
+            sai(`dòng ${l.dong} (combo): ${p.maSKU} ≠ SL combo × định mức`)
+        }
+        if (l.thanhPhan.reduce((x, p) => x + p.doanhThuPhanBo, 0) !== l.thanhTien - l.giamGiaHoaDonPhanBo)
+          sai(`dòng ${l.dong} (combo): doanh thu phân bổ ≠ thực thu của dòng`)
+      } else if (compareDecimal(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi)), l.soLuongQuyDoi) !== 0)
         sai(`dòng ${l.dong}: Σ lô ≠ số lượng quy đổi`)
       tong += l.thanhTien
     }
@@ -375,8 +385,9 @@ export async function doiSoatBanHang(db: Db, maCuaHang = 'CH001'): Promise<KetQu
     if (t.tongTienHoan !== t.chiTiet.reduce((x, l) => x + l.thanhTienHoan, 0))
       push('TRA_HANG_SAI_SO_HOC', t.maTraHang, `tổng hoàn ${t.tongTienHoan} ≠ Σ dòng`)
     for (const l of t.chiTiet)
-      if (compareDecimal(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi)), l.soLuongQuyDoi) !== 0)
-        push('TRA_HANG_SAI_SO_HOC', t.maTraHang, `dòng ${l.dong}: Σ lô ≠ số lượng quy đổi`)
+      for (const x of l.thanhPhan ?? [{ maSKU: l.maSKU, soLuongQuyDoi: l.soLuongQuyDoi, lo: l.lo }])
+        if (compareDecimal(sumDecimal(x.lo.map((y) => y.soLuongQuyDoi)), x.soLuongQuyDoi) !== 0)
+          push('TRA_HANG_SAI_SO_HOC', t.maTraHang, `dòng ${l.dong}: Σ lô ${x.maSKU} ≠ số lượng quy đổi`)
     if (t.trangThai !== 'HOAN_THANH') continue
     const chi = quy.get(t.maTraHang)?.chi ?? 0
     if (chi !== t.tongTienHoan)
@@ -405,7 +416,9 @@ export async function doiSoatBanHang(db: Db, maCuaHang = 'CH001'): Promise<KetQu
   for await (const raw of db.collection('Dat_hang').find({ maCuaHang })) {
     const d = fromBson(raw) as DatHangRecord
     if (d.trangThai === 'DA_XAC_NHAN')
-      for (const l of d.chiTiet) giu.set(l.maSKU, addDecimal(giu.get(l.maSKU) ?? '0', l.soLuongQuyDoi))
+      for (const l of d.chiTiet)
+        for (const x of l.thanhPhan ?? [{ maSKU: l.maSKU, soLuongQuyDoi: l.soLuongQuyDoi }])
+          giu.set(x.maSKU, addDecimal(giu.get(x.maSKU) ?? '0', x.soLuongQuyDoi))
     const q = quy.get(d.maDatHang)
     const hoan = d.xuLyCoc === 'HOAN_COC' ? d.tienCoc : 0
     if ((q?.thu ?? 0) !== d.tienCoc || (q?.chi ?? 0) !== hoan)

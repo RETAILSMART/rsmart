@@ -166,6 +166,15 @@ def _empty(stats: Dict[str, Any]) -> SalesHistory:
     return SalesHistory(pd.DataFrame(columns=FRAME_COLUMNS), None, None, {}, stats)
 
 
+def _line_units(line: Dict[str, Any]) -> List[Tuple[Any, float]]:
+    """(mã hàng, số lượng cơ bản) của một dòng hóa đơn / phiếu trả. Dòng combo (DMC-27) → nhu cầu của từng thành phần
+    (combo không có tồn riêng, không dự báo riêng)."""
+    parts = line.get("thanhPhan")
+    if parts:
+        return [(p.get("maSKU"), num(p.get("soLuongQuyDoi"))) for p in parts]
+    return [(line.get("maSKU"), num(line.get("soLuongQuyDoi")))]
+
+
 def build_sales_history(
     snap: RsmartSnapshot,
     as_of: Optional[date] = None,
@@ -202,14 +211,14 @@ def build_sales_history(
         done += 1
         offline += 1 if h.get("banOffline") else 0
         for line in h.get("chiTiet") or []:
-            sku = line.get("maSKU")
-            if sku not in products:
-                outside_catalog += 1
-                continue
-            units[(d, sku)] += num(line.get("soLuongQuyDoi"))
-            if line.get("khuyenMai") or line.get("laHangTang"):
-                promo.add((d, sku))
-            first_sale[sku] = min(first_sale.get(sku, d), d)
+            for sku, qty in _line_units(line):
+                if sku not in products:
+                    outside_catalog += 1
+                    continue
+                units[(d, sku)] += qty
+                if line.get("khuyenMai") or line.get("laHangTang"):
+                    promo.add((d, sku))
+                first_sale[sku] = min(first_sale.get(sku, d), d)
 
     # 2. Trả hàng trong 7 ngày → trừ vào ngày bán gốc
     returns_applied = returns_ignored = 0
@@ -225,9 +234,10 @@ def build_sales_history(
             returns_ignored += 1
             continue
         for line in t.get("chiTiet") or []:
-            key = (sale_d, line.get("maSKU"))
-            if key in units:
-                units[key] = max(0.0, units[key] - num(line.get("soLuongQuyDoi")))
+            for sku, qty in _line_units(line):
+                key = (sale_d, sku)
+                if key in units:
+                    units[key] = max(0.0, units[key] - qty)
         returns_applied += 1
 
     # 3. Ngày mở bán: lô còn hạn tại ngày bắt đầu của cửa hàng (nhập trước hoặc sau đó) hoặc lần bán đầu tiên

@@ -15,12 +15,14 @@ import type { Tx } from '../db.ts'
 import type { DatHangRecord } from '../records.ts'
 import { edit } from './core.ts'
 
-/** Σ số lượng (đơn vị cơ bản) theo mặt hàng của các dòng đơn đặt. */
+/** Σ số lượng (đơn vị cơ bản) theo mặt hàng CÓ TỒN của các dòng đơn đặt (dòng combo → thành phần — DMC-27). */
 export function soLuongTheoMatHang(
-  chiTiet: ReadonlyArray<Pick<DatHangRecord['chiTiet'][number], 'maSKU' | 'soLuongQuyDoi'>>,
+  chiTiet: ReadonlyArray<Pick<DatHangRecord['chiTiet'][number], 'maSKU' | 'soLuongQuyDoi' | 'thanhPhan'>>,
 ): Map<string, DecimalString> {
   const out = new Map<string, DecimalString>()
-  for (const l of chiTiet) out.set(l.maSKU, addDecimal(out.get(l.maSKU) ?? '0', l.soLuongQuyDoi))
+  for (const l of chiTiet)
+    for (const x of l.thanhPhan ?? [{ maSKU: l.maSKU, soLuongQuyDoi: l.soLuongQuyDoi }])
+      out.set(x.maSKU, addDecimal(out.get(x.maSKU) ?? '0', x.soLuongQuyDoi))
   return out
 }
 
@@ -55,7 +57,10 @@ export function donDangGiu(tx: Tx, maSKU: string, tru?: string | null): string[]
   return tx
     .all('Dat_hang')
     .filter(
-      (d) => d.trangThai === 'DA_XAC_NHAN' && d.maDatHang !== tru && d.chiTiet.some((l) => l.maSKU === maSKU),
+      (d) =>
+        d.trangThai === 'DA_XAC_NHAN' &&
+        d.maDatHang !== tru &&
+        d.chiTiet.some((l) => l.maSKU === maSKU || l.thanhPhan?.some((x) => x.maSKU === maSKU)),
     )
     .map((d) => d.maDatHang)
     .sort()

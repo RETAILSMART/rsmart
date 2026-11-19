@@ -59,7 +59,38 @@ function ThongTinTab({ sp, rules }: { sp: SanPhamChiTiet; rules: ExpiryRules | u
     { key: 'quyCach', label: 'Quy cách', children: sp.quyCach ?? '—' },
     { key: 'giaBan', label: 'Giá bán', children: <MoneyText value={sp.giaBan} /> },
   ]
-  if (hasCost) {
+  if (sp.loaiHang === 'COMBO') {
+    // DMC-27: combo — thành phần + số bộ ghép được (không có tồn / lô riêng)
+    items.push({
+      key: 'thanhPhan',
+      label: 'Thành phần combo',
+      span: 'filled',
+      children: (
+        <span aria-label="Thành phần combo">
+          {(sp.thanhPhanComboChiTiet ?? []).map((c, i) => (
+            <span key={c.maSKU}>
+              {i ? ' + ' : ''}
+              <QtyText value={c.soLuong} unit={c.tenDonVi} /> {c.tenSanPham}
+              {c.dangKinhDoanh ? '' : ' (ngừng kinh doanh)'}
+            </span>
+          ))}
+          {sp.canhBaoCombo ? <Typography.Text type="danger"> — {sp.canhBaoCombo}</Typography.Text> : null}
+          <br />
+          <Typography.Text type="secondary">
+            Có thể bán: <QtyText value={sp.soLuongCoTheBan} unit={sp.donVi.tenDonVi} /> (số bộ ghép được từ
+            tồn thành phần)
+          </Typography.Text>
+        </span>
+      ),
+    })
+    if (hasCost && sp.giaVonKiemSanBien !== undefined)
+      items.push({
+        key: 'giaVonCombo',
+        label: 'Giá vốn combo',
+        children: <MoneyText value={sp.giaVonKiemSanBien} />,
+      })
+  }
+  if (hasCost && sp.loaiHang !== 'COMBO') {
     items.push(
       {
         key: 'giaVon',

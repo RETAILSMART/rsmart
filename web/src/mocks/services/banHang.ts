@@ -44,6 +44,7 @@ import { INVENTORY_COLLECTIONS, type StockMovement, postMovements } from './inve
 import { type DoiTacSoQuy, addCashbook } from './soQuy.ts'
 import { createKiemKho } from './kiemKho.ts'
 import { dangGiu, doiGiuCho, donDangGiu, soLuongTheoMatHang } from './giuCho.ts'
+import { chiaTheoTyLe } from '../../domain/combo.ts'
 
 /**
  * Collection nhỏ (theo danh mục hàng / cấu hình) — nạp đầy đủ. Hóa đơn, phiếu trả, sổ quỹ, ca, khách hàng lớn dần theo
@@ -289,6 +290,20 @@ export function adjustShiftCash(tx: Tx, maCa: string, thu: number, chi: number):
   })
 }
 
+/** Lô đã trừ / cộng của một dòng: dòng thường theo `lo`, dòng combo theo lô của từng thành phần (DMC-27). */
+export function loCuaDong(l: {
+  maSKU: string
+  lo: readonly DongLo[]
+  thanhPhan?: ReadonlyArray<{ maSKU: string; lo: readonly DongLo[] }>
+}): Array<{ maSKU: string; maLoHang: string; soLuong: string }> {
+  return [
+    ...l.lo.map((x) => ({ maSKU: l.maSKU, maLoHang: x.maLoHang, soLuong: x.soLuongQuyDoi })),
+    ...(l.thanhPhan ?? []).flatMap((p) =>
+      p.lo.map((x) => ({ maSKU: p.maSKU, maLoHang: x.maLoHang, soLuong: x.soLuongQuyDoi })),
+    ),
+  ]
+}
+
 /** Gộp biến động theo lô (mỗi lô đúng 1 bút toán / chứng từ). */
 function mergeByLot(
   entries: Array<{ maSKU: string; maLoHang: string; soLuong: string }>,
@@ -528,6 +543,16 @@ export function createHoaDon(
     const sp = products.get(d.maSKU)
     if (!sp) throw invalid(`Không có hàng ${d.maSKU}`)
     if (!sp.dangKinhDoanh && !dh) errors[`${path}.maSKU`] = `${sp.tenSanPham} đã ngừng kinh doanh`
+    // DMC-27: combo — không chọn lô tay (lô theo thành phần, FEFO), thành phần phải còn kinh doanh
+    const combo = sp.loaiHang === 'COMBO' ? (sp.thanhPhanCombo ?? []) : null
+    if (combo) {
+      if (d.lo?.length)
+        throw invalid(`${sp.tenSanPham}: combo không chọn lô — lô theo từng thành phần (FEFO)`)
+      const ngung = combo.filter((c) => !products.get(c.maSKU)?.dangKinhDoanh)
+      if (ngung.length && !dh)
+        errors[`${path}.maSKU`] =
+          `${sp.tenSanPham}: thành phần ngừng kinh doanh (${ngung.map((c) => products.get(c.maSKU)?.tenSanPham ?? c.maSKU).join(', ')})`
+    } else if (sp.loaiHang !== 'HANG_HOA') throw invalid(`${sp.tenSanPham} không bán ở quầy`)
     const conv = d.maDonVi === sp.maDonVi ? null : sp.donViQuyDoi.find((q) => q.maDonVi === d.maDonVi)
     if (d.maDonVi !== sp.maDonVi && !conv) throw invalid(`${sp.maSKU} không bán theo đơn vị ${d.maDonVi}`)
     const heSo = conv ? conv.heSoQuyDoi : '1'
@@ -545,8 +570,13 @@ export function createHoaDon(
     }
     if (!isVnd(d.giamGiaDong) || d.giamGiaDong < 0)
       errors[`${path}.giamGiaDong`] = 'Giảm giá là số nguyên ≥ 0'
-    return { d, sp, heSo, giaHienTai, path }
+    return { d, sp, heSo, giaHienTai, path, combo }
   })
+  /** Số lượng cơ bản cần theo MẶT HÀNG CÓ TỒN (combo → thành phần). */
+  const canTheoMatHang = (l: (typeof lines)[number]): Array<[string, string]> => {
+    const q = mulDecimal(l.d.soLuong, l.heSo)
+    return l.combo ? l.combo.map((c) => [c.maSKU, mulDecimal(q, c.soLuong)]) : [[l.sp.maSKU, q]]
+  }
   if (priceChanges.length && offline) {
     throw new BusinessError(
       409,
@@ -581,8 +611,10 @@ export function createHoaDon(
     const need = new Map<string, { qty: string; ten: string }>()
     for (const l of lines) {
       if (l.d.lo?.length) continue
-      const cur = need.get(l.sp.maSKU) ?? { qty: '0', ten: l.sp.tenSanPham }
-      need.set(l.sp.maSKU, { ...cur, qty: addDecimal(cur.qty, mulDecimal(l.d.soLuong, l.heSo)) })
+      for (const [maSKU, qty] of canTheoMatHang(l)) {
+        const cur = need.get(maSKU) ?? { qty: '0', ten: products.get(maSKU)?.tenSanPham ?? maSKU }
+        need.set(maSKU, { ...cur, qty: addDecimal(cur.qty, qty) })
+      }
     }
     for (const [maSKU, { qty, ten }] of need) {
       const avail = sellableQuantity(lotsOf(maSKU), sale.today, rules)
@@ -596,7 +628,7 @@ export function createHoaDon(
   }
 
   const banDuocTruoc = new Map(
-    [...new Set(lines.map((l) => l.sp.maSKU))].map((m) => [
+    [...new Set(lines.flatMap((l) => canTheoMatHang(l).map(([m]) => m)))].map((m) => [
       m,
       sellableQuantity(lotsOf(m), sale.today, rules),
     ]),
@@ -604,6 +636,34 @@ export function createHoaDon(
   // Lô: FEFO tự động hoặc lô thu ngân chọn — chỉ lô còn bán được, không bao giờ bán âm (INV-08, INV-09)
   const lineLots = lines.map((l, i) => {
     const soLuongQuyDoi = mulDecimal(l.d.soLuong, l.heSo)
+    if (l.combo) {
+      // DMC-27: combo — mỗi thành phần xuất FEFO; dòng combo không có lô riêng
+      const parts = l.combo.map((c) => {
+        const need = mulDecimal(soLuongQuyDoi, c.soLuong)
+        const r = allocateFefo(lotsOf(c.maSKU), need, sale.today, rules)
+        if (isPositiveDecimal(r.soLuongThieu)) {
+          throw new BusinessError(
+            409,
+            'TON_KHO_KHONG_DU',
+            `${l.sp.tenSanPham}: thiếu ${r.soLuongThieu} ${products.get(c.maSKU)?.tenSanPham ?? c.maSKU}`,
+            { dong: i + 1, maSKU: c.maSKU },
+          )
+        }
+        const lo = r.phanBo.map((x) => ({ maLoHang: x.maLoHang, soLuongQuyDoi: x.soLuong }))
+        for (const a of lo) {
+          const lot = edit(lotsOf(c.maSKU).find((x) => x.maLoHang === a.maLoHang) as LoHangRecord)
+          lot.soLuongTon = subDecimal(lot.soLuongTon, a.soLuongQuyDoi)
+          remaining.set(lot.maLoHang, lot)
+        }
+        return {
+          maSKU: c.maSKU,
+          soLuongQuyDoi: normalizeDecimal(need),
+          dinhMuc: normalizeDecimal(c.soLuong),
+          lo,
+        }
+      })
+      return { soLuongQuyDoi, alloc: [] as DongLo[], parts }
+    }
     let alloc: DongLo[]
     if (l.d.lo && l.d.lo.length) {
       const sum = sumDecimal(l.d.lo.map((x) => x.soLuongQuyDoi))
@@ -643,16 +703,12 @@ export function createHoaDon(
       lot.soLuongTon = subDecimal(lot.soLuongTon, a.soLuongQuyDoi)
       remaining.set(lot.maLoHang, lot)
     }
-    return { soLuongQuyDoi, alloc }
+    return { soLuongQuyDoi, alloc, parts: null }
   })
   // DMC-26: không bán vào phần hàng đang giữ cho đơn đặt (khác) — offline thì chỉ cảnh báo (đã bán thật)
   const daDung = new Map<string, string>()
-  lines.forEach((l, i) =>
-    daDung.set(
-      l.sp.maSKU,
-      addDecimal(daDung.get(l.sp.maSKU) ?? '0', (lineLots[i] as (typeof lineLots)[number]).soLuongQuyDoi),
-    ),
-  )
+  for (const l of lines)
+    for (const [m, q] of canTheoMatHang(l)) daDung.set(m, addDecimal(daDung.get(m) ?? '0', q))
   for (const [maSKU, used] of daDung) {
     const giu = dangGiu(tx, ctx.maCuaHang, maSKU)
     if (!isPositiveDecimal(giu)) continue
@@ -863,8 +919,26 @@ export function createHoaDon(
           laHangTang: false,
           giamGiaHoaDonPhanBo: r.giamGiaHoaDonPhanBo,
           thanhTien: r.thanhTien,
-          giaVonDonVi: stock.get(l.sp.maSKU)?.giaVonBinhQuan ?? 0,
+          giaVonDonVi: ll.parts
+            ? ll.parts.reduce((g, p) => g + lineAmount(p.dinhMuc, stock.get(p.maSKU)?.giaVonBinhQuan ?? 0), 0)
+            : (stock.get(l.sp.maSKU)?.giaVonBinhQuan ?? 0),
           lo: ll.alloc,
+          ...(ll.parts
+            ? {
+                thanhPhan: (() => {
+                  const parts = ll.parts
+                  const dt = chiaTheoTyLe(
+                    r.thanhTien - r.giamGiaHoaDonPhanBo,
+                    parts.map((p) => lineAmount(p.soLuongQuyDoi, products.get(p.maSKU)?.giaBan ?? 0)),
+                  )
+                  return parts.map((p, j) => ({
+                    ...p,
+                    giaVonDonVi: stock.get(p.maSKU)?.giaVonBinhQuan ?? 0,
+                    doanhThuPhanBo: dt[j] ?? 0,
+                  }))
+                })(),
+              }
+            : {}),
         }
       })
       .concat(
@@ -926,11 +1000,7 @@ export function createHoaDon(
   postMovements(
     tx,
     sale,
-    mergeByLot(
-      doc.chiTiet.flatMap((l) =>
-        l.lo.map((x) => ({ maSKU: l.maSKU, maLoHang: x.maLoHang, soLuong: x.soLuongQuyDoi })),
-      ),
-    ).map((m): StockMovement => ({
+    mergeByLot(doc.chiTiet.flatMap((l) => loCuaDong(l))).map((m): StockMovement => ({
       maSKU: m.maSKU,
       maLoHang: m.maLoHang,
       soLuongThayDoi: `-${m.soLuong}`,
@@ -989,11 +1059,7 @@ export function cancelHoaDon(tx: Tx, ctx: ServiceContext, maHoaDon: string, lyDo
   postMovements(
     tx,
     ctx,
-    mergeByLot(
-      doc.chiTiet.flatMap((l) =>
-        l.lo.map((x) => ({ maSKU: l.maSKU, maLoHang: x.maLoHang, soLuong: x.soLuongQuyDoi })),
-      ),
-    ).map((m): StockMovement => ({
+    mergeByLot(doc.chiTiet.flatMap((l) => loCuaDong(l))).map((m): StockMovement => ({
       maSKU: m.maSKU,
       maLoHang: m.maLoHang,
       soLuongThayDoi: m.soLuong,
@@ -1046,7 +1112,8 @@ export function returnedSoFar(tx: Tx, maHoaDon: string) {
       const cur = out.get(l.dongHoaDonGoc) ?? { soLuong: '0', daHoan: 0, lo: new Map<string, string>() }
       cur.soLuong = addDecimal(cur.soLuong, l.soLuong)
       cur.daHoan += l.thanhTienHoan
-      for (const x of l.lo) cur.lo.set(x.maLoHang, addDecimal(cur.lo.get(x.maLoHang) ?? '0', x.soLuongQuyDoi))
+      for (const x of loCuaDong(l))
+        cur.lo.set(x.maLoHang, addDecimal(cur.lo.get(x.maLoHang) ?? '0', x.soLuong))
       out.set(l.dongHoaDonGoc, cur)
     }
   }
@@ -1100,16 +1167,27 @@ export function createTraHang(
       else throw e
     }
     // Trả về đúng các lô đã bán (lô bán sau cùng nhận lại trước), không vượt số đã bán từ lô đó
-    let need = mulDecimal(normalizeDecimal(d.soLuong), goc.heSoQuyDoi)
-    const lo: DongLo[] = []
-    for (const x of [...goc.lo].reverse()) {
-      if (!isPositiveDecimal(need)) break
-      const room = subDecimal(x.soLuongQuyDoi, prev.lo.get(x.maLoHang) ?? '0')
-      if (!isPositiveDecimal(room)) continue
-      const take = minDecimal(room, need)
-      lo.push({ maLoHang: x.maLoHang, soLuongQuyDoi: take })
-      need = subDecimal(need, take)
+    const chonLo = (from: readonly DongLo[], qty: string): DongLo[] => {
+      let need = qty
+      const out: DongLo[] = []
+      for (const x of [...from].reverse()) {
+        if (!isPositiveDecimal(need)) break
+        const room = subDecimal(x.soLuongQuyDoi, prev.lo.get(x.maLoHang) ?? '0')
+        if (!isPositiveDecimal(room)) continue
+        const take = minDecimal(room, need)
+        out.push({ maLoHang: x.maLoHang, soLuongQuyDoi: take })
+        need = subDecimal(need, take)
+      }
+      return out
     }
+    const lo: DongLo[] = goc.thanhPhan
+      ? []
+      : chonLo(goc.lo, mulDecimal(normalizeDecimal(d.soLuong), goc.heSoQuyDoi))
+    // DMC-27: trả combo nguyên bộ — từng thành phần trả k × định mức về đúng lô đã bán
+    const thanhPhan = goc.thanhPhan?.map((tp) => {
+      const qty = normalizeDecimal(mulDecimal(normalizeDecimal(d.soLuong), tp.dinhMuc))
+      return { maSKU: tp.maSKU, soLuongQuyDoi: qty, lo: chonLo(tp.lo, qty) }
+    })
     return {
       dong: i + 1,
       maSKU: goc.maSKU,
@@ -1123,6 +1201,7 @@ export function createTraHang(
       thanhTienHoan,
       nhapLaiKho: d.nhapLaiKho,
       lo,
+      ...(thanhPhan ? { thanhPhan } : {}),
     }
   })
   if (Object.keys(errors).length) throw invalid('Dòng trả chưa hợp lệ', { truongLoi: errors })
@@ -1147,11 +1226,7 @@ export function createTraHang(
     nguoiTao: ctx.maNguoiDung,
   }
   tx.put('Tra_hang', doc)
-  const restock = mergeByLot(
-    built
-      .filter((l) => l.nhapLaiKho)
-      .flatMap((l) => l.lo.map((x) => ({ maSKU: l.maSKU, maLoHang: x.maLoHang, soLuong: x.soLuongQuyDoi }))),
-  )
+  const restock = mergeByLot(built.filter((l) => l.nhapLaiKho).flatMap((l) => loCuaDong(l)))
   if (restock.length) {
     postMovements(
       tx,

@@ -129,31 +129,41 @@ export function PosCart({
                   {k.tenKhuyenMai} −{formatVnd(k.soTienGiam, { symbol: false })}
                 </BrandTag>
               ))}{' '}
-              <Popover
-                trigger="click"
-                open={lotOpen === l.key}
-                onOpenChange={(o) => setLotOpen(o ? l.key : null)}
-                title="Chọn lô bán"
-                content={
-                  <LotPicker
-                    line={l}
-                    onPick={(ma) => {
-                      onLot(l.key, ma)
-                      setLotOpen(null)
-                    }}
-                  />
-                }
-              >
-                <Button
-                  type="link"
-                  size="small"
-                  icon={<SwapOutlined />}
-                  style={{ padding: 0, height: 'auto' }}
-                  disabled={locked}
+              {l.moTaCombo ? (
+                <Typography.Text
+                  type="secondary"
+                  style={{ fontSize: 12 }}
+                  aria-label={`Thành phần ${l.tenSanPham}`}
                 >
-                  Đổi lô
-                </Button>
-              </Popover>
+                  Combo: {l.moTaCombo}
+                </Typography.Text>
+              ) : (
+                <Popover
+                  trigger="click"
+                  open={lotOpen === l.key}
+                  onOpenChange={(o) => setLotOpen(o ? l.key : null)}
+                  title="Chọn lô bán"
+                  content={
+                    <LotPicker
+                      line={l}
+                      onPick={(ma) => {
+                        onLot(l.key, ma)
+                        setLotOpen(null)
+                      }}
+                    />
+                  }
+                >
+                  <Button
+                    type="link"
+                    size="small"
+                    icon={<SwapOutlined />}
+                    style={{ padding: 0, height: 'auto' }}
+                    disabled={locked}
+                  >
+                    Đổi lô
+                  </Button>
+                </Popover>
+              )}
             </div>
           </div>
         )

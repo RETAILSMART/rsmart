@@ -135,6 +135,10 @@ export function saveNccSanPham(
   const e: Record<string, string> = {}
   const sp = tx.all('San_pham').find((s) => s.maSKU === input.maSKU)
   if (!sp) throw invalid(`Không có hàng ${input.maSKU}`, { truongLoi: { maSKU: 'Chọn hàng hóa' } })
+  if (sp.loaiHang !== 'HANG_HOA')
+    throw invalid(`${sp.tenSanPham} không nhập từ nhà cung cấp (combo / dịch vụ)`, {
+      truongLoi: { maSKU: 'Chọn hàng thường' },
+    })
   const conv =
     input.maDonViNhap === sp.maDonVi ? null : sp.donViQuyDoi.find((d) => d.maDonVi === input.maDonViNhap)
   if (input.maDonViNhap !== sp.maDonVi && !conv) e.maDonViNhap = 'Đơn vị không thuộc hàng này'

@@ -38,6 +38,8 @@ export interface PosLine {
   soNgayCanhBaoHSD: number | null
   /** Lô thu ngân chọn thay FEFO (null = FEFO tự động). */
   maLoThuCong: string | null
+  /** Combo (DMC-27): mô tả thành phần để thu ngân đọc — lô theo thành phần, không đổi lô tay. */
+  moTaCombo?: string | null
 }
 
 /** Khách trên hóa đơn (null = khách lẻ). */
@@ -105,6 +107,10 @@ const updateTab = (s: PosState, fn: (t: PosTab) => PosTab): PosState => ({
 const editCart = (s: PosState, fn: (t: PosTab) => PosTab): PosState =>
   activeTab(s).datHang ? s : updateTab(s, fn)
 
+/** "2 Lon Trà bí đao + 1 Gói Bánh…" — thành phần combo để thu ngân đọc khi soạn hàng. */
+export const moTaCombo = (sp: Pick<SanPhamListItem, 'thanhPhanComboChiTiet'>): string =>
+  (sp.thanhPhanComboChiTiet ?? []).map((c) => `${c.soLuong} ${c.tenDonVi} ${c.tenSanPham}`).join(' + ')
+
 export function unitsOf(sp: SanPhamListItem): PosUnit[] {
   return [
     { maDonVi: sp.maDonVi, tenDonVi: sp.donVi.tenDonVi, heSoQuyDoi: '1', giaBan: sp.giaBan },
@@ -158,6 +164,7 @@ export function addProduct(
       hsdGanNhat: sp.hsdGanNhat,
       soNgayCanhBaoHSD: sp.soNgayCanhBaoHSD,
       maLoThuCong: null,
+      moTaCombo: sp.loaiHang === 'COMBO' ? moTaCombo(sp) : null,
     }
     return { ...t, lines: [line, ...t.lines] }
   })
@@ -258,6 +265,7 @@ export function loadOrderTab(
       hsdGanNhat: sp?.hsdGanNhat ?? null,
       soNgayCanhBaoHSD: sp?.soNgayCanhBaoHSD ?? null,
       maLoThuCong: null,
+      moTaCombo: sp?.loaiHang === 'COMBO' ? moTaCombo(sp) : null,
     }
   })
   return updateTab(base, (t) => ({

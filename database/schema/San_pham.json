@@ -151,6 +151,34 @@
     "COMBO"
    ]
   },
+  "thanhPhanCombo": {
+   "bsonType": "array",
+   "description": "Thành phần của hàng COMBO (DMC-27): combo không có tồn / lô riêng; bán combo trừ kho từng thành phần theo FEFO. Vắng với hàng thường.",
+   "items": {
+    "bsonType": "object",
+    "description": "Một thành phần.",
+    "required": [
+     "maSKU",
+     "soLuong"
+    ],
+    "properties": {
+     "maSKU": {
+      "bsonType": "string",
+      "description": "Mã hàng thành phần (hàng hóa thường, quản lý tồn kho).",
+      "pattern": "^SP\\d{6}$"
+     },
+     "soLuong": {
+      "bsonType": "decimal",
+      "description": "Số lượng thành phần trong 1 combo (đơn vị cơ bản của thành phần).",
+      "minimum": 0,
+      "exclusiveMinimum": true
+     }
+    },
+    "additionalProperties": false
+   },
+   "minItems": 2,
+   "maxItems": 20
+  },
   "giaBan": {
    "bsonType": [
     "int",

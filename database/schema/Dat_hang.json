@@ -140,6 +140,33 @@
       ],
       "description": "Thành tiền.",
       "minimum": 0
+     },
+     "thanhPhan": {
+      "bsonType": "array",
+      "description": "Đặt combo (DMC-27): thành phần đang giữ chỗ (chụp lúc đặt).",
+      "items": {
+       "bsonType": "object",
+       "description": "Một thành phần.",
+       "required": [
+        "maSKU",
+        "soLuongQuyDoi"
+       ],
+       "properties": {
+        "maSKU": {
+         "bsonType": "string",
+         "description": "Mã hàng thành phần.",
+         "pattern": "^SP\\d{6}$"
+        },
+        "soLuongQuyDoi": {
+         "bsonType": "decimal",
+         "description": "Số lượng thành phần (đơn vị cơ bản) = SL combo × định mức.",
+         "minimum": 0,
+         "exclusiveMinimum": true
+        }
+       },
+       "additionalProperties": false
+      },
+      "minItems": 1
      }
     },
     "additionalProperties": false

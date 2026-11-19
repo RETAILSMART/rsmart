@@ -106,8 +106,12 @@ export function createDatHang(
     const path = `chiTiet.${i}`
     const sp = products.get(d.maSKU)
     if (!sp) throw invalid(`Không có hàng ${d.maSKU}`)
-    if (!sp.dangKinhDoanh || sp.loaiHang !== 'HANG_HOA')
+    if (!sp.dangKinhDoanh || (sp.loaiHang !== 'HANG_HOA' && sp.loaiHang !== 'COMBO'))
       errors[`${path}.maSKU`] = `${sp.tenSanPham} không còn kinh doanh`
+    // DMC-27: combo — thành phần phải còn kinh doanh; giữ chỗ theo từng thành phần
+    const combo = sp.loaiHang === 'COMBO' ? (sp.thanhPhanCombo ?? []) : null
+    if (combo?.some((c) => !products.get(c.maSKU)?.dangKinhDoanh))
+      errors[`${path}.maSKU`] = `${sp.tenSanPham}: có thành phần ngừng kinh doanh`
     const conv = d.maDonVi === sp.maDonVi ? null : sp.donViQuyDoi.find((q) => q.maDonVi === d.maDonVi)
     if (d.maDonVi !== sp.maDonVi && !conv) throw invalid(`${sp.maSKU} không bán theo đơn vị ${d.maDonVi}`)
     const heSo = conv ? conv.heSoQuyDoi : '1'
@@ -120,7 +124,7 @@ export function createDatHang(
         : `${unit.tenDonVi} không cho số lẻ`
     if (!isVnd(d.giamGiaDong) || d.giamGiaDong < 0)
       errors[`${path}.giamGiaDong`] = 'Giảm giá là số nguyên ≥ 0'
-    return { d, sp, heSo, donGia: conv ? conv.giaBan : sp.giaBan, path }
+    return { d, sp, heSo, donGia: conv ? conv.giaBan : sp.giaBan, path, combo }
   })
   if (Object.keys(errors).length)
     throw invalid(`${Object.keys(errors).length} dòng chưa hợp lệ`, { truongLoi: errors })
@@ -157,6 +161,14 @@ export function createDatHang(
     donGia: l.donGia,
     giamGiaDong: l.d.giamGiaDong,
     thanhTien: (totals.dong[i] as (typeof totals.dong)[number]).thanhTien,
+    ...(l.combo
+      ? {
+          thanhPhan: l.combo.map((c) => ({
+            maSKU: c.maSKU,
+            soLuongQuyDoi: normalizeDecimal(mulDecimal(mulDecimal(l.d.soLuong, l.heSo), c.soLuong)),
+          })),
+        }
+      : {}),
   }))
 
   // Không giữ vượt tồn khả dụng (đã trừ hàng đang giữ cho đơn khác, lô hết hạn / sắp ngừng bán)
