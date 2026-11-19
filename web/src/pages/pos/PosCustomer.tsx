@@ -2,7 +2,7 @@ import { PlusOutlined, UserOutlined } from '@ant-design/icons'
 import { App, Button, Flex, Input, type InputRef, Modal, Typography } from 'antd'
 import { BRAND } from '../../app/brand.ts'
 import { useEffect, useRef, useState } from 'react'
-import { fetchKhachHang, useKhachHangList } from '../../api/hooks.ts'
+import { fetchKhachHang, fetchKhachHangList, useKhachHangList } from '../../api/hooks.ts'
 import type { KhachHangChiTiet } from '../../api/types.ts'
 import { MoneyText } from '../../components/format.tsx'
 import { KhachHangFormDrawer } from '../doi-tac/KhachHangPage.tsx'
@@ -50,6 +50,19 @@ export function PosCustomerModal({
       message.error(e instanceof Error ? e.message : String(e))
     }
   }
+  // Enter: chọn kết quả đầu của ĐÚNG chữ vừa gõ — gõ nhanh rồi Enter trước khi danh sách kịp tìm vẫn chọn được
+  const enter = async () => {
+    const t = text.trim()
+    if (t.length < 2) return
+    if (t === q && rows[0] && !list.isFetching) return void pick(rows[0].maKhachHang)
+    try {
+      const r = await fetchKhachHangList({ q: t, pageSize: 1, currentItem: 0, dangHoatDong: true })
+      if (r.data[0]) await pick(r.data[0].maKhachHang)
+      else message.info(`Không tìm thấy khách "${t}" — bấm "Thêm khách mới"`)
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : String(e))
+    }
+  }
   return (
     <>
       <Modal
@@ -79,7 +92,7 @@ export function PosCustomerModal({
           ref={inputRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          onPressEnter={() => rows[0] && void pick(rows[0].maKhachHang)}
+          onPressEnter={() => void enter()}
           placeholder="Gõ số điện thoại hoặc tên khách (Enter chọn kết quả đầu)"
           prefix={<UserOutlined aria-hidden="true" />}
           aria-label="Tìm khách hàng"

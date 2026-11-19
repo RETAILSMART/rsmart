@@ -416,6 +416,11 @@ Chủ dự án cung cấp (19/11) file "Danh sách chi tiết hóa đơn" KiotVi
 - [x] **Kiểm chứng:** AI 315 test (+9: mã đích có trong Danh_muc / Don_vi_tinh, làm sạch + ẩn danh, hệ số, kéo dài giữ số thật + nhãn, đổi số 17–30/09 không đổi phần sinh, mùa Tết, SHA + không cột cá nhân, file ngoài git); chuỗi AI trên DB thật OK (AI-01 dùng v5); web `npm run check` 440 test.
 - **Giới hạn:** nhóm bán đêm bị phóng to; tháng 9 gồ ghề do lấy mẫu; phần kéo dài là mô phỏng → không phải độ chính xác tại RSMart. Khi có hóa đơn RSMart: dự báo chính vẫn trung bình 14 ngày; huấn luyện lại (90 ngày) chỉ dùng hóa đơn RSMart. File xuất đầy đủ (mọi hóa đơn, ≥ 3 tháng) sẽ cho bài chấm sạch hơn.
 
+#### Rà luồng nghiệp vụ trên hệ thống thật — 20/11/2026
+Chủ dự án duyệt (20/11): rà từng luồng thường ngày trên bản build thật (máy chủ thử, MongoDB tạm) + toàn bộ e2e trên backend.
+- [x] e2e backend 20/20 (sau sửa). Rà ảnh chụp: Tổng quan, Nhập hàng, Kiểm kho, Xuất hủy, Báo cáo cuối ngày / hàng hóa, Sổ quỹ, Theo dõi chạy thử, Lịch mùa vụ (dữ liệu AI thật) — không có lỗi máy chủ / lỗi trình duyệt.
+- [x] **Sửa:** POS chọn khách (F4) — gõ nhanh rồi Enter trước khi danh sách kịp tìm thì không chọn được (e2e lỗi 2/3 lần) → Enter tự tìm đúng chữ vừa gõ rồi chọn kết quả đầu; ô khoảng ngày ở cột lọc (Hóa đơn, Sổ quỹ) bị cắt chữ → dd/MM/yy; Lịch mùa vụ: cột sự kiện hiện hệ số RIÊNG của dịp đó (trước đây lẫn mùa / thời tiết của ngày).
+
 #### Bỏ bản demo phía người dùng — ✅ 20/11/2026
 Chủ dự án chốt (19/11): ứng dụng **hoàn thiện rồi mới dùng thật**; bản demo không cần nữa → **một hệ thống trên máy chủ**; bộ dữ liệu trong bộ nhớ (MSW) chỉ còn cho kiểm thử tự động.
 - [x] `npm run dev` = giao diện gọi backend thật (`dev:backend` giữ làm tên cũ); `npm run dev:kiem-thu` = bộ dữ liệu trong bộ nhớ (chỉ lập trình / kiểm thử); `npm run build` dựng bản thật (`VITE_USE_MOCK=false`); bản build máy chủ không còn chunk MSW. Đã tắt máy chủ demo 5173.

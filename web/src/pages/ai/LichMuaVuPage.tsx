@@ -181,6 +181,20 @@ export function LichMuaVuPage() {
 function LichTab({ d }: { d: AiLichMuaVu }) {
   const homNay = d.meta?.evaluationDate ?? d.lich[0]?.ngay ?? null
   const events = useMemo(() => suKienSapToi(d.lich), [d.lich])
+  const tenDm = useMemo(() => new Map(d.danhMuc.map((x) => [x.maDanhMuc, x.tenDanhMuc])), [d.danhMuc])
+  /** Hệ số RIÊNG của sự kiện ở giai đoạn ngày cao điểm (không lẫn mùa / thời tiết của ngày đó). */
+  const heSoSuKien = (e: SuKienSapToi): NgayMuaVu['nhom'] => {
+    const muc = d.muc.find((m) => m.ma === e.ma)
+    const ten = e.dinh.suKien.find((s) => s.ma === e.ma)?.giaiDoan
+    const g = muc?.giaiDoan?.find((x) => x.ten === ten) ?? muc?.giaiDoan?.[0]
+    return (g?.heSo ?? [])
+      .map((h) => ({
+        maDanhMuc: h.maDanhMuc,
+        tenDanhMuc: h.maDanhMuc === '*' ? 'Mọi nhóm hàng' : (tenDm.get(h.maDanhMuc) ?? h.maDanhMuc),
+        phanTram: h.phanTram,
+      }))
+      .sort((a, b) => Math.abs(b.phanTram) - Math.abs(a.phanTram))
+  }
   const weather = d.lich.filter((x) => x.thoiTiet)
   if (!d.lich.length)
     return (
@@ -225,9 +239,21 @@ function LichTab({ d }: { d: AiLichMuaVu }) {
                 },
               },
               {
-                title: 'Nhóm hàng tăng / giảm (ngày cao điểm)',
+                title: 'Nhóm hàng tăng / giảm vì dịp này',
                 key: 'nhom',
-                render: (_, r) => <NhomTags nhom={r.dinh.nhom} max={6} />,
+                render: (_, r) => {
+                  const ten = r.dinh.suKien.find((s) => s.ma === r.ma)?.giaiDoan
+                  return (
+                    <Flex vertical gap={2}>
+                      {ten ? (
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          {ten}
+                        </Typography.Text>
+                      ) : null}
+                      <NhomTags nhom={heSoSuKien(r)} max={6} />
+                    </Flex>
+                  )
+                },
               },
               {
                 title: 'Nhập hàng',

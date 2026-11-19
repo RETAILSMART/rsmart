@@ -335,7 +335,7 @@ export function SoQuyPage() {
             />
             <DatePicker.RangePicker
               size="small"
-              format="DD/MM/YYYY"
+              format="DD/MM/YY"
               style={{ marginTop: 8, width: '100%' }}
               value={range ? [dayjs(range[0]), dayjs(range[1])] : null}
               onChange={(r) =>

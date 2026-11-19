@@ -86,7 +86,9 @@ test('DoD 2 — KM "giảm 10% bánh kẹo" tự áp dụng ở POS, dòng hóa 
   await expect(page.getByLabel('Khách cần trả')).toHaveText('19.800 ₫')
   await page.keyboard.press('F4')
   await page.getByLabel('Tìm khách hàng').fill('Nguyễn')
-  await expect(page.getByRole('listitem').first()).toBeVisible()
+  await expect(
+    page.getByRole('list', { name: 'Kết quả tìm khách' }).getByRole('listitem').first(),
+  ).toBeVisible()
   await page.getByLabel('Tìm khách hàng').press('Enter')
   await expect(page.getByRole('button', { name: /^Khách hàng: (?!khách lẻ)/ })).toBeVisible()
   await page.waitForTimeout(300)

@@ -380,7 +380,7 @@ export function HoaDonListPage() {
             />
             <DatePicker.RangePicker
               size="small"
-              format="DD/MM/YYYY"
+              format="DD/MM/YY"
               style={{ marginTop: 8, width: '100%' }}
               value={tuNgay && denNgay ? [dayjs(tuNgay), dayjs(denNgay)] : null}
               onChange={(r) =>
