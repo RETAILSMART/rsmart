@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**127 endpoint** trong 20 nhóm.
+**131 endpoint** trong 21 nhóm.
 
 ## chayThu
 
@@ -32,6 +32,15 @@
 | GET | `/dat-hang/:ma` | `BAN_HANG` | — | — | — | `ItemResponse<DatHang>` | 404 `KHONG_TIM_THAY_DAT_HANG` |
 | POST | `/dat-hang/:ma/huy` | `BAN_HANG` | — | — | `body` | `ItemResponse<DatHang>` | 400 tham số, 400 dữ liệu, 403 `KHONG_CO_QUYEN`, 404 `KHONG_TIM_THAY_DAT_HANG`, 409 `CHUA_MO_CA` |
 | GET | `/dat-hang/nhac-viec` | `BAN_HANG` | — | — | — | `ItemResponse<DatHangNhacViec>` | — |
+
+## doiSoatChuyenKhoan
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| GET | `/doi-soat-chuyen-khoan` | `SO_QUY_XEM` | — | `tuNgay`, `denNgay` | — | `ItemResponse<DoiSoatTinhTrang>` | 400 tham số |
+| POST | `/doi-soat-chuyen-khoan` | `SO_QUY_GHI` | — | — | `DoiSoatGhiBody` | `ItemResponse<DoiSoatGhiKetQua>` | 400 tham số, 400 dữ liệu, 409 `KHONG_CO_DONG_MOI` |
+| POST | `/doi-soat-chuyen-khoan/kiem-tra` | `SO_QUY_GHI` | — | — | `{ dong }` | `ItemResponse<DoiSoatKiemTra>` | 400 tham số, 400 dữ liệu |
+| GET | `/doi-soat-chuyen-khoan/nhac-viec` | `SO_QUY_XEM` | — | — | — | `ItemResponse<DoiSoatNhacViec>` | — |
 
 ## maVachGia
 
@@ -311,6 +320,7 @@
 | 409 | `GIA_KHONG_KHOP_LUC_BAN` | Giá trên hóa đơn bán offline không khớp giá có hiệu lực lúc bán — quản lý kiểm tra rồi gửi lại | `services/banHang.ts` |
 | 409 | `HANG_DANG_GIU_CHO` | …: chỉ còn … bán được — … đang giữ cho đơn đặt … | `services/banHang.ts` |
 | 409 | `HOA_DON_DA_HUY` | Hóa đơn … đã hủy | `services/banHang.ts` |
+| 409 | `KHONG_CO_DONG_MOI` | Không có dòng mới để ghi (đã đối soát hoặc bỏ qua hết) | `services/doiSoatChuyenKhoan.ts` |
 | 409 | `KHONG_CON_NO` | Cửa hàng không còn nợ … | `services/muaHang.ts` |
 | 409 | `KHONG_DOI_DON_VI_CO_BAN` | Hàng đã có lô/tồn kho — không đổi được đơn vị cơ bản | `services/sanPham.ts` |
 | 409 | `KHONG_DOI_LOAI_HANG` | Hàng thường không đổi thành combo — tạo combo mới | `services/sanPham.ts` |
@@ -336,7 +346,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (164 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (174 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -601,6 +611,104 @@ export interface DatHangNhacViec {
   dangGiu: number
   denHanHomNay: number
   quaHen: number
+}
+
+/** GET /doi-soat-chuyen-khoan — tình trạng phiếu thu chuyển khoản theo khoảng ngày. */
+export interface DoiSoatTinhTrang {
+  tuNgay: LocalDate
+  denNgay: LocalDate
+  phieu: Array<
+    PhieuChuyenKhoanView & {
+      ketQua: 'KHOP' | 'KHOP_TAY' | null
+      ngayGiaoDichNganHang: LocalDate | null
+      maThamChieuNganHang: string | null
+    }
+  >
+  dongKhongKhop: Array<{
+    ngayGiaoDich: LocalDate
+    soTien: Vnd
+    noiDung: string
+    maThamChieuNganHang: string | null
+    ghiChu: string | null
+  }>
+  tongHop: { soPhieu: number; daKhop: number; chuaKhop: number; tienChuaKhop: Vnd }
+}
+
+/** Phiếu thu chuyển khoản (sổ quỹ) khi đối soát. */
+export interface PhieuChuyenKhoanView {
+  maPhieu: string
+  soTien: Vnd
+  ngay: LocalDate
+  thoiDiem: IsoInstant
+  maChungTu: string | null
+  nhomThuChi: NhomThuChi
+  tenDoiTac: string | null
+}
+
+// ---------- Sổ quỹ ----------
+export type NhomThuChi =
+  | 'BAN_HANG'
+  | 'THU_NO_KHACH'
+  | 'THU_KHAC'
+  | 'TRA_HANG_KHACH'
+  | 'NHAP_HANG'
+  | 'TRA_NO_NCC'
+  | 'NCC_HOAN_TIEN'
+  | 'CHI_PHI_VAN_HANH'
+  | 'CHI_KHAC'
+  /** Tiền mặt thừa (THU) / thiếu (CHI) khi kết ca — DMC-12. */
+  | 'CHENH_LECH_KET_CA'
+  /** Nhận cọc (THU) / hoàn cọc (CHI) đơn đặt hàng — DMC-26. */
+  | 'COC_DAT_HANG'
+
+export interface DoiSoatGhiKetQua {
+  soKhop: number
+  soKhopTay: number
+  soKhongKhop: number
+  soBoQua: number
+}
+
+/** POST /doi-soat-chuyen-khoan — ghi quyết định cho từng dòng (KHOP_TAY: ghép phiếu đúng số tiền; KHONG_KHOP: ghi chú). */
+export interface DoiSoatGhiBody {
+  tenFile: string | null
+  dong: Array<DongSaoKeBody & { quyetDinh: QuyetDinhDoiSoat; maPhieu: string | null; ghiChu: string | null }>
+}
+
+// ---------- Đối soát chuyển khoản từ sao kê (DMC-28, chủ dự án chốt 19/11/2026) ----------
+/** Một dòng tiền vào đọc từ file sao kê (trình duyệt đọc file — domain/saoKe.ts). */
+export interface DongSaoKeBody {
+  hang: number
+  ngay: LocalDate
+  thoiDiem: IsoInstant | null
+  soTien: Vnd
+  noiDung: string
+  maThamChieu: string | null
+}
+
+export type QuyetDinhDoiSoat = 'KHOP' | 'KHOP_TAY' | 'KHONG_KHOP' | 'BO_QUA'
+
+/** POST /doi-soat-chuyen-khoan/kiem-tra — xem trước, không ghi. */
+export interface DoiSoatKiemTra {
+  tuNgay: LocalDate
+  denNgay: LocalDate
+  dong: DoiSoatDongKetQua[]
+  /** Phiếu thu chuyển khoản trong khoảng ngày của sao kê chưa thấy tiền. */
+  phieuChuaKhop: PhieuChuyenKhoanView[]
+}
+
+export interface DoiSoatDongKetQua extends DongSaoKeBody {
+  khoa: string
+  ketQua: KetQuaGhepSaoKe
+  maRsm: string | null
+  phieu: PhieuChuyenKhoanView | null
+}
+
+export type KetQuaGhepSaoKe = 'KHOP' | 'LECH_SO_TIEN' | 'GOI_Y' | 'KHONG_RO' | 'DA_DOI_SOAT'
+
+/** GET /doi-soat-chuyen-khoan/nhac-viec — phiếu chuyển khoản trước hôm nay (30 ngày) chưa đối soát. */
+export interface DoiSoatNhacViec {
+  chuaKhop: number
+  tienChuaKhop: Vnd
 }
 
 export interface MaVachGiaKetQua {
@@ -1690,22 +1798,6 @@ export interface PhieuThuChi {
   /** Lập tay (thu/chi khác) — hủy được; phiếu theo chứng từ chỉ đổi theo chứng từ gốc. */
   nhapTay: boolean
 }
-
-// ---------- Sổ quỹ ----------
-export type NhomThuChi =
-  | 'BAN_HANG'
-  | 'THU_NO_KHACH'
-  | 'THU_KHAC'
-  | 'TRA_HANG_KHACH'
-  | 'NHAP_HANG'
-  | 'TRA_NO_NCC'
-  | 'NCC_HOAN_TIEN'
-  | 'CHI_PHI_VAN_HANH'
-  | 'CHI_KHAC'
-  /** Tiền mặt thừa (THU) / thiếu (CHI) khi kết ca — DMC-12. */
-  | 'CHENH_LECH_KET_CA'
-  /** Nhận cọc (THU) / hoàn cọc (CHI) đơn đặt hàng — DMC-26. */
-  | 'COC_DAT_HANG'
 
 export interface SoQuyListMeta extends ListMeta {
   /** Theo quỹ đang lọc (vắng loaiQuy = mọi quỹ), chỉ phiếu hoàn thành; đầu kỳ = trước tuNgay. */

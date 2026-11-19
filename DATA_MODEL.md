@@ -29,7 +29,7 @@
 | # | Quyết định | Lý do |
 |---|---|---|
 | D1 | **MongoDB replica set** (single-node replica set cũng được) | Giữ dữ liệu & lớp AI hiện có. Replica set **bắt buộc** để dùng multi-document transaction (bán hàng ghi 5–7 collection nguyên tử). |
-| D2 | **`$jsonSchema` validator `strict/error` + `additionalProperties: false`** cho cả 32 collection | Dữ liệu sai kiểu, sai định dạng, thiếu field, gõ sai tên field đều bị DB **từ chối** (đã kiểm bằng test âm, §9). |
+| D2 | **`$jsonSchema` validator `strict/error` + `additionalProperties: false`** cho cả 33 collection | Dữ liệu sai kiểu, sai định dạng, thiếu field, gõ sai tên field đều bị DB **từ chối** (đã kiểm bằng test âm, §9). |
 | D3 | **Ledger `The_kho` là nguồn sự thật của tồn kho**; `Ton_kho` và `Lo_hang.soLuongTon` là projection cập nhật trong cùng transaction | Truy vết được mọi thay đổi tồn; đối soát `Ton_kho = Σ Lo_hang = Σ The_kho`. |
 | D4 | **Mọi tồn kho đều nằm trong lô.** SKU không theo dõi HSD vẫn có lô với `hanSuDung = null` | Một mô hình duy nhất cho FEFO, giá nhập theo lô, truy vết NCC; không tách hai luồng. |
 | D5 | **Dòng chứng từ nhúng trong chứng từ** (`Hoa_don.chiTiet[]`, `Phieu_nhap.chiTiet[]`…) | Ghi 1 document nguyên tử; số dòng có giới hạn. Index multikey `chiTiet.maSKU` phục vụ báo cáo/AI. Thay cho collection `Chi_tiet_hoa_don` tách rời của DB cũ. |
@@ -230,6 +230,7 @@ Số bản ghi chính xác do script ghi *(tự sinh)*:
 | `The_kho` | 1000 |
 | `Su_kien_het_hang` | 100 |
 | `Nhu_cau_bi_mat` | 0 |
+| `Doi_soat_chuyen_khoan` | 0 |
 | `Phieu_kiem_kho` | 0 |
 | `Phieu_xuat_huy` | 0 |
 | `Dat_hang_nhap` | 0 |
@@ -490,7 +491,7 @@ Ba lớp kiểm chứng, mỗi lớp độc lập với lớp kia:
 <!-- BEGIN:CHECK_SEED -->
 | Mã | Bất biến | Kết quả |
 |---|---|---|
-| I-00 | 5537 document hợp lệ theo $jsonSchema của 32 collection | ✅ Đạt |
+| I-00 | 5537 document hợp lệ theo $jsonSchema của 33 collection | ✅ Đạt |
 | I-01 | Sản phẩm: nhóm lá, thương hiệu, đơn vị, đơn vị quy đổi hợp lệ | ✅ Đạt |
 | I-02 | Cây nhóm hàng: không vòng lặp, capDo & cờ lá đúng | ✅ Đạt |
 | I-03 | 727 mã vạch: đúng số kiểm tra EAN-13, duy nhất toàn hệ thống; PLU ⇔ hàng KG | ✅ Đạt |
@@ -519,7 +520,7 @@ Ba lớp kiểm chứng, mỗi lớp độc lập với lớp kia:
 <!-- END:CHECK_SEED -->
 
 **Lớp 2 — MongoDB 9.0.2 thật** (`init_db.sh` → `verify_db.js`, chạy trên replica set tạm ngày 12/11/2026):
-- 32 collection + 69 index được tạo; 20 file seed nạp với `--stopOnError`, **không document nào bị validator từ chối**.
+- 33 collection + 69 index được tạo; 20 file seed nạp với `--stopOnError`, **không document nào bị validator từ chối**.
 - Số bản ghi khớp 20/20 collection. Kiểu BSON đúng (`giaBan` là int, `soLuongTon` là Decimal128, `ngayNhap` là Date).
 - `Ton_kho = Σ Lo_hang = Σ The_kho` (tính bằng aggregation). Khóa ngoại sản phẩm → nhóm lá / thương hiệu / đơn vị, lô → sản phẩm / phiếu nhập đều đúng. Mã vạch duy nhất. 0 chuỗi WinMart/VinMart/Leader Price.
 - **Test âm, mỗi ca 1 transaction rồi hủy:** 14 kiểu dữ liệu sai đều bị chặn **đúng mã lỗi**:
@@ -1089,6 +1090,36 @@ Khách hỏi mua nhưng không có hàng (lost sales) — tín hiệu cho AI-01/
 | `maCa` | string | ✓ | ✓ | `^CA\d{6}$` | Ca làm việc. |
 
 **Index:** `{maSKU: 1, ngayNghiepVu: 1}` · `{ngayNghiepVu: 1, thoiDiem: 1}`
+
+
+### Nhóm Tài chính
+
+#### `Doi_soat_chuyen_khoan`
+
+Đối soát chuyển khoản từ file sao kê ngân hàng (DMC-28, chủ dự án chốt 19/11/2026): mỗi dòng tiền VÀO đã xử lý = 1 document (khóa chống nhập trùng). KHOP / KHOP_TAY trỏ tới phiếu thu chuyển khoản (So_quy) — phiếu đã khớp ⇔ có document trỏ tới; KHONG_KHOP = tiền vào không thuộc chứng từ nào (ghi chú lý do). Không sửa So_quy.
+
+| Field | Kiểu | Bắt buộc | Null | Ràng buộc | Mô tả |
+|---|---|:-:|:-:|---|---|
+| `_id` | ObjectId | ✓ |  |  | Khóa nội bộ MongoDB (ObjectId). |
+| `maCuaHang` | string | ✓ |  | `^CH\d{3}$` | Cửa hàng. |
+| `khoaGiaoDich` | string | ✓ |  | dài 8–300 | Khóa dòng sao kê = ngày | số tiền | mã tham chiếu (hoặc nội dung) — tải lại cùng sao kê không ghi trùng. |
+| `ngayGiaoDich` | string (YYYY-MM-DD) | ✓ |  |  | Ngày giao dịch trên sao kê (giờ VN). |
+| `thoiDiemGiaoDich` | Date | ✓ | ✓ |  | Thời điểm giao dịch nếu sao kê có giờ. |
+| `soTien` | int (VND) | ✓ |  | ≥ 1 | Số tiền vào (VND). |
+| `noiDung` | string | ✓ |  | dài 0–500 | Nội dung chuyển khoản trên sao kê (có thể có tên người chuyển — chỉ dùng đối chiếu, không đưa vào AI). |
+| `maThamChieuNganHang` | string | ✓ | ✓ | dài 0–100 | Số tham chiếu / mã giao dịch của ngân hàng. |
+| `ketQua` | string | ✓ |  | ∈ {KHOP, KHOP_TAY, KHONG_KHOP} | KHOP = tự khớp theo mã RSM + số tiền; KHOP_TAY = người dùng ghép (gợi ý theo số tiền / chọn tay); KHONG_KHOP = tiền vào không thuộc chứng từ. |
+| `maPhieu` | string | ✓ | ✓ | `^PT\d{6}$` | Phiếu thu chuyển khoản được khớp (null khi KHONG_KHOP). |
+| `maChungTu` | string | ✓ | ✓ | `^(HD|PN|TH|DH|DHN|THN|KK|XH|PT|PC|CA)\d{6}$` | Chứng từ của phiếu thu (hóa đơn / đơn đặt). |
+| `tenFile` | string | ✓ | ✓ | dài 0–200 | Tên file sao kê đã tải. |
+| `ghiChu` | string | ✓ | ✓ |  | Ghi chú tự do. |
+| `nguoiTao` | string | ✓ |  | `^ND\d{3}$` | Mã người dùng tạo chứng từ. |
+| `thoiDiemTao` | Date | ✓ |  |  | Thời điểm đối soát. |
+
+**Index:** 🔑 `{khoaGiaoDich: 1}` · 🔑 `{maPhieu: 1}` (partial) · `{ngayGiaoDich: 1}`
+
+
+### Nhóm Kho
 
 #### `Phieu_kiem_kho`
 

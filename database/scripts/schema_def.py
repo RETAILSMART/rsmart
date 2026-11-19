@@ -580,6 +580,33 @@ coll("Nhu_cau_bi_mat", "Kho", "Khách hỏi mua nhưng không có hàng (lost sa
     # DMC-24: báo cáo "Khách hỏi mà hết hàng" / Tổng quan / AI đọc theo khoảng ngày (mọi mặt hàng)
     ({"ngayNghiepVu": 1, "thoiDiem": 1}, {})])
 
+coll("Doi_soat_chuyen_khoan", "Tài chính", "Đối soát chuyển khoản từ file sao kê ngân hàng (DMC-28, chủ dự án chốt 19/11/2026): mỗi dòng tiền "
+     "VÀO đã xử lý = 1 document (khóa chống nhập trùng). KHOP / KHOP_TAY trỏ tới phiếu thu chuyển khoản (So_quy) — phiếu "
+     "đã khớp ⇔ có document trỏ tới; KHONG_KHOP = tiền vào không thuộc chứng từ nào (ghi chú lý do). Không sửa So_quy.", {
+    "_id": ID,
+    "maCuaHang": ma(P_CH, "Cửa hàng."),
+    "khoaGiaoDich": F(STR, "Khóa dòng sao kê = ngày | số tiền | mã tham chiếu (hoặc nội dung) — tải lại cùng sao kê không ghi trùng.",
+                      minLength=8, maxLength=300),
+    "ngayGiaoDich": date_str("Ngày giao dịch trên sao kê (giờ VN)."),
+    "thoiDiemGiaoDich": F(DATE, "Thời điểm giao dịch nếu sao kê có giờ.", null=True),
+    "soTien": money("Số tiền vào (VND).", minimum=1),
+    "noiDung": F(STR, "Nội dung chuyển khoản trên sao kê (có thể có tên người chuyển — chỉ dùng đối chiếu, không đưa vào AI).",
+                 maxLength=500),
+    "maThamChieuNganHang": F(STR, "Số tham chiếu / mã giao dịch của ngân hàng.", null=True, maxLength=100),
+    "ketQua": F(STR, "KHOP = tự khớp theo mã RSM + số tiền; KHOP_TAY = người dùng ghép (gợi ý theo số tiền / chọn tay); "
+                     "KHONG_KHOP = tiền vào không thuộc chứng từ.", enum=["KHOP", "KHOP_TAY", "KHONG_KHOP"]),
+    "maPhieu": F(STR, "Phiếu thu chuyển khoản được khớp (null khi KHONG_KHOP).", null=True, pattern=r"^PT\d{6}$"),
+    "maChungTu": F(STR, "Chứng từ của phiếu thu (hóa đơn / đơn đặt).", null=True, pattern=P_DOC),
+    "tenFile": F(STR, "Tên file sao kê đã tải.", null=True, maxLength=200),
+    "ghiChu": GHI_CHU,
+    "nguoiTao": NGUOI_TAO,
+    "thoiDiemTao": F(DATE, "Thời điểm đối soát."),
+}, [
+    ({"khoaGiaoDich": 1}, U),
+    ({"maPhieu": 1}, {"unique": True, "name": "mot_dong_moi_phieu", "partialFilterExpression": {"maPhieu": {"$type": "string"}}}),
+    ({"ngayGiaoDich": 1}, {}),
+])
+
 coll("Phieu_kiem_kho", "Kho", "Kiểm kho: phiếu tạm → cân bằng kho (sinh The_kho loại KIEM_KHO). Phần đếm vượt số đã nhập của lô → phiếu nhập KIEM_KE_THUA tự sinh khi cân bằng (DMC-02).", {
     "_id": ID,
     "maPhieuKiemKho": ma(r"^KK\d{6}$", "Mã phiếu."),

@@ -48,6 +48,7 @@ Mốc khởi tạo: **2026-11-12 00:00 giờ VN** (`2026-11-11T17:00:00Z`). Phi�
 | `The_kho` | 1000 |
 | `Su_kien_het_hang` | 100 |
 | `Nhu_cau_bi_mat` | 0 |
+| `Doi_soat_chuyen_khoan` | 0 |
 | `Phieu_kiem_kho` | 0 |
 | `Phieu_xuat_huy` | 0 |
 | `Dat_hang_nhap` | 0 |

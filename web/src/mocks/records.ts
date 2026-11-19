@@ -320,6 +320,7 @@ export interface CollectionMap {
   So_quy: SoQuyRecord
   Nhu_cau_bi_mat: NhuCauBiMatRecord
   Dat_hang: DatHangRecord
+  Doi_soat_chuyen_khoan: DoiSoatChuyenKhoanRecord
 }
 
 /** Collection chưa có dữ liệu seed (bắt đầu rỗng). */
@@ -335,6 +336,7 @@ export const COLLECTIONS_KHONG_CO_SEED: ReadonlySet<CollectionName> = new Set([
   'AI_phan_hoi',
   'Nhu_cau_bi_mat',
   'Dat_hang',
+  'Doi_soat_chuyen_khoan',
 ])
 export type CollectionName = keyof CollectionMap
 
@@ -512,6 +514,25 @@ export interface HoaDonRecord {
   tienCocTru?: number
   idempotencyKey: string
   ghiChu: string | null
+  thoiDiemTao: IsoInstant
+}
+
+/** Dòng tiền vào trên sao kê đã đối soát (DMC-28): khớp phiếu thu chuyển khoản hoặc "không thuộc chứng từ". */
+export interface DoiSoatChuyenKhoanRecord {
+  _id: string
+  maCuaHang: string
+  khoaGiaoDich: string
+  ngayGiaoDich: LocalDate
+  thoiDiemGiaoDich: IsoInstant | null
+  soTien: number
+  noiDung: string
+  maThamChieuNganHang: string | null
+  ketQua: 'KHOP' | 'KHOP_TAY' | 'KHONG_KHOP'
+  maPhieu: string | null
+  maChungTu: string | null
+  tenFile: string | null
+  ghiChu: string | null
+  nguoiTao: string
   thoiDiemTao: IsoInstant
 }
 

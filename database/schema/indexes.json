@@ -405,6 +405,36 @@
    "options": {}
   }
  ],
+ "Doi_soat_chuyen_khoan": [
+  {
+   "key": {
+    "khoaGiaoDich": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "maPhieu": 1
+   },
+   "options": {
+    "unique": true,
+    "name": "mot_dong_moi_phieu",
+    "partialFilterExpression": {
+     "maPhieu": {
+      "$type": "string"
+     }
+    }
+   }
+  },
+  {
+   "key": {
+    "ngayGiaoDich": 1
+   },
+   "options": {}
+  }
+ ],
  "Phieu_kiem_kho": [
   {
    "key": {

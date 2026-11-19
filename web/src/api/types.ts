@@ -738,6 +738,88 @@ export interface HoaDon extends HoaDonTomTat {
   traHang: Array<{ maTraHang: string; thoiDiem: IsoInstant; tongTienHoan: Vnd }>
 }
 
+// ---------- Đối soát chuyển khoản từ sao kê (DMC-28, chủ dự án chốt 19/11/2026) ----------
+/** Một dòng tiền vào đọc từ file sao kê (trình duyệt đọc file — domain/saoKe.ts). */
+export interface DongSaoKeBody {
+  hang: number
+  ngay: LocalDate
+  thoiDiem: IsoInstant | null
+  soTien: Vnd
+  noiDung: string
+  maThamChieu: string | null
+}
+
+export type KetQuaGhepSaoKe = 'KHOP' | 'LECH_SO_TIEN' | 'GOI_Y' | 'KHONG_RO' | 'DA_DOI_SOAT'
+
+/** Phiếu thu chuyển khoản (sổ quỹ) khi đối soát. */
+export interface PhieuChuyenKhoanView {
+  maPhieu: string
+  soTien: Vnd
+  ngay: LocalDate
+  thoiDiem: IsoInstant
+  maChungTu: string | null
+  nhomThuChi: NhomThuChi
+  tenDoiTac: string | null
+}
+
+export interface DoiSoatDongKetQua extends DongSaoKeBody {
+  khoa: string
+  ketQua: KetQuaGhepSaoKe
+  maRsm: string | null
+  phieu: PhieuChuyenKhoanView | null
+}
+
+/** POST /doi-soat-chuyen-khoan/kiem-tra — xem trước, không ghi. */
+export interface DoiSoatKiemTra {
+  tuNgay: LocalDate
+  denNgay: LocalDate
+  dong: DoiSoatDongKetQua[]
+  /** Phiếu thu chuyển khoản trong khoảng ngày của sao kê chưa thấy tiền. */
+  phieuChuaKhop: PhieuChuyenKhoanView[]
+}
+
+export type QuyetDinhDoiSoat = 'KHOP' | 'KHOP_TAY' | 'KHONG_KHOP' | 'BO_QUA'
+
+/** POST /doi-soat-chuyen-khoan — ghi quyết định cho từng dòng (KHOP_TAY: ghép phiếu đúng số tiền; KHONG_KHOP: ghi chú). */
+export interface DoiSoatGhiBody {
+  tenFile: string | null
+  dong: Array<DongSaoKeBody & { quyetDinh: QuyetDinhDoiSoat; maPhieu: string | null; ghiChu: string | null }>
+}
+
+export interface DoiSoatGhiKetQua {
+  soKhop: number
+  soKhopTay: number
+  soKhongKhop: number
+  soBoQua: number
+}
+
+/** GET /doi-soat-chuyen-khoan — tình trạng phiếu thu chuyển khoản theo khoảng ngày. */
+export interface DoiSoatTinhTrang {
+  tuNgay: LocalDate
+  denNgay: LocalDate
+  phieu: Array<
+    PhieuChuyenKhoanView & {
+      ketQua: 'KHOP' | 'KHOP_TAY' | null
+      ngayGiaoDichNganHang: LocalDate | null
+      maThamChieuNganHang: string | null
+    }
+  >
+  dongKhongKhop: Array<{
+    ngayGiaoDich: LocalDate
+    soTien: Vnd
+    noiDung: string
+    maThamChieuNganHang: string | null
+    ghiChu: string | null
+  }>
+  tongHop: { soPhieu: number; daKhop: number; chuaKhop: number; tienChuaKhop: Vnd }
+}
+
+/** GET /doi-soat-chuyen-khoan/nhac-viec — phiếu chuyển khoản trước hôm nay (30 ngày) chưa đối soát. */
+export interface DoiSoatNhacViec {
+  chuaKhop: number
+  tienChuaKhop: Vnd
+}
+
 // ---------- Đặt hàng của khách (DMC-26, chủ dự án chốt 19/11/2026) ----------
 /** Đơn đang giữ hàng (DA_XAC_NHAN) → khách lấy ở POS (HOAN_THANH) hoặc hủy (DA_HUY). */
 export type TrangThaiDatHang = 'DA_XAC_NHAN' | 'HOAN_THANH' | 'DA_HUY'

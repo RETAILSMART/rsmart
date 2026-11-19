@@ -16,6 +16,7 @@ import { TraHangNhapEditorPage, TraHangNhapListPage } from '../pages/giao-dich/T
 import { KhachHangListPage } from '../pages/doi-tac/KhachHangPage.tsx'
 import { NhaCungCapListPage } from '../pages/doi-tac/NhaCungCapPage.tsx'
 import { KhuyenMaiEditorPage, KhuyenMaiListPage } from '../pages/khuyen-mai/KhuyenMaiPages.tsx'
+import { DoiSoatChuyenKhoanPage } from '../pages/so-quy/DoiSoatChuyenKhoanPage.tsx'
 import { SoQuyPage } from '../pages/so-quy/SoQuyPage.tsx'
 import { TraHangEditorPage, TraHangListPage } from '../pages/giao-dich/TraHangPages.tsx'
 import { KetCaPage } from '../pages/pos/KetCaPage.tsx'
@@ -88,6 +89,7 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/doi-tac/nha-cung-cap': <NhaCungCapListPage />,
   '/khuyen-mai': <KhuyenMaiListPage />,
   '/so-quy': <SoQuyPage />,
+  '/so-quy/doi-soat-chuyen-khoan': <DoiSoatChuyenKhoanPage />,
   '/ban-hang': <PosPage />,
   '/ban-hang/ket-ca': <KetCaPage />,
   '/thiet-lap/giao-dien': <GiaoDienPage />,

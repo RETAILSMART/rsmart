@@ -2,7 +2,7 @@ import { BellOutlined } from '@ant-design/icons'
 import { Badge, Button, Flex, Popover, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useAiTongQuan, useDatHangNhacViec } from '../api/hooks.ts'
+import { useAiTongQuan, useDatHangNhacViec, useDoiSoatNhacViec } from '../api/hooks.ts'
 import { usePermissions } from '../auth/usePermissions.ts'
 import { BrandTag } from '../components/BrandTag.tsx'
 import { SyntheticBadge } from '../pages/ai/AiShared.tsx'
@@ -16,9 +16,12 @@ export function NotificationBell() {
   const { can } = usePermissions()
   const aiEnabled = can('AI_XEM')
   const banHang = can('BAN_HANG')
-  const enabled = aiEnabled || banHang
+  const soQuy = can('SO_QUY_XEM')
+  const enabled = aiEnabled || banHang || soQuy
   const q = useAiTongQuan(aiEnabled)
   const dh = useDatHangNhacViec(banHang).data
+  // DMC-28: phiếu chuyển khoản 30 ngày qua (trước hôm nay) chưa đối soát với sao kê
+  const ck = useDoiSoatNhacViec(soQuy).data
   const [open, setOpen] = useState(false)
   if (!enabled)
     return (
@@ -33,10 +36,14 @@ export function NotificationBell() {
     (d?.canhBaoUuTien ?? 0) +
     ops.filter((a) => a.mucDo !== 'THONG_TIN').length +
     (dh?.quaHen ?? 0) +
-    (dh?.denHanHomNay ?? 0)
+    (dh?.denHanHomNay ?? 0) +
+    (ck?.chuaKhop ? 1 : 0)
   const meta = d?.modules.find((m) => m.moduleId === 'AI-02')?.meta
   const close = () => setOpen(false)
   const items = [
+    ...(ck
+      ? [{ to: '/so-quy/doi-soat-chuyen-khoan', label: 'Chuyển khoản chưa đối soát sao kê', n: ck.chuaKhop }]
+      : []),
     ...(dh
       ? [
           { to: '/giao-dich/dat-hang?quaHen=1', label: 'Đơn đặt quá giờ hẹn', n: dh.quaHen },

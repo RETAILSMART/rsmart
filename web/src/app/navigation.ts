@@ -5,6 +5,7 @@
  */
 import {
   AppstoreOutlined,
+  BankOutlined,
   BarChartOutlined,
   DashboardOutlined,
   GiftOutlined,
@@ -136,6 +137,14 @@ export const NAV: NavItem[] = [
     icon: GiftOutlined,
   },
   { path: '/so-quy', label: 'Sổ quỹ', phase: UI3, quyen: 'SO_QUY_XEM', done: true, icon: WalletOutlined },
+  {
+    path: '/so-quy/doi-soat-chuyen-khoan',
+    label: 'Đối soát chuyển khoản',
+    phase: UI3,
+    quyen: 'SO_QUY_XEM',
+    done: true,
+    icon: BankOutlined,
+  },
   {
     key: 'bao-cao',
     label: 'Báo cáo',

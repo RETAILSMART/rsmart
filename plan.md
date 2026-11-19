@@ -423,6 +423,16 @@ Chủ dự án chốt: (1) **tạo lại database sạch** chế độ bán th�
 - [x] Kiểm chứng: web 397 test (+8: đọc / ghi .xlsx kể cả nén deflate + ngày Excel, CSV, ánh xạ cột, kiểm từng dòng, ghi lô thật, khóa khi đã bán, giao diện tải file → sửa → ghi), backend 246 (+3: chuyển chế độ bán thật trên MongoDB, tồn đầu kỳ + đối soát khớp, từ chối khi đã bán); e2e UI-1 + UI-4 9/9.
 - **Chủ dự án:** đếm hàng → điền file mẫu → nhập ở Tồn đầu kỳ; sửa giá bán / thêm / ngừng mặt hàng ở Hàng hóa.
 
+#### Đối soát chuyển khoản từ sao kê (P2 §6.7, DMC-28) — ✅ 19/11/2026
+Chủ dự án duyệt (19/11): **bỏ** bảng giá theo nhóm khách (khuyến mại đã có nhóm khách / thứ / khung giờ / giá theo số lượng); đối soát chuyển khoản **phương án A** — file sao kê, không dịch vụ trung gian (SePay / Casso để sau). Chưa có file sao kê mẫu → mặc định: tự nhận cột theo tên phổ biến + chọn cột tay.
+- [x] **DMC-28** collection `Doi_soat_chuyen_khoan` (1 dòng tiền vào = 1 document, khóa chống nhập trùng, mỗi phiếu thu tối đa 1 dòng); So_quy không đổi.
+- [x] **Đọc sao kê** `web/src/domain/saoKe.ts` (trong trình duyệt): tìm hàng tiêu đề trong 40 hàng đầu, cột ghi có / ghi nợ hoặc số tiền có dấu / cột loại C-D, số tiền nhiều định dạng, ngày dd/mm/yyyy (giờ) / yyyy-mm-dd / số ngày Excel; chỉ tiền vào; dòng tổng không ngày bỏ qua.
+- [x] **Ghép** `domain/doiSoatChuyenKhoan.ts`: đã đối soát → bỏ qua; mã `RSM xxxxxxxx` (nội dung VietQR hoặc 8 ký tự đầu khóa hóa đơn) + đúng tiền → khớp; lệch tiền → báo; không mã: đúng một phiếu cùng tiền ±1 ngày → gợi ý (xác nhận); còn lại → không rõ.
+- [x] **API** `POST /doi-soat-chuyen-khoan/kiem-tra` (xem trước), `POST /doi-soat-chuyen-khoan` (ghi: khớp / ghép tay đúng số tiền / không thuộc chứng từ bắt buộc ghi chú / bỏ qua; tất cả hoặc không), `GET /doi-soat-chuyen-khoan` (tình trạng theo ngày), `GET /doi-soat-chuyen-khoan/nhac-viec` — quyền `SO_QUY_GHI` / `SO_QUY_XEM`; hợp đồng API 131 endpoint.
+- [x] **Giao diện** Sổ quỹ › **Đối soát chuyển khoản** (tải file → chọn cột khi cần → bảng kết quả + xử lý từng dòng → ghi; tab Tình trạng); chuông nhắc phiếu chuyển khoản 30 ngày qua chưa đối soát.
+- [x] **Kiểm chứng:** web 468 test (+9: đọc sao kê nhiều định dạng, ghép, API xem trước / ghi / chống trùng / quyền, giao diện tải CSV → ghi), backend 278 (song sinh + index unique), AI 316, e2e ui3 3/3; DB phát triển đối soát ✔ khớp.
+- **Chủ dự án:** gửi một file sao kê thật (đã che tên / số tiền) để kiểm bộ đọc với đúng ngân hàng; máy chủ: `npm run tu-khoi-dong -- bat`.
+
 #### Hàng combo (P1 §6.2, DMC-27) — ✅ 19/11/2026
 Chủ dự án duyệt phạm vi + mặc định (19/11): combo ghép lúc bán (không tồn riêng); KM áp theo **mã combo** (KM thành phần không cộng thêm); **không** lấy lẻ từ combo; trả **nguyên bộ**; thành phần ngừng kinh doanh → combo **tự ngừng bán** + báo; đóng gói sẵn có tồn riêng: **để sau**.
 - [x] **DMC-27** (`schema_def.py` → seed/schema/DATA_MODEL sinh lại, `check_seed` 0 lỗi, `apply-schema` DB phát triển): `San_pham.thanhPhanCombo`; `thanhPhan` trên dòng hóa đơn (lô, định mức, giá vốn, doanh thu phân bổ), phiếu trả (lô trả lại), đơn đặt (giữ chỗ); `lo` dòng hóa đơn / phiếu trả được rỗng ⇔ dòng combo.

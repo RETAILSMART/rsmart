@@ -30,6 +30,12 @@ import type {
   CuaHang,
   DatHang,
   DatHangBody,
+  DoiSoatGhiBody,
+  DoiSoatGhiKetQua,
+  DoiSoatKiemTra,
+  DoiSoatNhacViec,
+  DoiSoatTinhTrang,
+  DongSaoKeBody,
   DatHangListMeta,
   DatHangListParams,
   DatHangNhacViec,
@@ -162,6 +168,8 @@ export const queryKeys = {
   datHangList: (p: DatHangListParams) => ['dat-hang', 'list', p] as const,
   datHang: (ma: string) => ['dat-hang', 'chi-tiet', ma] as const,
   datHangNhacViec: ['dat-hang', 'nhac-viec'] as const,
+  doiSoatTinhTrang: (tu: string, den: string) => ['doi-soat-ck', 'tinh-trang', tu, den] as const,
+  doiSoatNhacViec: ['doi-soat-ck', 'nhac-viec'] as const,
   traHangList: (p: PhieuListParams) => ['tra-hang', 'list', p] as const,
   traHang: (ma: string) => ['tra-hang', 'chi-tiet', ma] as const,
   nccList: (p: NhaCungCapListParams) => ['nha-cung-cap', 'list', p] as const,
@@ -678,6 +686,47 @@ export function useHuyHoaDon() {
         (r) => r.data,
       ),
     onSuccess: invalidate,
+  })
+}
+
+// ---------- Đối soát chuyển khoản từ sao kê (DMC-28) ----------
+export function useKiemTraSaoKe() {
+  return useMutation({
+    mutationFn: (dong: DongSaoKeBody[]) =>
+      apiSend<ItemResponse<DoiSoatKiemTra>>('POST', '/doi-soat-chuyen-khoan/kiem-tra', { dong }).then(
+        (r) => r.data,
+      ),
+  })
+}
+
+export function useGhiDoiSoat() {
+  const invalidate = useInvalidate(['doi-soat-ck', 'so-quy'])
+  return useMutation({
+    mutationFn: (body: DoiSoatGhiBody) =>
+      apiSend<ItemResponse<DoiSoatGhiKetQua>>('POST', '/doi-soat-chuyen-khoan', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDoiSoatTinhTrang(tuNgay: string, denNgay: string) {
+  return useQuery({
+    queryKey: queryKeys.doiSoatTinhTrang(tuNgay, denNgay),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<DoiSoatTinhTrang>>('/doi-soat-chuyen-khoan', { tuNgay, denNgay }, signal),
+    select: (r) => r.data,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Phiếu thu chuyển khoản 30 ngày qua (trước hôm nay) chưa đối soát — chuông + Sổ quỹ. */
+export function useDoiSoatNhacViec(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.doiSoatNhacViec,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<DoiSoatNhacViec>>('/doi-soat-chuyen-khoan/nhac-viec', undefined, signal),
+    select: (r) => r.data,
+    enabled,
+    refetchInterval: 5 * 60_000,
   })
 }
 
