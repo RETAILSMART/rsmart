@@ -86,6 +86,9 @@ Sau hóa đơn đầu tiên (kể cả hóa đơn bị hủy) màn Tồn đầu 
 - [ ] **Khách hỏi mà không có / không đủ hàng:** bấm **F7** ghi lại (kể cả hàng cửa hàng chưa bán — gõ mô tả). Đây là dữ liệu để AI biết ngày nào "bán 0 vì hết hàng".
 - [ ] **Mất mạng / mất máy chủ:** cứ bán tiếp; hóa đơn mang mã tạm `TAM…`, tự gửi khi có lại. Có thể tải lại trang. Kết ca chỉ được khi đã gửi hết hóa đơn tạm.
 - [ ] **Cuối ca:** Bán hàng › **Kết ca** → đếm tiền mặt thực tế. Có chênh lệch → quản lý / chủ nhập mật khẩu duyệt.
+- [ ] **Khách đặt trước** (giữ hàng cho khách): Giao dịch › **Đặt hàng (khách)** › Tạo đơn đặt — chọn khách, hàng, giờ hẹn, tiền cọc (nhận cọc cần ca đang mở). Hàng được giữ ngay, POS không bán phần đang giữ.
+- [ ] **Khách đến lấy đơn đặt:** POS › **Lấy đơn đặt** → chọn đơn → thu phần còn lại (đã trừ cọc). Hàng và giá đã chốt lúc đặt, không sửa; khách mua thêm thì mở hóa đơn mới (F8). Khách không lấy: hủy đơn ở trang Đặt hàng (mặc định hoàn cọc; giữ cọc cần quản lý + lý do).
+- [ ] **Combo** (nếu bán): Hàng hóa › Thêm mới › chọn **Combo** → thêm 2–20 mặt hàng thành phần, đặt giá. Combo không có tồn riêng — bán combo trừ kho từng thành phần; in tem combo như hàng thường.
 - [ ] **Cuối ngày:** Báo cáo › **Cuối ngày** — đối chiếu tiền mặt + chuyển khoản với sao kê.
 
 ---
@@ -96,9 +99,11 @@ Sau hóa đơn đầu tiên (kể cả hóa đơn bị hủy) màn Tồn đầu 
 - [ ] Xem **chuông thông báo** (góc trên): sao lưu lỗi / quá hạn, AI chạy lỗi → xử lý trong ngày.
 - [ ] Hàng hết hạn / hỏng: Hàng hóa › **Xuất hủy**, chọn đúng lô và đúng lý do (hết hạn, hỏng, mất, khác).
 - [ ] Hàng về: Giao dịch › **Nhập hàng** (theo đơn đặt nếu có) — ghi đúng hạn sử dụng; ngày đặt → ngày nhận giúp AI đo thời gian giao hàng thật.
+- [ ] **Đối soát chuyển khoản** (sáng hôm sau hoặc cuối ngày): tải sao kê tài khoản nhận tiền (Excel / CSV) → Sổ quỹ › **Đối soát chuyển khoản** › chọn file → kiểm các dòng "gợi ý" / "không rõ" → **Ghi đối soát**. Chuông nhắc khi còn phiếu chuyển khoản chưa thấy tiền. Tải lại cùng file không bị ghi trùng.
+- [ ] Đơn đặt **quá giờ hẹn** (chuông, Tổng quan, nút Lấy đơn đặt trên POS báo số): gọi khách, hoặc hủy đơn để trả hàng về bán.
 
 ### Hằng tuần
-- [ ] **Kiểm kho** một khu vực kệ (xoay vòng, mỗi tuần một khu): Hàng hóa › Kiểm kho → đếm → Cân bằng kho.
+- [ ] **Kiểm kho** một khu vực kệ (xoay vòng, mỗi tuần một khu): Hàng hóa › Kiểm kho → đếm → Cân bằng kho. **Tuần đầu:** tồn đầu kỳ hiện là số ước tính (19/11) — kiểm hết các khu trong tuần đầu để đưa về số đếm thật.
 - [ ] Báo cáo › **Theo dõi chạy thử**: xem 4 chỉ tiêu và bảng theo tuần.
 - [ ] `cd backend && npm run doi-soat` → phải "✔ Khớp". Lệch → chụp màn hình gửi hỗ trợ, chưa tự sửa.
 
