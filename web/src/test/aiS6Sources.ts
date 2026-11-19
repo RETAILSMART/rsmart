@@ -30,12 +30,19 @@ export function fakeRunner(): AiRunner & { calls: string[] } {
 
 export async function useS6Sources(opts: {
   realData?: boolean
+  /** S8: AI-01 đang chạy trên lịch sử khởi động (mô phỏng gần đây + < 28 ngày hóa đơn). */
+  khoiDong?: boolean
   status?: Record<string, unknown> | null
   monitoring?: Record<string, unknown> | null
   runner?: AiRunner
 }) {
   const e1 = structuredClone((await fixtureExtraSource.envelope('AI-01')) as RawEnvelope)
   if (opts.realData) e1.summary = { ...e1.summary, salesHistory: { source: 'RSMART_HOA_DON', realDays: 40 } }
+  if (opts.khoiDong)
+    e1.summary = {
+      ...e1.summary,
+      salesHistory: { source: 'MO_PHONG_KHOI_DONG+RSMART_HOA_DON', realDays: 10 },
+    }
   setExtraDataSource({
     ...fixtureExtraSource,
     envelope: (m: AiModule) => (m === 'AI-01' ? Promise.resolve(e1) : fixtureExtraSource.envelope(m)),

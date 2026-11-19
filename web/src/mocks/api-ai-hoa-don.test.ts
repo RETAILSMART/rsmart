@@ -70,4 +70,35 @@ describe('AI-01 trên hóa đơn thật — màn Dự báo & tab AI của hàng 
     expect([tab.duBaoNguonLichSu, tab.duBaoPhuongPhap]).toEqual(['HOA_DON', 'BASELINE_MA14'])
     expect(tab.duBao?.lichSu.at(-1)).toEqual({ ngay: '2026-11-13', soLuong: 3 })
   })
+
+  it('S8 khởi động: lịch sử 28 ngày lấy từ AI-01 (summary.recentHistory), không cộng lại hóa đơn', async () => {
+    await sell('3') // hóa đơn trong DB không được cộng thêm — AI-01 đã gộp phần thật vào lịch sử khởi động
+    const base = (await fixtureExtraSource.envelope('AI-01')) as RawEnvelope
+    const env: RawEnvelope = structuredClone(base)
+    env.dataAsOf = '2026-11-13'
+    const series = Array.from({ length: 28 }, (_, i) => (i < 18 ? 2 : 5))
+    env.summary = {
+      ...env.summary,
+      forecastMethod: 'BASELINE_MA14',
+      salesHistory: { source: 'MO_PHONG_KHOI_DONG+RSMART_HOA_DON', storeStart: '2026-11-04', realDays: 10 },
+      recentHistory: {
+        tuNgay: '2026-10-17',
+        soNgay: 28,
+        sku: { SP000001: series, SP000002: series.map(() => 1) },
+      },
+    }
+    env.records = env.records.map((r) => ({ ...r, forecastMethod: 'BASELINE_MA14' }))
+    setExtraDataSource({
+      ...fixtureExtraSource,
+      envelope: (m: AiModule) => (m === 'AI-01' ? Promise.resolve(env) : fixtureExtraSource.envelope(m)),
+    })
+    const d = (await apiGet<ItemResponse<AiDuBao>>('/ai/du-bao', { maSKU: 'SP000001' })).data
+    expect([d.nguonLichSu, d.phuongPhap]).toEqual(['KHOI_DONG', 'BASELINE_MA14'])
+    expect(d.sku?.lichSu).toHaveLength(28)
+    expect(d.sku?.lichSu[0]).toEqual({ ngay: '2026-10-17', soLuong: 2 })
+    expect(d.sku?.lichSu.at(-1)).toEqual({ ngay: '2026-11-13', soLuong: 5 })
+    expect(d.lichSuCuaHang.at(-1)).toEqual({ ngay: '2026-11-13', soLuong: 6 })
+    const tab = (await apiGet<ItemResponse<AiSanPham>>('/ai/san-pham/SP000001')).data
+    expect(tab.duBaoNguonLichSu).toBe('KHOI_DONG')
+  })
 })

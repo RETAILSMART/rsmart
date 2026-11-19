@@ -132,7 +132,9 @@ export function DuBaoPage() {
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {d.nguonLichSu === 'HOA_DON'
                       ? `Lịch sử: hóa đơn hoàn thành 28 ngày tới ngày dữ liệu cuối của AI-01. ${baseline ? GIAI_THICH_BASELINE : ''}`
-                      : 'Lịch sử là dữ liệu mô phỏng mà AI-01 dùng để huấn luyện (chưa có hóa đơn thật).'}{' '}
+                      : d.nguonLichSu === 'KHOI_DONG'
+                        ? 'Lịch sử KHỞI ĐỘNG: ngày trước khi mở bán là số mô phỏng (không phải số bán của RSMart), từ ngày mở bán là hóa đơn thật — đủ 28 ngày bán thật thì chỉ dùng hóa đơn.'
+                        : 'Lịch sử là dữ liệu mô phỏng mà AI-01 dùng để huấn luyện (chưa có hóa đơn thật).'}{' '}
                     Dải tin cậy P10–P90 sẽ hiện ở đây khi AI-01 có dự báo xác suất (lộ trình AI sprint S3).
                   </Typography.Text>
                 }

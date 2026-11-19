@@ -54,6 +54,16 @@ describe('Chế độ ngầm / hiện (S6)', () => {
     expect(staff.data).toEqual([])
   })
 
+  it('S8 khởi động (mô phỏng + < 28 ngày hóa đơn): mặc định NGẦM như khi chạy trên hóa đơn thật', async () => {
+    await useS6Sources({ khoiDong: true })
+    const t = await tongQuan()
+    expect(t.cheDo['AI-02']).toEqual({ cheDo: 'NGAM', macDinh: true })
+    expect(t.cheDo['AI-04']).toEqual({ cheDo: 'NGAM', macDinh: true })
+    await expect(approve03()).rejects.toMatchObject({ code: 'AI_DANG_CHAY_NGAM' })
+    await apiSend('PUT', '/cau-hinh/che-do-ai', { module: 'AI-03', cheDo: 'HIEN' })
+    await expect(approve03()).resolves.toBeTruthy() // quản lý vẫn bật được từng module
+  })
+
   it('quản lý bật HIỆN cho AI-03 → duyệt được; có nhật ký; thủ kho không đổi được', async () => {
     await useS6Sources({ realData: true })
     const cfg = (

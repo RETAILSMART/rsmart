@@ -34,7 +34,7 @@ from retailsmart_forecast_config import (
 from retailsmart_models import RetailsmartLGBMForecaster
 from rsmart_adapter import legacy_promotions
 from rsmart_data import RsmartSnapshot, load_snapshot, parse_local_date
-from rsmart_sales_history import MIN_HISTORY_DAYS, REAL_PROVENANCE
+from rsmart_sales_history import MIN_HISTORY_DAYS, REAL_PROVENANCE, WARM_START_PROVENANCE
 from rsmart_training_data import load_sales_frame, products_without_history
 
 MODEL_METHODS = frozenset({"LGBM_V4", "LGBM_TSB"})
@@ -110,6 +110,7 @@ def forecast_next_7_days(
         raw_df, src = load_sales_frame(snap, data_path, as_of=as_of)
         history = src["history"]
     real = history is not None
+    warm = bool(real and getattr(history, "warm_start", False))  # S8: lịch sử khởi động (có phần mô phỏng)
     insufficient: Dict[str, int] = history.insufficient if real else {}
     model_dataset = meta.get("dataset_version") or DATASET_VERSION
     sales_history = history.summary() if real else {"source": "SYNTHETIC", "datasetVersion": model_dataset}
@@ -121,6 +122,9 @@ def forecast_next_7_days(
         "configuredMethod": ai_cfg, "censoredHistorySkus": [], "methodScoreboard": None, "intervalSource": None,
         "demandClassCounts": {},
     }
+    if warm:
+        from rsmart_warmstart import recent_history
+        base_info["recentHistory"] = recent_history(history)
     if raw_df.empty:
         cold = set(products_without_history(snap, raw_df)) - set(insufficient) if snap is not None else set()
         return pd.DataFrame(columns=RECORD_COLUMNS), {
@@ -141,7 +145,8 @@ def forecast_next_7_days(
     tables = {m: IntervalTable.from_dict(d) for m, d in (meta.get("intervals") or {}).items()}
 
     scoreboard = None
-    if real:
+    # Khởi động: KHÔNG chấm bảng điểm trên lịch sử có phần mô phỏng (không để phương pháp "đạt" nhờ số mô phỏng)
+    if real and not warm:
         scoreboard = score_methods(raw_df, history.data_end, forecaster, encoder, schedule, tables)
         tables.update(scoreboard.pop("_tables"))
     yhat = mf[method].to_numpy(dtype=float)
@@ -209,9 +214,22 @@ def build_ai01_envelope(forecast_df: pd.DataFrame, info: Dict, evaluation_date: 
     evaluation_date = evaluation_date or _today_vn()
     hist = info.get("salesHistory") or {"source": "SYNTHETIC"}
     real = hist.get("source") == REAL_PROVENANCE
+    warm = str(hist.get("source") or "").startswith(WARM_START_PROVENANCE)
     method = info.get("forecastMethod", "LGBM_V4")
     uses_model = method in MODEL_METHODS
-    if real:
+    if warm:
+        ws = hist.get("warmStart") or {}
+        warnings: List[str] = [
+            f"KHỞI ĐỘNG (chủ dự án chốt 19/11/2026): lịch sử {ws.get('windowDays')} ngày gồm {ws.get('syntheticDays')} ngày "
+            f"MÔ PHỎNG ({WARM_START_PROVENANCE} — mức bán theo bộ mô phỏng RSMart, tổng doanh thu và nhịp theo thứ theo "
+            f"hóa đơn thật của một cửa hàng tiện lợi khác) + {ws.get('realDays', 0)} ngày hóa đơn thật. Không phải số bán của "
+            f"RSMart — mỗi ngày bán thật thay một ngày mô phỏng; đủ {ws.get('tatKhiDuNgayThat', MIN_HISTORY_DAYS)} ngày "
+            "hóa đơn thật thì chỉ dùng hóa đơn.",
+            f"Dự báo chính: {METHOD_LABELS[method]}. Mô hình {info['modelVersion']} ghi kèm ở modelExpectedUnits. Chưa chấm "
+            "bảng điểm phương pháp (lịch sử có phần mô phỏng).",
+            "Đề xuất AI-02/03/04 dựa trên dự báo này mặc định CHẠY NGẦM — bật hiện từng module ở AI › Vận hành AI.",
+        ]
+    elif real:
         warnings: List[str] = [
             f"Lịch sử bán: hóa đơn thật {hist['storeStart']} → {hist['dataEnd']} ({hist['realDays']} ngày, "
             f"{hist.get('invoiceCount', 0)} hóa đơn).",
@@ -276,8 +294,14 @@ def build_ai01_envelope(forecast_df: pd.DataFrame, info: Dict, evaluation_date: 
         "intervalSource": info.get("intervalSource"),
         "demandClassCounts": info.get("demandClassCounts") or {},
     }
+    if warm and info.get("recentHistory"):
+        summary["recentHistory"] = info["recentHistory"]
     model_tag = info.get("modelProvenance") or PROVENANCE_TAG
-    if real:
+    if warm:
+        provenance = f"{method}:{hist['source']}" + ("" if uses_model else f"+SHADOW:{model_tag}")
+        if uses_model:
+            provenance += f"+MODEL:{model_tag}"
+    elif real:
         provenance = f"{method}:{REAL_PROVENANCE}" + ("" if uses_model else f"+SHADOW:{model_tag}")
         if uses_model:
             provenance += f"+MODEL:{model_tag}"
@@ -289,10 +313,11 @@ def build_ai01_envelope(forecast_df: pd.DataFrame, info: Dict, evaluation_date: 
         evaluation_date=evaluation_date,
         data_as_of=info.get("dataAsOf"),
         model_version=info["modelVersion"],
-        dataset_version=REAL_PROVENANCE.lower() if real else (info.get("modelDatasetVersion") or DATASET_VERSION),
+        dataset_version=WARM_START_PROVENANCE.lower() if warm else REAL_PROVENANCE.lower() if real
+        else (info.get("modelDatasetVersion") or DATASET_VERSION),
         provenance=provenance,
         # Mô hình học trên dữ liệu mô phỏng (INV-11): dự báo chính dựa vào mô hình vẫn gắn nhãn mô phỏng
-        is_synthetic=(not real) or uses_model,
+        is_synthetic=(not real) or uses_model or warm,
         warnings=warnings,
         summary=summary,
     )

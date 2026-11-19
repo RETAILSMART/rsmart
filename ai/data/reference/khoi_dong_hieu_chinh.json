@@ -1,0 +1,16 @@
+{
+  "nguon": "Hóa đơn KiotViet 09/2026 của một cửa hàng tiện lợi Việt Nam (KHÔNG phải RSMart) — chỉ số tổng hợp",
+  "soNgay": 30,
+  "hoaDonMoiNgay": 975.8,
+  "doanhThuMoiNgayVnd": 50159000,
+  "ghiChuDoanhThu": "Đã bỏ thuốc lá; số trong file × hệ số số hóa đơn (file chỉ có ~10% hóa đơn mỗi ngày).",
+  "nhipTheoThu": {
+    "0": 0.9575,
+    "1": 0.9696,
+    "2": 1.0435,
+    "3": 1.0288,
+    "4": 1.0262,
+    "5": 0.9845,
+    "6": 0.9898
+  }
+}

@@ -44,6 +44,7 @@ CENSOR_MIN_HOURS = 2.0
 RETURN_WINDOW_DAYS = 7          # CLAUDE.md §8.3
 MIN_HISTORY_DAYS = 28           # chủ dự án chốt 17/11/2026 (đủ cho trễ 4 tuần + trung bình 28 ngày của AI-01)
 REAL_PROVENANCE = "RSMART_HOA_DON"
+WARM_START_PROVENANCE = "MO_PHONG_KHOI_DONG"   # S8 — lịch sử khởi động (rsmart_warmstart)
 
 FRAME_COLUMNS = [
     "date", "sku", "category_id", "unit_id", "sales_units", "price_vnd", "is_weekend", "is_holiday",
@@ -58,6 +59,10 @@ class SalesHistory:
     data_end: Optional[date]                 # ngày dữ liệu cuối (đủ ngày)
     sku_start: Dict[str, date]               # ngày mở bán của từng mặt hàng
     stats: Dict[str, Any] = field(default_factory=dict)
+    # S8 (19/11/2026): lịch sử KHỞI ĐỘNG (rsmart_warmstart) — mô phỏng trước ngày mở bán + hóa đơn thật; chỉ AI-01 dùng
+    warm_start: bool = False
+    real_start: Optional[date] = None        # ngày đầu có hóa đơn thật (None = chưa bán)
+    real_days: int = 0                       # số ngày hóa đơn thật trong lịch sử khởi động
 
     @property
     def has_real_data(self) -> bool:
@@ -96,11 +101,17 @@ class SalesHistory:
         return df.reset_index(drop=True)
 
     def summary(self) -> Dict[str, Any]:
+        if self.warm_start:
+            source = WARM_START_PROVENANCE + (f"+{REAL_PROVENANCE}" if self.real_days else "")
+        else:
+            source = REAL_PROVENANCE if self.has_real_data else "NONE"
         return {
-            "source": REAL_PROVENANCE if self.has_real_data else "NONE",
-            "storeStart": self.store_start.isoformat() if self.store_start else None,
+            "source": source,
+            "storeStart": (self.real_start if self.warm_start else self.store_start).isoformat()
+            if (self.real_start if self.warm_start else self.store_start) else None,
             "dataEnd": self.data_end.isoformat() if self.data_end else None,
-            "realDays": (self.data_end - self.store_start).days + 1 if self.has_real_data else 0,
+            "realDays": self.real_days if self.warm_start else
+            ((self.data_end - self.store_start).days + 1 if self.has_real_data else 0),
             "minHistoryDays": MIN_HISTORY_DAYS,
             "skuWithHistory": len(self.sku_start),
             "eligibleSkuCount": len(self.eligible_skus),

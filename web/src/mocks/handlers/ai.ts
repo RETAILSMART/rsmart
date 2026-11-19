@@ -253,12 +253,16 @@ function phuongPhapVaBangDiem(env: RawEnvelope): Pick<AiDuBao, 'phuongPhap' | 'p
 /**
  * Lịch sử bán hiển thị cạnh dự báo AI-01. Phase 6 · S2: AI-01 chạy trên hóa đơn thật (summary.salesHistory) → 28 ngày
  * tới ngày dữ liệu cuối của AI-01, cộng từ hóa đơn hoàn thành (đọc theo ngày — có index); chưa có hóa đơn → lịch sử mô
- * phỏng mà mô hình dùng để huấn luyện.
+ * phỏng mà mô hình dùng để huấn luyện. S8 (19/11/2026): đang khởi động → 28 ngày AI-01 gửi kèm (mô phỏng + hóa đơn).
  */
 async function ai01History(env: RawEnvelope): Promise<{
-  nguonLichSu: 'HOA_DON' | 'MO_PHONG'
+  nguonLichSu: 'HOA_DON' | 'MO_PHONG' | 'KHOI_DONG'
   hist: { tuNgay: string; soNgay: number; sku: Record<string, number[]> } | null
 }> {
+  // S8: khởi động — AI-01 gửi kèm 28 ngày lịch sử (mô phỏng gần đây + hóa đơn thật) trong summary.recentHistory
+  const recent = env.summary.recentHistory as
+    { tuNgay: string; soNgay: number; sku: Record<string, number[]> } | undefined
+  if (recent?.sku) return { nguonLichSu: 'KHOI_DONG', hist: recent }
   const real = (env.summary.salesHistory as { source?: string } | undefined)?.source === 'RSMART_HOA_DON'
   if (real && env.dataAsOf) {
     const tuNgay = addDays(env.dataAsOf, -27)

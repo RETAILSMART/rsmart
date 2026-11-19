@@ -20,7 +20,7 @@ import pandas as pd
 from retailsmart_forecast_config import DATA_CSV_PATH
 from rsmart_adapter import category_tree
 from rsmart_data import RsmartSnapshot, load_snapshot
-from rsmart_sales_history import REAL_PROVENANCE, SalesHistory, build_sales_history
+from rsmart_sales_history import REAL_PROVENANCE, WARM_START_PROVENANCE, SalesHistory, build_sales_history
 
 COLUMNS = [
     "date", "sku", "category_id", "unit_id", "sales_units", "price_vnd", "is_weekend", "is_holiday",
@@ -91,6 +91,12 @@ def load_sales_frame(
     """
     snap = snapshot or load_snapshot()
     history: SalesHistory = build_sales_history(snap, as_of=as_of)
+    # S8 (chủ dự án chốt 19/11/2026): dữ liệu cửa hàng thật có < 28 ngày hóa đơn → lịch sử KHỞI ĐỘNG (mô phỏng gần đây
+    # trước ngày mở bán + hóa đơn thật); đủ 28 ngày → chỉ hóa đơn thật như S2
+    from rsmart_warmstart import build_ai_history
+    ai_history = build_ai_history(snap, as_of=as_of, real=history)
+    if ai_history.warm_start:
+        return ai_history.forecast_frame(), {"source": WARM_START_PROVENANCE, "history": ai_history}
     if history.has_real_data:
         return history.forecast_frame(), {"source": REAL_PROVENANCE, "history": history}
     return load_training_frame(data_path, snapshot=snap), {"source": "SYNTHETIC", "history": None}

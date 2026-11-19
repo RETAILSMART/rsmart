@@ -135,9 +135,10 @@ export const AN_TOAN_TAI_CHINH: Record<string, { label: string; tone: BrandTone 
 }
 
 /** Nguồn lịch sử bán vẽ cạnh dự báo AI-01 (Phase 6 · S2). */
-export const NHAN_LICH_SU: Record<'HOA_DON' | 'MO_PHONG', string> = {
+export const NHAN_LICH_SU: Record<'HOA_DON' | 'MO_PHONG' | 'KHOI_DONG', string> = {
   HOA_DON: 'Đã bán (hóa đơn)',
   MO_PHONG: 'Đã bán (mô phỏng)',
+  KHOI_DONG: 'Lịch sử khởi động (mô phỏng + hóa đơn)',
 }
 
 /** Phương pháp dự báo chính của AI-01 — BASELINE_MA14 khi chạy trên hóa đơn thật (chủ dự án chốt 17/11/2026). */

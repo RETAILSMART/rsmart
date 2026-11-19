@@ -12,7 +12,9 @@ import './styles/global.css'
 
 /** Bật API giả lập (MSW) trước khi render để request đầu tiên đã được phục vụ. */
 async function enableMocking(): Promise<void> {
-  if (!ENV.useMock) return
+  // Bản build máy chủ (VITE_USE_MOCK=false lúc build): điều kiện tĩnh → Vite bỏ hẳn MSW + API giả lập khỏi gói
+  // (trước đây vẫn đóng gói ~650 KB và Service Worker của POS lưu sẵn dù không bao giờ dùng)
+  if (import.meta.env.VITE_USE_MOCK === 'false' || !ENV.useMock) return
   const { worker } = await import('./mocks/browser.ts')
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
 }

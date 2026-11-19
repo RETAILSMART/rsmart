@@ -31,12 +31,19 @@ export const aiOnRealData = (e1: RawEnvelope | null) => {
   return sh?.source === 'RSMART_HOA_DON'
 }
 
+/** S8 (19/11/2026): AI-01 đang chạy trên lịch sử KHỞI ĐỘNG (mô phỏng gần đây + hóa đơn thật khi < 28 ngày bán). */
+export const aiKhoiDong = (e1: RawEnvelope | null) => {
+  const sh = e1?.summary?.salesHistory as { source?: string } | undefined
+  return (sh?.source ?? '').startsWith('MO_PHONG_KHOI_DONG')
+}
+
 export function cheDoHieuLuc(
   cfg: CauHinhRecord | undefined,
   e1: RawEnvelope | null,
 ): Record<AiModuleDeXuat, AiCheDoModule> {
   const set = cfg?.ai.cheDoHienThi ?? {}
-  const macDinh: AiCheDo = aiOnRealData(e1) ? 'NGAM' : 'HIEN'
+  // Chưa ai chọn: NGẦM khi AI chạy trên hóa đơn thật HOẶC đang khởi động (chủ dự án chốt 19/11/2026), HIỆN khi demo
+  const macDinh: AiCheDo = aiOnRealData(e1) || aiKhoiDong(e1) ? 'NGAM' : 'HIEN'
   return Object.fromEntries(
     AI_MODULE_DE_XUAT.map((m) => {
       const v = set[KEY[m]]

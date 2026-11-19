@@ -1792,7 +1792,8 @@ export interface AiBangDiem {
 export interface AiDuBao {
   meta: AiEnvelopeMeta
   /** Lịch sử 28 ngày: HOA_DON = hóa đơn trong DB (AI-01 chạy trên hóa đơn thật — Phase 6 · S2); MO_PHONG = dữ liệu huấn luyện mô phỏng. */
-  nguonLichSu: 'HOA_DON' | 'MO_PHONG'
+  /** KHOI_DONG (S8): lịch sử khởi động — mô phỏng gần đây trước ngày mở bán + hóa đơn thật. */
+  nguonLichSu: 'HOA_DON' | 'MO_PHONG' | 'KHOI_DONG'
   /** Phương pháp dự báo chính (BASELINE_MA14 mặc định trên hóa đơn thật; LGBM_V4 trên dữ liệu mô phỏng). */
   phuongPhap: string
   phuongPhapTen: string
