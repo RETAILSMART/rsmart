@@ -21,7 +21,7 @@ describe('Danh sách hàng hóa', () => {
     expect(screen.getByText(/Còn dữ liệu mô phỏng — tồn kho, lô hoặc giá vốn/)).toBeInTheDocument()
     expect(screen.getByText('1–20 / 696 hàng hóa')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Thêm mới/ })).toBeEnabled() // chủ cửa hàng có quyền HANG_HOA_SUA
-    expect(screen.getByRole('button', { name: /Import/ })).toBeDisabled() // Phase 4
+    expect(screen.getByRole('button', { name: /Nhập từ file/ })).toBeEnabled()
   })
 
   it('lọc theo nhóm hàng từ URL: Bia → 6 dòng, đều giới hạn 18 tuổi', async () => {

@@ -458,7 +458,7 @@ export function DeXuatNhapPage() {
                 {
                   title: (
                     <Tooltip title="Điểm đặt hàng lại (ROP): tồn cần để đủ bán trong thời gian giao hàng ở mức phục vụ đã chọn">
-                      ROP
+                      Điểm đặt lại
                     </Tooltip>
                   ),
                   dataIndex: 'reorderPoint',
@@ -467,7 +467,7 @@ export function DeXuatNhapPage() {
                   render: (v: number) => <span className="rs-num">{n1(v)}</span>,
                 },
                 {
-                  title: 'Lead time',
+                  title: 'Thời gian giao',
                   dataIndex: 'leadTimeDays',
                   width: 100,
                   render: (v: number | null, r) => (

@@ -337,7 +337,7 @@ function NccSanPhamTab({ ncc }: { ncc: NhaCungCap }) {
       render: (v: string | null) => (v ? <QtyText value={v} /> : '—'),
     },
     {
-      title: 'Lead time',
+      title: 'Thời gian giao',
       width: 150,
       render: (_: unknown, r) =>
         r.leadTimeNgay === null

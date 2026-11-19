@@ -519,7 +519,7 @@ function DatHangNhapEditor({ doc }: { doc?: DatHangNhap }) {
           <Alert
             type="info"
             showIcon
-            title="Đề xuất số lượng nhập từ AI-04 (duyệt đề xuất → tạo đơn nháp) có ở màn hình AI → Đề xuất nhập hàng (Sprint UI-4)."
+            title="Muốn AI đề xuất số lượng: vào AI › Đề xuất nhập hàng, duyệt đề xuất → hệ thống tạo đơn nháp."
           />
         </Flex>
       </Card>

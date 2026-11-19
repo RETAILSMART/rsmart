@@ -450,7 +450,7 @@ export function CanhBaoTonKhoPage() {
               ),
           },
           {
-            title: 'Lead time',
+            title: 'Thời gian giao',
             dataIndex: 'leadTimeDays',
             width: 110,
             render: (v: number | null, r) => (

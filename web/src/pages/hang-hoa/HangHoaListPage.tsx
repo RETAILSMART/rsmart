@@ -1,7 +1,8 @@
-import { DownloadOutlined, ImportOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons'
+import { DownloadOutlined, ImportOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   App,
   Button,
+  Dropdown,
   Input,
   Space,
   Table,
@@ -11,6 +12,7 @@ import {
   Typography,
 } from 'antd'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { useCauHinh, useSanPhamList } from '../../api/hooks.ts'
 import {
   type LocHanDung,
@@ -39,12 +41,10 @@ import { formatVnd } from '../../domain/money.ts'
 import { downloadTextFile } from '../../lib/csv.ts'
 import { exportFileName, fetchAllSanPham, sanPhamToCsv } from './exportCsv.ts'
 import { HangHoaFilters } from './HangHoaFilters.tsx'
-import { InTemModal } from './InTemModal.tsx'
 import { SanPhamDetail } from './SanPhamDetail.tsx'
 import { SanPhamFormDrawer } from './SanPhamFormDrawer.tsx'
 
 const PAGE_SIZES = [20, 50, 100]
-const IMPORT_LATER = 'Import từ Excel/KiotViet có ở Phase 4 (plan.md §6.7)'
 
 /** Đọc bộ lọc từ URL (URL là dữ liệu người dùng gõ được → giá trị lạ bị bỏ qua, không gửi lên API). */
 function readParams(params: URLSearchParams): SanPhamListParams & { page: number } {
@@ -77,13 +77,11 @@ export function HangHoaListPage() {
   const cauHinh = useCauHinh()
   const today = useToday()
   const { can } = usePermissions()
+  const navigate = useNavigate()
   const canSeeCost = can('GIA_VON_XEM')
   const [expanded, setExpanded] = useState<string[]>([])
   const [exporting, setExporting] = useState(false)
   const [creating, setCreating] = useState(false)
-  // In tem: giữ hàng đã chọn qua các trang / bộ lọc
-  const [chonTem, setChonTem] = useState<Map<string, SanPhamListItem>>(new Map())
-  const [inTem, setInTem] = useState(false)
 
   const columnOptions: ColumnOption[] = [
     { key: 'maSKU', title: 'Mã hàng', required: true },
@@ -300,14 +298,21 @@ export function HangHoaListPage() {
               Thêm mới
             </Button>
           ) : null}
-          <Tooltip title={IMPORT_LATER}>
-            <Button icon={<ImportOutlined />} disabled>
-              Import
-            </Button>
-          </Tooltip>
-          <Button icon={<PrinterOutlined />} disabled={!chonTem.size} onClick={() => setInTem(true)}>
-            In tem{chonTem.size ? ` (${chonTem.size})` : ''}
-          </Button>
+          <Dropdown
+            menu={{
+              items: [
+                ...(can('NHAP_HANG')
+                  ? [{ key: '/hang-hoa/ton-dau-ky', label: 'Tồn đầu kỳ (.xlsx / .csv)' }]
+                  : []),
+                ...(can('HANG_HOA_SUA')
+                  ? [{ key: '/hang-hoa/ma-vach-gia', label: 'Giá bán & mã vạch (.xlsx)' }]
+                  : []),
+              ],
+              onClick: ({ key }) => void navigate(key),
+            }}
+          >
+            <Button icon={<ImportOutlined />}>Nhập từ file</Button>
+          </Dropdown>
           <Button
             icon={<DownloadOutlined />}
             onClick={() => void exportCsv()}
@@ -364,21 +369,6 @@ export function HangHoaListPage() {
           tableLayout="fixed"
           scroll={{ x: scrollX }}
           sticky={{ offsetHeader: 94 }}
-          rowSelection={{
-            columnWidth: 40,
-            preserveSelectedRowKeys: true,
-            selectedRowKeys: [...chonTem.keys()],
-            onChange: (_keys, rows) =>
-              setChonTem((prev) => {
-                // antd trả các dòng đang chọn trên trang này (dòng trang khác là undefined khi giữ khóa)
-                const next = new Map<string, SanPhamListItem>()
-                for (const k of _keys) {
-                  const r = rows.find((x) => x?.maSKU === k) ?? prev.get(String(k))
-                  if (r) next.set(r.maSKU, r)
-                }
-                return next
-              }),
-          }}
           expandable={{
             expandedRowKeys: expanded,
             expandRowByClick: true,
@@ -422,7 +412,6 @@ export function HangHoaListPage() {
           }}
         />
       )}
-      <InTemModal open={inTem} items={[...chonTem.values()]} onClose={() => setInTem(false)} />
       <SanPhamFormDrawer
         open={creating}
         onClose={() => setCreating(false)}

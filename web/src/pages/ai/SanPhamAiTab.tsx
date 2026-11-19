@@ -136,7 +136,7 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
                     { key: 'ncc', label: 'Nhà cung cấp', children: d.deXuatNhap.tenNhaCungCap ?? '—' },
                     {
                       key: 'lt',
-                      label: 'Lead time',
+                      label: 'Thời gian giao',
                       children: `${d.deXuatNhap.leadTimeDays ?? '—'} ngày (${LEAD_TIME_STATUS[d.deXuatNhap.leadTimeStatus] ?? d.deXuatNhap.leadTimeStatus})`,
                     },
                     { key: 'r', label: 'Lý do', children: d.deXuatNhap.reason },

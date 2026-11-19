@@ -419,8 +419,9 @@ Chủ dự án cung cấp (19/11) file "Danh sách chi tiết hóa đơn" KiotVi
 #### Bỏ bản demo phía người dùng — ✅ 20/11/2026
 Chủ dự án chốt (19/11): ứng dụng **hoàn thiện rồi mới dùng thật**; bản demo không cần nữa → **một hệ thống trên máy chủ**; bộ dữ liệu trong bộ nhớ (MSW) chỉ còn cho kiểm thử tự động.
 - [x] `npm run dev` = giao diện gọi backend thật (`dev:backend` giữ làm tên cũ); `npm run dev:kiem-thu` = bộ dữ liệu trong bộ nhớ (chỉ lập trình / kiểm thử); `npm run build` dựng bản thật (`VITE_USE_MOCK=false`); bản build máy chủ không còn chunk MSW. Đã tắt máy chủ demo 5173.
+- [x] **Rà giao diện:** bỏ **In tem mã vạch** (nút, hộp thoại, chọn nhiều dòng, e2e — chủ dự án không dùng mã vạch); nút "Import" bị khóa → menu **Nhập từ file** (Tồn đầu kỳ, Giá bán & mã vạch); menu **Sổ quỹ** thành nhóm (Sổ quỹ thu / chi, Đối soát chuyển khoản); cột tiếng Anh (Lead time, ROP) → tiếng Việt; câu nhắc lỗi thời (Phase / Sprint) ở Người dùng, Vai trò, Đặt hàng nhập.
 - [x] Bỏ trang mẫu thiết kế **Thiết lập › Giao diện & màu sắc** (trang của giai đoạn Phase 0); sửa câu chữ "demo" lỗi thời (khách hàng, hàng hóa, NCC, tồn đầu kỳ, vận hành AI, sao lưu).
-- [x] web/README.md, CLAUDE.md cập nhật. **Kiểm chứng:** web 479 test, e2e smoke + POS + AI 10/10.
+- [x] web/README.md, CLAUDE.md cập nhật. **Kiểm chứng:** web 478 test, e2e bản kiểm thử 20/20.
 
 #### POS không có máy quét mã vạch — lưới chọn hàng nhanh — ✅ 19/11/2026
 Chủ dự án (19/11): cửa hàng **không có máy quét mã vạch** → bỏ in tem / mã vạch khỏi việc cần làm; POS chọn hàng bằng **lưới chọn nhanh** (nhóm hàng + hay bán / ghim, tìm không dấu / viết tắt). Chưa có máy in (in qua trình duyệt giữ nguyên); kết nối ngân hàng tự động: tạm bỏ qua.

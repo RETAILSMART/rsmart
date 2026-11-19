@@ -587,7 +587,7 @@ export function QuyTacKinhDoanhPage() {
                 </Col>
                 <Col xs={24} md={8}>
                   <Form.Item label="Bán âm kho">
-                    <Tooltip title="Chưa hỗ trợ trong giai đoạn này — luôn chặn bán khi không đủ tồn (INV-09).">
+                    <Tooltip title="Cửa hàng luôn chặn bán khi không đủ tồn (giữ sổ kho đúng).">
                       <Switch checked={q.data.tonKho.choPhepBanAm} disabled />
                     </Tooltip>
                   </Form.Item>
@@ -735,8 +735,8 @@ function NguoiDungDrawer({
           />
         </Form.Item>
         <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-          Mật khẩu & đăng nhập thật làm ở Phase 5 (backend). Thông tin cá nhân nhân viên chỉ người quản lý
-          người dùng xem được.
+          Mật khẩu tạm đặt ở danh sách người dùng (nút "Đặt mật khẩu tạm"); nhân viên đổi mật khẩu ở lần đăng
+          nhập đầu. Thông tin cá nhân nhân viên chỉ người quản lý người dùng xem được.
         </Typography.Paragraph>
       </Form>
     </Drawer>
@@ -753,8 +753,7 @@ function PermissionMatrix() {
   return (
     <Flex vertical gap={8}>
       <Typography.Text type="secondary">
-        4 vai trò hệ thống cố định (chỉ xem). Vai trò tùy chỉnh và phân quyền theo nhóm hàng để sau (đề xuất
-        DMC-19).
+        4 vai trò cố định của cửa hàng (chỉ xem): chủ cửa hàng, quản lý, thu ngân, thủ kho.
       </Typography.Text>
       {roles.isError ? <QueryError error={roles.error} onRetry={() => void roles.refetch()} /> : null}
       <Table

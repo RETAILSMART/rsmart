@@ -243,7 +243,7 @@ Cột "Dữ liệu cho AI" là các field **phải ghi lại từ ngày đầu**
 | Trả hàng (theo hóa đơn / không hóa đơn) | P0 | Hoàn tiền theo giá đã giảm (phân bổ giảm giá hóa đơn) | `Tra_hang`, lô nhập lại |
 | Đặt hàng (giữ hàng cho khách) — ✅ 19/11 | P1 | Giữ chỗ → `soLuongDaGiuCho` theo mặt hàng; giá chốt lúc đặt; cọc → sổ quỹ; POS "Lấy đơn đặt" (hàng khóa, không KM, trừ cọc); hủy hoàn cọc / quản lý giữ cọc; quá hẹn chỉ nhắc (chuông, Tổng quan, POS) — DMC-26 | đơn đặt, ngày hẹn (`Dat_hang`), tồn khả dụng đã trừ giữ chỗ cho AI-02/04 |
 | Kết ca, bàn giao tiền | P0 | Tiền đầu ca/cuối ca, chênh lệch | `maCa` |
-| In hóa đơn (mẫu in tùy biến), in tem mã vạch — ✅ tem 18/11 | P0 | ESC/POS 58/80mm; tem: Hàng hóa › chọn hàng › In tem (máy in tem nhiệt, khổ 40×30 / 50×30 / 35×22 mm, tên + giá + EAN-13 nội bộ theo đơn vị, in qua trình duyệt) | — |
+| In hóa đơn (mẫu in tùy biến) — in tem mã vạch đã BỎ 20/11 (cửa hàng không dùng mã vạch; POS lưới chọn nhanh) | P0 | In qua trình duyệt 58/80mm (chưa có máy in) | — |
 | Bán offline, đồng bộ lại | P1 | `idempotencyKey`; xung đột tồn được ghi nhận | cờ `banOffline` |
 | Ghi nhận **khách hỏi mà hết hàng** (lost sales) — ✅ 18/11 | P1 | **F7** / nút trên POS: hàng hết, không đủ số khách cần, hoặc hàng chưa kinh doanh (mô tả); chống bấm lặp 60 giây; báo cáo riêng + ô Tổng quan | `Nhu_cau_bi_mat` → AI coi ngày đó bị kiểm duyệt (không cộng số khách nói vào cầu), lý do AI-02/04 ghi số lần 7 ngày |
 
