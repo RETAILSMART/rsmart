@@ -227,6 +227,12 @@ export function parseHoaDonBody(b: Obj): Parsed<HoaDonBody> {
     need(b.maKhachHang === undefined || strOrNull(b.maKhachHang), 'maKhachHang')
     need(b.banOffline === undefined || bool(b.banOffline), 'banOffline')
     need(b.thoiDiemBan === undefined || strOrNull(b.thoiDiemBan), 'thoiDiemBan')
+    need(
+      b.maDatHang === undefined ||
+        b.maDatHang === null ||
+        (str(b.maDatHang) && /^DH\d{6}$/.test(b.maDatHang as string)),
+      'maDatHang',
+    )
     const d = b as unknown as HoaDonBody
     // Đo chạy thử (DMC-25): số sai thì bỏ qua, không chặn bán
     const giay = b.thoiGianBanGiay
@@ -235,6 +241,7 @@ export function parseHoaDonBody(b: Obj): Parsed<HoaDonBody> {
     return {
       thoiGianBanGiay,
       ...(d.banOffline ? { banOffline: true, thoiDiemBan: d.thoiDiemBan ?? null } : {}),
+      ...(d.maDatHang ? { maDatHang: d.maDatHang } : {}),
       maKhachHang: d.maKhachHang ?? null,
       idempotencyKey: d.idempotencyKey,
       chiTiet: d.chiTiet.map((c) => ({

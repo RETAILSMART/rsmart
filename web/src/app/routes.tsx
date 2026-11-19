@@ -9,6 +9,7 @@ import { HangHoaListPage } from '../pages/hang-hoa/HangHoaListPage.tsx'
 import { SanPhamDetailPage } from '../pages/hang-hoa/SanPhamDetailPage.tsx'
 import { ThietLapGiaPage } from '../pages/hang-hoa/ThietLapGiaPage.tsx'
 import { DatHangNhapEditorPage, DatHangNhapListPage } from '../pages/giao-dich/DatHangNhapPages.tsx'
+import { DatHangCreatePage, DatHangListPage } from '../pages/giao-dich/DatHangPages.tsx'
 import { HoaDonListPage } from '../pages/giao-dich/HoaDonListPage.tsx'
 import { NhapHangEditorPage, NhapHangListPage } from '../pages/giao-dich/NhapHangPages.tsx'
 import { TraHangNhapEditorPage, TraHangNhapListPage } from '../pages/giao-dich/TraHangNhapPages.tsx'
@@ -79,6 +80,7 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/hang-hoa/xuat-huy': <XuatHuyListPage />,
   '/giao-dich/hoa-don': <HoaDonListPage />,
   '/giao-dich/tra-hang': <TraHangListPage />,
+  '/giao-dich/dat-hang': <DatHangListPage />,
   '/giao-dich/dat-hang-nhap': <DatHangNhapListPage />,
   '/giao-dich/nhap-hang': <NhapHangListPage />,
   '/giao-dich/tra-hang-nhap': <TraHangNhapListPage />,
@@ -142,6 +144,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission quyen="XUAT_HUY">
             <XuatHuyEditorPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'giao-dich/dat-hang/tao-moi',
+        element: (
+          <RequirePermission quyen="BAN_HANG">
+            <DatHangCreatePage />
           </RequirePermission>
         ),
       },

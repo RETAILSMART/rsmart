@@ -70,6 +70,7 @@ export const NHOM_THU_CHI_LABEL: Record<NhomThuChi, string> = {
   CHI_PHI_VAN_HANH: 'Chi phí vận hành',
   CHI_KHAC: 'Chi khác',
   CHENH_LECH_KET_CA: 'Chênh lệch kết ca',
+  COC_DAT_HANG: 'Tiền cọc đặt hàng',
 }
 
 export const HINH_THUC_KM_LABEL: Record<HinhThucKhuyenMai, string> = {

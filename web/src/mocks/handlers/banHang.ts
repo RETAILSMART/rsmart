@@ -155,6 +155,8 @@ function hoaDonSummary(
     trangThai: h.trangThai,
     coTraHang: traHang.some((t) => t.maHoaDonGoc === h.maHoaDon && t.trangThai === 'HOAN_THANH'),
     banOffline: h.banOffline,
+    maDatHang: h.maDatHang ?? null,
+    tienCocTru: h.tienCocTru ?? 0,
   }
 }
 
@@ -449,7 +451,7 @@ export const banHangHandlers = [
       const out = await runWrite(
         request,
         'HOA_DON_HUY',
-        phamViHuyHoaDon(params.ma, goc?.maKhachHang ?? null),
+        phamViHuyHoaDon(params.ma, goc?.maKhachHang ?? null, goc?.maDatHang ?? null),
         (tx, ctx) => cancelHoaDon(tx, ctx, params.ma, lyDo),
       )
       if (out instanceof Response) return out

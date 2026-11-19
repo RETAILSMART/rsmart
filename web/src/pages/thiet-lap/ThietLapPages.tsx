@@ -1029,6 +1029,8 @@ const SAMPLE: HoaDon = {
   trangThai: 'HOAN_THANH',
   coTraHang: false,
   banOffline: false,
+  maDatHang: null,
+  tienCocTru: 0,
   chiTiet: [
     {
       dong: 1,

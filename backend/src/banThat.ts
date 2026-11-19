@@ -27,6 +27,7 @@ const COUNT_BLOCKERS: Array<[string, Record<string, unknown>, string]> = [
   ['Phieu_nhap', { loaiPhieu: 'NHAP_MUA' }, 'phiếu nhập mua'],
   ['Phieu_kiem_kho', {}, 'phiếu kiểm kho'],
   ['Phieu_xuat_huy', {}, 'phiếu xuất hủy'],
+  ['Dat_hang', {}, 'đơn đặt hàng'],
 ]
 
 /** Lý do không chuyển được (database đã bán / đã có chứng từ thật) hoặc null. */

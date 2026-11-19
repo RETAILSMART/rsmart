@@ -365,6 +365,8 @@ export function hoaDonTam(o: {
     trangThai: 'HOAN_THANH',
     coTraHang: false,
     banOffline: true,
+    maDatHang: null,
+    tienCocTru: 0,
     chiTiet: [...lines, ...gifts],
     khuyenMaiHoaDon: pricing.khuyenMaiHoaDon.map((k) => ({
       maKhuyenMai: k.maKhuyenMai,

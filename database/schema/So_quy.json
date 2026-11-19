@@ -45,7 +45,7 @@
   },
   "nhomThuChi": {
    "bsonType": "string",
-   "description": "Nhóm. CHENH_LECH_KET_CA = tiền mặt thừa (THU) / thiếu (CHI) khi kết ca, maChungTuLienQuan = mã ca (DMC-12).",
+   "description": "Nhóm. CHENH_LECH_KET_CA = tiền mặt thừa (THU) / thiếu (CHI) khi kết ca, maChungTuLienQuan = mã ca (DMC-12). COC_DAT_HANG = nhận cọc (THU) / hoàn cọc (CHI) của đơn đặt, maChungTuLienQuan = mã đơn DH (DMC-26).",
    "enum": [
     "BAN_HANG",
     "THU_NO_KHACH",
@@ -56,7 +56,8 @@
     "NCC_HOAN_TIEN",
     "CHI_PHI_VAN_HANH",
     "CHI_KHAC",
-    "CHENH_LECH_KET_CA"
+    "CHENH_LECH_KET_CA",
+    "COC_DAT_HANG"
    ]
   },
   "phuongThuc": {

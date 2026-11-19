@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**122 endpoint** trong 19 nhóm.
+**127 endpoint** trong 20 nhóm.
 
 ## chayThu
 
@@ -22,6 +22,16 @@
 |---|---|---|---|---|---|---|---|
 | GET | `/bao-cao/chay-thu` | `BAO_CAO_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<BaoCaoChayThu>` | — |
 | PUT | `/cau-hinh/muc-tieu-chay-thu` | `CAU_HINH_SUA` | — | — | `MucTieuChayThu` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
+
+## datHang
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| GET | `/dat-hang` | `BAN_HANG` | — | `quaHen`, `q`, `trangThai`, `pageSize`, `currentItem` | — | `ListResponse<DatHangTomTat, DatHangListMeta>` | 400 tham số |
+| POST | `/dat-hang` | `BAN_HANG` | — | — | `DatHangBody` | `ItemResponse<DatHang>` | 400 tham số, 400 dữ liệu, 409 `CHUA_MO_CA` |
+| GET | `/dat-hang/:ma` | `BAN_HANG` | — | — | — | `ItemResponse<DatHang>` | 404 `KHONG_TIM_THAY_DAT_HANG` |
+| POST | `/dat-hang/:ma/huy` | `BAN_HANG` | — | — | `body` | `ItemResponse<DatHang>` | 400 tham số, 400 dữ liệu, 403 `KHONG_CO_QUYEN`, 404 `KHONG_TIM_THAY_DAT_HANG`, 409 `CHUA_MO_CA` |
+| GET | `/dat-hang/nhac-viec` | `BAN_HANG` | — | — | — | `ItemResponse<DatHangNhacViec>` | — |
 
 ## maVachGia
 
@@ -102,7 +112,7 @@
 | POST | `/ca-lam-viec/:ma/ket-ca` | `KET_CA` | — | — | `KetCaBody` | `ItemResponse<CaLamViec>` | 400 tham số, 400 dữ liệu, 403 `CAN_MAT_KHAU_NGUOI_DUYET`, 403 `CAN_NGUOI_DUYET`, 403 `KHONG_PHAI_CA_CUA_BAN`, 403 `NGUOI_DUYET_KHONG_HOP_LE`, 403 `SAI_MAT_KHAU_NGUOI_DUYET`, 404 `KHONG_TIM_THAY_CA`, 409 `CA_DA_DONG`, 429 `XAC_THUC_TAM_KHOA` |
 | GET | `/ca-lam-viec/hien-tai` | `KET_CA` | — | — | — | `ItemResponse<CaLamViec \| null>` | — |
 | GET | `/hoa-don` | `BAN_HANG` | — | `tuNgay`, `denNgay`, `maNguoiBan`, `maKhachHang`, `q`, `trangThai`, `phuongThuc`, `pageSize`, `currentItem` | — | `ListResponse<HoaDonTomTat, HoaDonListMeta>` | 400 tham số |
-| POST | `/hoa-don` | `BAN_HANG` | `GIA_VON_XEM` | — | `HoaDonBody` | `ItemResponse<HoaDon>` | 400 tham số, 400 dữ liệu, 400 `CAN_XAC_NHAN_DO_TUOI`, 400 `LO_KHONG_THUOC_SAN_PHAM`, 400 `SAI_SO_TIEN_THANH_TOAN`, 404 `KHONG_TIM_THAY_LO`, 409 `CHUA_MO_CA`, 409 `GIA_DA_THAY_DOI`, 409 `GIA_KHONG_KHOP_LUC_BAN`, 409 `LO_KHONG_BAN_DUOC`, 409 `TONG_TIEN_DA_THAY_DOI`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
+| POST | `/hoa-don` | `BAN_HANG` | `GIA_VON_XEM` | — | `HoaDonBody` | `ItemResponse<HoaDon>` | 400 tham số, 400 dữ liệu, 400 `CAN_XAC_NHAN_DO_TUOI`, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_DAT_HANG`, 404 `KHONG_TIM_THAY_LO`, 409 `CHUA_MO_CA`, 409 `DAT_HANG_KHONG_KHOP`, 409 `GIA_DA_THAY_DOI`, 409 `GIA_KHONG_KHOP_LUC_BAN`, 409 `HANG_DANG_GIU_CHO`, 409 `LO_KHONG_BAN_DUOC`, 409 `TONG_TIEN_DA_THAY_DOI`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | GET | `/hoa-don/:ma` | `BAN_HANG` | `GIA_VON_XEM` | — | — | `ItemResponse<HoaDon>` | 404 `KHONG_TIM_THAY_HOA_DON` |
 | POST | `/hoa-don/:ma/huy` | `HOA_DON_HUY` | `GIA_VON_XEM` | — | `{ lyDo } — với { ma: string; lyDo: string }` | `ItemResponse<HoaDon>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_HOA_DON`, 404 `KHONG_TIM_THAY_LO`, 409 `CA_DA_KET`, 409 `DA_CO_TRA_HANG`, 409 `HOA_DON_DA_HUY`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | GET | `/nguoi-duyet-ket-ca` | `KET_CA` | — | — | — | `ItemResponse<Array<{ maNguoiDung: string; hoTen: string }>>` | — |
@@ -261,7 +271,6 @@
 |---|---|---|---|
 | 400 | `CAN_XAC_NHAN_DO_TUOI` | Hóa đơn có hàng giới hạn độ tuổi (bia) — thu ngân phải xác nhận khách từ 18 tuổi | `services/banHang.ts` |
 | 400 | `LO_KHONG_THUOC_SAN_PHAM` | Lô … không thuộc … | `services/inventory.ts` |
-| 400 | `SAI_SO_TIEN_THANH_TOAN` | Tổng thanh toán … ≠ khách cần trả … | `services/banHang.ts` |
 | 400 | `VI_PHAM_SAN_BIEN` | … hàng hóa sẽ có biên lãi gộp dưới …% — giảm mức ưu đãi hoặc loại trừ các nhóm: … | `services/khuyenMai.ts` |
 | 401 | `SAI_THONG_TIN_DANG_NHAP` | Tên đăng nhập hoặc mật khẩu không đúng. | `backend/src/auth/phien.ts` |
 | 403 | `CAN_MAT_KHAU_NGUOI_DUYET` | Người duyệt phải nhập mật khẩu của mình tại quầy để duyệt kết ca lệch tiền | `services/banHang.ts` |
@@ -273,6 +282,7 @@
 | 404 | `CHUA_CO_DAU_RA_AI` | Chưa có đầu ra … — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file …) | `handlers/ai.ts` |
 | 404 | `KHONG_TIM_THAY` | Chưa có thông tin cửa hàng | `handlers/heThong.ts` |
 | 404 | `KHONG_TIM_THAY_CA` | Không tìm thấy ca … | `handlers/banHang.ts`, `services/banHang.ts` |
+| 404 | `KHONG_TIM_THAY_DAT_HANG` | Không tìm thấy đơn đặt … | `handlers/datHang.ts`, `services/banHang.ts`, `services/datHang.ts` |
 | 404 | `KHONG_TIM_THAY_DE_XUAT` | Không có đề xuất … | `services/ai.ts` |
 | 404 | `KHONG_TIM_THAY_DON` | Không tìm thấy đơn … | `handlers/muaHang.ts`, `services/muaHang.ts` |
 | 404 | `KHONG_TIM_THAY_HOA_DON` | Không tìm thấy hóa đơn … | `handlers/banHang.ts`, `services/banHang.ts` |
@@ -293,11 +303,13 @@
 | 409 | `DA_CO_CA_DANG_MO` | Bạn đang có một ca chưa kết | `services/banHang.ts` |
 | 409 | `DA_CO_HOA_DON` | Cửa hàng đã bán (đã có hóa đơn) — không nhập tồn đầu kỳ nữa; dùng Nhập hàng hoặc Kiểm kho | `services/tonDauKy.ts` |
 | 409 | `DA_CO_TRA_HANG` | Hóa đơn đã có phiếu trả hàng — không hủy được | `services/banHang.ts` |
+| 409 | `DAT_HANG_KHONG_KHOP` | Hàng trên hóa đơn phải đúng đơn đặt … — mua thêm thì lập hóa đơn khác | `services/banHang.ts` |
 | 409 | `DE_XUAT_DA_CU` | AI vừa chạy lại — danh sách đề xuất đã thay đổi, tải lại trang rồi duyệt lại | `services/ai.ts` |
 | 409 | `DE_XUAT_DA_XU_LY` | Đề xuất … đã được xử lý | `services/ai.ts` |
 | 409 | `DON_DA_GUI` | Đơn … đã gửi nhà cung cấp, không sửa được | `services/muaHang.ts` |
 | 409 | `GIA_DA_THAY_DOI` | Giá bán vừa thay đổi — POS đã cập nhật giá mới, kiểm tra lại trước khi thu tiền | `services/banHang.ts` |
 | 409 | `GIA_KHONG_KHOP_LUC_BAN` | Giá trên hóa đơn bán offline không khớp giá có hiệu lực lúc bán — quản lý kiểm tra rồi gửi lại | `services/banHang.ts` |
+| 409 | `HANG_DANG_GIU_CHO` | …: chỉ còn … bán được — … đang giữ cho đơn đặt … | `services/banHang.ts` |
 | 409 | `HOA_DON_DA_HUY` | Hóa đơn … đã hủy | `services/banHang.ts` |
 | 409 | `KHONG_CON_NO` | Cửa hàng không còn nợ … | `services/muaHang.ts` |
 | 409 | `KHONG_DOI_DON_VI_CO_BAN` | Hàng đã có lô/tồn kho — không đổi được đơn vị cơ bản | `services/sanPham.ts` |
@@ -323,7 +335,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (154 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (162 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -493,6 +505,103 @@ export interface MauIn {
   ghiChuCuoi: string
 }
 
+export interface ListResponse<T, M extends ListMeta = ListMeta> {
+  data: T[]
+  meta: M
+}
+
+// ---------- Khung phản hồi ----------
+export interface ListMeta {
+  total: number
+  pageSize: number
+  currentItem: number
+}
+
+export interface DatHangTomTat {
+  maDatHang: string
+  maKhachHang: string | null
+  tenKhachHang: string
+  soDienThoai: string | null
+  trangThai: TrangThaiDatHang
+  soDong: number
+  tongTien: Vnd
+  tienCoc: Vnd
+  /** Khách còn phải trả khi lấy hàng = tổng − cọc. */
+  conLai: Vnd
+  ngayHenGiao: IsoInstant | null
+  /** Đang giữ hàng và đã qua giờ hẹn. */
+  quaHen: boolean
+  maHoaDon: string | null
+  thoiDiemTao: IsoInstant
+  tenNguoiTao: string
+}
+
+// ---------- Đặt hàng của khách (DMC-26, chủ dự án chốt 19/11/2026) ----------
+/** Đơn đang giữ hàng (DA_XAC_NHAN) → khách lấy ở POS (HOAN_THANH) hoặc hủy (DA_HUY). */
+export type TrangThaiDatHang = 'DA_XAC_NHAN' | 'HOAN_THANH' | 'DA_HUY'
+
+export interface DatHangListMeta extends ListMeta {
+  tongHop: { dangGiu: number; quaHen: number; denHanHomNay: number }
+}
+
+export interface DatHang extends DatHangTomTat {
+  chiTiet: DatHangDong[]
+  phuongThucCoc: PhuongThucThanhToan | null
+  ghiChu: string | null
+  thoiDiemHoanThanh: IsoInstant | null
+  lyDoHuy: string | null
+  xuLyCoc: XuLyCoc | null
+  tenNguoiHuy: string | null
+  thoiDiemHuy: IsoInstant | null
+  /** Phiếu thu / chi tiền cọc của đơn (sổ quỹ). */
+  phieuCoc: Array<{
+    maPhieu: string
+    loaiPhieu: 'THU' | 'CHI'
+    soTien: Vnd
+    phuongThuc: PhuongThucThanhToan
+    trangThai: string
+  }>
+}
+
+export interface DatHangDong {
+  dong: number
+  maSKU: string
+  tenSanPham: string
+  maDonVi: string
+  tenDonVi: string
+  heSoQuyDoi: DecimalString
+  soLuong: DecimalString
+  soLuongQuyDoi: DecimalString
+  donGia: Vnd
+  giamGiaDong: Vnd
+  thanhTien: Vnd
+}
+
+// ---------- Bán hàng (Phase 2 · Sprint UI-2) ----------
+export type PhuongThucThanhToan = 'TIEN_MAT' | 'CHUYEN_KHOAN' | 'THE' | 'VI_DIEN_TU'
+
+export type XuLyCoc = 'HOAN_COC' | 'GIU_COC'
+
+/** POST /dat-hang — giá lấy theo giá bán hiện tại (chốt lúc đặt); giữ hàng theo mặt hàng ngay khi tạo. */
+export interface DatHangBody {
+  idempotencyKey: string
+  maKhachHang: string
+  chiTiet: Array<{ maSKU: string; maDonVi: string; soLuong: DecimalString; giamGiaDong: Vnd }>
+  /** 0 = không cọc. > 0 cần ca đang mở + phương thức (phiếu thu "Tiền cọc đặt hàng"). */
+  tienCoc: Vnd
+  phuongThucCoc: PhuongThucThanhToan | null
+  maGiaoDichCoc?: string | null
+  ngayHenGiao: IsoInstant | null
+  ghiChu: string | null
+}
+
+/** GET /dat-hang/nhac-viec — chuông + Tổng quan + nút "Lấy đơn đặt" trên POS. */
+export interface DatHangNhacViec {
+  dangGiu: number
+  denHanHomNay: number
+  quaHen: number
+}
+
 export interface MaVachGiaKetQua {
   soMatHang: number
   soMaVachThem: number
@@ -626,18 +735,6 @@ export interface ThuongHieu {
   laNhanHangRieng: boolean
   dangKinhDoanh: boolean
   soSanPham: number
-}
-
-export interface ListResponse<T, M extends ListMeta = ListMeta> {
-  data: T[]
-  meta: M
-}
-
-// ---------- Khung phản hồi ----------
-export interface ListMeta {
-  total: number
-  pageSize: number
-  currentItem: number
 }
 
 export interface SanPhamListMeta extends ListMeta {
@@ -956,9 +1053,6 @@ export interface CaLamViec {
   tienHoan: Vnd
 }
 
-// ---------- Bán hàng (Phase 2 · Sprint UI-2) ----------
-export type PhuongThucThanhToan = 'TIEN_MAT' | 'CHUYEN_KHOAN' | 'THE' | 'VI_DIEN_TU'
-
 export interface MoCaBody {
   tienDauCa: Vnd
   ghiChu: string | null
@@ -994,6 +1088,10 @@ export interface HoaDonTomTat {
   coTraHang: boolean
   /** Bán lúc mất mạng, gửi lên sau (thoiDiemBan = lúc bán thật trên máy POS). */
   banOffline: boolean
+  /** Hóa đơn lấy hàng của đơn đặt (DMC-26). */
+  maDatHang: string | null
+  /** Tiền cọc của đơn đặt đã thu trước, trừ vào hóa đơn. */
+  tienCocTru: Vnd
 }
 
 export interface HoaDonListMeta extends ListMeta {
@@ -1075,6 +1173,11 @@ export interface HoaDonBody {
   thoiDiemBan?: IsoInstant | null
   /** Số giây từ món đầu tiên tới lúc thanh toán (đo chạy thử — DMC-25). Vắng / sai = không đo, không chặn bán. */
   thoiGianBanGiay?: number | null
+  /**
+   * Lấy hàng của đơn đặt (DMC-26): dòng phải đúng các dòng của đơn (giá chốt lúc đặt, không áp khuyến mại); Σ thanhToan =
+   * tổng − tiền cọc; không bán offline.
+   */
+  maDatHang?: string | null
 }
 
 export interface TraHang {
@@ -1581,6 +1684,8 @@ export type NhomThuChi =
   | 'CHI_KHAC'
   /** Tiền mặt thừa (THU) / thiếu (CHI) khi kết ca — DMC-12. */
   | 'CHENH_LECH_KET_CA'
+  /** Nhận cọc (THU) / hoàn cọc (CHI) đơn đặt hàng — DMC-26. */
+  | 'COC_DAT_HANG'
 
 export interface SoQuyListMeta extends ListMeta {
   /** Theo quỹ đang lọc (vắng loaiQuy = mọi quỹ), chỉ phiếu hoàn thành; đầu kỳ = trước tuNgay. */

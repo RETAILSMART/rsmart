@@ -28,6 +28,13 @@ import type {
   CauHinhBody,
   CongNoNccDong,
   CuaHang,
+  DatHang,
+  DatHangBody,
+  DatHangListMeta,
+  DatHangListParams,
+  DatHangNhacViec,
+  DatHangTomTat,
+  HuyDatHangBody,
   CuaHangBody,
   CuoiNgay,
   DangNhapBody,
@@ -152,6 +159,9 @@ export const queryKeys = {
   nguoiDuyetKetCa: ['nguoi-duyet-ket-ca'] as const,
   hoaDonList: (p: HoaDonListParams) => ['hoa-don', 'list', p] as const,
   hoaDon: (ma: string) => ['hoa-don', 'chi-tiet', ma] as const,
+  datHangList: (p: DatHangListParams) => ['dat-hang', 'list', p] as const,
+  datHang: (ma: string) => ['dat-hang', 'chi-tiet', ma] as const,
+  datHangNhacViec: ['dat-hang', 'nhac-viec'] as const,
   traHangList: (p: PhieuListParams) => ['tra-hang', 'list', p] as const,
   traHang: (ma: string) => ['tra-hang', 'chi-tiet', ma] as const,
   nccList: (p: NhaCungCapListParams) => ['nha-cung-cap', 'list', p] as const,
@@ -568,6 +578,7 @@ const SALE_KEYS = [
   'khach-hang',
   'khuyen-mai',
   'so-quy',
+  'dat-hang',
 ] as const
 
 /** Làm mới mọi dữ liệu bán hàng (sau khi gửi được hóa đơn bán offline — pages/pos/useOffline.ts). */
@@ -664,6 +675,68 @@ export function useHuyHoaDon() {
   return useMutation({
     mutationFn: ({ ma, lyDo }: { ma: string; lyDo: string }) =>
       apiSend<ItemResponse<HoaDon>>('POST', `/hoa-don/${encodeURIComponent(ma)}/huy`, { lyDo }).then(
+        (r) => r.data,
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+// ---------- Đặt hàng của khách (DMC-26) ----------
+export function useDatHangList(params: DatHangListParams, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.datHangList(params),
+    queryFn: ({ signal }) =>
+      apiGet<ListResponse<DatHangTomTat, DatHangListMeta>>(
+        '/dat-hang',
+        {
+          pageSize: params.pageSize,
+          currentItem: params.currentItem,
+          trangThai: params.trangThai,
+          q: params.q,
+          quaHen: params.quaHen ? true : undefined,
+        },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+export function useDatHang(ma: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.datHang(ma ?? ''),
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<DatHang>>(`/dat-hang/${encodeURIComponent(ma ?? '')}`, undefined, signal),
+    select: (r) => r.data,
+    enabled: !!ma,
+  })
+}
+
+/** Đơn đang giữ / đến hẹn hôm nay / quá hẹn — chuông, POS, Tổng quan (làm mới mỗi phút). */
+export function useDatHangNhacViec(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.datHangNhacViec,
+    queryFn: ({ signal }) => apiGet<ItemResponse<DatHangNhacViec>>('/dat-hang/nhac-viec', undefined, signal),
+    select: (r) => r.data,
+    enabled,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useCreateDatHang() {
+  const invalidate = useInvalidate(SALE_KEYS)
+  return useMutation({
+    mutationFn: (body: DatHangBody) =>
+      apiSend<ItemResponse<DatHang>>('POST', '/dat-hang', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+export function useHuyDatHang() {
+  const invalidate = useInvalidate(SALE_KEYS)
+  return useMutation({
+    mutationFn: ({ ma, ...body }: HuyDatHangBody & { ma: string }) =>
+      apiSend<ItemResponse<DatHang>>('POST', `/dat-hang/${encodeURIComponent(ma)}/huy`, body).then(
         (r) => r.data,
       ),
     onSuccess: invalidate,

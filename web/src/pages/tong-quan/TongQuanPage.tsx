@@ -2,7 +2,7 @@ import { ArrowDownOutlined, ArrowUpOutlined, RobotOutlined, WarningOutlined } fr
 import { Alert, Card, Col, Flex, Row, Segmented, Skeleton, Table, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useTongQuan } from '../../api/hooks.ts'
+import { useDatHangNhacViec, useTongQuan } from '../../api/hooks.ts'
 import type { KpiNgay, TongQuan } from '../../api/types.ts'
 import { BRAND } from '../../app/brand.ts'
 import { usePermissions } from '../../auth/usePermissions.ts'
@@ -165,6 +165,8 @@ function RevenueCard({ data }: { data: TongQuan }) {
 
 function AlertsCard({ data }: { data: TongQuan }) {
   const c = data.canhBao
+  const { can } = usePermissions()
+  const dh = useDatHangNhacViec(can('BAN_HANG')).data
   return (
     <Card
       size="small"
@@ -191,6 +193,20 @@ function AlertsCard({ data }: { data: TongQuan }) {
             {c.soHetHang > c.hetHang.length ? '…' : ''}
           </Typography.Text>
         </div>
+        {dh ? (
+          <div>
+            <Flex justify="space-between">
+              <Typography.Text strong>Đơn đặt đang giữ hàng</Typography.Text>
+              <Link to="/giao-dich/dat-hang?trangThai=DA_XAC_NHAN">
+                {dh.dangGiu.toLocaleString('vi-VN')} đơn
+              </Link>
+            </Flex>
+            <Typography.Text type={dh.quaHen ? 'danger' : 'secondary'} style={{ fontSize: 13 }}>
+              Đến hẹn hôm nay {dh.denHanHomNay} · quá hẹn {dh.quaHen}
+              {dh.quaHen ? ' — gọi khách hoặc hủy đơn để trả hàng về bán' : ''}
+            </Typography.Text>
+          </div>
+        ) : null}
         <div>
           <Flex justify="space-between">
             <Typography.Text strong>Khách hỏi mà hết hàng hôm nay</Typography.Text>

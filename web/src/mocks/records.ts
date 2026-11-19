@@ -319,6 +319,7 @@ export interface CollectionMap {
   Tra_hang: TraHangRecord
   So_quy: SoQuyRecord
   Nhu_cau_bi_mat: NhuCauBiMatRecord
+  Dat_hang: DatHangRecord
 }
 
 /** Collection chưa có dữ liệu seed (bắt đầu rỗng). */
@@ -333,6 +334,7 @@ export const COLLECTIONS_KHONG_CO_SEED: ReadonlySet<CollectionName> = new Set([
   'Tra_hang_nhap',
   'AI_phan_hoi',
   'Nhu_cau_bi_mat',
+  'Dat_hang',
 ])
 export type CollectionName = keyof CollectionMap
 
@@ -494,8 +496,46 @@ export interface HoaDonRecord {
   banOffline: boolean
   /** DMC-25: giây từ món đầu tiên tới thanh toán (đo chạy thử); vắng / null = không đo. */
   thoiGianBanGiay?: number | null
+  /** DMC-26: hóa đơn lấy hàng của đơn đặt (kenhBan DAT_HANG); vắng / null = bán thường. */
+  maDatHang?: string | null
+  /** DMC-26: tiền cọc đã thu khi đặt, trừ vào hóa đơn (Σ thanhToan = tongThanhToan − ghiNo − tienCocTru); vắng = 0. */
+  tienCocTru?: number
   idempotencyKey: string
   ghiChu: string | null
+  thoiDiemTao: IsoInstant
+}
+
+/** Đơn đặt hàng của khách — giữ hàng (Ton_kho.soLuongDaGiuCho), giá chốt lúc đặt (DMC-26, 19/11/2026). */
+export interface DatHangRecord {
+  _id: string
+  maDatHang: string
+  maCuaHang: string
+  maKhachHang: string | null
+  trangThai: 'PHIEU_TAM' | 'DA_XAC_NHAN' | 'DANG_GIAO' | 'HOAN_THANH' | 'DA_HUY'
+  idempotencyKey: string
+  chiTiet: Array<{
+    dong: number
+    maSKU: string
+    maDonVi: string
+    heSoQuyDoi: DecimalString
+    soLuong: DecimalString
+    soLuongQuyDoi: DecimalString
+    donGia: number
+    giamGiaDong: number
+    thanhTien: number
+  }>
+  tongTien: number
+  tienCoc: number
+  phuongThucCoc: PhuongThucThanhToan | null
+  ngayHenGiao: IsoInstant | null
+  maHoaDon: string | null
+  thoiDiemHoanThanh: IsoInstant | null
+  lyDoHuy: string | null
+  xuLyCoc: 'HOAN_COC' | 'GIU_COC' | null
+  nguoiHuy: string | null
+  thoiDiemHuy: IsoInstant | null
+  ghiChu: string | null
+  nguoiTao: string
   thoiDiemTao: IsoInstant
 }
 
@@ -547,6 +587,8 @@ export interface SoQuyRecord {
     | 'CHI_KHAC'
     /** Tiền mặt thừa (THU) / thiếu (CHI) khi kết ca — DMC-12. */
     | 'CHENH_LECH_KET_CA'
+    /** Nhận cọc (THU) / hoàn cọc (CHI) đơn đặt hàng — DMC-26. */
+    | 'COC_DAT_HANG'
   phuongThuc: PhuongThucThanhToan
   soTien: number
   maChungTuLienQuan: string | null

@@ -27,7 +27,12 @@ import {
   sumDecimal,
 } from '../../web/src/domain/decimal.ts'
 import { lineAmount } from '../../web/src/domain/money.ts'
-import type { CaLamViecRecord, HoaDonRecord, TraHangRecord } from '../../web/src/mocks/records.ts'
+import type {
+  CaLamViecRecord,
+  DatHangRecord,
+  HoaDonRecord,
+  TraHangRecord,
+} from '../../web/src/mocks/records.ts'
 import { fromBson } from './bson.ts'
 
 export interface ChenhLech {
@@ -51,6 +56,9 @@ export interface ChenhLech {
     | 'CA_CHENH_LECH_SAI'
     | 'KHACH_HANG_LECH_CHI_TIEU'
     | 'KM_LECH_LUOT_DUNG'
+    /** DMC-26: Ton_kho.soLuongDaGiuCho ≠ Σ đơn đặt đang giữ; phiếu cọc ≠ tiền cọc của đơn. */
+    | 'GIU_CHO_LECH_DON_DAT'
+    | 'DAT_HANG_LECH_SO_QUY'
   ma: string
   chiTiet: string
 }
@@ -334,19 +342,18 @@ export async function doiSoatBanHang(db: Db, maCuaHang = 'CH001'): Promise<KetQu
     if (h.tongThanhToan !== tong - h.giamGiaHoaDon - kmHd) sai(`khách trả ${h.tongThanhToan} sai`)
     if (h.chiTiet.reduce((x, l) => x + l.giamGiaHoaDonPhanBo, 0) !== h.giamGiaHoaDon + kmHd)
       sai('phân bổ giảm giá hóa đơn xuống dòng không đủ')
-    if (h.thanhToan.reduce((x, t) => x + t.soTien, 0) !== h.tongThanhToan - h.ghiNo)
-      sai('Σ thanh toán ≠ khách trả')
+    // DMC-26: tiền cọc đơn đặt đã thu trước (phiếu thu của đơn) → hóa đơn chỉ thu phần còn lại
+    const canThu = h.tongThanhToan - (h.tienCocTru ?? 0)
+    if (h.thanhToan.reduce((x, t) => x + t.soTien, 0) !== canThu - h.ghiNo) sai('Σ thanh toán ≠ khách trả')
     const q = quy.get(h.maHoaDon)
     const done = h.trangThai === 'HOAN_THANH'
     const thuThat = q?.thu ?? 0
     const thuHuy = q?.trangThai.has('THU:DA_HUY') ?? false
-    if (done ? thuThat !== h.tongThanhToan : thuThat !== 0 || (h.tongThanhToan > 0 && !thuHuy))
+    if (done ? thuThat !== canThu : thuThat !== 0 || (canThu > 0 && !thuHuy))
       push(
         'HOA_DON_LECH_SO_QUY',
         h.maHoaDon,
-        done
-          ? `phiếu thu ${thuThat} ≠ khách trả ${h.tongThanhToan}`
-          : 'hóa đơn đã hủy nhưng phiếu thu chưa hủy',
+        done ? `phiếu thu ${thuThat} ≠ khách trả ${canThu}` : 'hóa đơn đã hủy nhưng phiếu thu chưa hủy',
       )
     if (!done) continue
     if (h.maCa) {
@@ -377,6 +384,44 @@ export async function doiSoatBanHang(db: Db, maCuaHang = 'CH001'): Promise<KetQu
     if (t.maCa && t.phuongThucHoan === 'TIEN_MAT')
       cashOut.set(t.maCa, (cashOut.get(t.maCa) ?? 0) + t.tongTienHoan)
     if (t.maKhachHang) chiTieu.set(t.maKhachHang, (chiTieu.get(t.maKhachHang) ?? 0) - t.tongTienHoan)
+  }
+
+  // DMC-26: tiền cọc đơn đặt nhận / hoàn bằng tiền mặt nằm trong ca
+  for await (const p of db.collection('So_quy').find(
+    {
+      maCuaHang,
+      nhomThuChi: 'COC_DAT_HANG',
+      phuongThuc: 'TIEN_MAT',
+      trangThai: 'HOAN_THANH',
+      maCa: { $ne: null },
+    },
+    { projection: { maCa: 1, loaiPhieu: 1, soTien: 1 } },
+  )) {
+    const m = p.loaiPhieu === 'THU' ? cashIn : cashOut
+    m.set(String(p.maCa), (m.get(String(p.maCa)) ?? 0) + Number(p.soTien))
+  }
+  // DMC-26: giữ chỗ = Σ đơn đang giữ; phiếu cọc khớp tiền cọc của đơn
+  const giu = new Map<string, string>()
+  for await (const raw of db.collection('Dat_hang').find({ maCuaHang })) {
+    const d = fromBson(raw) as DatHangRecord
+    if (d.trangThai === 'DA_XAC_NHAN')
+      for (const l of d.chiTiet) giu.set(l.maSKU, addDecimal(giu.get(l.maSKU) ?? '0', l.soLuongQuyDoi))
+    const q = quy.get(d.maDatHang)
+    const hoan = d.xuLyCoc === 'HOAN_COC' ? d.tienCoc : 0
+    if ((q?.thu ?? 0) !== d.tienCoc || (q?.chi ?? 0) !== hoan)
+      push(
+        'DAT_HANG_LECH_SO_QUY',
+        d.maDatHang,
+        `phiếu thu cọc ${q?.thu ?? 0} / hoàn ${q?.chi ?? 0}, đơn cọc ${d.tienCoc} / hoàn ${hoan}`,
+      )
+  }
+  for await (const t of db
+    .collection('Ton_kho')
+    .find({ maCuaHang }, { projection: { maSKU: 1, soLuongDaGiuCho: 1 } })) {
+    const ghi = dec(t.soLuongDaGiuCho)
+    const dung = giu.get(String(t.maSKU)) ?? '0'
+    if (compareDecimal(ghi, dung) !== 0)
+      push('GIU_CHO_LECH_DON_DAT', String(t.maSKU), `giữ chỗ ghi ${ghi} ≠ Σ đơn đặt đang giữ ${dung}`)
   }
 
   let soCa = 0

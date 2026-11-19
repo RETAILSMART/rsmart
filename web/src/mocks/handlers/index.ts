@@ -3,6 +3,7 @@ import { banHangHandlers } from './banHang.ts'
 import { baoCaoHandlers } from './baoCao.ts'
 import { chayThuHandlers } from './chayThu.ts'
 import { danhMucHandlers } from './danhMuc.ts'
+import { datHangHandlers } from './datHang.ts'
 import { doiTacHandlers } from './doiTac.ts'
 import { heThongHandlers } from './heThong.ts'
 import { khoHandlers } from './kho.ts'
@@ -27,6 +28,7 @@ export const handlers = [
   ...khoHandlers,
   ...banHangHandlers,
   ...nhuCauBiMatHandlers,
+  ...datHangHandlers,
   ...doiTacHandlers,
   ...tonDauKyHandlers,
   ...muaHangHandlers,

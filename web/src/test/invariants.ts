@@ -8,12 +8,19 @@
  * (Schema v2) phiếu nhập kiểm kê thừa, số đếm null ⇔ chưa đếm, cờ hàng tặng, chênh lệch kết ca gắn mã ca.
  */
 import { expect } from 'vitest'
-import { addDecimal, compareDecimal, mulDecimal, subDecimal, sumDecimal } from '../domain/decimal.ts'
+import {
+  addDecimal,
+  compareDecimal,
+  mulDecimal,
+  normalizeDecimal,
+  subDecimal,
+  sumDecimal,
+} from '../domain/decimal.ts'
 import { lineAmount } from '../domain/money.ts'
 import { collection } from '../mocks/db.ts'
 
 export async function assertInvariants() {
-  const [ton, lots, ledger, sp, prices, events, hoaDon, traHang, soQuy, caList] = await Promise.all([
+  const [ton, lots, ledger, sp, prices, events, hoaDon, traHang, soQuy, caList, datHang] = await Promise.all([
     collection('Ton_kho'),
     collection('Lo_hang'),
     collection('The_kho'),
@@ -24,6 +31,7 @@ export async function assertInvariants() {
     collection('Tra_hang'),
     collection('So_quy'),
     collection('Ca_lam_viec'),
+    collection('Dat_hang'),
   ])
   for (const t of ton) {
     const myLots = lots.filter((l) => l.maSKU === t.maSKU)
@@ -76,12 +84,20 @@ export async function assertInvariants() {
     expect(h.tongTienHang).toBe(tong)
     expect(h.tongThanhToan).toBe(tong - h.giamGiaHoaDon - kmHd)
     expect(h.chiTiet.reduce((s, l) => s + l.giamGiaHoaDonPhanBo, 0)).toBe(h.giamGiaHoaDon + kmHd)
-    expect(h.thanhToan.reduce((s, t) => s + t.soTien, 0)).toBe(h.tongThanhToan - h.ghiNo)
+    // DMC-26: tiền cọc đơn đặt thu trước (phiếu thu của đơn) → hóa đơn chỉ thu phần còn lại
+    const coc = h.tienCocTru ?? 0
+    expect(h.thanhToan.reduce((s, t) => s + t.soTien, 0)).toBe(h.tongThanhToan - h.ghiNo - coc)
     const thu = soQuy.filter((q) => q.maChungTuLienQuan === h.maHoaDon && q.loaiPhieu === 'THU')
     expect(
       thu.reduce((s, q) => s + q.soTien, 0),
       `${h.maHoaDon} phiếu thu`,
-    ).toBe(h.tongThanhToan)
+    ).toBe(h.tongThanhToan - coc)
+    if (h.maDatHang) {
+      expect(h.kenhBan).toBe('DAT_HANG')
+      const d = datHang.find((x) => x.maDatHang === h.maDatHang)
+      expect(d?.tienCoc, `${h.maHoaDon} cọc của đơn`).toBe(coc)
+      if (h.trangThai === 'HOAN_THANH') expect(d?.maHoaDon, `${h.maDatHang} → hóa đơn`).toBe(h.maHoaDon)
+    }
     expect(thu.every((q) => q.trangThai === (h.trangThai === 'HOAN_THANH' ? 'HOAN_THANH' : 'DA_HUY'))).toBe(
       true,
     )
@@ -90,7 +106,36 @@ export async function assertInvariants() {
     expect(t.tongTienHoan).toBe(t.chiTiet.reduce((s, l) => s + l.thanhTienHoan, 0))
     for (const l of t.chiTiet) expect(sumDecimal(l.lo.map((x) => x.soLuongQuyDoi))).toBe(l.soLuongQuyDoi)
   }
-  // ---- Tiền mặt trong ca = Σ tiền mặt của hóa đơn hoàn thành − Σ hoàn tiền mặt
+  // ---- Đơn đặt (DMC-26): giữ chỗ = Σ đơn đang giữ; tiền đơn; phiếu cọc
+  const giu = new Map<string, string>()
+  for (const d of datHang) {
+    let tong = 0
+    for (const l of d.chiTiet) {
+      expect(l.thanhTien, `${d.maDatHang} dòng ${l.dong}`).toBe(
+        lineAmount(l.soLuong, l.donGia) - l.giamGiaDong,
+      )
+      expect(l.soLuongQuyDoi).toBe(mulDecimal(l.soLuong, l.heSoQuyDoi))
+      tong += l.thanhTien
+      if (d.trangThai === 'DA_XAC_NHAN')
+        giu.set(l.maSKU, addDecimal(giu.get(l.maSKU) ?? '0', l.soLuongQuyDoi))
+    }
+    expect(d.tongTien, `${d.maDatHang} tổng`).toBe(tong)
+    expect(d.tienCoc >= 0 && d.tienCoc <= d.tongTien, `${d.maDatHang} cọc`).toBe(true)
+    const phieu = soQuy.filter((q) => q.maChungTuLienQuan === d.maDatHang && q.nhomThuChi === 'COC_DAT_HANG')
+    const thuCoc = phieu.filter((q) => q.loaiPhieu === 'THU').reduce((s, q) => s + q.soTien, 0)
+    const chiCoc = phieu.filter((q) => q.loaiPhieu === 'CHI').reduce((s, q) => s + q.soTien, 0)
+    expect(thuCoc, `${d.maDatHang} phiếu thu cọc`).toBe(d.tienCoc)
+    expect(chiCoc, `${d.maDatHang} phiếu hoàn cọc`).toBe(d.xuLyCoc === 'HOAN_COC' ? d.tienCoc : 0)
+    if (d.trangThai === 'HOAN_THANH')
+      expect(hoaDon.find((h) => h.maHoaDon === d.maHoaDon)?.maDatHang, `${d.maDatHang} hóa đơn`).toBe(
+        d.maDatHang,
+      )
+  }
+  for (const t of ton)
+    expect(normalizeDecimal(t.soLuongDaGiuCho), `giữ chỗ ${t.maSKU}`).toBe(
+      normalizeDecimal(giu.get(t.maSKU) ?? '0'),
+    )
+  // ---- Tiền mặt trong ca = Σ tiền mặt của hóa đơn hoàn thành − Σ hoàn tiền mặt (± tiền cọc đặt hàng)
   for (const ca of caList) {
     const cashIn = hoaDon
       .filter((h) => h.maCa === ca.maCa && h.trangThai === 'HOAN_THANH')
@@ -100,8 +145,19 @@ export async function assertInvariants() {
     const cashOut = traHang
       .filter((t) => t.maCa === ca.maCa && t.trangThai === 'HOAN_THANH' && t.phuongThucHoan === 'TIEN_MAT')
       .reduce((s, t) => s + t.tongTienHoan, 0)
-    expect(ca.tienMatThuTrongCa, `${ca.maCa} tiền mặt thu`).toBe(cashIn)
-    expect(ca.tienMatChiTrongCa, `${ca.maCa} tiền mặt chi`).toBe(cashOut)
+    const coc = (loai: 'THU' | 'CHI') =>
+      soQuy
+        .filter(
+          (q) =>
+            q.maCa === ca.maCa &&
+            q.nhomThuChi === 'COC_DAT_HANG' &&
+            q.loaiPhieu === loai &&
+            q.phuongThuc === 'TIEN_MAT' &&
+            q.trangThai === 'HOAN_THANH',
+        )
+        .reduce((s, q) => s + q.soTien, 0)
+    expect(ca.tienMatThuTrongCa, `${ca.maCa} tiền mặt thu`).toBe(cashIn + coc('THU'))
+    expect(ca.tienMatChiTrongCa, `${ca.maCa} tiền mặt chi`).toBe(cashOut + coc('CHI'))
   }
 }
 

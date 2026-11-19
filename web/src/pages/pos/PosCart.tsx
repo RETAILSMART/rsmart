@@ -74,6 +74,7 @@ export function PosCart({
   onDiscount,
   onLot,
   onRemove,
+  locked = false,
 }: {
   lines: PosLine[]
   /** KM tự áp dụng trên từng dòng (cùng thứ tự `lines`) + quà tặng — từ priceTab(). */
@@ -86,6 +87,8 @@ export function PosCart({
   onDiscount: (key: string, giam: number) => void
   onLot: (key: string, maLoHang: string | null) => void
   onRemove: (key: string) => void
+  /** Tab đơn đặt (DMC-26): hàng, số lượng, giá đã chốt — chỉ xem. */
+  locked?: boolean
 }) {
   const today = useToday()
   const cfg = useCauHinh().data
@@ -146,6 +149,7 @@ export function PosCart({
                   size="small"
                   icon={<SwapOutlined />}
                   style={{ padding: 0, height: 'auto' }}
+                  disabled={locked}
                 >
                   Đổi lô
                 </Button>
@@ -164,6 +168,7 @@ export function PosCart({
             size="small"
             value={l.maDonVi}
             onChange={(v: string) => onUnit(l.key, v)}
+            disabled={locked}
             options={l.donViList.map((u) => ({ value: u.maDonVi, label: u.tenDonVi }))}
             style={{ width: '100%' }}
             aria-label={`Đơn vị ${l.tenSanPham}`}
@@ -185,7 +190,8 @@ export function PosCart({
           isPositiveDecimal(l.soLuong) &&
           isQuantityValidForUnit(l.soLuong, unit)
         const heSo = l.donViList.find((u) => u.maDonVi === l.maDonVi)?.heSoQuyDoi ?? '1'
-        const short = valid && compareDecimal(mulDecimal(l.soLuong, heSo), l.soLuongCoTheBan) > 0
+        // Đơn đặt: hàng đã giữ riêng cho đơn (tồn có thể bán đã trừ phần này) — không cảnh báo thiếu
+        const short = !locked && valid && compareDecimal(mulDecimal(l.soLuong, heSo), l.soLuongCoTheBan) > 0
         return (
           <div>
             <QtyInput
@@ -194,6 +200,7 @@ export function PosCart({
               min="0"
               step={unit.choPhepSoLe ? '0.1' : '1'}
               onChange={(v) => onQty(l.key, v ?? '')}
+              disabled={locked}
               status={!valid || short ? 'error' : undefined}
               aria-label={`Số lượng ${l.tenSanPham}`}
             />
@@ -226,6 +233,7 @@ export function PosCart({
             step={1000}
             value={l.giamGiaDong}
             onChange={(v) => onDiscount(l.key, v ?? 0)}
+            disabled={locked}
             aria-label={`Giảm giá ${l.tenSanPham}`}
           />
         ) : (
@@ -261,6 +269,7 @@ export function PosCart({
           icon={<DeleteOutlined />}
           aria-label={`Xóa ${l.tenSanPham}`}
           onClick={() => onRemove(l.key)}
+          disabled={locked}
         />
       ),
     },

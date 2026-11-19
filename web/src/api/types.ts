@@ -645,6 +645,11 @@ export interface HoaDonBody {
   thoiDiemBan?: IsoInstant | null
   /** Số giây từ món đầu tiên tới lúc thanh toán (đo chạy thử — DMC-25). Vắng / sai = không đo, không chặn bán. */
   thoiGianBanGiay?: number | null
+  /**
+   * Lấy hàng của đơn đặt (DMC-26): dòng phải đúng các dòng của đơn (giá chốt lúc đặt, không áp khuyến mại); Σ thanhToan =
+   * tổng − tiền cọc; không bán offline.
+   */
+  maDatHang?: string | null
 }
 
 export interface KhuyenMaiApDung {
@@ -695,6 +700,10 @@ export interface HoaDonTomTat {
   coTraHang: boolean
   /** Bán lúc mất mạng, gửi lên sau (thoiDiemBan = lúc bán thật trên máy POS). */
   banOffline: boolean
+  /** Hóa đơn lấy hàng của đơn đặt (DMC-26). */
+  maDatHang: string | null
+  /** Tiền cọc của đơn đặt đã thu trước, trừ vào hóa đơn. */
+  tienCocTru: Vnd
 }
 
 export interface HoaDon extends HoaDonTomTat {
@@ -708,6 +717,101 @@ export interface HoaDon extends HoaDonTomTat {
   lyDoHuy: string | null
   ghiChu: string | null
   traHang: Array<{ maTraHang: string; thoiDiem: IsoInstant; tongTienHoan: Vnd }>
+}
+
+// ---------- Đặt hàng của khách (DMC-26, chủ dự án chốt 19/11/2026) ----------
+/** Đơn đang giữ hàng (DA_XAC_NHAN) → khách lấy ở POS (HOAN_THANH) hoặc hủy (DA_HUY). */
+export type TrangThaiDatHang = 'DA_XAC_NHAN' | 'HOAN_THANH' | 'DA_HUY'
+export type XuLyCoc = 'HOAN_COC' | 'GIU_COC'
+
+/** POST /dat-hang — giá lấy theo giá bán hiện tại (chốt lúc đặt); giữ hàng theo mặt hàng ngay khi tạo. */
+export interface DatHangBody {
+  idempotencyKey: string
+  maKhachHang: string
+  chiTiet: Array<{ maSKU: string; maDonVi: string; soLuong: DecimalString; giamGiaDong: Vnd }>
+  /** 0 = không cọc. > 0 cần ca đang mở + phương thức (phiếu thu "Tiền cọc đặt hàng"). */
+  tienCoc: Vnd
+  phuongThucCoc: PhuongThucThanhToan | null
+  maGiaoDichCoc?: string | null
+  ngayHenGiao: IsoInstant | null
+  ghiChu: string | null
+}
+
+/** POST /dat-hang/:ma/huy — HOAN_COC: phiếu chi trả khách (đúng phương thức nhận cọc); GIU_COC: cần HOA_DON_HUY. */
+export interface HuyDatHangBody {
+  lyDo: string
+  xuLyCoc: XuLyCoc
+}
+
+export interface DatHangDong {
+  dong: number
+  maSKU: string
+  tenSanPham: string
+  maDonVi: string
+  tenDonVi: string
+  heSoQuyDoi: DecimalString
+  soLuong: DecimalString
+  soLuongQuyDoi: DecimalString
+  donGia: Vnd
+  giamGiaDong: Vnd
+  thanhTien: Vnd
+}
+
+export interface DatHangTomTat {
+  maDatHang: string
+  maKhachHang: string | null
+  tenKhachHang: string
+  soDienThoai: string | null
+  trangThai: TrangThaiDatHang
+  soDong: number
+  tongTien: Vnd
+  tienCoc: Vnd
+  /** Khách còn phải trả khi lấy hàng = tổng − cọc. */
+  conLai: Vnd
+  ngayHenGiao: IsoInstant | null
+  /** Đang giữ hàng và đã qua giờ hẹn. */
+  quaHen: boolean
+  maHoaDon: string | null
+  thoiDiemTao: IsoInstant
+  tenNguoiTao: string
+}
+
+export interface DatHang extends DatHangTomTat {
+  chiTiet: DatHangDong[]
+  phuongThucCoc: PhuongThucThanhToan | null
+  ghiChu: string | null
+  thoiDiemHoanThanh: IsoInstant | null
+  lyDoHuy: string | null
+  xuLyCoc: XuLyCoc | null
+  tenNguoiHuy: string | null
+  thoiDiemHuy: IsoInstant | null
+  /** Phiếu thu / chi tiền cọc của đơn (sổ quỹ). */
+  phieuCoc: Array<{
+    maPhieu: string
+    loaiPhieu: 'THU' | 'CHI'
+    soTien: Vnd
+    phuongThuc: PhuongThucThanhToan
+    trangThai: string
+  }>
+}
+
+export interface DatHangListParams extends ListParams {
+  trangThai?: TrangThaiDatHang
+  /** Mã đơn, tên hoặc số điện thoại khách. */
+  q?: string
+  /** Chỉ đơn đang giữ đã quá giờ hẹn. */
+  quaHen?: boolean
+}
+
+export interface DatHangListMeta extends ListMeta {
+  tongHop: { dangGiu: number; quaHen: number; denHanHomNay: number }
+}
+
+/** GET /dat-hang/nhac-viec — chuông + Tổng quan + nút "Lấy đơn đặt" trên POS. */
+export interface DatHangNhacViec {
+  dangGiu: number
+  denHanHomNay: number
+  quaHen: number
 }
 
 export interface HoaDonListParams extends ListParams {
@@ -1139,6 +1243,8 @@ export type NhomThuChi =
   | 'CHI_KHAC'
   /** Tiền mặt thừa (THU) / thiếu (CHI) khi kết ca — DMC-12. */
   | 'CHENH_LECH_KET_CA'
+  /** Nhận cọc (THU) / hoàn cọc (CHI) đơn đặt hàng — DMC-26. */
+  | 'COC_DAT_HANG'
 
 export interface PhieuThuChi {
   maPhieu: string

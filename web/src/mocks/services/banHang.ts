@@ -8,6 +8,7 @@ import {
   compareDecimal,
   isDecimalString,
   isPositiveDecimal,
+  maxDecimal,
   minDecimal,
   mulDecimal,
   normalizeDecimal,
@@ -42,6 +43,7 @@ import { BusinessError, type ServiceContext, audit, edit, invalid, nextCounter, 
 import { INVENTORY_COLLECTIONS, type StockMovement, postMovements } from './inventory.ts'
 import { type DoiTacSoQuy, addCashbook } from './soQuy.ts'
 import { createKiemKho } from './kiemKho.ts'
+import { dangGiu, doiGiuCho, donDangGiu, soLuongTheoMatHang } from './giuCho.ts'
 
 /**
  * Collection nhỏ (theo danh mục hàng / cấu hình) — nạp đầy đủ. Hóa đơn, phiếu trả, sổ quỹ, ca, khách hàng lớn dần theo
@@ -79,7 +81,7 @@ export const phamViKetCa = (maCa: string): TxCollections => [
  * lịch sử giá của các mặt hàng (kiểm giá lúc bán) và phiếu kiểm kho / phiếu nhập (tự kiểm kê khi thiếu tồn).
  */
 export const phamViBan = (
-  input: Pick<HoaDonInput, 'idempotencyKey' | 'maKhachHang' | 'banOffline'> & {
+  input: Pick<HoaDonInput, 'idempotencyKey' | 'maKhachHang' | 'banOffline' | 'maDatHang'> & {
     chiTiet: ReadonlyArray<{ maSKU: string }>
   },
 ): TxCollections => [
@@ -101,12 +103,22 @@ export const phamViBan = (
   khachScope(input.maKhachHang),
   chiGhi('So_quy'),
   CA_DANG_MO,
+  // DMC-26: đơn đặt đang giữ hàng (ít) — không bán vào hàng đang giữ; lấy hàng của đơn đặt
+  {
+    name: 'Dat_hang',
+    where: [{ trangThai: 'DA_XAC_NHAN' }, ...(input.maDatHang ? [{ maDatHang: input.maDatHang }] : [])],
+  },
 ]
 
 /** Hủy hóa đơn: chính nó, phiếu trả của nó, phiếu thu của nó; `maKhachHang` đọc trước từ hóa đơn (không đổi được). */
-export const phamViHuyHoaDon = (maHoaDon: string, maKhachHang: string | null): TxCollections => [
+export const phamViHuyHoaDon = (
+  maHoaDon: string,
+  maKhachHang: string | null,
+  maDatHang: string | null = null,
+): TxCollections => [
   ...BAN_HANG_DANH_MUC,
   { name: 'Hoa_don', where: { maHoaDon } },
+  { name: 'Dat_hang', where: maDatHang ? { maDatHang } : [] },
   { name: 'Tra_hang', where: { maHoaDonGoc: maHoaDon } },
   { name: 'So_quy', where: { maChungTuLienQuan: maHoaDon } },
   khachScope(maKhachHang),
@@ -140,7 +152,7 @@ export function openShiftOf(tx: Tx, ctx: ServiceContext): CaLamViecRecord | unde
   return tx.all('Ca_lam_viec').find((c) => c.maNguoiDung === ctx.maNguoiDung && c.trangThai === 'DANG_MO')
 }
 
-function requireShift(tx: Tx, ctx: ServiceContext): CaLamViecRecord {
+export function requireShift(tx: Tx, ctx: ServiceContext): CaLamViecRecord {
   const ca = openShiftOf(tx, ctx)
   if (!ca)
     throw new BusinessError(
@@ -267,7 +279,7 @@ export function closeShift(
   return closed
 }
 
-function adjustShiftCash(tx: Tx, maCa: string, thu: number, chi: number): void {
+export function adjustShiftCash(tx: Tx, maCa: string, thu: number, chi: number): void {
   const ca = tx.all('Ca_lam_viec').find((c) => c.maCa === maCa)
   if (!ca) throw new Error(`Thiếu ca ${maCa}`)
   tx.put('Ca_lam_viec', {
@@ -315,6 +327,8 @@ export interface HoaDonInput {
   thoiDiemBan?: string | null
   /** Giây từ món đầu tiên tới thanh toán (đo chạy thử — DMC-25); null = không đo. */
   thoiGianBanGiay?: number | null
+  /** Lấy hàng của đơn đặt (DMC-26): dòng đúng đơn, giá chốt lúc đặt, không KM, trừ tiền cọc. */
+  maDatHang?: string | null
 }
 
 /** Số hóa đơn (hoàn thành) khách đã dùng từng KM — cho giới hạn lượt/khách. */
@@ -443,6 +457,49 @@ export function createHoaDon(
     })
   if (input.chiTiet.length > 200) throw invalid('Tối đa 200 dòng mỗi hóa đơn')
 
+  // DMC-26: lấy hàng đơn đặt — đúng hàng, đúng giá đã chốt; trả giữ chỗ của chính đơn trước khi kiểm tồn
+  const dh = input.maDatHang
+    ? (tx.all('Dat_hang').find((d) => d.maDatHang === input.maDatHang) ?? null)
+    : null
+  if (input.maDatHang) {
+    if (offline) throw invalid('Lấy hàng đơn đặt cần có mạng — không ghi được khi bán offline')
+    if (!dh)
+      throw new BusinessError(404, 'KHONG_TIM_THAY_DAT_HANG', `Không tìm thấy đơn đặt ${input.maDatHang}`)
+    if (dh.trangThai !== 'DA_XAC_NHAN')
+      throw new BusinessError(
+        409,
+        'DAT_HANG_KHONG_CON_GIU',
+        dh.trangThai === 'HOAN_THANH'
+          ? `Đơn ${dh.maDatHang} khách đã lấy hàng (hóa đơn ${dh.maHoaDon})`
+          : `Đơn ${dh.maDatHang} đã hủy`,
+      )
+    if ((input.maKhachHang ?? null) !== dh.maKhachHang)
+      throw invalid('Khách trên hóa đơn phải là khách đã đặt đơn', {
+        truongLoi: { maKhachHang: 'Khách của đơn đặt' },
+      })
+    const dung =
+      input.chiTiet.length === dh.chiTiet.length &&
+      input.chiTiet.every((d, i) => {
+        const o = dh.chiTiet[i]
+        return (
+          !!o &&
+          d.maSKU === o.maSKU &&
+          d.maDonVi === o.maDonVi &&
+          isDecimalString(d.soLuong) &&
+          compareDecimal(d.soLuong, o.soLuong) === 0 &&
+          d.donGia === o.donGia &&
+          d.giamGiaDong === o.giamGiaDong
+        )
+      })
+    if (!dung)
+      throw new BusinessError(
+        409,
+        'DAT_HANG_KHONG_KHOP',
+        `Hàng trên hóa đơn phải đúng đơn đặt ${dh.maDatHang} — mua thêm thì lập hóa đơn khác`,
+      )
+    doiGiuCho(tx, ctx.maCuaHang, soLuongTheoMatHang(dh.chiTiet), -1)
+  }
+
   const cfg = tx.all('Cau_hinh').find((c) => c.maCuaHang === ctx.maCuaHang)
   if (!cfg) throw new Error('Thiếu Cau_hinh')
   const rules = { soNgayNgungBanTruocHSD: cfg.tonKho.soNgayNgungBanTruocHSD }
@@ -470,12 +527,13 @@ export function createHoaDon(
     const path = `chiTiet.${i}`
     const sp = products.get(d.maSKU)
     if (!sp) throw invalid(`Không có hàng ${d.maSKU}`)
-    if (!sp.dangKinhDoanh) errors[`${path}.maSKU`] = `${sp.tenSanPham} đã ngừng kinh doanh`
+    if (!sp.dangKinhDoanh && !dh) errors[`${path}.maSKU`] = `${sp.tenSanPham} đã ngừng kinh doanh`
     const conv = d.maDonVi === sp.maDonVi ? null : sp.donViQuyDoi.find((q) => q.maDonVi === d.maDonVi)
     if (d.maDonVi !== sp.maDonVi && !conv) throw invalid(`${sp.maSKU} không bán theo đơn vị ${d.maDonVi}`)
     const heSo = conv ? conv.heSoQuyDoi : '1'
-    const giaHienTai =
-      (offline ? priceAt(tx, sp.maSKU, d.maDonVi, sale.now) : null) ?? (conv ? conv.giaBan : sp.giaBan)
+    const giaHienTai = dh
+      ? (dh.chiTiet[i] as (typeof dh.chiTiet)[number]).donGia // giá chốt lúc đặt (DMC-26)
+      : ((offline ? priceAt(tx, sp.maSKU, d.maDonVi, sale.now) : null) ?? (conv ? conv.giaBan : sp.giaBan))
     if (d.donGia !== giaHienTai) priceChanges.push({ dong: i + 1, donGiaMoi: giaHienTai })
     const unit = units.get(d.maDonVi)
     if (!isDecimalString(d.soLuong) || !isPositiveDecimal(d.soLuong))
@@ -537,6 +595,12 @@ export function createHoaDon(
     }
   }
 
+  const banDuocTruoc = new Map(
+    [...new Set(lines.map((l) => l.sp.maSKU))].map((m) => [
+      m,
+      sellableQuantity(lotsOf(m), sale.today, rules),
+    ]),
+  )
   // Lô: FEFO tự động hoặc lô thu ngân chọn — chỉ lô còn bán được, không bao giờ bán âm (INV-08, INV-09)
   const lineLots = lines.map((l, i) => {
     const soLuongQuyDoi = mulDecimal(l.d.soLuong, l.heSo)
@@ -581,31 +645,59 @@ export function createHoaDon(
     }
     return { soLuongQuyDoi, alloc }
   })
-  // Khuyến mại tự áp dụng (CLAUDE.md §8.6) — cùng engine với POS (domain/promotion.ts)
-  const parent = new Map(tx.all('Danh_muc').map((d) => [d.maDanhMuc, d.maDanhMucCha]))
-  const promo: PromotionResult = evaluatePromotions(
-    tx.all('Khuyen_mai'),
-    lines.map((l, i) => ({
-      maSKU: l.sp.maSKU,
-      maDanhMuc: l.sp.maDanhMuc,
-      soLuong: l.d.soLuong,
-      heSoQuyDoi: l.heSo,
-      donGia: l.giaHienTai,
-      giamGiaDong: l.d.giamGiaDong,
-      // Phân bổ lô thật của dòng → KM theo lô (AI-03) chỉ áp phần xuất từ lô đó
-      lo: lineLots[i]?.alloc,
-    })),
-    {
-      now: sale.now,
-      danhMucCha: (m) => parent.get(m) ?? null,
-      khachHang: khach ? { maNhom: khach.maNhom } : null,
-      luotDaDungCuaKhach: khach ? promotionUsageOf(tx, khach.maKhachHang) : {},
-      giaHangTang: (maSKU) => {
-        const g = products.get(maSKU)
-        return g && g.dangKinhDoanh && g.loaiHang === 'HANG_HOA' ? g.giaBan : undefined
-      },
-    },
+  // DMC-26: không bán vào phần hàng đang giữ cho đơn đặt (khác) — offline thì chỉ cảnh báo (đã bán thật)
+  const daDung = new Map<string, string>()
+  lines.forEach((l, i) =>
+    daDung.set(
+      l.sp.maSKU,
+      addDecimal(daDung.get(l.sp.maSKU) ?? '0', (lineLots[i] as (typeof lineLots)[number]).soLuongQuyDoi),
+    ),
   )
+  for (const [maSKU, used] of daDung) {
+    const giu = dangGiu(tx, ctx.maCuaHang, maSKU)
+    if (!isPositiveDecimal(giu)) continue
+    const conBan = maxDecimal('0', subDecimal(banDuocTruoc.get(maSKU) ?? '0', giu))
+    if (compareDecimal(used, conBan) <= 0) continue
+    const ten = products.get(maSKU)?.tenSanPham ?? maSKU
+    const don = donDangGiu(tx, maSKU, dh?.maDatHang).join(', ') || '(đơn đặt)'
+    if (offline) {
+      canhBao.push(`${ten}: hóa đơn offline bán vào hàng đang giữ cho đơn đặt ${don} — kiểm tra lại đơn`)
+      continue
+    }
+    throw new BusinessError(
+      409,
+      'HANG_DANG_GIU_CHO',
+      `${ten}: chỉ còn ${conBan} bán được — ${giu} đang giữ cho đơn đặt ${don}`,
+      { maSKU, conBan, dangGiu: giu, donDat: don },
+    )
+  }
+  // Khuyến mại tự áp dụng (CLAUDE.md §8.6) — cùng engine với POS (domain/promotion.ts); đơn đặt: giá đã chốt, không KM
+  const parent = new Map(tx.all('Danh_muc').map((d) => [d.maDanhMuc, d.maDanhMucCha]))
+  const promo: PromotionResult = dh
+    ? { dong: lines.map(() => []), hoaDon: [], hangTang: [] }
+    : evaluatePromotions(
+        tx.all('Khuyen_mai'),
+        lines.map((l, i) => ({
+          maSKU: l.sp.maSKU,
+          maDanhMuc: l.sp.maDanhMuc,
+          soLuong: l.d.soLuong,
+          heSoQuyDoi: l.heSo,
+          donGia: l.giaHienTai,
+          giamGiaDong: l.d.giamGiaDong,
+          // Phân bổ lô thật của dòng → KM theo lô (AI-03) chỉ áp phần xuất từ lô đó
+          lo: lineLots[i]?.alloc,
+        })),
+        {
+          now: sale.now,
+          danhMucCha: (m) => parent.get(m) ?? null,
+          khachHang: khach ? { maNhom: khach.maNhom } : null,
+          luotDaDungCuaKhach: khach ? promotionUsageOf(tx, khach.maKhachHang) : {},
+          giaHangTang: (maSKU) => {
+            const g = products.get(maSKU)
+            return g && g.dangKinhDoanh && g.loaiHang === 'HANG_HOA' ? g.giaBan : undefined
+          },
+        },
+      )
   const kmDong = (i: number) => (promo.dong[i] ?? []).reduce((s, k) => s + k.soTienGiam, 0)
   const promoInvoice = () =>
     promo.hoaDon.map((k) => ({ soTienGiam: k.soTienGiam, apDung: [...k.apDung, ...gifts.map(() => false)] }))
@@ -617,8 +709,8 @@ export function createHoaDon(
     if (!sp) continue
     // Còn bán được sau khi đã trừ hàng mua trên hóa đơn (lô đã phân bổ ở trên) và quà đã tặng
     const left = subDecimal(
-      sellableQuantity(lotsOf(sp.maSKU), sale.today, rules),
-      giftTaken.get(sp.maSKU) ?? '0',
+      subDecimal(sellableQuantity(lotsOf(sp.maSKU), sale.today, rules), giftTaken.get(sp.maSKU) ?? '0'),
+      dangGiu(tx, ctx.maCuaHang, sp.maSKU), // không tặng phần đang giữ cho đơn đặt (DMC-26)
     )
     const available = compareDecimal(left, '0') > 0 ? left : '0'
     const unit = units.get(sp.maDonVi)
@@ -703,8 +795,16 @@ export function createHoaDon(
   })
   if (Object.keys(errorsTt).length) throw invalid('Thanh toán chưa hợp lệ', { truongLoi: errorsTt })
   const paid = input.thanhToan.reduce((s, t) => s + t.soTien, 0)
-  if (totals.tongThanhToan === 0 && input.thanhToan.length) throw invalid('Hóa đơn 0 ₫ không cần thanh toán')
-  if (paid !== totals.tongThanhToan) {
+  // DMC-26: tiền cọc đơn đặt đã thu trước (phiếu thu COC_DAT_HANG) → khách chỉ trả phần còn lại
+  const tienCoc = dh?.tienCoc ?? 0
+  const canThu = totals.tongThanhToan - tienCoc
+  if (canThu < 0)
+    throw invalid(
+      `Tổng sau giảm (${totals.tongThanhToan}) nhỏ hơn tiền cọc đã thu (${tienCoc}) — bỏ bớt giảm giá`,
+    )
+  if (canThu === 0 && input.thanhToan.length)
+    throw invalid(tienCoc ? 'Tiền cọc đã đủ — không cần thu thêm' : 'Hóa đơn 0 ₫ không cần thanh toán')
+  if (paid !== canThu) {
     // Có KM: POS và máy chủ tính bằng cùng engine — lệch nghĩa là KM vừa đổi (bật/tắt, hết giờ vàng…)
     if (coKhuyenMai) {
       throw new BusinessError(
@@ -717,7 +817,9 @@ export function createHoaDon(
     throw new BusinessError(
       400,
       'SAI_SO_TIEN_THANH_TOAN',
-      `Tổng thanh toán ${paid} ≠ khách cần trả ${totals.tongThanhToan}`,
+      tienCoc
+        ? `Tổng thanh toán ${paid} ≠ khách còn phải trả ${canThu} (đã cọc ${tienCoc})`
+        : `Tổng thanh toán ${paid} ≠ khách cần trả ${totals.tongThanhToan}`,
     )
   }
   const cash = input.thanhToan.filter((t) => t.phuongThuc === 'TIEN_MAT').reduce((s, t) => s + t.soTien, 0)
@@ -738,7 +840,7 @@ export function createHoaDon(
     maHoaDon: ma,
     maCuaHang: ctx.maCuaHang,
     maCa: ca.maCa,
-    kenhBan: 'TAI_QUAY',
+    kenhBan: dh ? 'DAT_HANG' : 'TAI_QUAY',
     maKhachHang: khach?.maKhachHang ?? null,
     maNguoiBan: ctx.maNguoiDung,
     thoiDiemBan: sale.now,
@@ -805,11 +907,22 @@ export function createHoaDon(
     lyDoHuy: null,
     banOffline: offline,
     thoiGianBanGiay: input.thoiGianBanGiay ?? null,
+    ...(dh ? { maDatHang: dh.maDatHang, tienCocTru: tienCoc } : {}),
     idempotencyKey: input.idempotencyKey,
     ghiChu: input.ghiChu?.trim() || null,
     thoiDiemTao: ctx.now,
   }
   tx.put('Hoa_don', doc)
+  if (dh) {
+    tx.put('Dat_hang', { ...dh, trangThai: 'HOAN_THANH', maHoaDon: ma, thoiDiemHoanThanh: ctx.now })
+    audit(tx, ctx, {
+      hanhDong: 'LAY_HANG_DAT_HANG',
+      collection: 'Dat_hang',
+      ma: dh.maDatHang,
+      truoc: { trangThai: 'DA_XAC_NHAN' },
+      sau: { trangThai: 'HOAN_THANH', maHoaDon: ma, tienCocTru: tienCoc },
+    })
+  }
   postMovements(
     tx,
     sale,
@@ -897,6 +1010,12 @@ export function cancelHoaDon(tx: Tx, ctx: ServiceContext, maHoaDon: string, lyDo
   if (cash) adjustShiftCash(tx, ca.maCa, -cash, 0)
   bumpPromotionUsage(tx, promotionCodesOf(doc), -1)
   adjustCustomerSpend(tx, ctx, doc.maKhachHang, -doc.tongThanhToan)
+  // DMC-26: hủy hóa đơn lấy hàng đơn đặt → đơn quay về đang giữ hàng (giữ lại chỗ), tiền cọc vẫn thuộc đơn
+  const dh = doc.maDatHang ? tx.all('Dat_hang').find((d) => d.maDatHang === doc.maDatHang) : undefined
+  if (dh && dh.trangThai === 'HOAN_THANH' && dh.maHoaDon === maHoaDon) {
+    tx.put('Dat_hang', { ...dh, trangThai: 'DA_XAC_NHAN', maHoaDon: null, thoiDiemHoanThanh: null })
+    doiGiuCho(tx, ctx.maCuaHang, soLuongTheoMatHang(dh.chiTiet), 1)
+  }
   audit(tx, ctx, {
     hanhDong: 'HUY_HOA_DON',
     collection: 'Hoa_don',

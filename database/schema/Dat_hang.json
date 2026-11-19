@@ -1,18 +1,25 @@
 {
  "bsonType": "object",
  "title": "Dat_hang",
- "description": "Đơn đặt hàng của khách (giữ chỗ → soLuongDaGiuCho).",
+ "description": "Đơn đặt hàng của khách (giữ chỗ → soLuongDaGiuCho). DMC-26 (19/11/2026): tạo = DA_XAC_NHAN (giữ hàng theo mặt hàng, giá chốt lúc đặt); lấy hàng ở POS → hóa đơn kenhBan DAT_HANG trừ tiền cọc → HOAN_THANH; hủy → DA_HUY (hoàn hoặc giữ cọc). PHIEU_TAM / DANG_GIAO chưa dùng (chủ dự án chốt: khách tự đến lấy).",
  "required": [
   "_id",
   "maDatHang",
   "maCuaHang",
   "maKhachHang",
   "trangThai",
+  "idempotencyKey",
   "chiTiet",
   "tongTien",
   "tienCoc",
+  "phuongThucCoc",
   "ngayHenGiao",
   "maHoaDon",
+  "thoiDiemHoanThanh",
+  "lyDoHuy",
+  "xuLyCoc",
+  "nguoiHuy",
+  "thoiDiemHuy",
   "ghiChu",
   "nguoiTao",
   "thoiDiemTao"
@@ -50,6 +57,11 @@
     "HOAN_THANH",
     "DA_HUY"
    ]
+  },
+  "idempotencyKey": {
+   "bsonType": "string",
+   "description": "UUID do giao diện sinh (bấm lưu hai lần không tạo hai đơn / thu cọc hai lần — DMC-26).",
+   "minLength": 8
   },
   "chiTiet": {
    "bsonType": "array",
@@ -150,6 +162,20 @@
    "description": "Tiền cọc.",
    "minimum": 0
   },
+  "phuongThucCoc": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Phương thức nhận cọc (null khi không cọc) — hoàn cọc bằng đúng phương thức này (DMC-26).",
+   "enum": [
+    "TIEN_MAT",
+    "CHUYEN_KHOAN",
+    "THE",
+    "VI_DIEN_TU",
+    null
+   ]
+  },
   "ngayHenGiao": {
    "bsonType": [
     "date",
@@ -164,6 +190,47 @@
    ],
    "description": "Hóa đơn khi hoàn thành.",
    "pattern": "^HD\\d{6}$"
+  },
+  "thoiDiemHoanThanh": {
+   "bsonType": [
+    "date",
+    "null"
+   ],
+   "description": "Lúc khách lấy hàng (hóa đơn) — DMC-26."
+  },
+  "lyDoHuy": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Lý do hủy (DMC-26)."
+  },
+  "xuLyCoc": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Khi hủy: HOAN_COC (phiếu chi trả khách) / GIU_COC (quản lý, có lý do) — DMC-26.",
+   "enum": [
+    "HOAN_COC",
+    "GIU_COC",
+    null
+   ]
+  },
+  "nguoiHuy": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Người hủy (DMC-26).",
+   "pattern": "^ND\\d{3}$"
+  },
+  "thoiDiemHuy": {
+   "bsonType": [
+    "date",
+    "null"
+   ],
+   "description": "Thời điểm hủy (DMC-26)."
   },
   "ghiChu": {
    "bsonType": [

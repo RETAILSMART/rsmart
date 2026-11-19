@@ -733,7 +733,7 @@ coll("Hoa_don", "Bán hàng", "Hóa đơn bán (header + dòng nhúng). Ghi cùn
         "soTienGiam": money("Số tiền giảm.", minimum=1),
     })),
     "tongThanhToan": money("= tongTienHang − giamGiaHoaDon − Σ khuyenMaiHoaDon."),
-    "thanhToan": A("Các khoản thanh toán (Σ soTien = tongThanhToan − ghiNo).", O("Một khoản.", {
+    "thanhToan": A("Các khoản thanh toán (Σ soTien = tongThanhToan − ghiNo − tienCocTru).", O("Một khoản.", {
         "phuongThuc": F(STR, "Phương thức.", enum=PHUONG_THUC_TT),
         "soTien": money("Số tiền.", minimum=1),
         "maGiaoDich": F(STR, "Mã giao dịch ngân hàng/ví.", null=True),
@@ -745,6 +745,10 @@ coll("Hoa_don", "Bán hàng", "Hóa đơn bán (header + dòng nhúng). Ghi cùn
     "trangThai": F(STR, "Trạng thái.", enum=["HOAN_THANH", "DA_HUY"]),
     "lyDoHuy": F(STR, "Lý do hủy.", null=True),
     "banOffline": F(BOOL, "Tạo khi POS mất mạng, đồng bộ sau."),
+    "maDatHang": F(STR, "Đơn đặt hàng được lấy bằng hóa đơn này (kenhBan DAT_HANG — DMC-26). Thiếu / null = bán thường.",
+                    req=False, null=True, pattern=r"^DH\d{6}$"),
+    "tienCocTru": money("Tiền cọc của đơn đặt đã thu trước (phiếu thu COC_DAT_HANG), trừ vào hóa đơn — DMC-26. Thiếu = 0.",
+                        req=False),
     "thoiGianBanGiay": F(INT, "Số giây từ lúc POS thêm món đầu tiên tới lúc thanh toán (DMC-25 — đo chạy thử). Thiếu / null = "
                          "không đo (hóa đơn cũ, hóa đơn tạo qua API).", req=False, null=True, minimum=0, maximum=86400),
     "idempotencyKey": F(STR, "UUID do POS sinh (chống ghi trùng khi đồng bộ lại).", minLength=8),
@@ -784,12 +788,15 @@ coll("Tra_hang", "Bán hàng", "Khách trả hàng (theo hóa đơn gốc). Hoà
     "nguoiTao": NGUOI_TAO,
 }, [({"maTraHang": 1}, U), ({"idempotencyKey": 1}, U), ({"maHoaDonGoc": 1}, {})])
 
-coll("Dat_hang", "Bán hàng", "Đơn đặt hàng của khách (giữ chỗ → soLuongDaGiuCho).", {
+coll("Dat_hang", "Bán hàng", "Đơn đặt hàng của khách (giữ chỗ → soLuongDaGiuCho). DMC-26 (19/11/2026): tạo = DA_XAC_NHAN "
+     "(giữ hàng theo mặt hàng, giá chốt lúc đặt); lấy hàng ở POS → hóa đơn kenhBan DAT_HANG trừ tiền cọc → HOAN_THANH; hủy → "
+     "DA_HUY (hoàn hoặc giữ cọc). PHIEU_TAM / DANG_GIAO chưa dùng (chủ dự án chốt: khách tự đến lấy).", {
     "_id": ID,
     "maDatHang": ma(r"^DH\d{6}$", "Mã đơn."),
     "maCuaHang": ma(P_CH, "Cửa hàng."),
     "maKhachHang": F(STR, "Khách hàng.", null=True, pattern=P_KH),
     "trangThai": F(STR, "Trạng thái.", enum=["PHIEU_TAM", "DA_XAC_NHAN", "DANG_GIAO", "HOAN_THANH", "DA_HUY"]),
+    "idempotencyKey": F(STR, "UUID do giao diện sinh (bấm lưu hai lần không tạo hai đơn / thu cọc hai lần — DMC-26).", minLength=8),
     "chiTiet": A("Dòng đặt.", O("Một dòng.", common_line({
         "donGia": money("Đơn giá."),
         "giamGiaDong": money("Giảm trên dòng."),
@@ -797,12 +804,24 @@ coll("Dat_hang", "Bán hàng", "Đơn đặt hàng của khách (giữ chỗ →
     })), minItems=1),
     "tongTien": money("Tổng tiền."),
     "tienCoc": money("Tiền cọc."),
+    "phuongThucCoc": F(STR, "Phương thức nhận cọc (null khi không cọc) — hoàn cọc bằng đúng phương thức này (DMC-26).", null=True, enum=PHUONG_THUC_TT),
     "ngayHenGiao": F(DATE, "Hẹn giao.", null=True),
     "maHoaDon": F(STR, "Hóa đơn khi hoàn thành.", null=True, pattern=r"^HD\d{6}$"),
+    "thoiDiemHoanThanh": F(DATE, "Lúc khách lấy hàng (hóa đơn) — DMC-26.", null=True),
+    "lyDoHuy": F(STR, "Lý do hủy (DMC-26).", null=True),
+    "xuLyCoc": F(STR, "Khi hủy: HOAN_COC (phiếu chi trả khách) / GIU_COC (quản lý, có lý do) — DMC-26.", null=True, enum=["HOAN_COC", "GIU_COC"]),
+    "nguoiHuy": F(STR, "Người hủy (DMC-26).", null=True, pattern=P_ND),
+    "thoiDiemHuy": F(DATE, "Thời điểm hủy (DMC-26).", null=True),
     "ghiChu": GHI_CHU,
     "nguoiTao": NGUOI_TAO,
     "thoiDiemTao": F(DATE, "Thời điểm tạo."),
-}, [({"maDatHang": 1}, U), ({"trangThai": 1}, {})])
+}, [
+    ({"maDatHang": 1}, U),
+    ({"idempotencyKey": 1}, U),
+    ({"trangThai": 1, "ngayHenGiao": 1}, {}),
+    ({"maKhachHang": 1, "thoiDiemTao": -1}, {}),
+    ({"maHoaDon": 1}, {}),
+])
 
 coll("Khuyen_mai", "Bán hàng", "Chương trình khuyến mại (quy tắc có cấu trúc, máy tính được).", {
     "_id": ID,
@@ -867,7 +886,7 @@ coll("So_quy", "Tài chính", "Sổ quỹ: phiếu thu/chi (tiền mặt & ngân
     "maPhieu": ma(r"^(PT|PC)\d{6}$", "PT = thu, PC = chi."),
     "maCuaHang": ma(P_CH, "Cửa hàng."),
     "loaiPhieu": F(STR, "Thu/chi.", enum=["THU", "CHI"]),
-    "nhomThuChi": F(STR, "Nhóm. CHENH_LECH_KET_CA = tiền mặt thừa (THU) / thiếu (CHI) khi kết ca, maChungTuLienQuan = mã ca (DMC-12).", enum=["BAN_HANG", "THU_NO_KHACH", "THU_KHAC", "TRA_HANG_KHACH", "NHAP_HANG", "TRA_NO_NCC", "NCC_HOAN_TIEN", "CHI_PHI_VAN_HANH", "CHI_KHAC", "CHENH_LECH_KET_CA"]),
+    "nhomThuChi": F(STR, "Nhóm. CHENH_LECH_KET_CA = tiền mặt thừa (THU) / thiếu (CHI) khi kết ca, maChungTuLienQuan = mã ca (DMC-12). COC_DAT_HANG = nhận cọc (THU) / hoàn cọc (CHI) của đơn đặt, maChungTuLienQuan = mã đơn DH (DMC-26).", enum=["BAN_HANG", "THU_NO_KHACH", "THU_KHAC", "TRA_HANG_KHACH", "NHAP_HANG", "TRA_NO_NCC", "NCC_HOAN_TIEN", "CHI_PHI_VAN_HANH", "CHI_KHAC", "CHENH_LECH_KET_CA", "COC_DAT_HANG"]),
     "phuongThuc": F(STR, "Phương thức.", enum=PHUONG_THUC_TT),
     "soTien": money("Số tiền (> 0).", minimum=1),
     "maChungTuLienQuan": F(STR, "Chứng từ gốc.", null=True, pattern=P_DOC),

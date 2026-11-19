@@ -1321,7 +1321,7 @@ Hóa đơn bán (header + dòng nhúng). Ghi cùng transaction với The_kho, Lo
 | `khuyenMaiHoaDon[].maKhuyenMai` | string | ✓ |  | `^KM_CH\d{3}_\d{3}$` | Mã KM. |
 | `khuyenMaiHoaDon[].soTienGiam` | int (VND) | ✓ |  | ≥ 1 | Số tiền giảm. |
 | `tongThanhToan` | int | ✓ |  | ≥ 0 | = tongTienHang − giamGiaHoaDon − Σ khuyenMaiHoaDon. |
-| `thanhToan` | array<object> | ✓ |  |  | Các khoản thanh toán (Σ soTien = tongThanhToan − ghiNo). |
+| `thanhToan` | array<object> | ✓ |  |  | Các khoản thanh toán (Σ soTien = tongThanhToan − ghiNo − tienCocTru). |
 | `thanhToan[].phuongThuc` | string | ✓ |  | ∈ {TIEN_MAT, CHUYEN_KHOAN, THE, VI_DIEN_TU} | Phương thức. |
 | `thanhToan[].soTien` | int (VND) | ✓ |  | ≥ 1 | Số tiền. |
 | `thanhToan[].maGiaoDich` | string | ✓ | ✓ |  | Mã giao dịch ngân hàng/ví. |
@@ -1332,6 +1332,8 @@ Hóa đơn bán (header + dòng nhúng). Ghi cùng transaction với The_kho, Lo
 | `trangThai` | string | ✓ |  | ∈ {HOAN_THANH, DA_HUY} | Trạng thái. |
 | `lyDoHuy` | string | ✓ | ✓ |  | Lý do hủy. |
 | `banOffline` | bool | ✓ |  |  | Tạo khi POS mất mạng, đồng bộ sau. |
+| `maDatHang` | string |  | ✓ | `^DH\d{6}$` | Đơn đặt hàng được lấy bằng hóa đơn này (kenhBan DAT_HANG — DMC-26). Thiếu / null = bán thường. |
+| `tienCocTru` | int (VND) |  |  | ≥ 0 | Tiền cọc của đơn đặt đã thu trước (phiếu thu COC_DAT_HANG), trừ vào hóa đơn — DMC-26. Thiếu = 0. |
 | `thoiGianBanGiay` | int |  | ✓ | ≥ 0; ≤ 86400 | Số giây từ lúc POS thêm món đầu tiên tới lúc thanh toán (DMC-25 — đo chạy thử). Thiếu / null = không đo (hóa đơn cũ, hóa đơn tạo qua API). |
 | `idempotencyKey` | string | ✓ |  | dài 8–∞ | UUID do POS sinh (chống ghi trùng khi đồng bộ lại). |
 | `ghiChu` | string | ✓ | ✓ |  | Ghi chú tự do. |
@@ -1379,7 +1381,7 @@ Khách trả hàng (theo hóa đơn gốc). Hoàn theo giá thực trả; nhập
 
 #### `Dat_hang`
 
-Đơn đặt hàng của khách (giữ chỗ → soLuongDaGiuCho).
+Đơn đặt hàng của khách (giữ chỗ → soLuongDaGiuCho). DMC-26 (19/11/2026): tạo = DA_XAC_NHAN (giữ hàng theo mặt hàng, giá chốt lúc đặt); lấy hàng ở POS → hóa đơn kenhBan DAT_HANG trừ tiền cọc → HOAN_THANH; hủy → DA_HUY (hoàn hoặc giữ cọc). PHIEU_TAM / DANG_GIAO chưa dùng (chủ dự án chốt: khách tự đến lấy).
 
 | Field | Kiểu | Bắt buộc | Null | Ràng buộc | Mô tả |
 |---|---|:-:|:-:|---|---|
@@ -1388,6 +1390,7 @@ Khách trả hàng (theo hóa đơn gốc). Hoàn theo giá thực trả; nhập
 | `maCuaHang` | string | ✓ |  | `^CH\d{3}$` | Cửa hàng. |
 | `maKhachHang` | string | ✓ | ✓ | `^KH\d{6}$` | Khách hàng. |
 | `trangThai` | string | ✓ |  | ∈ {PHIEU_TAM, DA_XAC_NHAN, DANG_GIAO, HOAN_THANH, DA_HUY} | Trạng thái. |
+| `idempotencyKey` | string | ✓ |  | dài 8–∞ | UUID do giao diện sinh (bấm lưu hai lần không tạo hai đơn / thu cọc hai lần — DMC-26). |
 | `chiTiet` | array<object> | ✓ |  | ≥ 1 phần tử | Dòng đặt. |
 | `chiTiet[].dong` | int | ✓ |  | ≥ 1 | Số thứ tự dòng (bắt đầu từ 1). |
 | `chiTiet[].maSKU` | string | ✓ |  | `^SP\d{6}$` | Mã sản phẩm. |
@@ -1400,13 +1403,19 @@ Khách trả hàng (theo hóa đơn gốc). Hoàn theo giá thực trả; nhập
 | `chiTiet[].thanhTien` | int (VND) | ✓ |  | ≥ 0 | Thành tiền. |
 | `tongTien` | int (VND) | ✓ |  | ≥ 0 | Tổng tiền. |
 | `tienCoc` | int (VND) | ✓ |  | ≥ 0 | Tiền cọc. |
+| `phuongThucCoc` | string | ✓ | ✓ | ∈ {TIEN_MAT, CHUYEN_KHOAN, THE, VI_DIEN_TU} | Phương thức nhận cọc (null khi không cọc) — hoàn cọc bằng đúng phương thức này (DMC-26). |
 | `ngayHenGiao` | Date | ✓ | ✓ |  | Hẹn giao. |
 | `maHoaDon` | string | ✓ | ✓ | `^HD\d{6}$` | Hóa đơn khi hoàn thành. |
+| `thoiDiemHoanThanh` | Date | ✓ | ✓ |  | Lúc khách lấy hàng (hóa đơn) — DMC-26. |
+| `lyDoHuy` | string | ✓ | ✓ |  | Lý do hủy (DMC-26). |
+| `xuLyCoc` | string | ✓ | ✓ | ∈ {HOAN_COC, GIU_COC} | Khi hủy: HOAN_COC (phiếu chi trả khách) / GIU_COC (quản lý, có lý do) — DMC-26. |
+| `nguoiHuy` | string | ✓ | ✓ | `^ND\d{3}$` | Người hủy (DMC-26). |
+| `thoiDiemHuy` | Date | ✓ | ✓ |  | Thời điểm hủy (DMC-26). |
 | `ghiChu` | string | ✓ | ✓ |  | Ghi chú tự do. |
 | `nguoiTao` | string | ✓ |  | `^ND\d{3}$` | Mã người dùng tạo chứng từ. |
 | `thoiDiemTao` | Date | ✓ |  |  | Thời điểm tạo. |
 
-**Index:** 🔑 `{maDatHang: 1}` · `{trangThai: 1}`
+**Index:** 🔑 `{maDatHang: 1}` · 🔑 `{idempotencyKey: 1}` · `{trangThai: 1, ngayHenGiao: 1}` · `{maKhachHang: 1, thoiDiemTao: -1}` · `{maHoaDon: 1}`
 
 #### `Khuyen_mai`
 
@@ -1477,7 +1486,7 @@ Sổ quỹ: phiếu thu/chi (tiền mặt & ngân hàng). Tự sinh từ chứng
 | `maPhieu` | string | ✓ |  | `^(PT|PC)\d{6}$` | PT = thu, PC = chi. |
 | `maCuaHang` | string | ✓ |  | `^CH\d{3}$` | Cửa hàng. |
 | `loaiPhieu` | string | ✓ |  | ∈ {THU, CHI} | Thu/chi. |
-| `nhomThuChi` | string | ✓ |  | ∈ {BAN_HANG, THU_NO_KHACH, THU_KHAC, TRA_HANG_KHACH, NHAP_HANG, TRA_NO_NCC, NCC_HOAN_TIEN, CHI_PHI_VAN_HANH, CHI_KHAC, CHENH_LECH_KET_CA} | Nhóm. CHENH_LECH_KET_CA = tiền mặt thừa (THU) / thiếu (CHI) khi kết ca, maChungTuLienQuan = mã ca (DMC-12). |
+| `nhomThuChi` | string | ✓ |  | ∈ {BAN_HANG, THU_NO_KHACH, THU_KHAC, TRA_HANG_KHACH, NHAP_HANG, TRA_NO_NCC, NCC_HOAN_TIEN, CHI_PHI_VAN_HANH, CHI_KHAC, CHENH_LECH_KET_CA, COC_DAT_HANG} | Nhóm. CHENH_LECH_KET_CA = tiền mặt thừa (THU) / thiếu (CHI) khi kết ca, maChungTuLienQuan = mã ca (DMC-12). COC_DAT_HANG = nhận cọc (THU) / hoàn cọc (CHI) của đơn đặt, maChungTuLienQuan = mã đơn DH (DMC-26). |
 | `phuongThuc` | string | ✓ |  | ∈ {TIEN_MAT, CHUYEN_KHOAN, THE, VI_DIEN_TU} | Phương thức. |
 | `soTien` | int (VND) | ✓ |  | ≥ 1 | Số tiền (> 0). |
 | `maChungTuLienQuan` | string | ✓ | ✓ | `^(HD|PN|TH|DH|DHN|THN|KK|XH|PT|PC|CA)\d{6}$` | Chứng từ gốc. |

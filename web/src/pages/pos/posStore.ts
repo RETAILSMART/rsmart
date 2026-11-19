@@ -3,7 +3,7 @@
  * Lưu vào localStorage theo người dùng để tải lại trang / mất điện không mất giỏ hàng đang bán.
  * Mọi số tiền chỉ để HIỂN THỊ — máy chủ tự tính lại khi thanh toán (không tin số client).
  */
-import type { DonViHienThi, HoaDonBody, KhuyenMai, SanPhamListItem } from '../../api/types.ts'
+import type { DatHang, DonViHienThi, HoaDonBody, KhuyenMai, SanPhamListItem } from '../../api/types.ts'
 import type { IsoInstant, LocalDate } from '../../domain/date.ts'
 import { addDecimal, mulDecimal } from '../../domain/decimal.ts'
 import { type FefoLot, type FefoRules, predictCartAllocation } from '../../domain/fefo.ts'
@@ -61,6 +61,11 @@ export interface PosTab {
   xacNhanDoTuoi: boolean
   /** Lúc thêm món đầu tiên (ms) — đo thời gian bán cho màn theo dõi chạy thử (DMC-25). */
   batDauLuc?: number | null
+  /**
+   * Tab lấy hàng của đơn đặt (DMC-26): hàng, số lượng, giá đã chốt lúc đặt — không sửa dòng, không đổi khách, không áp
+   * khuyến mại; khách trả phần còn lại sau tiền cọc. Vắng / null = hóa đơn bán thường.
+   */
+  datHang?: { maDatHang: string; tienCoc: number } | null
 }
 
 export interface PosState {
@@ -96,6 +101,9 @@ const updateTab = (s: PosState, fn: (t: PosTab) => PosTab): PosState => ({
   ...s,
   tabs: s.tabs.map((t) => (t.id === s.activeId ? fn(t) : t)),
 })
+/** Sửa giỏ hàng — tab đơn đặt giữ nguyên (hàng và giá đã chốt). */
+const editCart = (s: PosState, fn: (t: PosTab) => PosTab): PosState =>
+  activeTab(s).datHang ? s : updateTab(s, fn)
 
 export function unitsOf(sp: SanPhamListItem): PosUnit[] {
   return [
@@ -122,7 +130,7 @@ export function addProduct(
   soLuong = '1',
   now = Date.now(),
 ): PosState {
-  return updateTab(s, (t0) => {
+  return editCart(s, (t0) => {
     // Món đầu tiên của hóa đơn (hoặc sau khi xóa hết giỏ) → bắt đầu đo thời gian bán
     const t = t0.lines.length ? t0 : { ...t0, batDauLuc: now }
     const same = t.lines.find((l) => l.maSKU === sp.maSKU && l.maDonVi === maDonVi && l.maLoThuCong === null)
@@ -160,12 +168,12 @@ export function updateLine(
   key: string,
   patch: Partial<Pick<PosLine, 'soLuong' | 'giamGiaDong' | 'maLoThuCong'>>,
 ): PosState {
-  return updateTab(s, (t) => ({ ...t, lines: t.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) }))
+  return editCart(s, (t) => ({ ...t, lines: t.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) }))
 }
 
 /** Đổi đơn vị → đổi đơn giá theo đơn vị; bỏ giảm giá dòng (giá đã khác) và lô thủ công (số lượng quy đổi đã khác). */
 export function setUnit(s: PosState, key: string, maDonVi: string): PosState {
-  return updateTab(s, (t) => ({
+  return editCart(s, (t) => ({
     ...t,
     lines: t.lines.map((l) => {
       if (l.key !== key) return l
@@ -176,7 +184,7 @@ export function setUnit(s: PosState, key: string, maDonVi: string): PosState {
 }
 
 export function removeLine(s: PosState, key: string): PosState {
-  return updateTab(s, (t) => ({ ...t, lines: t.lines.filter((l) => l.key !== key) }))
+  return editCart(s, (t) => ({ ...t, lines: t.lines.filter((l) => l.key !== key) }))
 }
 
 export function setInvoice(
@@ -187,7 +195,7 @@ export function setInvoice(
 }
 
 export function setCustomer(s: PosState, khachHang: PosCustomer | null): PosState {
-  return updateTab(s, (t) => ({ ...t, khachHang }))
+  return editCart(s, (t) => ({ ...t, khachHang }))
 }
 
 export function addTab(s: PosState): PosState {
@@ -203,6 +211,69 @@ export function closeTab(s: PosState, id: string): PosState {
   return { tabs: rest, activeId }
 }
 
+/**
+ * Lấy hàng đơn đặt (DMC-26): mở tab mới (hoặc chuyển sang tab đang có đơn này) với đúng các dòng của đơn theo thứ tự,
+ * giá chốt lúc đặt, khách của đơn. `products` = hàng hóa hiện tại của các mã trong đơn (tên, đơn vị, giới hạn tuổi).
+ */
+export function loadOrderTab(
+  s: PosState,
+  d: Pick<DatHang, 'maDatHang' | 'tienCoc' | 'chiTiet'>,
+  products: ReadonlyMap<string, SanPhamListItem>,
+  khachHang: PosCustomer | null,
+): PosState {
+  const same = s.tabs.find((t) => t.datHang?.maDatHang === d.maDatHang)
+  if (same) return { ...s, activeId: same.id }
+  const cur = activeTab(s)
+  const base = !cur.lines.length && !cur.datHang ? s : addTab(s)
+  if (base === s && cur.lines.length) return s // đủ 10 tab
+  const lines: PosLine[] = d.chiTiet.map((c) => {
+    const sp = products.get(c.maSKU)
+    const units = sp ? unitsOf(sp) : []
+    const unit = units.find((u) => u.maDonVi === c.maDonVi)
+    return {
+      key: uuid(),
+      maSKU: c.maSKU,
+      maDanhMuc: sp?.maDanhMuc ?? '',
+      tenSanPham: sp?.tenSanPham ?? c.tenSanPham,
+      donViCoBan: sp?.donVi ?? {
+        maDonVi: c.maDonVi,
+        tenDonVi: c.tenDonVi,
+        choPhepSoLe: false,
+        soChuSoThapPhan: 0,
+      },
+      donViList: [
+        {
+          maDonVi: c.maDonVi,
+          tenDonVi: unit?.tenDonVi ?? c.tenDonVi,
+          heSoQuyDoi: c.heSoQuyDoi,
+          giaBan: c.donGia,
+        },
+      ],
+      maDonVi: c.maDonVi,
+      soLuong: c.soLuong,
+      donGia: c.donGia,
+      giamGiaDong: c.giamGiaDong,
+      hanCheDoTuoi: sp?.hanCheDoTuoi ?? null,
+      soLuongCoTheBan: sp?.soLuongCoTheBan ?? '0',
+      hsdGanNhat: sp?.hsdGanNhat ?? null,
+      soNgayCanhBaoHSD: sp?.soNgayCanhBaoHSD ?? null,
+      maLoThuCong: null,
+    }
+  })
+  return updateTab(base, (t) => ({
+    ...t,
+    lines,
+    khachHang,
+    datHang: { maDatHang: d.maDatHang, tienCoc: d.tienCoc },
+    xacNhanDoTuoi: false,
+    giamGiaHoaDon: 0,
+  }))
+}
+
+/** Khách còn phải trả ở quầy = khách cần trả − tiền cọc của đơn đặt. */
+export const conPhaiTra = (t: PosTab, tongThanhToan: number): number =>
+  tongThanhToan - (t.datHang?.tienCoc ?? 0)
+
 /** Thanh toán xong: làm trống tab hiện tại với idempotencyKey MỚI (hóa đơn sau không bị coi là gửi lại). */
 export function completeTab(s: PosState): PosState {
   return updateTab(s, (t) => ({ ...newTab(t.so), id: t.id }))
@@ -210,7 +281,7 @@ export function completeTab(s: PosState): PosState {
 
 /** Máy chủ báo giá đã đổi (409 GIA_DA_THAY_DOI) → cập nhật đơn giá các dòng tương ứng (thứ tự gửi = thứ tự dòng). */
 export function applyNewPrices(s: PosState, giaMoi: Array<{ dong: number; donGiaMoi: number }>): PosState {
-  return updateTab(s, (t) => {
+  return editCart(s, (t) => {
     const lines = [...t.lines]
     for (const { dong, donGiaMoi } of giaMoi) {
       const l = lines[dong - 1]
@@ -294,6 +365,7 @@ export function priceTab(
   },
 ): TabPricing {
   if (!t.lines.length) return EMPTY
+  if (t.datHang) promotions = [] // đơn đặt: giá đã chốt lúc đặt, không áp khuyến mại (DMC-26)
   try {
     const heSo = (l: PosLine) => l.donViList.find((u) => u.maDonVi === l.maDonVi)?.heSoQuyDoi ?? '1'
     const gift = new Map(promotions.flatMap((k) => k.hangTangChiTiet.map((g) => [g.maSKU, g] as const)))
@@ -412,6 +484,7 @@ export function toHoaDonBody(
     xacNhanDoTuoi: t.xacNhanDoTuoi,
     ghiChu: t.ghiChu.trim() || null,
     maKhachHang: t.khachHang?.maKhachHang ?? null,
+    ...(t.datHang ? { maDatHang: t.datHang.maDatHang } : {}),
   }
 }
 

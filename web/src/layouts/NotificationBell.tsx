@@ -2,19 +2,23 @@ import { BellOutlined } from '@ant-design/icons'
 import { Badge, Button, Flex, Popover, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useAiTongQuan } from '../api/hooks.ts'
+import { useAiTongQuan, useDatHangNhacViec } from '../api/hooks.ts'
 import { usePermissions } from '../auth/usePermissions.ts'
 import { BrandTag } from '../components/BrandTag.tsx'
 import { SyntheticBadge } from '../pages/ai/AiShared.tsx'
 
 /**
  * Chuông thông báo: chỉ đẩy cảnh báo mức ưu tiên P1/P2 của AI-02 (hết hàng + nguy cơ hết hàng) để tránh "bội thực
- * cảnh báo" (CLAUDE.md §12 AI-02); kèm số đề xuất AI chờ duyệt. Vai trò không có AI_XEM: chuông tắt.
+ * cảnh báo" (CLAUDE.md §12 AI-02); kèm số đề xuất AI chờ duyệt. Đơn đặt quá hẹn / đến hẹn hôm nay (DMC-26) cho người bán
+ * hàng. Vai trò không có AI_XEM và không bán hàng: chuông tắt.
  */
 export function NotificationBell() {
   const { can } = usePermissions()
-  const enabled = can('AI_XEM')
-  const q = useAiTongQuan(enabled)
+  const aiEnabled = can('AI_XEM')
+  const banHang = can('BAN_HANG')
+  const enabled = aiEnabled || banHang
+  const q = useAiTongQuan(aiEnabled)
+  const dh = useDatHangNhacViec(banHang).data
   const [open, setOpen] = useState(false)
   if (!enabled)
     return (
@@ -25,16 +29,32 @@ export function NotificationBell() {
   const d = q.data
   const ops = d?.canhBaoVanHanh ?? []
   // S6: cảnh báo vận hành AI (lượt chạy lỗi, đầu ra cũ, lệch dữ liệu…) — mức thông tin không cộng vào số
-  const count = (d?.canhBaoUuTien ?? 0) + ops.filter((a) => a.mucDo !== 'THONG_TIN').length
+  const count =
+    (d?.canhBaoUuTien ?? 0) +
+    ops.filter((a) => a.mucDo !== 'THONG_TIN').length +
+    (dh?.quaHen ?? 0) +
+    (dh?.denHanHomNay ?? 0)
   const meta = d?.modules.find((m) => m.moduleId === 'AI-02')?.meta
   const close = () => setOpen(false)
-  const items = d
-    ? [
-        { to: '/ai/canh-bao-ton-kho', label: 'Hết hàng / nguy cơ hết hàng (AI-02)', n: d.canhBaoUuTien },
-        { to: '/ai/de-xuat-nhap-hang', label: 'Đề xuất nhập hàng chờ duyệt', n: d.choDuyet.nhapHang },
-        { to: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá chờ duyệt', n: d.choDuyet.giamGia },
-      ]
-    : []
+  const items = [
+    ...(dh
+      ? [
+          { to: '/giao-dich/dat-hang?quaHen=1', label: 'Đơn đặt quá giờ hẹn', n: dh.quaHen },
+          {
+            to: '/giao-dich/dat-hang?trangThai=DA_XAC_NHAN',
+            label: 'Đơn đặt đến hẹn hôm nay',
+            n: dh.denHanHomNay,
+          },
+        ]
+      : []),
+    ...(d
+      ? [
+          { to: '/ai/canh-bao-ton-kho', label: 'Hết hàng / nguy cơ hết hàng (AI-02)', n: d.canhBaoUuTien },
+          { to: '/ai/de-xuat-nhap-hang', label: 'Đề xuất nhập hàng chờ duyệt', n: d.choDuyet.nhapHang },
+          { to: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá chờ duyệt', n: d.choDuyet.giamGia },
+        ]
+      : []),
+  ]
   return (
     <Popover
       open={open}
@@ -75,11 +95,7 @@ export function NotificationBell() {
       }
     >
       <Badge count={count} overflowCount={99} size="small" offset={[-4, 4]}>
-        <Button
-          type="text"
-          icon={<BellOutlined />}
-          aria-label={`Thông báo: ${count} cảnh báo tồn kho ưu tiên`}
-        />
+        <Button type="text" icon={<BellOutlined />} aria-label={`Thông báo: ${count} cảnh báo cần xử lý`} />
       </Badge>
     </Popover>
   )

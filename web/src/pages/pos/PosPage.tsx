@@ -1,7 +1,8 @@
-import { ExclamationCircleOutlined, UserOutlined } from '@ant-design/icons'
+import { ExclamationCircleOutlined, InboxOutlined, UserOutlined } from '@ant-design/icons'
 import {
   Alert,
   App,
+  Badge,
   Button,
   Card,
   Descriptions,
@@ -22,6 +23,7 @@ import {
   useCauHinh,
   useCreateHoaDon,
   useDanhMucList,
+  useDatHangNhacViec,
   useKhuyenMaiDangApDung,
   useLoHangList,
   useMoCa,
@@ -45,6 +47,8 @@ import { OfflineBanner } from './OfflinePanel.tsx'
 import { hoaDonTam, isNetworkError } from './offline.ts'
 import { posNow, useOfflineQueue, useOfflineSync, usePosCatalog } from './useOffline.ts'
 import { type KhachHoiHang, KhachHoiModal } from './KhachHoiModal.tsx'
+import type { DonDatDaTai } from './donDat.ts'
+import { LayDonDatModal } from './LayDonDatModal.tsx'
 import { PaymentModal } from './PaymentModal.tsx'
 import { PosCart } from './PosCart.tsx'
 import { PosSearch, type PosSearchHandle } from './PosSearch.tsx'
@@ -57,6 +61,8 @@ import {
   applyNewPrices,
   closeTab,
   completeTab,
+  conPhaiTra,
+  loadOrderTab,
   loadPosState,
   removeLine,
   priceTab,
@@ -137,6 +143,8 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
   const noteRef = useRef<InputRef>(null)
   const [customerOpen, setCustomerOpen] = useState(false)
   const [khachHoiOpen, setKhachHoiOpen] = useState(false)
+  const [layDonOpen, setLayDonOpen] = useState(false)
+  const nhacViec = useDatHangNhacViec(!offline).data
   // Hàng vừa quét / chọn mà hết — F7 điền sẵn mặt hàng này
   const [vuaHet, setVuaHet] = useState<KhachHoiHang | null>(null)
   const promos = useKhuyenMaiDangApDung()
@@ -175,11 +183,17 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
   })
   const { totals, error: totalError } = pricing
   const kmDong = pricing.khuyenMaiDong.flat().reduce((sum, k) => sum + k.soTienGiam, 0)
-  const modalOpen = paying || Boolean(receipt) || customerOpen || khachHoiOpen
+  const modalOpen = paying || Boolean(receipt) || customerOpen || khachHoiOpen || layDonOpen
+  // DMC-26: tab lấy hàng đơn đặt — khách trả phần còn lại sau tiền cọc
+  const canThu = totals ? conPhaiTra(tab, totals.tongThanhToan) : 0
 
   useEffect(() => savePosState(userKey, state), [userKey, state])
 
   const add = (sp: SanPhamListItem, code?: string) => {
+    if (tab.datHang)
+      return void message.warning(
+        `Hóa đơn này là đơn đặt ${tab.datHang.maDatHang} — hàng đã chốt. Bán thêm thì mở hóa đơn mới (F8).`,
+      )
     const doAdd = () => {
       set((s) => addProduct(s, sp, unitForBarcode(sp, code)))
       setSelected(null)
@@ -217,6 +231,19 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
   const openPayment = () => {
     if (!tab.lines.length) return message.warning('Hóa đơn chưa có hàng')
     if (totalError || !totals) return message.error(totalError ?? 'Số lượng hoặc giảm giá chưa hợp lệ')
+    if (tab.datHang) {
+      if (offline) return message.warning('Đang mất mạng — lấy hàng đơn đặt cần có mạng')
+      if (canThu < 0) return message.error('Giảm giá làm tổng nhỏ hơn tiền cọc — bỏ bớt giảm giá')
+      if (canThu === 0)
+        return modal.confirm({
+          title: 'Khách đã cọc đủ',
+          content: `Giao hàng đơn ${tab.datHang.maDatHang} và ghi hóa đơn (không thu thêm)?`,
+          okText: 'Giao hàng',
+          cancelText: 'Không',
+          onOk: () => pay([], null),
+        })
+      return setPaying(true)
+    }
     if (totals.tongThanhToan <= 0) return message.error('Khách cần trả phải lớn hơn 0')
     setPaying(true)
   }
@@ -233,7 +260,10 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
       setSelected(null)
       setReceipt(tam)
     }
-    if (offline || navigator.onLine === false) return sellOffline()
+    if (offline || navigator.onLine === false) {
+      if (tab.datHang) return void message.error('Đang mất mạng — lấy hàng đơn đặt cần có mạng')
+      return sellOffline()
+    }
     try {
       const hd = await create.mutateAsync(body)
       setPaying(false)
@@ -244,6 +274,11 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
     } catch (e) {
       if (isNetworkError(e)) {
         offlineQ.q.setMangOn(false)
+        if (tab.datHang) {
+          setPaying(false)
+          message.error('Mất mạng — chưa ghi được hóa đơn đơn đặt; thử lại khi có mạng')
+          return
+        }
         sellOffline()
         return
       }
@@ -298,6 +333,29 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
     setKhachHoiOpen(true)
   }
   useHotkey('F7', openKhachHoi, !modalOpen)
+  const openLayDon = () =>
+    offline ? message.warning('Đang mất mạng — lấy đơn đặt cần có mạng') : setLayDonOpen(true)
+  const onLoadDon = ({ don, products, khach }: DonDatDaTai) => {
+    if (
+      !state.tabs.some((t) => t.datHang?.maDatHang === don.maDatHang) &&
+      state.tabs.length >= 10 &&
+      activeTab(state).lines.length
+    )
+      return void message.warning('Đã mở tối đa 10 hóa đơn — đóng bớt rồi lấy đơn')
+    set((s) => loadOrderTab(s, don, products, khach))
+    setSelected(null)
+    const tuoi = [...products.values()].find((sp) => sp.hanCheDoTuoi)
+    if (tuoi)
+      modal.confirm({
+        title: `Khách lấy hàng từ ${tuoi.hanCheDoTuoi} tuổi trở lên?`,
+        icon: <ExclamationCircleOutlined style={{ color: BRAND.orange }} />,
+        content: `Đơn có ${tuoi.tenSanPham} — chỉ giao cho người từ ${tuoi.hanCheDoTuoi} tuổi.`,
+        okText: 'Đã xác nhận đủ tuổi (Enter)',
+        cancelText: 'Chưa',
+        focusable: { autoFocusButton: 'ok' },
+        onOk: () => set((s) => setInvoice(s, { xacNhanDoTuoi: true })),
+      })
+  }
   const selectedLine = tab.lines.find((l) => l.key === selected)
   const khachHoiInitial: KhachHoiHang | null = selectedLine
     ? {
@@ -362,7 +420,9 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
               addIcon={<span title="Hóa đơn mới (F8)">+</span>}
               items={state.tabs.map((t) => ({
                 key: t.id,
-                label: `Hóa đơn ${t.so}${t.lines.length ? ` (${t.lines.length})` : ''}`,
+                label: t.datHang
+                  ? `Đơn ${t.datHang.maDatHang}`
+                  : `Hóa đơn ${t.so}${t.lines.length ? ` (${t.lines.length})` : ''}`,
                 closable: true,
               }))}
               tabBarStyle={{ marginBottom: 0 }}
@@ -378,6 +438,7 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
               onDiscount={(key, giam) => set((s) => updateLine(s, key, { giamGiaDong: giam }))}
               onLot={(key, maLoHang) => set((s) => updateLine(s, key, { maLoThuCong: maLoHang }))}
               onRemove={(key) => set((s) => removeLine(s, key))}
+              locked={Boolean(tab.datHang)}
             />
           </Flex>
         </Card>
@@ -388,7 +449,7 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
               <Button
                 icon={<UserOutlined />}
                 onClick={pickCustomer}
-                disabled={offline}
+                disabled={offline || Boolean(tab.datHang)}
                 title="Khách hàng (F4)"
                 aria-label={`Khách hàng: ${tab.khachHang?.tenKhachHang ?? 'khách lẻ'} (F4)`}
                 type={tab.khachHang ? 'primary' : 'default'}
@@ -402,6 +463,14 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
                 Ca {ca?.maCa} · mở <DateText instant={ca?.thoiDiemMo} />
               </Typography.Text>
             </Flex>
+            {tab.datHang ? (
+              <Alert
+                type="info"
+                showIcon
+                title={`Lấy hàng đơn đặt ${tab.datHang.maDatHang}`}
+                description="Hàng, số lượng và giá đã chốt lúc đặt — không sửa, không áp khuyến mại. Mua thêm: hóa đơn mới (F8)."
+              />
+            ) : null}
             {tab.xacNhanDoTuoi ? (
               <Alert type="warning" showIcon title="Đã xác nhận khách từ 18 tuổi" />
             ) : null}
@@ -433,6 +502,18 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
                     </span>
                   ),
                 })),
+                ...(tab.datHang
+                  ? [
+                      {
+                        label: 'Đã cọc',
+                        children: (
+                          <span>
+                            −<MoneyText value={tab.datHang.tienCoc} />
+                          </span>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   label: 'Giảm giá hóa đơn (F6)',
                   children: (
@@ -465,7 +546,7 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
                 className="rs-num"
                 aria-label="Khách cần trả"
               >
-                {formatVnd(totals?.tongThanhToan ?? 0)}
+                {formatVnd(tab.datHang ? canThu : (totals?.tongThanhToan ?? 0))}
               </Typography.Text>
             </Flex>
             <Input.TextArea
@@ -486,6 +567,16 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
               Thanh toán (F9)
             </CtaButton>
             <Button onClick={openKhachHoi}>Khách hỏi mà hết hàng (F7)</Button>
+            <Badge
+              count={(nhacViec?.quaHen ?? 0) + (nhacViec?.denHanHomNay ?? 0)}
+              size="small"
+              offset={[-6, 2]}
+              title="Đơn đến hẹn hôm nay + quá hẹn"
+            >
+              <Button icon={<InboxOutlined />} onClick={openLayDon} disabled={offline} block>
+                Lấy đơn đặt{nhacViec?.dangGiu ? ` (${nhacViec.dangGiu} đang giữ)` : ''}
+              </Button>
+            </Badge>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               F2 tìm hàng · F4 khách hàng · F8 hóa đơn mới · F6 giảm giá · F7 khách hỏi hết hàng · F9 thanh
               toán · Esc xóa dòng đang chọn
@@ -505,13 +596,14 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
         )}
         <PaymentModal
           open={paying}
-          total={totals?.tongThanhToan ?? 0}
+          total={tab.datHang ? canThu : (totals?.tongThanhToan ?? 0)}
           maThamChieu={tab.idempotencyKey.slice(0, 8)}
           loading={create.isPending}
           offline={offline}
           onCancel={() => setPaying(false)}
           onConfirm={(tt, khachDua) => void pay(tt, khachDua)}
         />
+        <LayDonDatModal open={layDonOpen} onClose={() => setLayDonOpen(false)} onLoad={onLoadDon} />
         <PosCustomerModal
           open={customerOpen}
           current={tab.khachHang}

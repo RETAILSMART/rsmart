@@ -305,7 +305,7 @@
   },
   "thanhToan": {
    "bsonType": "array",
-   "description": "Các khoản thanh toán (Σ soTien = tongThanhToan − ghiNo).",
+   "description": "Các khoản thanh toán (Σ soTien = tongThanhToan − ghiNo − tienCocTru).",
    "items": {
     "bsonType": "object",
     "description": "Một khoản.",
@@ -396,6 +396,22 @@
   "banOffline": {
    "bsonType": "bool",
    "description": "Tạo khi POS mất mạng, đồng bộ sau."
+  },
+  "maDatHang": {
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Đơn đặt hàng được lấy bằng hóa đơn này (kenhBan DAT_HANG — DMC-26). Thiếu / null = bán thường.",
+   "pattern": "^DH\\d{6}$"
+  },
+  "tienCocTru": {
+   "bsonType": [
+    "int",
+    "long"
+   ],
+   "description": "Tiền cọc của đơn đặt đã thu trước (phiếu thu COC_DAT_HANG), trừ vào hóa đơn — DMC-26. Thiếu = 0.",
+   "minimum": 0
   },
   "thoiGianBanGiay": {
    "bsonType": [

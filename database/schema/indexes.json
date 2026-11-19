@@ -590,7 +590,29 @@
   },
   {
    "key": {
-    "trangThai": 1
+    "idempotencyKey": 1
+   },
+   "options": {
+    "unique": true
+   }
+  },
+  {
+   "key": {
+    "trangThai": 1,
+    "ngayHenGiao": 1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "maKhachHang": 1,
+    "thoiDiemTao": -1
+   },
+   "options": {}
+  },
+  {
+   "key": {
+    "maHoaDon": 1
    },
    "options": {}
   }

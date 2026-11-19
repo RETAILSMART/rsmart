@@ -88,6 +88,7 @@ export const NAV: NavItem[] = [
     children: [
       { path: '/giao-dich/hoa-don', label: 'Hóa đơn', phase: UI2, quyen: 'BAN_HANG', done: true },
       { path: '/giao-dich/tra-hang', label: 'Trả hàng', phase: UI2, quyen: 'TRA_HANG', done: true },
+      { path: '/giao-dich/dat-hang', label: 'Đặt hàng (khách)', phase: UI2, quyen: 'BAN_HANG', done: true },
       {
         path: '/giao-dich/dat-hang-nhap',
         label: 'Đặt hàng nhập',
