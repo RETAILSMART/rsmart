@@ -145,7 +145,7 @@ class TestRetrain(unittest.TestCase):
 
     def test_active_model_falls_back_when_file_missing(self):
         snap = rsmart_data.RsmartSnapshot("SEED", "x", "rsmart", {"Cau_hinh": [
-            {"ai": {"moHinhDuBao": "lgb_retailsmart_sku_21d_v5_hd20990101.joblib"}}]})
+            {"ai": {"moHinhDuBao": "lgb_retailsmart_sku_21d_v6_hd20990101.joblib"}}]})
         self.assertEqual(rr.active_model_path(snap), rr.MODEL_OUTPUT_PATH)
 
     def test_not_due_does_not_train(self):
@@ -160,7 +160,7 @@ class TestRetrain(unittest.TestCase):
             self.assertTrue(out["trained"])
             path = Path(tmp) / out["file"]
             self.assertTrue(path.exists())
-            self.assertTrue(out["file"].startswith("lgb_retailsmart_sku_21d_v5_hd"))
+            self.assertTrue(out["file"].startswith("lgb_retailsmart_sku_21d_v6_hd"))
             self.assertTrue(rr.MODEL_OUTPUT_PATH.exists())  # không ghi đè mô hình đang dùng (INV-12)
             cmp = rr.compare_candidate(h, path, path)
             self.assertEqual(cmp["weeks"], 0)  # chưa có tuần nào sau ngày dữ liệu cuối lúc huấn luyện

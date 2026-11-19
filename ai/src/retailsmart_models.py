@@ -16,7 +16,13 @@ import pandas as pd
 from lightgbm import LGBMRegressor
 
 from retailsmart_feature_engineering import CATEGORICAL_FEATURES, FEATURE_COLUMNS
-from retailsmart_forecast_config import LGBM_PARAMS, MODEL_VERSION, DATASET_VERSION, PROVENANCE_TAG, TARGET_TRANSFORM
+from retailsmart_forecast_config import (
+    ACTIVE_DATASET_VERSION as DATASET_VERSION,
+    ACTIVE_PROVENANCE_TAG as PROVENANCE_TAG,
+    LGBM_PARAMS,
+    MODEL_VERSION,
+    TARGET_TRANSFORM,
+)
 
 VALID_TARGET_TRANSFORMS = ("none", "log1p")
 

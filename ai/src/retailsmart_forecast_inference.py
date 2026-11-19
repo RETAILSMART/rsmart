@@ -4,7 +4,7 @@
   kê), ngược lại bộ mô phỏng. Không bao giờ ghép hai nguồn.
 - Hóa đơn thật: dự báo chính = phương pháp quản lý đã bật trong Thiết lập (`Cau_hinh.ai.phuongPhapDuBao`, mặc định trung
   bình 14 ngày — chủ dự án chốt 17/11/2026); mọi phương pháp được chấm điểm mỗi lần chạy trên các tuần đã qua
-  (forecast_scoreboard), LightGBM v4 luôn ghi kèm (`modelExpectedUnits`). Mô phỏng: dự báo chính = LightGBM v4.
+  (forecast_scoreboard), mô hình LightGBM luôn ghi kèm (`modelExpectedUnits`). Mô phỏng: dự báo chính = mô hình LightGBM (v5 từ S7).
 - Mỗi bản ghi có P50/P90/P95 (conformal; hiệu chỉnh lại trên hóa đơn khi đủ dữ liệu) và nhóm cầu Syntetos–Boylan.
 - Đặc trưng ngày tương lai chỉ từ thông tin biết trước: lịch, lễ, âm lịch, tuần lương, KM ĐÃ LÊN LỊCH (tạo ≤ gốc T).
 """
@@ -111,10 +111,12 @@ def forecast_next_7_days(
         history = src["history"]
     real = history is not None
     insufficient: Dict[str, int] = history.insufficient if real else {}
-    sales_history = history.summary() if real else {"source": "SYNTHETIC", "datasetVersion": DATASET_VERSION}
+    model_dataset = meta.get("dataset_version") or DATASET_VERSION
+    sales_history = history.summary() if real else {"source": "SYNTHETIC", "datasetVersion": model_dataset}
     method, ai_cfg = configured_method(snap) if real else ("LGBM_V4", None)
     base_info: Dict[str, Any] = {
-        "modelVersion": model_version, "targetTransform": forecaster.target_transform, "horizonDays": HORIZON_DAYS,
+        "modelVersion": model_version, "modelProvenance": meta.get("data_provenance") or PROVENANCE_TAG,
+        "modelDatasetVersion": model_dataset, "targetTransform": forecaster.target_transform, "horizonDays": HORIZON_DAYS,
         "insufficientHistoryDays": insufficient, "salesHistory": sales_history, "forecastMethod": method,
         "configuredMethod": ai_cfg, "censoredHistorySkus": [], "methodScoreboard": None, "intervalSource": None,
         "demandClassCounts": {},
@@ -215,7 +217,8 @@ def build_ai01_envelope(forecast_df: pd.DataFrame, info: Dict, evaluation_date: 
             f"{hist.get('invoiceCount', 0)} hóa đơn).",
             f"Dự báo chính: {METHOD_LABELS[method]}"
             + (" (mặc định — chủ dự án chốt 17/11/2026)" if method == DEFAULT_METHOD else "")
-            + ". Mô hình LightGBM v4 (huấn luyện trên dữ liệu mô phỏng) luôn ghi kèm ở modelExpectedUnits để so.",
+            + f". Mô hình {info['modelVersion']} (học trên dữ liệu mô phỏng + neo hóa đơn một cửa hàng khác) luôn ghi kèm ở "
+            "modelExpectedUnits để so.",
         ]
         if info.get("methodScoreboard"):
             warnings += _scoreboard_warning(info["methodScoreboard"], method, info.get("configuredMethod"))
@@ -225,7 +228,8 @@ def build_ai01_envelope(forecast_df: pd.DataFrame, info: Dict, evaluation_date: 
                 "(bán 0 do hết hàng, không phải do không có cầu)."
             )
     else:
-        warnings = ["Mô hình LightGBM v4 huấn luyện trên dữ liệu mô phỏng (synthetic_mini_store_v2); chưa kiểm chứng trên hóa đơn thật."]
+        warnings = [f"Mô hình {info['modelVersion']} học trên dữ liệu mô phỏng ({info.get('modelDatasetVersion') or DATASET_VERSION}: "
+                    "bộ RSMart mô phỏng + bộ neo hóa đơn thật của một cửa hàng khác); chưa kiểm chứng trên hóa đơn RSMart."]
     warnings += [
         "P50/P90/P95: khoảng dự báo conformal (" + str(info.get("intervalSource") or "—") + ").",
         "Dùng expectedUnits cho lập kế hoạch; operationalUnits đã làm tròn theo đơn vị tính.",
@@ -272,19 +276,20 @@ def build_ai01_envelope(forecast_df: pd.DataFrame, info: Dict, evaluation_date: 
         "intervalSource": info.get("intervalSource"),
         "demandClassCounts": info.get("demandClassCounts") or {},
     }
+    model_tag = info.get("modelProvenance") or PROVENANCE_TAG
     if real:
-        provenance = f"{method}:{REAL_PROVENANCE}" + ("" if uses_model else f"+SHADOW:{PROVENANCE_TAG}")
+        provenance = f"{method}:{REAL_PROVENANCE}" + ("" if uses_model else f"+SHADOW:{model_tag}")
         if uses_model:
-            provenance += f"+MODEL:{PROVENANCE_TAG}"
+            provenance += f"+MODEL:{model_tag}"
     else:
-        provenance = PROVENANCE_TAG
+        provenance = model_tag
     return build_envelope(
         "AI-01",
         forecast_df.to_dict(orient="records"),
         evaluation_date=evaluation_date,
         data_as_of=info.get("dataAsOf"),
         model_version=info["modelVersion"],
-        dataset_version=REAL_PROVENANCE.lower() if real else DATASET_VERSION,
+        dataset_version=REAL_PROVENANCE.lower() if real else (info.get("modelDatasetVersion") or DATASET_VERSION),
         provenance=provenance,
         # Mô hình học trên dữ liệu mô phỏng (INV-11): dự báo chính dựa vào mô hình vẫn gắn nhãn mô phỏng
         is_synthetic=(not real) or uses_model,

@@ -1,7 +1,8 @@
 """Các phương pháp dự báo AI-01, phân loại cầu và khoảng dự báo (Phase 6 · S3).
 
 - Phương pháp (cùng được chấm điểm trên hóa đơn thật — forecast_scoreboard.py):
-  BASELINE_MA14 (mặc định, chủ dự án chốt 17/11/2026), MA14_THEO_THU, TSB, LGBM_V4, LGBM_TSB.
+  BASELINE_MA14 (mặc định, chủ dự án chốt 17/11/2026), MA14_THEO_THU, TSB, LGBM_V4 (khóa cũ — mô hình đang dùng là v5
+  từ S7), LGBM_TSB.
 - Phân loại cầu Syntetos–Boylan (2005): ADI ≥ 1,32 và/hoặc CV² ≥ 0,49 → INTERMITTENT / ERRATIC / LUMPY (CLAUDE.md §12
   AI-01.5); hàng gián đoạn dùng TSB (Teunter–Syntetos–Babai) — tự cài vài công thức, không thêm thư viện nặng.
 - Khoảng dự báo P50/P90/P95: split-conformal trên phần dư của tập hiệu chỉnh, phân tầng theo mức dự báo × khoảng ngày
@@ -21,8 +22,8 @@ METHOD_LABELS: Dict[str, str] = {
     "BASELINE_MA14": "Trung bình 14 ngày",
     "MA14_THEO_THU": "Trung bình 14 ngày × hệ số thứ của cửa hàng",
     "TSB": "TSB (hàng bán chậm, gián đoạn)",
-    "LGBM_V4": "Mô hình LightGBM v4",
-    "LGBM_TSB": "LightGBM v4, hàng gián đoạn dùng TSB",
+    "LGBM_V4": "Mô hình LightGBM v5",  # khóa giữ nguyên (Cau_hinh.ai.phuongPhapDuBao); mô hình = v5 từ S7
+    "LGBM_TSB": "LightGBM v5, hàng gián đoạn dùng TSB",
 }
 METHODS = tuple(METHOD_LABELS)
 DEFAULT_METHOD = "BASELINE_MA14"

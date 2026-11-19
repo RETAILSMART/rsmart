@@ -57,8 +57,8 @@ from retailsmart_forecast_config import (
     HOLDOUT_WINDOWS,
     LEGACY_KAGGLE_MODEL_PATH,
     LGBM_PARAMS,
-    MODEL_OUTPUT_PATH,
-    MODEL_VERSION,
+    MODEL_V4_PATH as MODEL_OUTPUT_PATH,
+    MODEL_V4_VERSION as MODEL_VERSION,
     MODELS_DIR,
     OPTUNA_ORIGIN_FREQ,
     OPTUNA_TRIALS,
@@ -321,7 +321,9 @@ def run_pipeline() -> Dict[str, Any]:
         "python_version": platform.python_version(),
         "lightgbm_version": lightgbm.__version__,
     })
-    model.save(str(MODEL_OUTPUT_PATH))
+    MODEL_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    model.save(str(MODEL_OUTPUT_PATH), extra_metadata={"model_version": MODEL_VERSION, "dataset_version": DATASET_VERSION,
+                                                       "data_provenance": PROVENANCE_TAG})
     print(f"[7] Lưu {MODEL_OUTPUT_PATH.name}" + (f" (v3 → {archived})" if archived else ""))
 
     first = weekly[weekly["origin"] == HOLDOUT_WINDOWS[0]["origin"]]

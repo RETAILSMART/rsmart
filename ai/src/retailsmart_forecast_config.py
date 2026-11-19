@@ -21,7 +21,10 @@ DATA_METADATA_PATH = DATA_DIR / "dataset_metadata.json"
 # v2 (mã cũ SP_xxx, không lưu bảng mã) ở models/archive/lgb_retailsmart_sku_7d_v2.joblib (INV-12).
 # v4 (17/11/2026, Phase 6 · S3): 21 ngày, KHÔNG dùng mã hàng làm đặc trưng, P50/P90/P95 (conformal), âm lịch, KM đã lên
 # lịch, early stopping + Optuna. v3 ở models/archive/ (INV-12).
-MODEL_OUTPUT_PATH = MODELS_DIR / "lgb_retailsmart_sku_21d_v4.joblib"
+# S7 (19/11/2026): mô hình MẶC ĐỊNH = v5 (v2 mô phỏng + neo hóa đơn thật KiotViet — retailsmart_train_v5.py, qua cổng
+# AI_FINAL_05). v4 chuyển vào archive/; retailsmart_train.py (v4) chỉ ghi vào MODEL_V4_PATH — không bao giờ ghi đè v5.
+MODEL_OUTPUT_PATH = MODELS_DIR / "lgb_retailsmart_sku_21d_v5.joblib"
+MODEL_V4_PATH = MODELS_DIR / "archive" / "lgb_retailsmart_sku_21d_v4.joblib"
 PREVIOUS_MODEL_PATH = MODELS_DIR / "archive" / "lgb_retailsmart_sku_7d_v3.joblib"
 FORECAST_SNAPSHOT_PATH = REPORTS_DIR / "retailsmart_forecast_holdout_snapshot.csv"
 REPORT_OUTPUT_PATH = REPORTS_DIR / "AI_FINAL_04_lightgbm_v4_21d_report.md"
@@ -39,7 +42,11 @@ EXPECTED_MAPPED_SKU_COUNT = 673     # sau khi đổi sang mã rsmart (18 cặp t
 EXPECTED_CSV_SHA256 = "ed2eae10b2bfe2ad2e7e548e9cb47f870d56ffa5f84b89162dff6802f6788069"
 PROVENANCE_TAG = "TRAINED_ON_SYNTHETIC_RETAILSMART_DATA"
 DATASET_VERSION = "synthetic_mini_store_v2"
-MODEL_VERSION = "lgb_retailsmart_sku_21d_v4"
+MODEL_VERSION = "lgb_retailsmart_sku_21d_v5"       # mô hình mặc định
+MODEL_V4_VERSION = "lgb_retailsmart_sku_21d_v4"
+# Nhãn của mô hình mặc định (INV-11: giữ nhãn mô phỏng, thêm nguồn neo KiotViet)
+ACTIVE_PROVENANCE_TAG = "TRAINED_ON_SYNTHETIC_RETAILSMART_DATA+KIOTVIET_ANCHORED"
+ACTIVE_DATASET_VERSION = "synthetic_mini_store_v2+kiotviet_neo_v1"
 SKU_CODE_SYSTEM = "rsmart"          # khóa SKU của model = San_pham.maSKU (DMC-17)
 
 # Target transform & training-origin sampling (v2 fix, 2026-11-10)

@@ -6,7 +6,7 @@ tốt hơn trên ≥ 8 tuần gần nhất và quản lý bật (như S3).
 - `retrain_status`: số ngày hóa đơn, đã đến hạn chưa, ứng viên gần nhất + so sánh với mô hình đang dùng.
 - `train_candidate`: LightGBM cùng bộ đặc trưng v4, tham số của mô hình đang dùng (không Optuna — dữ liệu thật còn ít),
   dừng sớm trên 3 gốc cuối; khoảng dự báo lấy từ mô hình đang dùng (bảng điểm hiệu chỉnh lại trên hóa đơn ≥ 4 tuần).
-  Lưu `models/candidates/lgb_retailsmart_sku_21d_v5_hd<YYYYMMDD>.joblib` + .json — KHÔNG ghi đè mô hình đang dùng (INV-12).
+  Lưu `models/candidates/lgb_retailsmart_sku_21d_v6_hd<YYYYMMDD>.joblib` + .json — KHÔNG ghi đè mô hình đang dùng (INV-12).
 - `compare_candidate`: chỉ trên các tuần SAU ngày dữ liệu cuối lúc huấn luyện (dữ liệu ứng viên chưa thấy) — WAPE nhóm nhanh
   + vừa và lệch của ứng viên so với mô hình đang dùng. Đạt khi ≥ 8 tuần, WAPE thấp hơn, |lệch| ≤ 5%.
 - Mô hình dùng cho dự báo: `Cau_hinh.ai.moHinhDuBao` (DMC-23, backend ghi khi quản lý bật) → `active_model_path`.
@@ -35,6 +35,7 @@ MIN_REAL_DAYS = 90
 COMPARE_MIN_WEEKS = 8
 MAX_ABS_BIAS_PCT = 5.0
 CANDIDATE_DIR = MODELS_DIR / "candidates"
+CANDIDATE_PREFIX = "lgb_retailsmart_sku_21d_v6_hd"  # S7: v5 = mô hình neo KiotViet; huấn luyện lại trên hóa đơn = v6
 VELOCITY_MIN_FAST_MEDIUM = 0.6
 
 
@@ -61,7 +62,7 @@ def _real_days(history) -> int:
 def latest_candidate() -> Optional[Dict[str, Any]]:
     if not CANDIDATE_DIR.exists():
         return None
-    metas = sorted(CANDIDATE_DIR.glob("lgb_retailsmart_sku_21d_v5_hd*.json"))
+    metas = sorted(CANDIDATE_DIR.glob(f"{CANDIDATE_PREFIX}*.json"))
     if not metas:
         return None
     try:
@@ -182,7 +183,7 @@ def train_candidate(history, snap=None, n_estimators: Optional[int] = None, min_
         eval_set=(tune_df, tune_df["target_sales"].to_numpy()), early_stopping_rounds=EARLY_STOPPING_ROUNDS,
     )
     stamp = history.data_end.strftime("%Y%m%d")
-    name = f"lgb_retailsmart_sku_21d_v5_hd{stamp}.joblib"
+    name = f"{CANDIDATE_PREFIX}{stamp}.joblib"
     model.metadata_.update({
         **{k: v for k, v in active.metadata_.items() if k in ("feature_set", "horizon_max", "intervals", "sku_code_system")},
         "feature_encoder": pipe.encoder,
@@ -196,7 +197,8 @@ def train_candidate(history, snap=None, n_estimators: Optional[int] = None, min_
         "train_rows": int(len(train_df)),
     })
     out_dir.mkdir(parents=True, exist_ok=True)
-    model.save(str(out_dir / name))
+    model.save(str(out_dir / name), extra_metadata={"model_version": name.replace(".joblib", ""),
+                                                    "dataset_version": "RSMART_HOA_DON", "data_provenance": "RSMART_HOA_DON"})
     meta = {"file": name, "modelVersion": name.replace(".joblib", ""), "trainDataEnd": history.data_end.isoformat(),
             "realDays": days, "trainRows": int(len(train_df)), "parentModel": active.metadata_.get("model_version"),
             "trainedAt": datetime.now().isoformat(timespec="seconds")}

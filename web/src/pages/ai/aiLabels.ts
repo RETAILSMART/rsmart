@@ -163,6 +163,6 @@ export const PHUONG_PHAP_TEN: Record<PhuongPhapDuBao, string> = {
   BASELINE_MA14: 'Trung bình 14 ngày',
   MA14_THEO_THU: 'Trung bình 14 ngày × hệ số thứ',
   TSB: 'TSB (hàng bán chậm, gián đoạn)',
-  LGBM_V4: 'Mô hình LightGBM v4',
-  LGBM_TSB: 'LightGBM v4 + TSB cho hàng gián đoạn',
+  LGBM_V4: 'Mô hình LightGBM v5',
+  LGBM_TSB: 'LightGBM v5 + TSB cho hàng gián đoạn',
 }

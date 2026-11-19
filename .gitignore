@@ -43,3 +43,5 @@ database/local/backups/
 *.rsmb
 web/dist-may-chu/
 web/dist-e2e-may-chu/
+# Dữ liệu dẫn xuất từ hóa đơn KiotViet của cửa hàng khác (S7) — không commit; sinh lại: python ai/src/kiotviet_extend.py
+ai/data/processed/kiotviet/
