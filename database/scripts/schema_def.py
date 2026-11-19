@@ -131,6 +131,10 @@ def date_str(desc: str, **kw) -> F:
     return F(STR, desc, pattern=DATE_STR, **kw)
 
 
+HE_SO_MUA_VU = O("Hệ số của một nhóm hàng (DMC-29).", {
+    "maDanhMuc": F(STR, "Mã nhóm hàng (nhóm lá hoặc nhóm cha) hoặc '*' = mọi nhóm.", pattern=r"^(\*|DM_[A-Z0-9_]+)$"),
+    "phanTram": F(INT, "% tăng (+) / giảm (−) so với ngày thường.", minimum=-90, maximum=300),
+})
 ID = F(OID, "Khóa nội bộ MongoDB (ObjectId).")
 NGAY_TAO = F(DATE, "Thời điểm tạo (UTC).")
 NGAY_CAP_NHAT = F(DATE, "Thời điểm cập nhật gần nhất (UTC).")
@@ -257,6 +261,21 @@ coll("Cau_hinh", "Hệ thống", "Quy tắc kinh doanh & tham số vận hành. 
         "moHinhDuBao": F(STR, "Mô hình AI-01 quản lý đã bật (DMC-23): file mô hình huấn luyện lại trên hóa đơn thật, chỉ bật được khi "
                          "tốt hơn mô hình đang dùng ≥ 8 tuần (ai_monitoring.json). Thiếu / null = mô hình mặc định v4.",
                          req=False, null=True, pattern=r"^lgb_retailsmart_sku_21d_v[0-9]+[a-z0-9_]*\.joblib$"),
+        "muaVu": A("Hệ số mùa vụ / lễ tết / thời tiết chủ cửa hàng đã sửa (DMC-29, Phase 6 · S9). Mỗi phần tử thay HẲN một mục "
+                   "của bảng mặc định ai/data/reference/mua_vu_mac_dinh.json (theo `ma`); thiếu field / thiếu mục = mặc định. "
+                   "AI chỉ đọc.", O("Một mục đã sửa.", {
+            "ma": F(STR, "Mã mục (mùa, sự kiện hoặc quy tắc thời tiết) trong bảng mặc định.", pattern=r"^[A-Z0-9_]{2,40}$"),
+            "bat": F(BOOL, "Mục có được tính không."),
+            "heSo": A("% tăng / giảm theo nhóm hàng (mùa, thời tiết).", HE_SO_MUA_VU, req=False, maxItems=80),
+            "giaiDoan": A("Giai đoạn quanh ngày sự kiện (lễ tết).", O("Một giai đoạn.", {
+                "tu": F(INT, "Từ ngày (so với ngày sự kiện, âm = trước).", minimum=-60, maximum=60),
+                "den": F(INT, "Đến ngày (so với ngày sự kiện).", minimum=-60, maximum=60),
+                "ten": F(STR, "Tên giai đoạn.", maxLength=60),
+                "heSo": A("% tăng / giảm theo nhóm hàng.", HE_SO_MUA_VU, maxItems=80),
+            }), req=False, maxItems=8),
+            "ngaySua": F(DATE, "Thời điểm sửa."),
+            "nguoiSua": ma(P_ND, "Người sửa."),
+        }), req=False, maxItems=80),
     }),
     "chayThu": O("Mục tiêu chạy thử tại cửa hàng (DMC-25, Phase 7). Thiếu field / thiếu mục = mặc định trong ngoặc.", {
         "giayBan5Mon": F(INT, "Thời gian bán 5 món (trung vị, giây) tối đa (30).", req=False, minimum=5, maximum=600),

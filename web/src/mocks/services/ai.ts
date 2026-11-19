@@ -119,6 +119,17 @@ export function refIndex(d: AiRefData) {
   return { product, oldToNew, unit, ton, lots, ncc, users, newCode, donVi, coTheBan }
 }
 
+/** Bỏ phần nặng khỏi summary gửi kèm mọi màn AI (lịch sử khởi động 28 ngày × mặt hàng, lịch mùa vụ — có API riêng). */
+function slimSummary(s: Record<string, unknown>): Record<string, unknown> {
+  if (!('recentHistory' in s) && !('seasonality' in s)) return s
+  const rest = { ...s }
+  delete rest.recentHistory
+  const seasonality = rest.seasonality
+  delete rest.seasonality
+  const se = seasonality as { apDung?: boolean; lyDo?: string | null } | null | undefined
+  return se ? { ...rest, seasonality: { apDung: se.apDung ?? false, lyDo: se.lyDo ?? null } } : rest
+}
+
 export function envelopeMeta(env: RawEnvelope, soGio: number, now: string): AiEnvelopeMeta {
   return {
     moduleId: env.moduleId,
@@ -133,7 +144,7 @@ export function envelopeMeta(env: RawEnvelope, soGio: number, now: string): AiEn
     isSynthetic: env.isSynthetic,
     decisionPolicy: env.decisionPolicy,
     warnings: env.warnings,
-    summary: env.summary,
+    summary: slimSummary(env.summary),
     recordCount: env.recordCount,
     stale: isOlderThanHours(env.generatedAt, new Date(now), soGio),
     soGioCanhBao: soGio,

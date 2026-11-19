@@ -346,7 +346,7 @@ class TestExportS5OnInvoices(unittest.TestCase):
 
     def test_ai03_record_types_and_keys(self):
         e = self.env["AI-03"]
-        self.assertEqual(e["contractVersion"], "1.6")
+        self.assertEqual(e["contractVersion"], "1.7")
         keys = [r["recordKey"] for r in e["records"]]
         self.assertEqual(len(keys), len(set(keys)))
         s = e["summary"]

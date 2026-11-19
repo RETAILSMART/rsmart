@@ -1,0 +1,2151 @@
+{
+  "_ghiChu": "Sinh bởi ai/src/retailsmart_forecast_inference._seasonal_info trên bộ hóa đơn mẫu, gốc 13/11/2026 (không có thời tiết) — dùng cho test web S9.",
+  "apDung": true,
+  "lyDo": null,
+  "nguon": "MUA_VU_LE_TET_UOC_LUONG",
+  "bang": {
+    "phienBan": "2026-11-19",
+    "ghiChu": "Bảng hệ số mùa vụ & lễ tết MẶC ĐỊNH cho cửa hàng tiện lợi ở Đà Nẵng — POC heuristic, CHƯA KIỂM CHỨNG trên hóa đơn RSMart (ước lượng theo nhịp mua sắm phổ biến ở Việt Nam). % là mức tăng (+) / giảm (−) so với ngày thường. Khóa nhóm hàng: mã nhóm lá hoặc nhóm cấp 1 trong Danh_muc; '*' = mọi nhóm. Nhóm lá được ưu tiên hơn nhóm cha. Chủ cửa hàng sửa được ở AI › Lịch mùa vụ.",
+    "soMucDaSua": 0,
+    "mua": [
+      {
+        "ma": "MUA_NONG",
+        "ten": "Mùa nóng",
+        "moTa": "Tháng 5–8: nắng nóng kéo dài, khách mua nhiều đồ uống lạnh, sữa chua, đồ chăm sóc cơ thể.",
+        "thang": [5, 6, 7, 8],
+        "heSo": {
+          "DM_DO_UONG": 20,
+          "DM_NUOC_SUOI": 30,
+          "DM_BIA": 15,
+          "DM_TRA_CA_PHE": -10,
+          "DM_SUA_CHUA": 15,
+          "DM_SUA_TAM": 10,
+          "DM_KHU_MUI_CAO_RAU": 10,
+          "DM_MI_BUN_PHO": -5
+        },
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "MUA_MUA",
+        "ten": "Mùa mưa",
+        "moTa": "Tháng 9–12: mưa lớn, bão; khách ngại ra ngoài, tích trữ mì gói, đồ hộp, đồ khô; đồ uống lạnh giảm.",
+        "thang": [9, 10, 11, 12],
+        "heSo": {
+          "DM_DO_UONG": -10,
+          "DM_TRA_CA_PHE": 10,
+          "DM_MI_BUN_PHO": 15,
+          "DM_DO_HOP": 10,
+          "DM_THUC_PHAM_KHO": 10,
+          "DM_KHU_MUI_CON_TRUNG": 10
+        },
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "MUA_LANH",
+        "ten": "Mùa lạnh",
+        "moTa": "Tháng 12–2: trời mát lạnh; đồ uống lạnh giảm, trà / cà phê pha, mì, kem dưỡng da tăng.",
+        "thang": [12, 1, 2],
+        "heSo": {
+          "DM_DO_UONG": -10,
+          "DM_NUOC_SUOI": -15,
+          "DM_TRA_CA_PHE": 15,
+          "DM_MI_BUN_PHO": 10,
+          "DM_CHAM_SOC_DA": 10
+        },
+        "bat": true,
+        "daSua": false
+      }
+    ],
+    "suKien": [
+      {
+        "ma": "TET_DUONG_LICH",
+        "ten": "Tết Dương lịch",
+        "lich": "DUONG",
+        "thang": 1,
+        "ngay": 1,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Cuối năm",
+            "heSo": {
+              "DM_DO_UONG": 20,
+              "DM_BIA": 40,
+              "DM_BANH_KEO": 15,
+              "DM_SNACK": 25
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "VALENTINE",
+        "ten": "Lễ Tình nhân 14/2",
+        "lich": "DUONG",
+        "thang": 2,
+        "ngay": 14,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Trước lễ",
+            "heSo": {
+              "DM_KEO_SOCOLA": 60
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "TET_NGUYEN_DAN",
+        "ten": "Tết Nguyên đán",
+        "lich": "AM",
+        "thang": 1,
+        "ngay": 1,
+        "giaiDoan": [
+          {
+            "tu": -21,
+            "den": -8,
+            "ten": "Chuẩn bị Tết",
+            "heSo": {
+              "DM_BANH_KEO": 30,
+              "DM_DO_UONG": 20,
+              "DM_BIA": 30,
+              "DM_THUC_PHAM_KHO": 20,
+              "DM_GIA_VI": 20,
+              "DM_HOA_PHAM": 20
+            }
+          },
+          {
+            "tu": -7,
+            "den": -1,
+            "ten": "Cận Tết",
+            "heSo": {
+              "DM_BANH_KEO": 70,
+              "DM_DO_UONG": 50,
+              "DM_BIA": 80,
+              "DM_TRAI_CAY": 60,
+              "DM_THIT_HAI_SAN": 40,
+              "DM_GIO_CHA": 60,
+              "DM_GIA_VI": 30,
+              "DM_THUC_PHAM_KHO": 30,
+              "DM_HOA_PHAM": 20
+            }
+          },
+          {
+            "tu": 0,
+            "den": 3,
+            "ten": "Mùng 1–4",
+            "heSo": {
+              "*": -35,
+              "DM_DO_UONG": -10,
+              "DM_BIA": 0,
+              "DM_BANH_KEO": -10,
+              "DM_SNACK": -10
+            }
+          },
+          {
+            "tu": 4,
+            "den": 10,
+            "ten": "Sau Tết",
+            "heSo": {
+              "*": -10
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "RAM_THANG_GIENG",
+        "ten": "Rằm tháng Giêng",
+        "lich": "AM",
+        "thang": 1,
+        "ngay": 15,
+        "giaiDoan": [
+          {
+            "tu": -1,
+            "den": 0,
+            "ten": "Rằm",
+            "heSo": {
+              "DM_TRAI_CAY": 40,
+              "DM_BANH_TRUYEN_THONG": 20
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "QUOC_TE_PHU_NU",
+        "ten": "Quốc tế Phụ nữ 8/3",
+        "lich": "DUONG",
+        "thang": 3,
+        "ngay": 8,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Trước lễ",
+            "heSo": {
+              "DM_KEO_SOCOLA": 30,
+              "DM_CHAM_SOC_DA": 20
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "GIO_TO",
+        "ten": "Giỗ Tổ Hùng Vương",
+        "lich": "AM",
+        "thang": 3,
+        "ngay": 10,
+        "giaiDoan": [
+          {
+            "tu": 0,
+            "den": 0,
+            "ten": "Ngày nghỉ",
+            "heSo": {
+              "DM_DO_UONG": 15,
+              "DM_BIA": 25,
+              "DM_SNACK": 15
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "LE_30_4",
+        "ten": "30/4 – 1/5",
+        "lich": "DUONG",
+        "thang": 4,
+        "ngay": 30,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": -1,
+            "ten": "Chuẩn bị nghỉ lễ",
+            "heSo": {
+              "DM_BIA": 40,
+              "DM_DO_UONG": 25,
+              "DM_SNACK": 25,
+              "DM_THIT_HAI_SAN": 20
+            }
+          },
+          {
+            "tu": 0,
+            "den": 1,
+            "ten": "Nghỉ lễ",
+            "heSo": {
+              "DM_BIA": 30,
+              "DM_DO_UONG": 20,
+              "DM_SNACK": 20
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "TET_DOAN_NGO",
+        "ten": "Tết Đoan ngọ (5/5 âm)",
+        "lich": "AM",
+        "thang": 5,
+        "ngay": 5,
+        "giaiDoan": [
+          {
+            "tu": -1,
+            "den": 0,
+            "ten": "Đoan ngọ",
+            "heSo": {
+              "DM_TRAI_CAY": 40,
+              "DM_BANH_TRUYEN_THONG": 30
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "RAM_THANG_BAY",
+        "ten": "Rằm tháng Bảy (Vu Lan)",
+        "lich": "AM",
+        "thang": 7,
+        "ngay": 15,
+        "giaiDoan": [
+          {
+            "tu": -3,
+            "den": 0,
+            "ten": "Cúng rằm",
+            "heSo": {
+              "DM_TRAI_CAY": 50,
+              "DM_BANH_KEO": 25,
+              "DM_BANH_TRUYEN_THONG": 30,
+              "DM_DO_UONG": 15,
+              "DM_THUC_PHAM_KHO": 15
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "TUU_TRUONG",
+        "ten": "Tựu trường",
+        "lich": "DUONG",
+        "thang": 9,
+        "ngay": 5,
+        "giaiDoan": [
+          {
+            "tu": -14,
+            "den": 0,
+            "ten": "Mua sắm năm học",
+            "heSo": {
+              "DM_VAN_PHONG_PHAM": 60,
+              "DM_SUA": 10
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "QUOC_KHANH",
+        "ten": "Quốc khánh 2/9",
+        "lich": "DUONG",
+        "thang": 9,
+        "ngay": 2,
+        "giaiDoan": [
+          {
+            "tu": -1,
+            "den": 1,
+            "ten": "Nghỉ lễ",
+            "heSo": {
+              "DM_BIA": 30,
+              "DM_DO_UONG": 20,
+              "DM_SNACK": 20
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "TRUNG_THU",
+        "ten": "Tết Trung thu",
+        "lich": "AM",
+        "thang": 8,
+        "ngay": 15,
+        "giaiDoan": [
+          {
+            "tu": -21,
+            "den": -1,
+            "ten": "Mùa bánh trung thu",
+            "heSo": {
+              "DM_BANH_TRUYEN_THONG": 150,
+              "DM_KEO_SOCOLA": 20
+            }
+          },
+          {
+            "tu": 0,
+            "den": 0,
+            "ten": "Rằm tháng Tám",
+            "heSo": {
+              "DM_BANH_TRUYEN_THONG": 80,
+              "DM_TRAI_CAY": 30,
+              "DM_BANH_KEO": 20
+            }
+          },
+          {
+            "tu": 1,
+            "den": 14,
+            "ten": "Sau Trung thu",
+            "heSo": {
+              "DM_BANH_TRUYEN_THONG": -50
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "PHU_NU_VN",
+        "ten": "Phụ nữ Việt Nam 20/10",
+        "lich": "DUONG",
+        "thang": 10,
+        "ngay": 20,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Trước lễ",
+            "heSo": {
+              "DM_KEO_SOCOLA": 30,
+              "DM_CHAM_SOC_DA": 15
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "NHA_GIAO",
+        "ten": "Nhà giáo Việt Nam 20/11",
+        "lich": "DUONG",
+        "thang": 11,
+        "ngay": 20,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Trước lễ",
+            "heSo": {
+              "DM_KEO_SOCOLA": 20,
+              "DM_VAN_PHONG_PHAM": 10
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "GIANG_SINH",
+        "ten": "Giáng sinh",
+        "lich": "DUONG",
+        "thang": 12,
+        "ngay": 24,
+        "giaiDoan": [
+          {
+            "tu": -3,
+            "den": 1,
+            "ten": "Noel",
+            "heSo": {
+              "DM_BANH_KEO": 30,
+              "DM_DO_UONG": 20,
+              "DM_BIA": 20
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      },
+      {
+        "ma": "MUNG_MOT_RAM",
+        "ten": "Mùng 1 & Rằm hằng tháng",
+        "lich": "AM_HANG_THANG",
+        "ngayAm": [1, 15],
+        "giaiDoan": [
+          {
+            "tu": -1,
+            "den": 0,
+            "ten": "Cúng mùng 1 / rằm",
+            "heSo": {
+              "DM_TRAI_CAY": 15
+            }
+          }
+        ],
+        "bat": true,
+        "daSua": false
+      }
+    ],
+    "thoiTiet": {
+      "moTa": "Áp dụng khi có dự báo thời tiết (Open-Meteo, tối đa 16 ngày). So với nhiệt độ cao trung bình của cùng tháng ở Đà Nẵng.",
+      "quyTac": [
+        {
+          "ma": "NANG_NONG",
+          "ten": "Nắng nóng bất thường",
+          "nhietCaoTrenTrungBinh": 3,
+          "vaNhietCaoTu": 32,
+          "hoacNhietCaoTu": 36,
+          "heSo": {
+            "DM_DO_UONG": 15,
+            "DM_NUOC_SUOI": 25,
+            "DM_TANG_LUC": 15,
+            "DM_BIA": 10,
+            "DM_SUA_CHUA": 10
+          },
+          "bat": true,
+          "daSua": false
+        },
+        {
+          "ma": "MUA_LON",
+          "ten": "Mưa lớn",
+          "luongMuaTu": 30,
+          "heSo": {
+            "*": -10,
+            "DM_MI_BUN_PHO": 15,
+            "DM_DO_HOP": 10
+          },
+          "bat": true,
+          "daSua": false
+        },
+        {
+          "ma": "RET",
+          "ten": "Trời rét bất thường",
+          "nhietCaoDuoiTrungBinh": 4,
+          "heSo": {
+            "DM_DO_UONG": -10,
+            "DM_TRA_CA_PHE": 15,
+            "DM_MI_BUN_PHO": 10
+          },
+          "bat": true,
+          "daSua": false
+        }
+      ]
+    }
+  },
+  "macDinh": {
+    "phienBan": "2026-11-19",
+    "ghiChu": "Bảng hệ số mùa vụ & lễ tết MẶC ĐỊNH cho cửa hàng tiện lợi ở Đà Nẵng — POC heuristic, CHƯA KIỂM CHỨNG trên hóa đơn RSMart (ước lượng theo nhịp mua sắm phổ biến ở Việt Nam). % là mức tăng (+) / giảm (−) so với ngày thường. Khóa nhóm hàng: mã nhóm lá hoặc nhóm cấp 1 trong Danh_muc; '*' = mọi nhóm. Nhóm lá được ưu tiên hơn nhóm cha. Chủ cửa hàng sửa được ở AI › Lịch mùa vụ.",
+    "soMucDaSua": 0,
+    "mua": [
+      {
+        "ma": "MUA_NONG",
+        "ten": "Mùa nóng",
+        "moTa": "Tháng 5–8: nắng nóng kéo dài, khách mua nhiều đồ uống lạnh, sữa chua, đồ chăm sóc cơ thể.",
+        "thang": [5, 6, 7, 8],
+        "heSo": {
+          "DM_DO_UONG": 20,
+          "DM_NUOC_SUOI": 30,
+          "DM_BIA": 15,
+          "DM_TRA_CA_PHE": -10,
+          "DM_SUA_CHUA": 15,
+          "DM_SUA_TAM": 10,
+          "DM_KHU_MUI_CAO_RAU": 10,
+          "DM_MI_BUN_PHO": -5
+        }
+      },
+      {
+        "ma": "MUA_MUA",
+        "ten": "Mùa mưa",
+        "moTa": "Tháng 9–12: mưa lớn, bão; khách ngại ra ngoài, tích trữ mì gói, đồ hộp, đồ khô; đồ uống lạnh giảm.",
+        "thang": [9, 10, 11, 12],
+        "heSo": {
+          "DM_DO_UONG": -10,
+          "DM_TRA_CA_PHE": 10,
+          "DM_MI_BUN_PHO": 15,
+          "DM_DO_HOP": 10,
+          "DM_THUC_PHAM_KHO": 10,
+          "DM_KHU_MUI_CON_TRUNG": 10
+        }
+      },
+      {
+        "ma": "MUA_LANH",
+        "ten": "Mùa lạnh",
+        "moTa": "Tháng 12–2: trời mát lạnh; đồ uống lạnh giảm, trà / cà phê pha, mì, kem dưỡng da tăng.",
+        "thang": [12, 1, 2],
+        "heSo": {
+          "DM_DO_UONG": -10,
+          "DM_NUOC_SUOI": -15,
+          "DM_TRA_CA_PHE": 15,
+          "DM_MI_BUN_PHO": 10,
+          "DM_CHAM_SOC_DA": 10
+        }
+      }
+    ],
+    "suKien": [
+      {
+        "ma": "TET_DUONG_LICH",
+        "ten": "Tết Dương lịch",
+        "lich": "DUONG",
+        "thang": 1,
+        "ngay": 1,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Cuối năm",
+            "heSo": {
+              "DM_DO_UONG": 20,
+              "DM_BIA": 40,
+              "DM_BANH_KEO": 15,
+              "DM_SNACK": 25
+            }
+          }
+        ]
+      },
+      {
+        "ma": "VALENTINE",
+        "ten": "Lễ Tình nhân 14/2",
+        "lich": "DUONG",
+        "thang": 2,
+        "ngay": 14,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Trước lễ",
+            "heSo": {
+              "DM_KEO_SOCOLA": 60
+            }
+          }
+        ]
+      },
+      {
+        "ma": "TET_NGUYEN_DAN",
+        "ten": "Tết Nguyên đán",
+        "lich": "AM",
+        "thang": 1,
+        "ngay": 1,
+        "giaiDoan": [
+          {
+            "tu": -21,
+            "den": -8,
+            "ten": "Chuẩn bị Tết",
+            "heSo": {
+              "DM_BANH_KEO": 30,
+              "DM_DO_UONG": 20,
+              "DM_BIA": 30,
+              "DM_THUC_PHAM_KHO": 20,
+              "DM_GIA_VI": 20,
+              "DM_HOA_PHAM": 20
+            }
+          },
+          {
+            "tu": -7,
+            "den": -1,
+            "ten": "Cận Tết",
+            "heSo": {
+              "DM_BANH_KEO": 70,
+              "DM_DO_UONG": 50,
+              "DM_BIA": 80,
+              "DM_TRAI_CAY": 60,
+              "DM_THIT_HAI_SAN": 40,
+              "DM_GIO_CHA": 60,
+              "DM_GIA_VI": 30,
+              "DM_THUC_PHAM_KHO": 30,
+              "DM_HOA_PHAM": 20
+            }
+          },
+          {
+            "tu": 0,
+            "den": 3,
+            "ten": "Mùng 1–4",
+            "heSo": {
+              "*": -35,
+              "DM_DO_UONG": -10,
+              "DM_BIA": 0,
+              "DM_BANH_KEO": -10,
+              "DM_SNACK": -10
+            }
+          },
+          {
+            "tu": 4,
+            "den": 10,
+            "ten": "Sau Tết",
+            "heSo": {
+              "*": -10
+            }
+          }
+        ]
+      },
+      {
+        "ma": "RAM_THANG_GIENG",
+        "ten": "Rằm tháng Giêng",
+        "lich": "AM",
+        "thang": 1,
+        "ngay": 15,
+        "giaiDoan": [
+          {
+            "tu": -1,
+            "den": 0,
+            "ten": "Rằm",
+            "heSo": {
+              "DM_TRAI_CAY": 40,
+              "DM_BANH_TRUYEN_THONG": 20
+            }
+          }
+        ]
+      },
+      {
+        "ma": "QUOC_TE_PHU_NU",
+        "ten": "Quốc tế Phụ nữ 8/3",
+        "lich": "DUONG",
+        "thang": 3,
+        "ngay": 8,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Trước lễ",
+            "heSo": {
+              "DM_KEO_SOCOLA": 30,
+              "DM_CHAM_SOC_DA": 20
+            }
+          }
+        ]
+      },
+      {
+        "ma": "GIO_TO",
+        "ten": "Giỗ Tổ Hùng Vương",
+        "lich": "AM",
+        "thang": 3,
+        "ngay": 10,
+        "giaiDoan": [
+          {
+            "tu": 0,
+            "den": 0,
+            "ten": "Ngày nghỉ",
+            "heSo": {
+              "DM_DO_UONG": 15,
+              "DM_BIA": 25,
+              "DM_SNACK": 15
+            }
+          }
+        ]
+      },
+      {
+        "ma": "LE_30_4",
+        "ten": "30/4 – 1/5",
+        "lich": "DUONG",
+        "thang": 4,
+        "ngay": 30,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": -1,
+            "ten": "Chuẩn bị nghỉ lễ",
+            "heSo": {
+              "DM_BIA": 40,
+              "DM_DO_UONG": 25,
+              "DM_SNACK": 25,
+              "DM_THIT_HAI_SAN": 20
+            }
+          },
+          {
+            "tu": 0,
+            "den": 1,
+            "ten": "Nghỉ lễ",
+            "heSo": {
+              "DM_BIA": 30,
+              "DM_DO_UONG": 20,
+              "DM_SNACK": 20
+            }
+          }
+        ]
+      },
+      {
+        "ma": "TET_DOAN_NGO",
+        "ten": "Tết Đoan ngọ (5/5 âm)",
+        "lich": "AM",
+        "thang": 5,
+        "ngay": 5,
+        "giaiDoan": [
+          {
+            "tu": -1,
+            "den": 0,
+            "ten": "Đoan ngọ",
+            "heSo": {
+              "DM_TRAI_CAY": 40,
+              "DM_BANH_TRUYEN_THONG": 30
+            }
+          }
+        ]
+      },
+      {
+        "ma": "RAM_THANG_BAY",
+        "ten": "Rằm tháng Bảy (Vu Lan)",
+        "lich": "AM",
+        "thang": 7,
+        "ngay": 15,
+        "giaiDoan": [
+          {
+            "tu": -3,
+            "den": 0,
+            "ten": "Cúng rằm",
+            "heSo": {
+              "DM_TRAI_CAY": 50,
+              "DM_BANH_KEO": 25,
+              "DM_BANH_TRUYEN_THONG": 30,
+              "DM_DO_UONG": 15,
+              "DM_THUC_PHAM_KHO": 15
+            }
+          }
+        ]
+      },
+      {
+        "ma": "TUU_TRUONG",
+        "ten": "Tựu trường",
+        "lich": "DUONG",
+        "thang": 9,
+        "ngay": 5,
+        "giaiDoan": [
+          {
+            "tu": -14,
+            "den": 0,
+            "ten": "Mua sắm năm học",
+            "heSo": {
+              "DM_VAN_PHONG_PHAM": 60,
+              "DM_SUA": 10
+            }
+          }
+        ]
+      },
+      {
+        "ma": "QUOC_KHANH",
+        "ten": "Quốc khánh 2/9",
+        "lich": "DUONG",
+        "thang": 9,
+        "ngay": 2,
+        "giaiDoan": [
+          {
+            "tu": -1,
+            "den": 1,
+            "ten": "Nghỉ lễ",
+            "heSo": {
+              "DM_BIA": 30,
+              "DM_DO_UONG": 20,
+              "DM_SNACK": 20
+            }
+          }
+        ]
+      },
+      {
+        "ma": "TRUNG_THU",
+        "ten": "Tết Trung thu",
+        "lich": "AM",
+        "thang": 8,
+        "ngay": 15,
+        "giaiDoan": [
+          {
+            "tu": -21,
+            "den": -1,
+            "ten": "Mùa bánh trung thu",
+            "heSo": {
+              "DM_BANH_TRUYEN_THONG": 150,
+              "DM_KEO_SOCOLA": 20
+            }
+          },
+          {
+            "tu": 0,
+            "den": 0,
+            "ten": "Rằm tháng Tám",
+            "heSo": {
+              "DM_BANH_TRUYEN_THONG": 80,
+              "DM_TRAI_CAY": 30,
+              "DM_BANH_KEO": 20
+            }
+          },
+          {
+            "tu": 1,
+            "den": 14,
+            "ten": "Sau Trung thu",
+            "heSo": {
+              "DM_BANH_TRUYEN_THONG": -50
+            }
+          }
+        ]
+      },
+      {
+        "ma": "PHU_NU_VN",
+        "ten": "Phụ nữ Việt Nam 20/10",
+        "lich": "DUONG",
+        "thang": 10,
+        "ngay": 20,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Trước lễ",
+            "heSo": {
+              "DM_KEO_SOCOLA": 30,
+              "DM_CHAM_SOC_DA": 15
+            }
+          }
+        ]
+      },
+      {
+        "ma": "NHA_GIAO",
+        "ten": "Nhà giáo Việt Nam 20/11",
+        "lich": "DUONG",
+        "thang": 11,
+        "ngay": 20,
+        "giaiDoan": [
+          {
+            "tu": -2,
+            "den": 0,
+            "ten": "Trước lễ",
+            "heSo": {
+              "DM_KEO_SOCOLA": 20,
+              "DM_VAN_PHONG_PHAM": 10
+            }
+          }
+        ]
+      },
+      {
+        "ma": "GIANG_SINH",
+        "ten": "Giáng sinh",
+        "lich": "DUONG",
+        "thang": 12,
+        "ngay": 24,
+        "giaiDoan": [
+          {
+            "tu": -3,
+            "den": 1,
+            "ten": "Noel",
+            "heSo": {
+              "DM_BANH_KEO": 30,
+              "DM_DO_UONG": 20,
+              "DM_BIA": 20
+            }
+          }
+        ]
+      },
+      {
+        "ma": "MUNG_MOT_RAM",
+        "ten": "Mùng 1 & Rằm hằng tháng",
+        "lich": "AM_HANG_THANG",
+        "ngayAm": [1, 15],
+        "giaiDoan": [
+          {
+            "tu": -1,
+            "den": 0,
+            "ten": "Cúng mùng 1 / rằm",
+            "heSo": {
+              "DM_TRAI_CAY": 15
+            }
+          }
+        ]
+      }
+    ],
+    "thoiTiet": {
+      "moTa": "Áp dụng khi có dự báo thời tiết (Open-Meteo, tối đa 16 ngày). So với nhiệt độ cao trung bình của cùng tháng ở Đà Nẵng.",
+      "quyTac": [
+        {
+          "ma": "NANG_NONG",
+          "ten": "Nắng nóng bất thường",
+          "nhietCaoTrenTrungBinh": 3,
+          "vaNhietCaoTu": 32,
+          "hoacNhietCaoTu": 36,
+          "heSo": {
+            "DM_DO_UONG": 15,
+            "DM_NUOC_SUOI": 25,
+            "DM_TANG_LUC": 15,
+            "DM_BIA": 10,
+            "DM_SUA_CHUA": 10
+          }
+        },
+        {
+          "ma": "MUA_LON",
+          "ten": "Mưa lớn",
+          "luongMuaTu": 30,
+          "heSo": {
+            "*": -10,
+            "DM_MI_BUN_PHO": 15,
+            "DM_DO_HOP": 10
+          }
+        },
+        {
+          "ma": "RET",
+          "ten": "Trời rét bất thường",
+          "nhietCaoDuoiTrungBinh": 4,
+          "heSo": {
+            "DM_DO_UONG": -10,
+            "DM_TRA_CA_PHE": 15,
+            "DM_MI_BUN_PHO": 10
+          }
+        }
+      ]
+    }
+  },
+  "lich": [
+    {
+      "ngay": "2026-11-14",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-15",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-16",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-17",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-18",
+      "mua": ["MUA_MUA"],
+      "suKien": [
+        {
+          "ma": "NHA_GIAO",
+          "ten": "Nhà giáo Việt Nam 20/11",
+          "giaiDoan": "Trước lễ"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KEO_SOCOLA": 20,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10,
+        "DM_VAN_PHONG_PHAM": 10
+      }
+    },
+    {
+      "ngay": "2026-11-19",
+      "mua": ["MUA_MUA"],
+      "suKien": [
+        {
+          "ma": "NHA_GIAO",
+          "ten": "Nhà giáo Việt Nam 20/11",
+          "giaiDoan": "Trước lễ"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KEO_SOCOLA": 20,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10,
+        "DM_VAN_PHONG_PHAM": 10
+      }
+    },
+    {
+      "ngay": "2026-11-20",
+      "mua": ["MUA_MUA"],
+      "suKien": [
+        {
+          "ma": "NHA_GIAO",
+          "ten": "Nhà giáo Việt Nam 20/11",
+          "giaiDoan": "Trước lễ"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KEO_SOCOLA": 20,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10,
+        "DM_VAN_PHONG_PHAM": 10
+      }
+    },
+    {
+      "ngay": "2026-11-21",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-22",
+      "mua": ["MUA_MUA"],
+      "suKien": [
+        {
+          "ma": "MUNG_MOT_RAM",
+          "ten": "Mùng 1 & Rằm hằng tháng",
+          "giaiDoan": "Cúng mùng 1 / rằm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRAI_CAY": 15,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-23",
+      "mua": ["MUA_MUA"],
+      "suKien": [
+        {
+          "ma": "MUNG_MOT_RAM",
+          "ten": "Mùng 1 & Rằm hằng tháng",
+          "giaiDoan": "Cúng mùng 1 / rằm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRAI_CAY": 15,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-24",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-25",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-26",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-27",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-28",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-29",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-11-30",
+      "mua": ["MUA_MUA"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -10,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 15,
+        "DM_NUOC_SUOI": -10,
+        "DM_TANG_LUC": -10,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 10
+      }
+    },
+    {
+      "ngay": "2026-12-01",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-02",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-03",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-04",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-05",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-06",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-07",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-08",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "MUNG_MOT_RAM",
+          "ten": "Mùng 1 & Rằm hằng tháng",
+          "giaiDoan": "Cúng mùng 1 / rằm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRAI_CAY": 15,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-09",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "MUNG_MOT_RAM",
+          "ten": "Mùng 1 & Rằm hằng tháng",
+          "giaiDoan": "Cúng mùng 1 / rằm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRAI_CAY": 15,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-10",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-11",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-12",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-13",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-14",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-15",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-16",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-17",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-18",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-19",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-20",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-21",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "GIANG_SINH",
+          "ten": "Giáng sinh",
+          "giaiDoan": "Noel"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BANH_KEO": 30,
+        "DM_BANH_TRUYEN_THONG": 30,
+        "DM_BIA": -3,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -3,
+        "DM_KEO_SOCOLA": 30,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -8,
+        "DM_SNACK": 30,
+        "DM_TANG_LUC": -3,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 52
+      }
+    },
+    {
+      "ngay": "2026-12-22",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "GIANG_SINH",
+          "ten": "Giáng sinh",
+          "giaiDoan": "Noel"
+        },
+        {
+          "ma": "MUNG_MOT_RAM",
+          "ten": "Mùng 1 & Rằm hằng tháng",
+          "giaiDoan": "Cúng mùng 1 / rằm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BANH_KEO": 30,
+        "DM_BANH_TRUYEN_THONG": 30,
+        "DM_BIA": -3,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -3,
+        "DM_KEO_SOCOLA": 30,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -8,
+        "DM_SNACK": 30,
+        "DM_TANG_LUC": -3,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRAI_CAY": 15,
+        "DM_TRA_CA_PHE": 52
+      }
+    },
+    {
+      "ngay": "2026-12-23",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "GIANG_SINH",
+          "ten": "Giáng sinh",
+          "giaiDoan": "Noel"
+        },
+        {
+          "ma": "MUNG_MOT_RAM",
+          "ten": "Mùng 1 & Rằm hằng tháng",
+          "giaiDoan": "Cúng mùng 1 / rằm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BANH_KEO": 30,
+        "DM_BANH_TRUYEN_THONG": 30,
+        "DM_BIA": -3,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -3,
+        "DM_KEO_SOCOLA": 30,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -8,
+        "DM_SNACK": 30,
+        "DM_TANG_LUC": -3,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRAI_CAY": 15,
+        "DM_TRA_CA_PHE": 52
+      }
+    },
+    {
+      "ngay": "2026-12-24",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "GIANG_SINH",
+          "ten": "Giáng sinh",
+          "giaiDoan": "Noel"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BANH_KEO": 30,
+        "DM_BANH_TRUYEN_THONG": 30,
+        "DM_BIA": -3,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -3,
+        "DM_KEO_SOCOLA": 30,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -8,
+        "DM_SNACK": 30,
+        "DM_TANG_LUC": -3,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 52
+      }
+    },
+    {
+      "ngay": "2026-12-25",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "GIANG_SINH",
+          "ten": "Giáng sinh",
+          "giaiDoan": "Noel"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BANH_KEO": 30,
+        "DM_BANH_TRUYEN_THONG": 30,
+        "DM_BIA": -3,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -3,
+        "DM_KEO_SOCOLA": 30,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -8,
+        "DM_SNACK": 30,
+        "DM_TANG_LUC": -3,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 52
+      }
+    },
+    {
+      "ngay": "2026-12-26",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-27",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-28",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-29",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -19,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -19,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -24,
+        "DM_TANG_LUC": -19,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 26
+      }
+    },
+    {
+      "ngay": "2026-12-30",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "TET_DUONG_LICH",
+          "ten": "Tết Dương lịch",
+          "giaiDoan": "Cuối năm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BANH_KEO": 15,
+        "DM_BANH_TRUYEN_THONG": 15,
+        "DM_BIA": 13,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -3,
+        "DM_KEO_SOCOLA": 15,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -8,
+        "DM_SNACK": 25,
+        "DM_TANG_LUC": -3,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 52
+      }
+    },
+    {
+      "ngay": "2026-12-31",
+      "mua": ["MUA_MUA", "MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "TET_DUONG_LICH",
+          "ten": "Tết Dương lịch",
+          "giaiDoan": "Cuối năm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BANH_KEO": 15,
+        "DM_BANH_TRUYEN_THONG": 15,
+        "DM_BIA": 13,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_HOP": 10,
+        "DM_DO_UONG": -3,
+        "DM_KEO_SOCOLA": 15,
+        "DM_KHU_MUI_CON_TRUNG": 10,
+        "DM_MI_BUN_PHO": 26,
+        "DM_NUOC_SUOI": -8,
+        "DM_SNACK": 25,
+        "DM_TANG_LUC": -3,
+        "DM_THUC_PHAM_KHO": 10,
+        "DM_TRA_CA_PHE": 52
+      }
+    },
+    {
+      "ngay": "2027-01-01",
+      "mua": ["MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "TET_DUONG_LICH",
+          "ten": "Tết Dương lịch",
+          "giaiDoan": "Cuối năm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BANH_KEO": 15,
+        "DM_BANH_TRUYEN_THONG": 15,
+        "DM_BIA": 26,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": 8,
+        "DM_KEO_SOCOLA": 15,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": 2,
+        "DM_SNACK": 25,
+        "DM_TANG_LUC": 8,
+        "DM_TRA_CA_PHE": 38
+      }
+    },
+    {
+      "ngay": "2027-01-02",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-03",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-04",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-05",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-06",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-07",
+      "mua": ["MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "MUNG_MOT_RAM",
+          "ten": "Mùng 1 & Rằm hằng tháng",
+          "giaiDoan": "Cúng mùng 1 / rằm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRAI_CAY": 15,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-08",
+      "mua": ["MUA_LANH"],
+      "suKien": [
+        {
+          "ma": "MUNG_MOT_RAM",
+          "ten": "Mùng 1 & Rằm hằng tháng",
+          "giaiDoan": "Cúng mùng 1 / rằm"
+        }
+      ],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRAI_CAY": 15,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-09",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-10",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-11",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    },
+    {
+      "ngay": "2027-01-12",
+      "mua": ["MUA_LANH"],
+      "suKien": [],
+      "thoiTiet": null,
+      "nhom": {
+        "DM_BIA": -10,
+        "DM_CHAM_SOC_DA": 10,
+        "DM_DO_UONG": -10,
+        "DM_MI_BUN_PHO": 10,
+        "DM_NUOC_SUOI": -15,
+        "DM_TANG_LUC": -10,
+        "DM_TRA_CA_PHE": 15
+      }
+    }
+  ],
+  "thoiTiet": {
+    "nguon": null,
+    "layLuc": null,
+    "soNgay": 0,
+    "lyDo": "Chỉ lấy dự báo thời tiết khi chạy trên dữ liệu cửa hàng."
+  }
+}

@@ -17,11 +17,13 @@ import {
   type AiCheDo,
   type AiModuleDeXuat,
   type SaoLuuTrangThai,
+  type SuaMucMuaVuBody,
 } from '../../api/types.ts'
 import { passwordError } from '../../domain/password.ts'
 import { collection } from '../db.ts'
 import { currentBackup, loadAiFile, loadEnvelope } from '../extraData.ts'
 import { doiCheDoAi, doiMoHinhDuBao } from '../services/aiVanHanh.ts'
+import { seasonalityOf, suaMucMuaVu } from '../services/muaVu.ts'
 import type { NguoiDungRecord } from '../records.ts'
 import { invalid } from '../services/core.ts'
 import { passwordHasher } from '../services/password.ts'
@@ -199,12 +201,7 @@ export const thietLapHandlers = [
       const session = await authorize(request, { quyen: 'CAU_HINH_SUA' })
       if (session instanceof Response) return session
       const svc = await currentBackup()
-      if (!svc)
-        return errorResponse(
-          409,
-          'SAO_LUU_KHONG_KHA_DUNG',
-          'Bản demo không sao lưu — sao lưu chạy trên máy chủ backend',
-        )
+      if (!svc) return errorResponse(409, 'SAO_LUU_KHONG_KHA_DUNG', 'Máy chủ chưa bật sao lưu')
       const r = svc.start(session.nguoiDung.maNguoiDung)
       if (!r.batDau) return errorResponse(409, 'SAO_LUU_DANG_CHAY', r.lyDo ?? 'Đang sao lưu')
       return HttpResponse.json<ItemResponse<{ batDau: boolean }>>({ data: { batDau: true } }, { status: 202 })
@@ -224,6 +221,28 @@ export const thietLapHandlers = [
         return badRequest('Body cần module (AI-02 | AI-03 | AI-04) và cheDo (NGAM | HIEN)')
       const out = await runWrite(request, 'AI_DUYET', THIET_LAP_COLLECTIONS, (tx, ctx) =>
         doiCheDoAi(tx, ctx, b.module as AiModuleDeXuat, b.cheDo as AiCheDo),
+      )
+      if (out instanceof Response) return out
+      return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })
+    },
+  ),
+  /** S9 (DMC-29): sửa / bật tắt / khôi phục một mục hệ số mùa vụ — quyền duyệt AI, có nhật ký; AI đọc ở lượt sau. */
+  http.put<PathParams, DefaultBodyType, ItemResponse<CauHinh> | ApiErrorBody>(
+    apiPath('/cau-hinh/mua-vu'),
+    async ({ request }) => {
+      await simulateLatency()
+      const b = await readJsonBody(request)
+      if (
+        !isObj(b) ||
+        typeof b.ma !== 'string' ||
+        (b.khoiPhuc !== undefined && typeof b.khoiPhuc !== 'boolean')
+      )
+        return badRequest('Body cần ma (mã mục) và một trong: khoiPhuc, bat, heSo, giaiDoan')
+      const macDinh = (seasonalityOf(await loadEnvelope('AI-01'))?.macDinh ?? null) as Parameters<
+        typeof suaMucMuaVu
+      >[3]
+      const out = await runWrite(request, 'AI_DUYET', THIET_LAP_COLLECTIONS, (tx, ctx) =>
+        suaMucMuaVu(tx, ctx, b as unknown as SuaMucMuaVuBody, macDinh),
       )
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<CauHinh>>({ data: out.result })

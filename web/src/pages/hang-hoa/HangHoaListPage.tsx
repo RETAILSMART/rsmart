@@ -323,7 +323,7 @@ export function HangHoaListPage() {
         tongHop ? (
           <ProvenanceBanner
             isSynthetic={tongHop.coDuLieuMoPhong}
-            message="Dữ liệu demo — tồn kho, lô và giá vốn là số mô phỏng chuyển từ hệ thống cũ, chưa phải số kiểm kê thật."
+            message="Còn dữ liệu mô phỏng — tồn kho, lô hoặc giá vốn chưa phải số kiểm kê thật. Nhập tồn đầu kỳ / kiểm kho để thay."
           />
         ) : null
       }

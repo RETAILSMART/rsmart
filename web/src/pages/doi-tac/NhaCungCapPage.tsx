@@ -377,8 +377,8 @@ function NccSanPhamTab({ ncc }: { ncc: NhaCungCap }) {
     <Flex vertical gap={8}>
       <Flex justify="space-between" align="center">
         <Typography.Text type="secondary">
-          {q.data?.length ?? 0} mặt hàng · MOQ/quy cách/lịch giao của dữ liệu demo đều "chưa biết", lead time
-          ước lượng theo nhóm hàng.
+          {q.data?.length ?? 0} mặt hàng · MOQ / quy cách / lịch giao chưa nhập thì AI coi là "chưa biết",
+          thời gian giao ước lượng theo nhóm hàng.
         </Typography.Text>
         <Button size="small" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
           Thêm hàng

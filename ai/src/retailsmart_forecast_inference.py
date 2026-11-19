@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -40,7 +40,7 @@ from rsmart_training_data import load_sales_frame, products_without_history
 MODEL_METHODS = frozenset({"LGBM_V4", "LGBM_TSB"})
 RECORD_COLUMNS = [
     "sku", "categoryId", "unitId", "forecastOrigin", "forecastDate", "horizon", "expectedUnits", "p50", "p90", "p95",
-    "operationalUnits", "demandClass", "forecastMethod", "modelExpectedUnits",
+    "operationalUnits", "demandClass", "forecastMethod", "modelExpectedUnits", "baseExpectedUnits", "seasonalFactor",
 ]
 
 
@@ -158,6 +158,25 @@ def forecast_next_7_days(
     else:
         q = {k: np.full(len(yhat), np.nan) for k in ("p50", "p90", "p95")}
     meta_sku = pipeline.sku_metadata
+    # S9: hệ số mùa vụ / lễ tết / thời tiết — chỉ cho phương pháp thống kê (mô hình đã có đặc trưng lịch, âm lịch, lễ)
+    base_yhat = yhat.copy()
+    factors = np.ones(len(yhat))
+    seasonal = _seasonal_info(snap, origin.date(), apply=bool(real and method not in MODEL_METHODS))
+    if seasonal and seasonal.pop("_model", None) is not None and seasonal["apDung"]:
+        sm = seasonal["_sm"]
+        o = origin.date()
+        cats = mf["sku"].map(meta_sku["category_id"]).tolist()
+        cache: Dict[Tuple[Any, int], float] = {}
+        for i, (c, h) in enumerate(zip(cats, mf["horizon"].astype(int))):
+            k = (c, int(h))
+            if k not in cache:
+                cache[k] = sm.relative_factor(c, o + timedelta(days=int(h)), o)
+            factors[i] = cache[k]
+        yhat = yhat * factors
+        if method in tables:
+            q = tables[method].quantiles(yhat, mf["horizon"].to_numpy())
+    if seasonal:
+        seasonal.pop("_sm", None)
     units = mf["sku"].map(meta_sku["unit_id"]).tolist()
     out = pd.DataFrame({
         "sku": mf["sku"],
@@ -174,6 +193,8 @@ def forecast_next_7_days(
         "demandClass": mf["demandClass"],
         "forecastMethod": method,
         "modelExpectedUnits": np.round(mf["LGBM_V4"].to_numpy(dtype=float), 4) if real else None,
+        "baseExpectedUnits": np.round(base_yhat, 4),
+        "seasonalFactor": np.round(factors, 4),
     }).sort_values(["sku", "horizon"]).reset_index(drop=True)
     cold = set(products_without_history(snap, raw_df)) if snap is not None else set()
     cold -= set(insufficient) | set(censored_all)
@@ -188,6 +209,28 @@ def forecast_next_7_days(
         "methodScoreboard": scoreboard,
         "intervalSource": tables[method].source if method in tables else None,
         "demandClassCounts": {k: int(v) for k, v in pd.Series(list(classes.values())).value_counts().items()},
+        "seasonality": seasonal,
+    }
+
+
+def _seasonal_info(snap: Optional[RsmartSnapshot], origin: date, apply: bool) -> Optional[Dict[str, Any]]:
+    """Mô hình mùa vụ + lịch 60 ngày từ ngày sau gốc (màn Lịch mùa vụ). `apply` = có nhân vào dự báo chính không."""
+    if snap is None:
+        return None
+    from seasonality import CALENDAR_DAYS, SEASONAL_PROVENANCE, build_model, load_defaults, public_table
+    sm, weather = build_model(snap)
+    return {
+        "_model": True,
+        "_sm": sm,
+        "apDung": apply,
+        "lyDo": None if apply else "Dự báo chính là mô hình (đã có đặc trưng lịch, âm lịch, lễ) hoặc chưa chạy trên dữ liệu cửa hàng — "
+                                    "hệ số mùa vụ chỉ hiện trên lịch, không nhân vào dự báo.",
+        "nguon": SEASONAL_PROVENANCE,
+        "bang": public_table(sm.table),
+        "macDinh": public_table(load_defaults()),  # màn Lịch mùa vụ ghép với phần chủ cửa hàng sửa SAU lượt chạy này
+        "lich": sm.calendar(origin + timedelta(days=1), CALENDAR_DAYS),
+        "thoiTiet": {"nguon": weather.get("nguon"), "layLuc": weather.get("layLuc"),
+                     "soNgay": len(weather.get("ngay") or {}), "lyDo": weather.get("lyDo")},
     }
 
 
@@ -296,6 +339,19 @@ def build_ai01_envelope(forecast_df: pd.DataFrame, info: Dict, evaluation_date: 
     }
     if warm and info.get("recentHistory"):
         summary["recentHistory"] = info["recentHistory"]
+    seasonal = info.get("seasonality")
+    summary["seasonality"] = seasonal
+    if seasonal and seasonal.get("apDung"):
+        tt = seasonal.get("thoiTiet") or {}
+        warnings.append(
+            "Dự báo đã nhân hệ số MÙA VỤ / LỄ TẾT"
+            + (f" / THỜI TIẾT ({tt['soNgay']} ngày dự báo Open-Meteo)" if tt.get("soNgay") else "")
+            + " theo nhóm hàng (bảng ước lượng, chưa kiểm chứng trên hóa đơn RSMart"
+            + (f"; chủ cửa hàng đã sửa {seasonal['bang']['soMucDaSua']} mục" if seasonal["bang"].get("soMucDaSua") else "")
+            + "). Số trước hệ số ở baseExpectedUnits."
+        )
+        if not tt.get("soNgay") and tt.get("lyDo"):
+            warnings.append(f"Thời tiết: {tt['lyDo']}")
     model_tag = info.get("modelProvenance") or PROVENANCE_TAG
     if warm:
         provenance = f"{method}:{hist['source']}" + ("" if uses_model else f"+SHADOW:{model_tag}")
@@ -307,6 +363,8 @@ def build_ai01_envelope(forecast_df: pd.DataFrame, info: Dict, evaluation_date: 
             provenance += f"+MODEL:{model_tag}"
     else:
         provenance = model_tag
+    if seasonal and seasonal.get("apDung"):
+        provenance += f"+{seasonal['nguon']}"
     return build_envelope(
         "AI-01",
         forecast_df.to_dict(orient="records"),

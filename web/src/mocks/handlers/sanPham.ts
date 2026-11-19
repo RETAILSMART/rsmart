@@ -18,7 +18,7 @@ import {
 import { compareDecimal, isPositiveDecimal } from '../../domain/decimal.ts'
 import { expiryRulesForSku, expiryStatus } from '../../domain/expiry.ts'
 import { lineAmount } from '../../domain/money.ts'
-import { matchesQuery, sanPhamSearchText } from '../../domain/text.ts'
+import { sanPhamMatch } from '../../domain/text.ts'
 import { loadCatalog, toDetail, toListItem } from '../catalog.ts'
 import { collection, find } from '../db.ts'
 import {
@@ -113,15 +113,21 @@ export const sanPhamHandlers = [
         soNgayNgungBanTruocHSD: ctx.cauHinh.tonKho.soNgayNgungBanTruocHSD,
       }
 
+      const rank = new Map<string, number>()
       const items = ctx.sanPham
-        .filter(
-          (sp) =>
-            (!inCategory || inCategory.has(sp.maDanhMuc)) &&
-            (!supplied || supplied.has(sp.maSKU)) &&
-            (!maThuongHieu || sp.maThuongHieu === maThuongHieu) &&
-            (dangKinhDoanh === undefined || String(sp.dangKinhDoanh) === dangKinhDoanh) &&
-            (!q || matchesQuery(sanPhamSearchText(sp), q)),
-        )
+        .filter((sp) => {
+          if (
+            (inCategory && !inCategory.has(sp.maDanhMuc)) ||
+            (supplied && !supplied.has(sp.maSKU)) ||
+            (maThuongHieu && sp.maThuongHieu !== maThuongHieu) ||
+            (dangKinhDoanh !== undefined && String(sp.dangKinhDoanh) !== dangKinhDoanh)
+          )
+            return false
+          if (!q) return true
+          const r = sanPhamMatch(sp, q)
+          rank.set(sp.maSKU, r)
+          return r > 0
+        })
         .map((sp) => toListItem(ctx, sp, withCost))
         .filter((it) => {
           if (tonKho === 'CON_HANG' && !isPositiveDecimal(it.soLuongCoTheBan)) return false
@@ -149,6 +155,8 @@ export const sanPhamHandlers = [
           return true
         })
         .sort(comparator(orderBy ?? 'maSKU', orderDirection ?? 'asc'))
+        // gõ tắt chữ cái đầu xếp sau kết quả khớp đủ từ
+        .sort((a, b) => (rank.get(b.maSKU) ?? 0) - (rank.get(a.maSKU) ?? 0))
 
       const tongHop: SanPhamListMeta['tongHop'] = {
         giaTriTonTheoGiaBan: items.reduce((s, it) => s + lineAmount(it.soLuongTon, it.giaBan), 0),

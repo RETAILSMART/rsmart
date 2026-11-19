@@ -1,6 +1,6 @@
 # RSMart — Giao diện web (React + Ant Design)
 
-Giao diện quản trị & POS của RSMart. Hiện là **prototype chạy trên dữ liệu demo** (`database/seed`) qua API giả lập (MSW). Khi có backend (Phase 5) chỉ cần đặt `VITE_USE_MOCK=false`, code giao diện giữ nguyên.
+Giao diện quản trị & POS của RSMart, chạy trên **máy chủ backend thật** (`../backend`, MongoDB). **Từ 19/11/2026 không còn bản demo cho người dùng** (chủ dự án chốt): chỉ còn MỘT hệ thống. Bộ dữ liệu trong bộ nhớ (API giả lập MSW trên `database/seed`) chỉ còn cho **kiểm thử tự động** (`npm test`, `npm run e2e`) và khi lập trình (`npm run dev:kiem-thu`).
 
 ## Chạy
 
@@ -9,24 +9,17 @@ Yêu cầu: Node ≥ 22.18 (máy dev đang dùng 26.10), npm 11.
 ```bash
 cd web
 npm install          # lần đầu
-npm run dev          # http://127.0.0.1:5173  (tự sinh dữ liệu demo trước khi chạy)
+# Tại cửa hàng: giao diện + API cùng một địa chỉ (POS tải lại trang khi mất mạng được)
+npm run build:may-chu && cd ../backend && npm start      # http://127.0.0.1:3001
+# Khi lập trình: Vite + backend (backend: cd ../backend && npm run dev hoặc npm run thu)
+npm run dev          # http://127.0.0.1:5173, /api → RSMART_BACKEND_URL (mặc định 127.0.0.1:3001)
 ```
 
-Trang nên xem: **Hàng hóa** (`/hang-hoa`: danh sách, thêm/sửa, thiết lập giá, kiểm kho, xuất hủy), **Bán hàng** (`/ban-hang`: POS, F4 chọn khách, khuyến mại tự áp dụng), **Giao dịch → Đặt hàng nhập / Nhập hàng / Trả hàng nhập**, **Đối tác → Khách hàng / Nhà cung cấp**, **Khuyến mại** (`/khuyen-mai`), **Sổ quỹ** (`/so-quy`) và **Thiết lập → Giao diện & màu sắc** (`/thiet-lap/giao-dien`).
+Đăng nhập thật: trang `/dang-nhap`, đổi mật khẩu (bắt buộc khi dùng mật khẩu tạm), menu tài khoản có Đổi mật khẩu / Đăng xuất. Cùng một bộ handler API (`src/mocks/handlers` + `services`) chạy trên máy chủ — xem `../backend/README.md`.
 
-Dữ liệu demo gồm ~300 **khách hàng mô phỏng** (tên/SĐT sinh ngẫu nhiên, seed cố định — chỉ có ở dữ liệu demo web, `scripts/demo-customers.ts`; database/seed vẫn 0 khách).
+### Bộ dữ liệu trong bộ nhớ (chỉ cho kiểm thử / lập trình)
 
-### Công cụ demo (chỉ khi chạy API giả lập)
-
-Bấm vào tên tài khoản ở góc phải trên:
-
-- **Đổi vai trò:** Chủ cửa hàng / Quản lý / Thu ngân / Thủ kho. Quyền lấy từ `Vai_tro` trong database. Ví dụ: thu ngân không thấy giá vốn, không thấy menu Tổng quan/Báo cáo/AI. Vai trò được nhớ khi tải lại trang.
-- **Giả lập lỗi máy chủ:** mọi API dữ liệu trả lỗi 500 để xem các trạng thái lỗi. Khi bật có banner cam kèm nút "Tắt giả lập".
-- **Khôi phục dữ liệu demo gốc:** API giả lập ghi được (thêm hàng, đổi giá, kiểm kho, xuất hủy) và **lưu thay đổi trong trình duyệt**, tải lại trang vẫn còn. Mục này xóa mọi thay đổi, quay về `database/seed`.
-
-### Chạy với backend thật (Phase 5)
-
-`npm run dev:backend` (backend chạy ở `../backend`: `npm run dev` trên MongoDB thật, hoặc `npm run thu` — máy chủ thử với MongoDB tạm). Có đăng nhập thật: trang `/dang-nhap`, đổi mật khẩu (bắt buộc khi dùng mật khẩu tạm), menu tài khoản có Đổi mật khẩu / Đăng xuất; không có công cụ demo. Cùng một bộ handler API phục vụ cả hai chế độ — xem `../backend/README.md`.
+`npm run dev:kiem-thu` chạy giao diện trên API giả lập (MSW) với `database/seed` + ~300 khách mô phỏng (`scripts/demo-customers.ts`); menu tài khoản có đổi vai trò, giả lập lỗi máy chủ, khôi phục dữ liệu gốc. **Không dùng cho cửa hàng.**
 
 **Khách hỏi mà hết hàng (18/11/2026):** trên POS bấm **F7** (hoặc nút cùng tên; quét hàng hết thì POS nhắc) → chọn mặt hàng (điền sẵn hàng vừa hết / dòng đang chọn) hoặc gõ mô tả hàng chưa kinh doanh, số lượng khách cần không bắt buộc, Enter để ghi (`POST /nhu-cau-bi-mat`, cần có mạng; cùng người + cùng mặt hàng trong 60 giây không ghi lại). Báo cáo › Khách hỏi hết hàng, ô trên Tổng quan. Code: `src/pages/pos/KhachHoiModal.tsx`, `src/mocks/services/nhuCauBiMat.ts`.
 
@@ -40,23 +33,23 @@ Phím tắt: `/` để tìm nhanh hàng hóa từ bất kỳ trang nào.
 
 ## Lệnh
 
-| Lệnh                                            | Việc                                                                                                                                         |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                   | Chạy dev server (127.0.0.1:5173)                                                                                                             |
-| `npm run dev:backend`                           | Giao diện ở chế độ backend thật (`VITE_USE_MOCK=false`, `/api` → `RSMART_BACKEND_URL`, mặc định 127.0.0.1:3001) — xem `../backend/README.md` |
-| `npm run fixtures`                              | Sinh dữ liệu demo `src/mocks/fixtures/` từ `../database/seed` (tự chạy trước dev/test/build)                                                 |
-| `npm test`                                      | Unit + component test (Vitest, jsdom, MSW). Tối đa 3 tiến trình (máy dev 8 GB RAM)                                                           |
-| `npm run coverage`                              | Độ phủ test lớp nghiệp vụ `src/domain` (ngưỡng ≥ 90%)                                                                                        |
-| `npm run e2e`                                   | Test trên Chromium thật (Playwright) + chụp màn hình vào `screenshots/`                                                                      |
-| `npm run build:may-chu`                         | Bản build giao diện thật cho máy chủ phục vụ (`dist-may-chu/`, Service Worker — tải lại trang khi mất mạng)                                  |
-| `npm run e2e:may-chu`                           | E2E bản build do máy chủ thử phục vụ: mất mạng → tải lại trang → bán offline → tự gửi                                                        |
-| `npm run e2e:backend`                           | E2E với backend thật (máy chủ thử + proxy Vite + Chromium): `e2e-backend/` + spec của bản demo chạy lại trên backend (`e2e/batDau.ts`)       |
-| `npx playwright test e2e/demo-mot-ngay.spec.ts` | Kịch bản "Một ngày ở cửa hàng" (plan.md Phụ lục C): 11 bước + đối chiếu số liệu giữa các màn hình                                            |
-| `npm run contract`                              | Sinh `../docs/api-contract.md` từ handler + service + hooks + types (test báo lỗi nếu tài liệu lệch mã nguồn)                                |
-| `npm run screens`                               | Chép ảnh e2e mới nhất sang `../docs/screens/` + mục lục theo màn hình                                                                        |
-| `npm run typecheck` / `lint` / `format`         | TypeScript strict / ESLint / Prettier                                                                                                        |
-| `npm run build` / `preview`                     | Build production / xem bản build                                                                                                             |
-| `npm run check`                                 | Chạy tất cả: typecheck + lint + format:check + test + build. **Chạy trước mỗi commit.**                                                      |
+| Lệnh                                            | Việc                                                                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                   | Giao diện khi lập trình, gọi backend thật (`/api` → `RSMART_BACKEND_URL`, mặc định 127.0.0.1:3001)                                     |
+| `npm run dev:kiem-thu`                          | Giao diện trên bộ dữ liệu trong bộ nhớ (MSW) — chỉ cho kiểm thử / lập trình (`dev:backend` = tên cũ của `dev`)                         |
+| `npm run fixtures`                              | Sinh dữ liệu demo `src/mocks/fixtures/` từ `../database/seed` (tự chạy trước dev/test/build)                                           |
+| `npm test`                                      | Unit + component test (Vitest, jsdom, MSW). Tối đa 3 tiến trình (máy dev 8 GB RAM)                                                     |
+| `npm run coverage`                              | Độ phủ test lớp nghiệp vụ `src/domain` (ngưỡng ≥ 90%)                                                                                  |
+| `npm run e2e`                                   | Test trên Chromium thật (Playwright) + chụp màn hình vào `screenshots/`                                                                |
+| `npm run build:may-chu`                         | Bản build giao diện thật cho máy chủ phục vụ (`dist-may-chu/`, Service Worker — tải lại trang khi mất mạng)                            |
+| `npm run e2e:may-chu`                           | E2E bản build do máy chủ thử phục vụ: mất mạng → tải lại trang → bán offline → tự gửi                                                  |
+| `npm run e2e:backend`                           | E2E với backend thật (máy chủ thử + proxy Vite + Chromium): `e2e-backend/` + spec của bản demo chạy lại trên backend (`e2e/batDau.ts`) |
+| `npx playwright test e2e/demo-mot-ngay.spec.ts` | Kịch bản "Một ngày ở cửa hàng" (plan.md Phụ lục C): 11 bước + đối chiếu số liệu giữa các màn hình                                      |
+| `npm run contract`                              | Sinh `../docs/api-contract.md` từ handler + service + hooks + types (test báo lỗi nếu tài liệu lệch mã nguồn)                          |
+| `npm run screens`                               | Chép ảnh e2e mới nhất sang `../docs/screens/` + mục lục theo màn hình                                                                  |
+| `npm run typecheck` / `lint` / `format`         | TypeScript strict / ESLint / Prettier                                                                                                  |
+| `npm run build` / `preview`                     | Build production / xem bản build                                                                                                       |
+| `npm run check`                                 | Chạy tất cả: typecheck + lint + format:check + test + build. **Chạy trước mỗi commit.**                                                |
 
 Cấu hình tùy chọn: sao chép `.env.example` thành `.env.local` (không commit).
 

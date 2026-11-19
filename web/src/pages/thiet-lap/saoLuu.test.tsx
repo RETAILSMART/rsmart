@@ -55,7 +55,7 @@ describe('Sao lưu dữ liệu', () => {
     expect((await apiGet<ItemResponse<SaoLuuTrangThai | null>>('/sao-luu')).data).toBeNull()
     await expect(apiSend('POST', '/sao-luu', {})).rejects.toMatchObject({ code: 'SAO_LUU_KHONG_KHA_DUNG' })
     renderApp('/thiet-lap/sao-luu')
-    expect(await screen.findByText(/Bản demo không sao lưu/)).toBeInTheDocument()
+    expect(await screen.findByText(/Máy chủ chưa bật sao lưu/)).toBeInTheDocument()
   })
 
   it('máy chủ: trạng thái, danh sách, mã khóa, sao lưu ngay', async () => {

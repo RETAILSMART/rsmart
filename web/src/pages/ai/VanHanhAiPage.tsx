@@ -156,7 +156,7 @@ export function VanHanhAiPage() {
                 <Alert
                   type="info"
                   showIcon
-                  title="Bản demo không chạy lớp AI — trên máy chủ backend, AI tự chạy lúc 02:00 mỗi đêm."
+                  title="Máy chủ chưa bật lớp AI (RSMART_AI_SCHEDULE / RSMART_AI_PYTHON) — khi bật, AI tự chạy lúc 02:00 mỗi đêm."
                 />
               )}
               {d.ketQuaChayCuoi ? (

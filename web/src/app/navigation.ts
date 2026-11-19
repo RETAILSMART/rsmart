@@ -179,6 +179,7 @@ export const NAV: NavItem[] = [
         quyen: 'AI_XEM',
         done: true,
       },
+      { path: '/ai/lich-mua-vu', label: 'Lịch mùa vụ', phase: UI4, quyen: 'AI_XEM', done: true },
       { path: '/ai/van-hanh', label: 'Vận hành AI', phase: UI4, quyen: 'AI_XEM', done: true },
     ],
   },
@@ -205,7 +206,6 @@ export const NAV: NavItem[] = [
       { path: '/thiet-lap/mau-in', label: 'Mẫu in', phase: UI4, quyen: 'CAU_HINH_SUA', done: true },
       { path: '/thiet-lap/sao-luu', label: 'Sao lưu dữ liệu', phase: UI4, quyen: 'CAU_HINH_SUA', done: true },
       { path: '/thiet-lap/thuong-hieu', label: 'Thương hiệu', phase: UI4, quyen: 'HANG_HOA_SUA', done: true },
-      { path: '/thiet-lap/giao-dien', label: 'Giao diện & màu sắc', phase: 'Phase 0', done: true },
     ],
   },
 ]

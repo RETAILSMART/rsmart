@@ -18,7 +18,7 @@ describe('Danh sách hàng hóa', () => {
     await waitFor(() => expect(tableRows()).toHaveLength(20))
     expect(within(summary()).getByText('696 hàng hóa')).toBeInTheDocument()
     expect(within(summary()).getByText(/Tồn theo giá vốn/)).toBeInTheDocument()
-    expect(screen.getByText(/Dữ liệu demo — tồn kho, lô và giá vốn là số mô phỏng/)).toBeInTheDocument()
+    expect(screen.getByText(/Còn dữ liệu mô phỏng — tồn kho, lô hoặc giá vốn/)).toBeInTheDocument()
     expect(screen.getByText('1–20 / 696 hàng hóa')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Thêm mới/ })).toBeEnabled() // chủ cửa hàng có quyền HANG_HOA_SUA
     expect(screen.getByRole('button', { name: /Import/ })).toBeDisabled() // Phase 4

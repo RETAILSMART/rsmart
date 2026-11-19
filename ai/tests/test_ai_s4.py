@@ -441,8 +441,8 @@ class TestExportS4OnInvoices(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_contract_version(self):
-        self.assertEqual(self.env["AI-02"]["contractVersion"], "1.6")
-        self.assertEqual(self.env["AI-04"]["contractVersion"], "1.6")
+        self.assertEqual(self.env["AI-02"]["contractVersion"], "1.7")
+        self.assertEqual(self.env["AI-04"]["contractVersion"], "1.7")
 
     def test_ai02_probabilistic_on_invoices(self):
         s = self.env["AI-02"]["summary"]

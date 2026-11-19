@@ -288,6 +288,143 @@
      ],
      "description": "Mô hình AI-01 quản lý đã bật (DMC-23): file mô hình huấn luyện lại trên hóa đơn thật, chỉ bật được khi tốt hơn mô hình đang dùng ≥ 8 tuần (ai_monitoring.json). Thiếu / null = mô hình mặc định v4.",
      "pattern": "^lgb_retailsmart_sku_21d_v[0-9]+[a-z0-9_]*\\.joblib$"
+    },
+    "muaVu": {
+     "bsonType": "array",
+     "description": "Hệ số mùa vụ / lễ tết / thời tiết chủ cửa hàng đã sửa (DMC-29, Phase 6 · S9). Mỗi phần tử thay HẲN một mục của bảng mặc định ai/data/reference/mua_vu_mac_dinh.json (theo `ma`); thiếu field / thiếu mục = mặc định. AI chỉ đọc.",
+     "items": {
+      "bsonType": "object",
+      "description": "Một mục đã sửa.",
+      "required": [
+       "ma",
+       "bat",
+       "ngaySua",
+       "nguoiSua"
+      ],
+      "properties": {
+       "ma": {
+        "bsonType": "string",
+        "description": "Mã mục (mùa, sự kiện hoặc quy tắc thời tiết) trong bảng mặc định.",
+        "pattern": "^[A-Z0-9_]{2,40}$"
+       },
+       "bat": {
+        "bsonType": "bool",
+        "description": "Mục có được tính không."
+       },
+       "heSo": {
+        "bsonType": "array",
+        "description": "% tăng / giảm theo nhóm hàng (mùa, thời tiết).",
+        "items": {
+         "bsonType": "object",
+         "description": "Hệ số của một nhóm hàng (DMC-29).",
+         "required": [
+          "maDanhMuc",
+          "phanTram"
+         ],
+         "properties": {
+          "maDanhMuc": {
+           "bsonType": "string",
+           "description": "Mã nhóm hàng (nhóm lá hoặc nhóm cha) hoặc '*' = mọi nhóm.",
+           "pattern": "^(\\*|DM_[A-Z0-9_]+)$"
+          },
+          "phanTram": {
+           "bsonType": [
+            "int",
+            "long"
+           ],
+           "description": "% tăng (+) / giảm (−) so với ngày thường.",
+           "minimum": -90,
+           "maximum": 300
+          }
+         },
+         "additionalProperties": false
+        },
+        "maxItems": 80
+       },
+       "giaiDoan": {
+        "bsonType": "array",
+        "description": "Giai đoạn quanh ngày sự kiện (lễ tết).",
+        "items": {
+         "bsonType": "object",
+         "description": "Một giai đoạn.",
+         "required": [
+          "tu",
+          "den",
+          "ten",
+          "heSo"
+         ],
+         "properties": {
+          "tu": {
+           "bsonType": [
+            "int",
+            "long"
+           ],
+           "description": "Từ ngày (so với ngày sự kiện, âm = trước).",
+           "minimum": -60,
+           "maximum": 60
+          },
+          "den": {
+           "bsonType": [
+            "int",
+            "long"
+           ],
+           "description": "Đến ngày (so với ngày sự kiện).",
+           "minimum": -60,
+           "maximum": 60
+          },
+          "ten": {
+           "bsonType": "string",
+           "description": "Tên giai đoạn.",
+           "maxLength": 60
+          },
+          "heSo": {
+           "bsonType": "array",
+           "description": "% tăng / giảm theo nhóm hàng.",
+           "items": {
+            "bsonType": "object",
+            "description": "Hệ số của một nhóm hàng (DMC-29).",
+            "required": [
+             "maDanhMuc",
+             "phanTram"
+            ],
+            "properties": {
+             "maDanhMuc": {
+              "bsonType": "string",
+              "description": "Mã nhóm hàng (nhóm lá hoặc nhóm cha) hoặc '*' = mọi nhóm.",
+              "pattern": "^(\\*|DM_[A-Z0-9_]+)$"
+             },
+             "phanTram": {
+              "bsonType": [
+               "int",
+               "long"
+              ],
+              "description": "% tăng (+) / giảm (−) so với ngày thường.",
+              "minimum": -90,
+              "maximum": 300
+             }
+            },
+            "additionalProperties": false
+           },
+           "maxItems": 80
+          }
+         },
+         "additionalProperties": false
+        },
+        "maxItems": 8
+       },
+       "ngaySua": {
+        "bsonType": "date",
+        "description": "Thời điểm sửa."
+       },
+       "nguoiSua": {
+        "bsonType": "string",
+        "description": "Người sửa.",
+        "pattern": "^ND\\d{3}$"
+       }
+      },
+      "additionalProperties": false
+     },
+     "maxItems": 80
     }
    },
    "additionalProperties": false

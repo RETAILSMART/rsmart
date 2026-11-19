@@ -697,6 +697,21 @@ Quy tắc kinh doanh & tham số vận hành. Nguồn sự thật cho backend v�
 | `ai.cheDoHienThi.ai03` | string |  |  | ∈ {NGAM, HIEN} | Đề xuất giảm giá. |
 | `ai.cheDoHienThi.ai04` | string |  |  | ∈ {NGAM, HIEN} | Đề xuất nhập hàng. |
 | `ai.moHinhDuBao` | string |  | ✓ | `^lgb_retailsmart_sku_21d_v[0-9]+[a-z0-9_]*\.joblib$` | Mô hình AI-01 quản lý đã bật (DMC-23): file mô hình huấn luyện lại trên hóa đơn thật, chỉ bật được khi tốt hơn mô hình đang dùng ≥ 8 tuần (ai_monitoring.json). Thiếu / null = mô hình mặc định v4. |
+| `ai.muaVu` | array<object> |  |  |  | Hệ số mùa vụ / lễ tết / thời tiết chủ cửa hàng đã sửa (DMC-29, Phase 6 · S9). Mỗi phần tử thay HẲN một mục của bảng mặc định ai/data/reference/mua_vu_mac_dinh.json (theo `ma`); thiếu field / thiếu mục = mặc định. AI chỉ đọc. |
+| `ai.muaVu[].ma` | string | ✓ |  | `^[A-Z0-9_]{2,40}$` | Mã mục (mùa, sự kiện hoặc quy tắc thời tiết) trong bảng mặc định. |
+| `ai.muaVu[].bat` | bool | ✓ |  |  | Mục có được tính không. |
+| `ai.muaVu[].heSo` | array<object> |  |  |  | % tăng / giảm theo nhóm hàng (mùa, thời tiết). |
+| `ai.muaVu[].heSo[].maDanhMuc` | string | ✓ |  | `^(\*|DM_[A-Z0-9_]+)$` | Mã nhóm hàng (nhóm lá hoặc nhóm cha) hoặc '*' = mọi nhóm. |
+| `ai.muaVu[].heSo[].phanTram` | int | ✓ |  | ≥ -90; ≤ 300 | % tăng (+) / giảm (−) so với ngày thường. |
+| `ai.muaVu[].giaiDoan` | array<object> |  |  |  | Giai đoạn quanh ngày sự kiện (lễ tết). |
+| `ai.muaVu[].giaiDoan[].tu` | int | ✓ |  | ≥ -60; ≤ 60 | Từ ngày (so với ngày sự kiện, âm = trước). |
+| `ai.muaVu[].giaiDoan[].den` | int | ✓ |  | ≥ -60; ≤ 60 | Đến ngày (so với ngày sự kiện). |
+| `ai.muaVu[].giaiDoan[].ten` | string | ✓ |  | dài 0–60 | Tên giai đoạn. |
+| `ai.muaVu[].giaiDoan[].heSo` | array<object> | ✓ |  |  | % tăng / giảm theo nhóm hàng. |
+| `ai.muaVu[].giaiDoan[].heSo[].maDanhMuc` | string | ✓ |  | `^(\*|DM_[A-Z0-9_]+)$` | Mã nhóm hàng (nhóm lá hoặc nhóm cha) hoặc '*' = mọi nhóm. |
+| `ai.muaVu[].giaiDoan[].heSo[].phanTram` | int | ✓ |  | ≥ -90; ≤ 300 | % tăng (+) / giảm (−) so với ngày thường. |
+| `ai.muaVu[].ngaySua` | Date | ✓ |  |  | Thời điểm sửa. |
+| `ai.muaVu[].nguoiSua` | string | ✓ |  | `^ND\d{3}$` | Người sửa. |
 | `chayThu` | object |  |  |  | Mục tiêu chạy thử tại cửa hàng (DMC-25, Phase 7). Thiếu field / thiếu mục = mặc định trong ngoặc. |
 | `chayThu.giayBan5Mon` | int |  |  | ≥ 5; ≤ 600 | Thời gian bán 5 món (trung vị, giây) tối đa (30). |
 | `chayThu.lechTonToiDaPhanTram` | int (VND) |  |  | ≥ 0; ≤ 100 | Lệch tồn khi kiểm kê tối đa, % giá trị (2). |

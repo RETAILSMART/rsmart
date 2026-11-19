@@ -269,7 +269,7 @@ class TestAI01OnInvoices(unittest.TestCase):
         self.assertFalse(self.env["isSynthetic"])  # dự báo chính tính hoàn toàn từ hóa đơn
         self.assertIn("RSMART_HOA_DON", self.env["provenance"])
         self.assertIn("SHADOW:TRAINED_ON_SYNTHETIC_RETAILSMART_DATA", self.env["provenance"])
-        self.assertEqual(self.env["contractVersion"], "1.6")
+        self.assertEqual(self.env["contractVersion"], "1.7")
         board = self.env["summary"]["methodScoreboard"]
         self.assertEqual(board["gate"]["minWeeks"], 8)
         self.assertEqual(board["eligibleMethods"], [])  # 35 ngày hóa đơn → mới chấm được 1 tuần
@@ -284,10 +284,13 @@ class TestAI01OnInvoices(unittest.TestCase):
             # < 7 ngày còn hàng trong 14 ngày (SP000067 hết hàng từ 29/11) → trung bình 28 ngày
             use = last14 if len(last14) >= 7 else last28
             branches.add(len(last14) >= 7)
-            got = self.df[self.df["sku"] == sku]["expectedUnits"]
+            rows = self.df[self.df["sku"] == sku]
+            got = rows["baseExpectedUnits"]  # S9: số trước hệ số mùa vụ = trung bình 14 ngày, phẳng
             self.assertEqual(len(got), 21)
             self.assertAlmostEqual(float(got.iloc[0]), round(float(use.mean()), 4), places=4)
             self.assertTrue((got == got.iloc[0]).all())
+            prod = rows["baseExpectedUnits"] * rows["seasonalFactor"]
+            self.assertTrue(((rows["expectedUnits"] - prod).abs() < 1e-3).all())
         self.assertEqual(branches, {True, False})  # kiểm cả hai nhánh
 
     def test_model_runs_alongside_for_every_sku(self):

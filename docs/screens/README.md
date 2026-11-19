@@ -33,7 +33,6 @@
 | Thiết lập → Quy tắc kinh doanh | `/thiet-lap/quy-tac-kinh-doanh` | [44-quy-tac-kinh-doanh-1366](44-quy-tac-kinh-doanh-1366.png) |
 | Thiết lập → Người dùng & phân quyền | `/thiet-lap/nguoi-dung` | [45-ma-tran-quyen-1366](45-ma-tran-quyen-1366.png) |
 | Thiết lập → Mẫu in | `/thiet-lap/mau-in` | [46-mau-in-1366](46-mau-in-1366.png) |
-| Thiết lập → Giao diện & màu sắc | `/thiet-lap/giao-dien` | [03-giao-dien-1366](03-giao-dien-1366.png)<br>[05-giao-dien-1920](05-giao-dien-1920.png) |
 | Bán hàng (POS) | `/ban-hang` | [06-pos-1366](06-pos-1366.png)<br>[18-pos-gio-hang-1366](18-pos-gio-hang-1366.png)<br>[19-pos-thanh-toan-1366](19-pos-thanh-toan-1366.png)<br>[20-pos-hoa-don-in-1366](20-pos-hoa-don-in-1366.png)<br>[23-pos-xac-nhan-tuoi-1366](23-pos-xac-nhan-tuoi-1366.png)<br>[27-pos-khuyen-mai-khach-1366](27-pos-khuyen-mai-khach-1366.png)<br>[28-hoa-don-in-khuyen-mai-1366](28-hoa-don-in-khuyen-mai-1366.png)<br>[38-pos-km-theo-lo-1366](38-pos-km-theo-lo-1366.png)<br>[demo-05-pos-km-banh-keo](demo-05-pos-km-banh-keo.png) |
 | Kết ca | `/ban-hang/ket-ca` | [22-ket-ca-1366](22-ket-ca-1366.png)<br>[demo-09-ket-ca](demo-09-ket-ca.png) |
 | Khung ứng dụng | `header, menu, vai trò, lỗi` | [01-tong-quan-1366](01-tong-quan-1366.png)<br>[02-menu-giao-dich-1366](02-menu-giao-dich-1366.png)<br>[04-tim-bia-1366](04-tim-bia-1366.png)<br>[10-menu-vai-tro-1366](10-menu-vai-tro-1366.png)<br>[13-gia-lap-loi-1366](13-gia-lap-loi-1366.png) |

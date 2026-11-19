@@ -1,8 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { resetDemoSession, setDemoVaiTro } from '../auth/demoSession.ts'
-import { renderApp, tableRow, tableRows } from '../test/render.tsx'
+import { renderApp } from '../test/render.tsx'
 import { NAV, NAV_LEAVES, findNavLeaf, firstAllowedPath, visibleNav } from './navigation.ts'
 
 afterEach(() => {
@@ -29,7 +28,7 @@ describe('điều hướng', () => {
       'KET_CA',
     ])
     const nav = visibleNav((q) => thuNgan.has(q))
-    expect(nav.map((i) => i.label)).toEqual(['Hàng hóa', 'Giao dịch', 'Đối tác', 'Thiết lập'])
+    expect(nav.map((i) => i.label)).toEqual(['Hàng hóa', 'Giao dịch', 'Đối tác'])
     expect(firstAllowedPath((q) => thuNgan.has(q))).toBe('/hang-hoa')
     expect(firstAllowedPath(() => true)).toBe('/tong-quan')
     expect(visibleNav(() => true)).toHaveLength(NAV.length)
@@ -88,30 +87,5 @@ describe('phân quyền theo vai trò', () => {
     expect(within(nav).queryByRole('link', { name: /Bán hàng/ })).not.toBeInTheDocument()
     await router.navigate('/ban-hang')
     expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument()
-  })
-})
-
-describe('trang Giao diện & màu sắc', () => {
-  it('hiển thị 20 sản phẩm thật, phân trang 696, tìm kiếm không dấu', async () => {
-    renderApp('/thiet-lap/giao-dien')
-    expect(await screen.findByText('SP000001')).toBeInTheDocument()
-    await waitFor(() => expect(tableRows()).toHaveLength(20))
-    expect(screen.getByText('696 sản phẩm')).toBeInTheDocument()
-    // Nhãn HSD theo từng trường hợp (chờ cấu hình tải xong)
-    await waitFor(() => expect(within(tableRow('SP000001')!).getByText('Còn hạn')).toBeInTheDocument()) // có lô còn hạn
-    expect(within(tableRow('SP000007')!).getByText('Không theo dõi HSD')).toBeInTheDocument() // bộ dao: không theo dõi HSD
-    expect(within(tableRow('SP000003')!).getByText('Hết hạn')).toBeInTheDocument() // chỉ còn lô hết hạn, chờ xuất hủy
-
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Tìm hàng hóa' }), 'bia lon{Enter}')
-    await waitFor(() => expect(screen.getByText('6 sản phẩm')).toBeInTheDocument())
-    expect(screen.getByText('Bia Tiger lon 330ml')).toBeInTheDocument()
-    expect(tableRows()).toHaveLength(6)
-    for (const r of tableRows()) {
-      expect(within(r).getByText('Từ 18 tuổi')).toBeInTheDocument()
-      // Bia có theo dõi HSD nhưng là hàng mới chưa nhập lô → "Chưa có lô", KHÔNG phải "Không theo dõi HSD"
-      expect(within(r).getByText('Chưa có lô')).toBeInTheDocument()
-      expect(within(r).queryByText('Không theo dõi HSD')).not.toBeInTheDocument()
-      expect(within(r).getByText('Hết hàng')).toBeInTheDocument()
-    }
   })
 })

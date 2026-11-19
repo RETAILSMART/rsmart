@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**131 endpoint** trong 21 nhóm.
+**134 endpoint** trong 21 nhóm.
 
 ## chayThu
 
@@ -125,6 +125,7 @@
 | GET | `/hoa-don/:ma` | `BAN_HANG` | `GIA_VON_XEM` | — | — | `ItemResponse<HoaDon>` | 404 `KHONG_TIM_THAY_HOA_DON` |
 | POST | `/hoa-don/:ma/huy` | `HOA_DON_HUY` | `GIA_VON_XEM` | — | `{ lyDo } — với { ma: string; lyDo: string }` | `ItemResponse<HoaDon>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_HOA_DON`, 404 `KHONG_TIM_THAY_LO`, 409 `CA_DA_KET`, 409 `DA_CO_TRA_HANG`, 409 `HOA_DON_DA_HUY`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | GET | `/nguoi-duyet-ket-ca` | `KET_CA` | — | — | — | `ItemResponse<Array<{ maNguoiDung: string; hoTen: string }>>` | — |
+| GET | `/pos/hang-hay-ban` | `BAN_HANG` | — | — | — | `ItemResponse<PosHangHayBan>` | — |
 | GET | `/tra-hang` | `TRA_HANG` | — | `q`, `pageSize`, `currentItem` | — | `ListResponse<TraHang>` | 400 tham số |
 | POST | `/tra-hang` | `TRA_HANG` | — | — | `TraHangBody` | `ItemResponse<TraHang>` | 400 tham số, 400 dữ liệu, 400 `LO_KHONG_THUOC_SAN_PHAM`, 404 `KHONG_TIM_THAY_HOA_DON`, 404 `KHONG_TIM_THAY_LO`, 409 `CHUA_MO_CA`, 409 `HOA_DON_DA_HUY`, 409 `TON_KHO_KHONG_DU`, 409 `VUOT_SO_LUONG_NHAP_CUA_LO` |
 | GET | `/tra-hang/:ma` | `TRA_HANG` | — | — | — | `ItemResponse<TraHang>` | 404 `KHONG_TIM_THAY_PHIEU` |
@@ -229,6 +230,7 @@
 | POST | `/ai/de-xuat/AI-04/duyet` | `AI_DUYET` | — | — | `DuyetNhapBody` | `ItemResponse<DuyetNhapKetQua>` | 400 tham số, 400 dữ liệu, 404 `CHUA_CO_DAU_RA_AI`, 409 `AI_DANG_CHAY_NGAM`, 409 `DE_XUAT_DA_CU` |
 | GET | `/ai/du-bao` | `AI_XEM` | — | `maSKU` | — | `ItemResponse<AiDuBao>` | 404 `CHUA_CO_DAU_RA_AI`, 404 `KHONG_TIM_THAY_SAN_PHAM` |
 | GET | `/ai/hieu-qua-khuyen-mai` | `AI_XEM` | — | — | — | `ItemResponse<AiHieuQuaKm[]> & { meta: { envelope: AiEnvelopeMeta } }` | 404 `CHUA_CO_DAU_RA_AI` |
+| GET | `/ai/lich-mua-vu` | `AI_XEM` | — | — | — | `ItemResponse<AiLichMuaVu>` | — |
 | GET | `/ai/san-pham/:maSKU` | `AI_XEM` | `GIA_VON_XEM` | — | — | `ItemResponse<AiSanPham>` | 404 `KHONG_TIM_THAY_SAN_PHAM` |
 | GET | `/ai/tong-quan` | `AI_XEM` | `GIA_VON_XEM`, `AI_DUYET`, `CAU_HINH_SUA` | — | — | `ItemResponse<AiTongQuan>` | — |
 | GET | `/ai/van-hanh` | `AI_XEM` | `AI_DUYET` | — | — | `ItemResponse<AiVanHanh>` | — |
@@ -241,6 +243,7 @@
 | PUT | `/cau-hinh/che-do-ai` | `AI_DUYET` | — | — | `{ module: AiModuleDeXuat; cheDo: AiCheDo }` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
 | PUT | `/cau-hinh/mau-in` | `CAU_HINH_SUA` | — | — | `MauIn` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu |
 | PUT | `/cau-hinh/mo-hinh-du-bao` | `AI_DUYET` | — | — | `{ moHinhDuBao }` | `ItemResponse<CauHinh>` | 400 tham số, 409 `MO_HINH_CHUA_DAT_DIEU_KIEN` |
+| PUT | `/cau-hinh/mua-vu` | `AI_DUYET` | — | — | `SuaMucMuaVuBody` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu, 409 `AI_CHUA_CO_LICH_MUA_VU` |
 | PUT | `/cau-hinh/phuong-phap-du-bao` | `AI_DUYET` | — | — | `PhuongPhapDuBaoBody` | `ItemResponse<CauHinh>` | 400 tham số, 400 dữ liệu, 409 `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` |
 | PUT | `/cua-hang/hien-tai` | `CAU_HINH_SUA` | — | — | `CuaHangBody` | `ItemResponse<CuaHang>` | 400 tham số, 400 dữ liệu |
 | GET | `/nguoi-dung` | `NGUOI_DUNG_QUAN_LY` | — | — | — | `ItemResponse<NguoiDung[]>` | — |
@@ -304,6 +307,7 @@
 | 404 | `KHONG_TIM_THAY_PHIEU` | Không tìm thấy phiếu trả … | `handlers/banHang.ts`, `handlers/kho.ts`, `handlers/muaHang.ts`, `handlers/soQuy.ts`, `services/muaHang.ts`, `services/soQuy.ts`, `services/xuatHuy.ts` |
 | 404 | `KHONG_TIM_THAY_SAN_PHAM` | Không có hàng … | `handlers/ai.ts`, `handlers/sanPham.ts`, `services/sanPham.ts` |
 | 404 | `KHONG_TIM_THAY_THUONG_HIEU` | Không tìm thấy thương hiệu … | `services/thietLap.ts` |
+| 409 | `AI_CHUA_CO_LICH_MUA_VU` | Chưa có lịch mùa vụ từ lớp AI — chạy AI trước | `services/muaVu.ts` |
 | 409 | `AI_DANG_CHAY_NGAM` | … đang chạy ngầm — bật "hiện đề xuất" ở AI › Vận hành AI trước khi duyệt / từ chối | `handlers/ai.ts` |
 | 409 | `AI_KHONG_CHAY_DUOC` | Bản demo không chạy được lớp AI — chạy trên máy chủ backend (cd backend && npm run dev) | `handlers/ai.ts` |
 | 409 | `CA_DA_DONG` | Ca … đã kết | `services/banHang.ts` |
@@ -335,7 +339,7 @@
 | 409 | `PHIEU_THEO_CHUNG_TU` | Phiếu … do hệ thống sinh${doc.maChungTuLienQuan ?  | `services/soQuy.ts` |
 | 409 | `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` | Phương pháp này chưa đạt điều kiện trên bảng điểm AI-01 (cần ≥ 8 tuần hóa đơn, sai số thấp hơn trung bình 14 ngày ít nhất 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95) | `services/thietLap.ts` |
 | 409 | `SAI_TRANG_THAI` | Không thể chuyển … từ … sang … | `services/khuyenMai.ts` |
-| 409 | `SAO_LUU_KHONG_KHA_DUNG` | Bản demo không sao lưu — sao lưu chạy trên máy chủ backend | `handlers/thietLap.ts` |
+| 409 | `SAO_LUU_KHONG_KHA_DUNG` | Máy chủ chưa bật sao lưu | `handlers/thietLap.ts` |
 | 409 | `TON_KHO_KHONG_DU` | …: thiếu … … | `services/banHang.ts`, `services/inventory.ts` |
 | 409 | `TONG_TIEN_DA_THAY_DOI` | Khuyến mại vừa thay đổi — khách cần trả …, POS đang thu … | `services/banHang.ts` |
 | 409 | `TRUNG_MA_PLU` | Mã PLU … đã dùng cho … | `services/sanPham.ts` |
@@ -346,7 +350,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (174 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (183 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -481,6 +485,8 @@ export interface CauHinh {
     cheDoHienThi?: Partial<Record<'ai02' | 'ai03' | 'ai04', AiCheDo>>
     /** DMC-23 (S6): mô hình AI-01 huấn luyện lại quản lý đã bật; thiếu / null = mô hình mặc định. */
     moHinhDuBao?: string | null
+    /** DMC-29 (S9): mục hệ số mùa vụ / lễ tết / thời tiết chủ cửa hàng đã sửa (thay hẳn mục mặc định cùng mã). */
+    muaVu?: MucMuaVuDaSua[]
   }
   /** DMC-25: mục tiêu chạy thử (Phase 7); thiếu = mặc định MUC_TIEU_CHAY_THU_MAC_DINH. */
   chayThu?: Partial<MucTieuChayThu>
@@ -496,6 +502,31 @@ export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_
 
 /** S6: NGAM = AI tính và lưu để so với thực tế, chưa hiện cho duyệt; HIEN = hiện đề xuất. */
 export type AiCheDo = 'NGAM' | 'HIEN'
+
+/** DMC-29: Cau_hinh.ai.muaVu[]. */
+export interface MucMuaVuDaSua {
+  ma: string
+  bat: boolean
+  heSo?: HeSoNhom[]
+  giaiDoan?: GiaiDoanMuaVu[]
+  ngaySua: IsoInstant
+  nguoiSua: string
+}
+
+// ---------------------------------------------------------------- S9: mùa vụ, lễ tết, thời tiết
+/** % tăng (+) / giảm (−) của một nhóm hàng; maDanhMuc = nhóm lá / nhóm cha, '*' = mọi nhóm. */
+export interface HeSoNhom {
+  maDanhMuc: string
+  phanTram: number
+}
+
+export interface GiaiDoanMuaVu {
+  /** Ngày so với ngày sự kiện (âm = trước). */
+  tu: number
+  den: number
+  ten: string
+  heSo: HeSoNhom[]
+}
 
 export const MUC_TIEU_CHAY_THU_MAC_DINH: MucTieuChayThu = {
   giayBan5Mon: 30,
@@ -1306,6 +1337,16 @@ export interface HoaDonBody {
    * tổng − tiền cọc; không bán offline.
    */
   maDatHang?: string | null
+}
+
+/**
+ * GET /pos/hang-hay-ban — tab "Hay bán" của lưới chọn hàng nhanh trên POS (không có máy quét mã vạch — chủ dự án chốt
+ * 19/11/2026): mặt hàng bán nhiều nhất 30 ngày qua theo sổ kho; chưa đủ số bán → gợi ý theo dự báo AI-01.
+ */
+export interface PosHangHayBan {
+  nguon: 'HOA_DON' | 'DU_BAO' | 'TRONG'
+  soNgay: number
+  maSKU: string[]
 }
 
 export interface TraHang {
@@ -2302,6 +2343,48 @@ export interface AiHieuQuaKm {
   conclusionBasis: string | null
 }
 
+/** GET /ai/lich-mua-vu (S9). */
+export interface AiLichMuaVu {
+  meta: AiEnvelopeMeta | null
+  /** Hệ số có nhân vào dự báo chính không (chỉ khi dự báo chính là phương pháp thống kê trên dữ liệu cửa hàng). */
+  apDung: boolean
+  lyDo: string | null
+  thoiTiet: { nguon: string | null; layLuc: IsoInstant | null; soNgay: number; lyDo: string | null } | null
+  lich: NgayMuaVu[]
+  muc: MucMuaVu[]
+  /** Bảng đã sửa sau lượt chạy AI gần nhất → áp dụng từ lượt sau. */
+  choChayLai: boolean
+  danhMuc: Array<{ maDanhMuc: string; tenDanhMuc: string; capDo: number }>
+}
+
+export interface NgayMuaVu {
+  ngay: LocalDate
+  mua: string[]
+  suKien: Array<{ ma: string; ten: string; giaiDoan: string }>
+  thoiTiet: { nhietCao: number; luongMua: number; quyTac: string[] } | null
+  /** Nhóm hàng tăng / giảm hôm đó (đã gộp mùa × lễ × thời tiết), lớn → nhỏ theo |%|. */
+  nhom: Array<{ maDanhMuc: string; tenDanhMuc: string; phanTram: number }>
+}
+
+/** Một mục của bảng hệ số (mặc định ghép phần đã sửa hiện tại). */
+export interface MucMuaVu {
+  ma: string
+  ten: string
+  loai: LoaiMucMuaVu
+  /** Khi nào áp dụng, viết sẵn tiếng Việt ("Tháng 5–8", "15/8 âm lịch", "Mưa ≥ 30 mm"). */
+  khiNao: string
+  moTa: string | null
+  bat: boolean
+  daSua: boolean
+  ngaySua: IsoInstant | null
+  heSo: HeSoNhom[] | null
+  giaiDoan: GiaiDoanMuaVu[] | null
+  /** Bảng mặc định của mục (để so / khôi phục). */
+  macDinh: { heSo: HeSoNhom[] | null; giaiDoan: GiaiDoanMuaVu[] | null }
+}
+
+export type LoaiMucMuaVu = 'MUA' | 'LE_TET' | 'THOI_TIET'
+
 export interface AiSanPham {
   duBao: AiDuBao['sku']
   duBaoMeta: AiEnvelopeMeta | null
@@ -2358,6 +2441,15 @@ export interface CauHinhBody {
   quyTacGiamGia: CauHinh['quyTacGiamGia']
   tonKho: Pick<CauHinh['tonKho'], 'soNgayCanhBaoHetHan' | 'soNgayNgungBanTruocHSD'>
   ai: CauHinh['ai']
+}
+
+export interface SuaMucMuaVuBody {
+  ma: string
+  /** true = bỏ phần đã sửa, về bảng mặc định. */
+  khoiPhuc?: boolean
+  bat?: boolean
+  heSo?: HeSoNhom[]
+  giaiDoan?: GiaiDoanMuaVu[]
 }
 
 /** PUT /cau-hinh/phuong-phap-du-bao — khác BASELINE_MA14 chỉ bật được khi đạt điều kiện trên bảng điểm AI-01. */

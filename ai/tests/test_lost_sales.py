@@ -123,7 +123,7 @@ class TestExportReasons(unittest.TestCase):
 
     def _check(self, module, reason_key):
         env = self.env[module]
-        self.assertEqual(env["contractVersion"], "1.6")
+        self.assertEqual(env["contractVersion"], "1.7")
         by_sku = {r["sku"]: r for r in env["records"]}
         self.assertEqual(by_sku[SKU]["lostSalesCount7d"], 3)
         self.assertIn("Khách hỏi mà hết hàng 3 lần trong 7 ngày qua.", by_sku[SKU][reason_key])

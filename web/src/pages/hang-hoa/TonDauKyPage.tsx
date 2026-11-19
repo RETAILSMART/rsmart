@@ -176,7 +176,7 @@ export function TonDauKyPage() {
             <Alert
               type="warning"
               showIcon
-              title={`Database còn ${s.soLoMoPhong.toLocaleString('vi-VN')} lô hàng mô phỏng (dữ liệu demo)`}
+              title={`Database còn ${s.soLoMoPhong.toLocaleString('vi-VN')} lô hàng mô phỏng`}
               description="Trước khi bán thật, khởi tạo database chế độ bán thật (bỏ tồn mô phỏng): ./database/local/rsmart-mongo.sh init-db --ban-that — rồi nhập tồn đầu kỳ ở đây."
             />
           ) : null}

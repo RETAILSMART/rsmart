@@ -35,7 +35,7 @@ export function SaoLuuPage() {
         <Alert
           type="info"
           showIcon
-          title="Bản demo không sao lưu — sao lưu chạy trên máy chủ backend (cd backend && npm start)."
+          title="Máy chủ chưa bật sao lưu — sao lưu chạy trên máy chủ (cd backend && npm start)."
         />
       ) : null}
       {d ? (

@@ -10,10 +10,12 @@ import {
   PHUONG_THUC_THANH_TOAN,
   type PhuongThucThanhToan,
   type TraHang,
+  type PosHangHayBan,
 } from '../../api/types.ts'
-import { isValidLocalDate } from '../../domain/date.ts'
+import { addDays, isValidLocalDate } from '../../domain/date.ts'
 import { addDecimal } from '../../domain/decimal.ts'
-import { collection, find } from '../db.ts'
+import { collection, find, groupSum } from '../db.ts'
+import { loadEnvelope } from '../extraData.ts'
 import type { CaLamViecRecord, HoaDonRecord, TraHangRecord } from '../records.ts'
 import {
   cancelHoaDon,
@@ -43,6 +45,7 @@ import {
   readJsonBody,
   requiresApproverPassword,
   runWrite,
+  serverToday,
   simulateLatency,
 } from './http.ts'
 
@@ -424,6 +427,59 @@ export const banHangHandlers = [
               0,
             ),
           },
+        },
+      })
+    },
+  ),
+  // Lưới chọn hàng nhanh trên POS: hàng bán nhiều nhất 30 ngày (sổ kho, đọc theo index); < 10 mặt hàng → dự báo AI-01
+  http.get<PathParams, DefaultBodyType, ItemResponse<PosHangHayBan> | ApiErrorBody>(
+    apiPath('/pos/hang-hay-ban'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'BAN_HANG' })
+      if (session instanceof Response) return session
+      const SO_NGAY = 30
+      const TOI_DA = 48
+      const den = serverToday()
+      const rows = await groupSum(
+        'The_kho',
+        { ngayNghiepVu: { gte: addDays(den, -SO_NGAY), lte: den }, loaiGiaoDich: ['BAN_HANG'] },
+        ['maSKU'],
+        ['soLuongThayDoi'],
+      )
+      const sold = rows
+        .map((r) => ({ maSKU: String(r.key.maSKU), sl: -Number(r.sums.soLuongThayDoi) }))
+        .filter((r) => r.sl > 0)
+        .sort((a, b) => b.sl - a.sl || a.maSKU.localeCompare(b.maSKU))
+      if (sold.length >= 10)
+        return HttpResponse.json<ItemResponse<PosHangHayBan>>({
+          data: { nguon: 'HOA_DON', soNgay: SO_NGAY, maSKU: sold.slice(0, TOI_DA).map((r) => r.maSKU) },
+        })
+      const [env, sanPham] = await Promise.all([loadEnvelope('AI-01'), collection('San_pham')])
+      // envelope cũ còn mã cũ (SP_201) → đổi sang mã rsmart; chỉ gợi ý hàng thường đang kinh doanh
+      const maMoi = new Map<string, string>()
+      for (const sp of sanPham)
+        if (sp.dangKinhDoanh && sp.loaiHang === 'HANG_HOA')
+          for (const k of [sp.maSKU, ...sp.maSKUCu]) maMoi.set(k, sp.maSKU)
+      const byForecast = new Map<string, number>()
+      for (const r of (env?.records ?? []) as Array<{
+        sku?: string
+        horizon?: number
+        expectedUnits?: number
+      }>) {
+        const m = r.sku ? maMoi.get(r.sku) : undefined
+        if (m && r.horizon === 1 && typeof r.expectedUnits === 'number')
+          byForecast.set(m, (byForecast.get(m) ?? 0) + r.expectedUnits)
+      }
+      const goiY = [...byForecast.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([sku]) => sku)
+      const ds = [...new Set([...sold.map((r) => r.maSKU), ...goiY])].slice(0, TOI_DA)
+      return HttpResponse.json<ItemResponse<PosHangHayBan>>({
+        data: {
+          nguon: ds.length ? (sold.length ? 'HOA_DON' : 'DU_BAO') : 'TRONG',
+          soNgay: SO_NGAY,
+          maSKU: ds,
         },
       })
     },

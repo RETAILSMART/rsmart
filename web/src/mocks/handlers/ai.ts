@@ -8,6 +8,7 @@ import type {
   PhuongPhapDuBao,
   AiEnvelopeMeta,
   AiHieuQuaKm,
+  AiLichMuaVu,
   AiModuleId,
   AiSanPham,
   AiTongQuan,
@@ -34,6 +35,7 @@ import {
   loadEnvelope,
 } from '../extraData.ts'
 import { canhBaoVanHanh, chapNhan, cheDoHieuLuc } from '../services/aiVanHanh.ts'
+import { lichMuaVu } from '../services/muaVu.ts'
 import {
   AI_DUYET_COLLECTIONS,
   type AiRefData,
@@ -596,6 +598,24 @@ export const aiHandlers = [
       if (out instanceof Response) return out
       return HttpResponse.json<ItemResponse<{ soDeXuat: number }>>({
         data: { soDeXuat: input.maBanGhi.length },
+      })
+    },
+  ),
+
+  // S9 — lịch mùa vụ 60 ngày + bảng hệ số (mặc định ghép phần chủ cửa hàng đã sửa)
+  http.get<PathParams, DefaultBodyType, ItemResponse<AiLichMuaVu> | ApiErrorBody>(
+    apiPath('/ai/lich-mua-vu'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'AI_XEM' })
+      if (session instanceof Response) return session
+      const [env, cfg, danhMuc] = await Promise.all([
+        loadEnvelope('AI-01'),
+        collection('Cau_hinh'),
+        collection('Danh_muc'),
+      ])
+      return HttpResponse.json<ItemResponse<AiLichMuaVu>>({
+        data: { meta: env ? await metaOf(env) : null, ...lichMuaVu(env, cfg[0], danhMuc) },
       })
     },
   ),

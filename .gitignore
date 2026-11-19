@@ -34,6 +34,8 @@ ai/data/processed/favorita/
 ai/outputs/
 # Bản cache dữ liệu rsmart AI đọc lần gần nhất (sẽ chứa dữ liệu vận hành thật — không commit)
 ai/data/processed/rsmart_snapshot.json
+ai/data/processed/thoi_tiet_du_bao.json
+ai/data/processed/rsmart_khoi_dong/
 
 # ---- File nén gốc (chứa .env cũ có mật khẩu) ----
 *.zip

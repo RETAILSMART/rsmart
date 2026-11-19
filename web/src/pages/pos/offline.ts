@@ -12,7 +12,7 @@ import { ApiError } from '../../api/client.ts'
 import type { HoaDon, HoaDonBody, SanPhamListItem } from '../../api/types.ts'
 import { type IsoInstant, businessDate } from '../../domain/date.ts'
 import { mulDecimal } from '../../domain/decimal.ts'
-import { matchesQuery, normalizeVi, sanPhamSearchText } from '../../domain/text.ts'
+import { normalizeVi, sanPhamMatch } from '../../domain/text.ts'
 import type { PosTab, TabPricing } from './posStore.ts'
 
 /** Cảnh báo khi hóa đơn chưa gửi cũ hơn số giờ này (máy chủ chỉ nhận trong 24 giờ) hoặc nhiều hơn số hóa đơn này. */
@@ -288,7 +288,12 @@ export function offlineWarnings(s: OfflineSnapshot, now: IsoInstant): OfflineWar
 /** Tìm như máy chủ (tên không dấu, mã, mã vạch…), tối đa `limit` kết quả, theo mã hàng. */
 export function searchCatalog(items: readonly SanPhamListItem[], q: string, limit = 10): SanPhamListItem[] {
   if (!normalizeVi(q)) return []
-  return items.filter((sp) => matchesQuery(sanPhamSearchText(sp), q)).slice(0, limit)
+  const ranked = items.map((sp) => ({ sp, r: sanPhamMatch(sp, q) })).filter((x) => x.r > 0)
+  // sort ổn định: khớp đủ từ trước, gõ tắt sau — cùng thứ tự với máy chủ
+  return ranked
+    .sort((a, b) => b.r - a.r)
+    .map((x) => x.sp)
+    .slice(0, limit)
 }
 
 // ---------------------------------------------------------------- Hóa đơn tạm (in cho khách khi mất mạng)

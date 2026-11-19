@@ -99,6 +99,86 @@ body {
   }
 }
 
+/* POS — lưới chọn hàng nhanh (không có máy quét mã vạch) */
+.rs-quick {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 6px 8px 8px;
+  background: #fafafa;
+}
+.rs-quick-tabs {
+  margin-top: 4px;
+}
+.rs-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 6px;
+  max-height: 252px;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+.rs-quick-tile {
+  position: relative;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background: #fff;
+}
+.rs-quick-tile:hover {
+  border-color: #16a34a;
+}
+.rs-quick-tile.is-het {
+  background: #f5f5f5;
+}
+.rs-quick-add {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 22px 6px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.rs-quick-add:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.rs-quick-name {
+  font-size: 13px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rs-quick-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: #15803d;
+  margin-top: 4px;
+}
+.rs-quick-out {
+  color: #c2410c;
+  font-weight: 500;
+}
+.rs-quick-pin {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.rs-quick-pin[aria-pressed='true'] {
+  color: #ea580c;
+}
+
 /* Hóa đơn in khổ 80 mm */
 .rs-receipt {
   width: 72mm;

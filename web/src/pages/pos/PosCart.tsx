@@ -299,7 +299,9 @@ export function PosCart({
           onClick: () => onSelect(l.key),
           style: l.key === selectedKey ? { background: BRAND.greenBg } : undefined,
         })}
-        locale={{ emptyText: <EmptyState title="Chưa có hàng — quét mã vạch hoặc gõ tên hàng (F2)" /> }}
+        locale={{
+          emptyText: <EmptyState title="Chưa có hàng — bấm ô hàng ở Chọn nhanh hoặc tìm hàng (F2)" />,
+        }}
       />
       {pricing?.quaTang.length ? <GiftRows gifts={pricing.quaTang} /> : null}
     </>

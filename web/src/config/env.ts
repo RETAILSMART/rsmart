@@ -15,7 +15,7 @@ function rawEnv(): RawEnv {
 const raw = rawEnv()
 
 export const ENV = {
-  /** true (mặc định): dùng API giả lập MSW trên dữ liệu demo. false: gọi backend thật (Phase 5). */
+  /** true: API trong bộ nhớ (MSW) — CHỈ cho kiểm thử tự động / `npm run dev:kiem-thu`. false: hệ thống thật (npm run dev, bản build). */
   useMock: raw.VITE_USE_MOCK !== 'false',
   /** Ngày "hôm nay" cố định cho demo (YYYY-MM-DD). Trống = theo đồng hồ, giờ Việt Nam. */
   demoToday: raw.VITE_DEMO_TODAY ? raw.VITE_DEMO_TODAY : null,

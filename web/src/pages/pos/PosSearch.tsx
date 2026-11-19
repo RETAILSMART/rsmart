@@ -86,7 +86,7 @@ export const PosSearch = forwardRef<
       defaultActiveFirstOption={false}
       allowClear
       prefix={<BarcodeOutlined aria-hidden="true" />}
-      placeholder="Tìm hàng (F2): gõ tên không dấu, mã hàng hoặc quét mã vạch"
+      placeholder="Tìm hàng (F2): gõ tên không dấu, chữ cái đầu (VD sttt), mã hàng"
       aria-label="Tìm hàng hoặc quét mã vạch"
       size="large"
       style={{ width: '100%' }}

@@ -51,6 +51,7 @@ import type { DonDatDaTai } from './donDat.ts'
 import { LayDonDatModal } from './LayDonDatModal.tsx'
 import { PaymentModal } from './PaymentModal.tsx'
 import { PosCart } from './PosCart.tsx'
+import { PosQuickPick } from './PosQuickPick.tsx'
 import { PosSearch, type PosSearchHandle } from './PosSearch.tsx'
 import {
   type PosState,
@@ -397,6 +398,7 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
               catalog={catalog.items}
               onNetworkError={onSearchNetworkError}
             />
+            <PosQuickPick catalog={catalog.items} onAdd={(sp) => add(sp)} offline={offline} />
             <Tabs
               type="editable-card"
               size="small"

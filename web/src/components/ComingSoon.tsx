@@ -13,8 +13,8 @@ export function ComingSoon({ label, phase }: { label: string; phase: string }) {
         title={label}
         subTitle={`Màn hình này sẽ được xây ở ${phase} (xem plan.md).`}
         extra={
-          <Button type="primary" onClick={() => navigate('/thiet-lap/giao-dien')}>
-            Xem trang Giao diện & màu sắc
+          <Button type="primary" onClick={() => navigate('/')}>
+            Về Tổng quan
           </Button>
         }
       />

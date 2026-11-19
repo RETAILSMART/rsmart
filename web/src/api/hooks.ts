@@ -134,6 +134,9 @@ import type {
   AiCheDoModule,
   AiModuleDeXuat,
   AiVanHanh,
+  AiLichMuaVu,
+  SuaMucMuaVuBody,
+  PosHangHayBan,
   SaoLuuTrangThai,
   TonDauKyDong,
   TonDauKyDongKetQua,
@@ -1588,6 +1591,35 @@ export function useDoiCheDoAi() {
   return useMutation({
     mutationFn: (body: { module: AiModuleDeXuat; cheDo: AiCheDo }) =>
       apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/che-do-ai', body).then((r) => r.data),
+    onSuccess: invalidate,
+  })
+}
+
+// ---------------------------------------------------------------- POS: lưới chọn hàng nhanh
+export function usePosHangHayBan(enabled = true) {
+  return useQuery({
+    queryKey: ['pos', 'hang-hay-ban'] as const,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<PosHangHayBan>>('/pos/hang-hay-ban', undefined, signal).then((r) => r.data),
+    enabled,
+    staleTime: 10 * 60_000,
+  })
+}
+
+// ---------------------------------------------------------------- S9: lịch mùa vụ
+export function useAiLichMuaVu() {
+  return useQuery({
+    queryKey: ['ai', 'lich-mua-vu'] as const,
+    queryFn: ({ signal }) =>
+      apiGet<ItemResponse<AiLichMuaVu>>('/ai/lich-mua-vu', undefined, signal).then((r) => r.data),
+  })
+}
+
+export function useSuaMucMuaVu() {
+  const invalidate = useInvalidate(['cau-hinh', 'ai'])
+  return useMutation({
+    mutationFn: (body: SuaMucMuaVuBody) =>
+      apiSend<ItemResponse<CauHinh>>('PUT', '/cau-hinh/mua-vu', body).then((r) => r.data),
     onSuccess: invalidate,
   })
 }

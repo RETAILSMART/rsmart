@@ -27,7 +27,6 @@ import { XuatHuyEditorPage } from '../pages/kho/XuatHuyEditorPage.tsx'
 import { XuatHuyListPage } from '../pages/kho/XuatHuyListPage.tsx'
 import { NotFoundPage } from '../pages/NotFoundPage.tsx'
 import { RouteErrorPage } from '../pages/RouteErrorPage.tsx'
-import { GiaoDienPage } from '../pages/thiet-lap/GiaoDienPage.tsx'
 import { SaoLuuPage } from '../pages/thiet-lap/SaoLuuPage.tsx'
 import { MaVachGiaPage } from '../pages/hang-hoa/MaVachGiaPage.tsx'
 import { TonDauKyPage } from '../pages/hang-hoa/TonDauKyPage.tsx'
@@ -50,6 +49,7 @@ import {
 import { CanhBaoTonKhoPage, DuBaoPage, HieuQuaKhuyenMaiPage } from '../pages/ai/AiPages.tsx'
 import { DeXuatGiamGiaPage } from '../pages/ai/DeXuatGiamGiaPage.tsx'
 import { DeXuatNhapPage } from '../pages/ai/DeXuatNhapPage.tsx'
+import { LichMuaVuPage } from '../pages/ai/LichMuaVuPage.tsx'
 import { VanHanhAiPage } from '../pages/ai/VanHanhAiPage.tsx'
 import { type NavLeaf, NAV_LEAVES, POS_NAV } from './navigation.ts'
 
@@ -66,6 +66,7 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/ai/de-xuat-nhap-hang': <DeXuatNhapPage />,
   '/ai/de-xuat-giam-gia': <DeXuatGiamGiaPage />,
   '/ai/hieu-qua-khuyen-mai': <HieuQuaKhuyenMaiPage />,
+  '/ai/lich-mua-vu': <LichMuaVuPage />,
   '/ai/van-hanh': <VanHanhAiPage />,
   '/thiet-lap/cua-hang': <CuaHangPage />,
   '/thiet-lap/sao-luu': <SaoLuuPage />,
@@ -92,7 +93,6 @@ const IMPLEMENTED: Record<string, ReactNode> = {
   '/so-quy/doi-soat-chuyen-khoan': <DoiSoatChuyenKhoanPage />,
   '/ban-hang': <PosPage />,
   '/ban-hang/ket-ca': <KetCaPage />,
-  '/thiet-lap/giao-dien': <GiaoDienPage />,
 }
 
 const relative = (path: string, base: string) => path.slice(base.length).replace(/^\//, '')

@@ -478,7 +478,7 @@ export function KhachHangListPage() {
           <ProvenanceBanner
             isSynthetic
             message="Có khách hàng mô phỏng — tên và số điện thoại sinh ngẫu nhiên, không dùng để liên hệ."
-            description="Lịch sử mua demo sẽ sinh ở Sprint UI-4. Chưa hỗ trợ ghi nợ và tích điểm (theo quyết định của cửa hàng)."
+            description="Không hỗ trợ ghi nợ và tích điểm (theo quyết định của cửa hàng)."
           />
         ) : null
       }

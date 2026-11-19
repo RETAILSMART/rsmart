@@ -177,6 +177,8 @@ export interface CauHinh {
     cheDoHienThi?: Partial<Record<'ai02' | 'ai03' | 'ai04', AiCheDo>>
     /** DMC-23 (S6): mô hình AI-01 huấn luyện lại quản lý đã bật; thiếu / null = mô hình mặc định. */
     moHinhDuBao?: string | null
+    /** DMC-29 (S9): mục hệ số mùa vụ / lễ tết / thời tiết chủ cửa hàng đã sửa (thay hẳn mục mặc định cùng mã). */
+    muaVu?: MucMuaVuDaSua[]
   }
   /** DMC-25: mục tiêu chạy thử (Phase 7); thiếu = mặc định MUC_TIEU_CHAY_THU_MAC_DINH. */
   chayThu?: Partial<MucTieuChayThu>
@@ -1555,6 +1557,85 @@ export interface AiChapNhan {
   tyLeChapNhan28: number | null
   tyLeChapNhan: number | null
   lyDoTuChoi: Array<{ lyDo: string; soLan: number }>
+}
+
+/**
+ * GET /pos/hang-hay-ban — tab "Hay bán" của lưới chọn hàng nhanh trên POS (không có máy quét mã vạch — chủ dự án chốt
+ * 19/11/2026): mặt hàng bán nhiều nhất 30 ngày qua theo sổ kho; chưa đủ số bán → gợi ý theo dự báo AI-01.
+ */
+export interface PosHangHayBan {
+  nguon: 'HOA_DON' | 'DU_BAO' | 'TRONG'
+  soNgay: number
+  maSKU: string[]
+}
+
+// ---------------------------------------------------------------- S9: mùa vụ, lễ tết, thời tiết
+/** % tăng (+) / giảm (−) của một nhóm hàng; maDanhMuc = nhóm lá / nhóm cha, '*' = mọi nhóm. */
+export interface HeSoNhom {
+  maDanhMuc: string
+  phanTram: number
+}
+export interface GiaiDoanMuaVu {
+  /** Ngày so với ngày sự kiện (âm = trước). */
+  tu: number
+  den: number
+  ten: string
+  heSo: HeSoNhom[]
+}
+/** DMC-29: Cau_hinh.ai.muaVu[]. */
+export interface MucMuaVuDaSua {
+  ma: string
+  bat: boolean
+  heSo?: HeSoNhom[]
+  giaiDoan?: GiaiDoanMuaVu[]
+  ngaySua: IsoInstant
+  nguoiSua: string
+}
+export type LoaiMucMuaVu = 'MUA' | 'LE_TET' | 'THOI_TIET'
+/** Một mục của bảng hệ số (mặc định ghép phần đã sửa hiện tại). */
+export interface MucMuaVu {
+  ma: string
+  ten: string
+  loai: LoaiMucMuaVu
+  /** Khi nào áp dụng, viết sẵn tiếng Việt ("Tháng 5–8", "15/8 âm lịch", "Mưa ≥ 30 mm"). */
+  khiNao: string
+  moTa: string | null
+  bat: boolean
+  daSua: boolean
+  ngaySua: IsoInstant | null
+  heSo: HeSoNhom[] | null
+  giaiDoan: GiaiDoanMuaVu[] | null
+  /** Bảng mặc định của mục (để so / khôi phục). */
+  macDinh: { heSo: HeSoNhom[] | null; giaiDoan: GiaiDoanMuaVu[] | null }
+}
+export interface NgayMuaVu {
+  ngay: LocalDate
+  mua: string[]
+  suKien: Array<{ ma: string; ten: string; giaiDoan: string }>
+  thoiTiet: { nhietCao: number; luongMua: number; quyTac: string[] } | null
+  /** Nhóm hàng tăng / giảm hôm đó (đã gộp mùa × lễ × thời tiết), lớn → nhỏ theo |%|. */
+  nhom: Array<{ maDanhMuc: string; tenDanhMuc: string; phanTram: number }>
+}
+/** GET /ai/lich-mua-vu (S9). */
+export interface AiLichMuaVu {
+  meta: AiEnvelopeMeta | null
+  /** Hệ số có nhân vào dự báo chính không (chỉ khi dự báo chính là phương pháp thống kê trên dữ liệu cửa hàng). */
+  apDung: boolean
+  lyDo: string | null
+  thoiTiet: { nguon: string | null; layLuc: IsoInstant | null; soNgay: number; lyDo: string | null } | null
+  lich: NgayMuaVu[]
+  muc: MucMuaVu[]
+  /** Bảng đã sửa sau lượt chạy AI gần nhất → áp dụng từ lượt sau. */
+  choChayLai: boolean
+  danhMuc: Array<{ maDanhMuc: string; tenDanhMuc: string; capDo: number }>
+}
+export interface SuaMucMuaVuBody {
+  ma: string
+  /** true = bỏ phần đã sửa, về bảng mặc định. */
+  khoiPhuc?: boolean
+  bat?: boolean
+  heSo?: HeSoNhom[]
+  giaiDoan?: GiaiDoanMuaVu[]
 }
 
 /** GET /ai/van-hanh (S6). `theoDoi` = ai_monitoring.json do lớp AI ghi (chấm đề xuất ngầm, lệch dữ liệu, huấn luyện lại). */

@@ -49,33 +49,6 @@ test('khung ứng dụng: header, cửa hàng từ API, menu, điều hướng',
   if (log.warnings.length) console.log('Cảnh báo console:\n' + log.warnings.join('\n'))
 })
 
-test('trang Giao diện & màu sắc: dữ liệu thật, font tiếng Việt, tìm kiếm', async ({ page }) => {
-  const log = watchConsole(page)
-  await page.goto('/thiet-lap/giao-dien')
-  await expect(page.locator('tr[data-row-key]')).toHaveCount(20)
-  await expect(page.getByText('696 sản phẩm')).toBeVisible()
-  await page.evaluate(() => document.fonts.ready)
-  expect(
-    await page.evaluate(() => document.fonts.check('16px "Be Vietnam Pro"', 'Đặng Thị Huyền Trang')),
-  ).toBe(true)
-  await page.screenshot({ path: `${SHOTS}/03-giao-dien-1366.png`, fullPage: true })
-
-  await page.getByRole('searchbox', { name: 'Tìm hàng hóa' }).fill('bia lon')
-  await page.getByRole('searchbox', { name: 'Tìm hàng hóa' }).press('Enter')
-  await expect(page.getByText('6 sản phẩm')).toBeVisible()
-  await expect(page.locator('tr[data-row-key]')).toHaveCount(6)
-  await page.locator('tr[data-row-key]').last().scrollIntoViewIfNeeded()
-  await page.screenshot({ path: `${SHOTS}/04-tim-bia-1366.png` })
-
-  await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.goto('/thiet-lap/giao-dien')
-  await expect(page.locator('tr[data-row-key]')).toHaveCount(20)
-  await page.screenshot({ path: `${SHOTS}/05-giao-dien-1920.png` })
-
-  expect(log.errors, log.errors.join('\n')).toEqual([])
-  if (log.warnings.length) console.log('Cảnh báo console:\n' + log.warnings.join('\n'))
-})
-
 test('màn hình POS dùng bố cục riêng', async ({ page }) => {
   const log = watchConsole(page)
   await page.goto('/ban-hang')
@@ -92,7 +65,7 @@ test('hàng hóa: danh sách, lọc nhóm hàng, mở chi tiết, xuất CSV', a
   await expect(page.locator('tr[data-row-key]')).toHaveCount(20)
   const summary = page.getByRole('status', { name: 'Tổng hợp' })
   await expect(summary).toContainText('696 hàng hóa')
-  await expect(page.getByText(/Dữ liệu demo — tồn kho/)).toBeVisible()
+  await expect(page.getByText(/Còn dữ liệu mô phỏng — tồn kho/)).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/07-hang-hoa-1366.png` })
 
   // Lọc nhóm hàng qua cây (tìm "bia" trong ô tìm nhóm)
