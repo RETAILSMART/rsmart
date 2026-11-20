@@ -4,28 +4,27 @@ import { Link } from 'react-router'
 import type { AiCheDoModule, AiEnvelopeMeta, AiPhanHoi } from '../../api/types.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { formatInstant, formatLocalDate } from '../../domain/date.ts'
+import { thongDiepAi } from './aiThongDiep.ts'
 
 /**
- * Nhãn nguồn gốc cho MỌI màn hình AI (CLAUDE.md §10, INV-02, INV-11): huy hiệu "Dữ liệu mô phỏng", thời điểm sinh,
- * dữ liệu tới ngày, model, cảnh báo dữ liệu cũ (> Cau_hinh.ai.soGioCanhBaoDuLieuCu giờ, cờ do máy chủ tính) và
- * cảnh báo của chính module AI. AI chỉ đề xuất — mọi hành động do người có quyền duyệt.
+ * Khung thông tin đầu MỌI màn hình AI (CLAUDE.md §10, INV-02, INV-11) — viết cho chủ cửa hàng / nhân viên (20/11/2026):
+ * số liệu ước tính hay thật, cập nhật lúc nào, dựa trên số bán tới ngày nào; kết quả cũ thì nói cách xử lý; "Điều cần
+ * biết" diễn giải cảnh báo của AI thành câu dễ hiểu + việc nên làm. Thông tin kỹ thuật (mô hình, nguồn, cảnh báo gốc)
+ * gấp trong "Chi tiết kỹ thuật". AI chỉ đề xuất — mọi hành động do người có quyền duyệt.
  */
 export function AiEnvelopeBanner({ meta }: { meta: AiEnvelopeMeta }) {
+  const thongDiep = thongDiepAi(meta)
   const facts = (
     <Flex gap="2px 16px" wrap style={{ fontSize: 13 }}>
       <span>
-        Sinh lúc <b className="rs-num">{formatInstant(meta.generatedAt)}</b>
+        Cập nhật lúc <b className="rs-num">{formatInstant(meta.generatedAt)}</b>
       </span>
-      <span>
-        Dữ liệu tới <b className="rs-num">{meta.dataAsOf ? formatLocalDate(meta.dataAsOf) : '—'}</b>
-      </span>
-      <span>
-        Ngày đánh giá <b className="rs-num">{formatLocalDate(meta.evaluationDate)}</b>
-      </span>
-      <span>
-        Model <span className="rs-mono">{meta.modelVersion}</span>
-      </span>
-      <span>Chỉ đề xuất — cần người có quyền duyệt</span>
+      {meta.dataAsOf ? (
+        <span>
+          Theo số bán tới ngày <b className="rs-num">{formatLocalDate(meta.dataAsOf)}</b>
+        </span>
+      ) : null}
+      <span>AI chỉ gợi ý — người có quyền xem và duyệt mới thực hiện</span>
     </Flex>
   )
   return (
@@ -35,36 +34,84 @@ export function AiEnvelopeBanner({ meta }: { meta: AiEnvelopeMeta }) {
           type="warning"
           showIcon
           role="note"
-          title="Dữ liệu mô phỏng — AI được huấn luyện trên dữ liệu giả lập, chưa phải số liệu thật của cửa hàng"
-          description={facts}
+          title="Số liệu AI đang là ước tính — xem như gợi ý tham khảo"
+          description={
+            <Flex vertical gap={4}>
+              <span>
+                Cửa hàng chưa có đủ số bán thật, nên AI dựa trên số bán ước tính và kinh nghiệm bán lẻ chung.
+                Hãy kiểm tra lại trước khi duyệt; AI sẽ chính xác dần khi cửa hàng bán thật.
+              </span>
+              {facts}
+            </Flex>
+          }
         />
       ) : (
-        <Alert type="info" showIcon role="note" title="Đề xuất của AI" description={facts} />
+        <Alert type="info" showIcon role="note" title="Gợi ý của AI" description={facts} />
       )}
       {meta.stale ? (
         <Alert
           type="error"
           showIcon
           role="alert"
-          title={`Kết quả AI cũ hơn ${meta.soGioCanhBao} giờ (AI_OUTPUT_STALE)`}
-          description={`Sinh lúc ${formatInstant(meta.generatedAt)}. Số liệu có thể không còn đúng — kiểm tra lịch chạy AI 02:00 hằng ngày.`}
+          title="Kết quả AI đã cũ — số liệu có thể không còn đúng"
+          description={
+            <span>
+              Lần cập nhật cuối: {formatInstant(meta.generatedAt)} (quá {meta.soGioCanhBao} giờ). AI tự chạy
+              lúc 2 giờ sáng mỗi ngày — máy chủ cần bật lúc đó. Muốn cập nhật ngay:{' '}
+              <Link to="/ai/van-hanh">AI › Vận hành AI</Link> → "Chạy AI ngay".
+            </span>
+          }
+        />
+      ) : null}
+      {thongDiep.length ? (
+        <Alert
+          type={thongDiep.some((t) => t.loai === 'warning') ? 'warning' : 'info'}
+          showIcon
+          role="note"
+          title="Điều cần biết"
+          description={
+            <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+              {thongDiep.map((t) => (
+                <li key={t.noiDung}>
+                  {t.noiDung}
+                  {t.viec ? (
+                    <>
+                      {' '}
+                      <Link to={t.viec.den}>{t.viec.nhan} →</Link>
+                    </>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          }
         />
       ) : null}
       {meta.warnings.length ? (
         <Collapse
           size="small"
+          ghost
           items={[
             {
               key: 'w',
-              label: `Cảnh báo của module ${meta.moduleId} (${meta.warnings.length})`,
+              label: (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  Chi tiết kỹ thuật (cho người quản trị hệ thống)
+                </Typography.Text>
+              ),
               children: (
-                <ul style={{ margin: 0, paddingInlineStart: 18 }}>
-                  {meta.warnings.map((w) => (
-                    <li key={w}>
-                      <Typography.Text type="secondary">{w}</Typography.Text>
-                    </li>
-                  ))}
-                </ul>
+                <Flex vertical gap={4} style={{ fontSize: 12 }}>
+                  <Typography.Text type="secondary">
+                    {meta.moduleId} · mô hình <span className="rs-mono">{meta.modelVersion}</span> · nguồn{' '}
+                    <span className="rs-mono">{meta.provenance}</span>
+                  </Typography.Text>
+                  <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                    {meta.warnings.map((w) => (
+                      <li key={w}>
+                        <Typography.Text type="secondary">{w}</Typography.Text>
+                      </li>
+                    ))}
+                  </ul>
+                </Flex>
               ),
             },
           ]}
@@ -81,10 +128,10 @@ export function SyntheticBadge({ meta }: { meta: AiEnvelopeMeta | null | undefin
     <Flex gap={6} wrap>
       {meta.isSynthetic ? (
         <BrandTag tone="orange" icon={<RobotOutlined />}>
-          Dữ liệu mô phỏng
+          Số liệu ước tính
         </BrandTag>
       ) : null}
-      {meta.stale ? <BrandTag tone="red">Cũ hơn {meta.soGioCanhBao} giờ</BrandTag> : null}
+      {meta.stale ? <BrandTag tone="red">Kết quả AI đã cũ</BrandTag> : null}
     </Flex>
   )
 }

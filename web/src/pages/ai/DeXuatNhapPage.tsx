@@ -260,7 +260,9 @@ export function DeXuatNhapPage() {
           </Flex>
         ) : (
           <Typography.Text type="secondary">
-            Bạn chỉ có quyền xem — quản lý / chủ cửa hàng duyệt đề xuất.
+            {can('AI_DUYET')
+              ? 'Đang chạy ngầm — bật "Hiện" ở AI › Vận hành AI để duyệt.'
+              : 'Bạn chỉ có quyền xem — quản lý / chủ cửa hàng duyệt đề xuất.'}
           </Typography.Text>
         )}
       </Flex>
@@ -283,7 +285,7 @@ export function DeXuatNhapPage() {
             qText || uuTien.length
               ? 'Không có đề xuất khớp bộ lọc'
               : cheDo === 'can-nhap'
-                ? 'Không có đề xuất nào cần duyệt — xem "Cảnh báo của module" ở trên để biết vì sao (VD: dữ liệu bán cũ)'
+                ? 'Không có đề xuất nào cần duyệt — xem "Điều cần biết" ở trên để biết vì sao (VD: số bán đã cũ)'
                 : 'Không có đề xuất nào trong chế độ này'
           }
         />
