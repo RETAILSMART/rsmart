@@ -76,7 +76,6 @@ retailsmart/                      ← thư mục làm việc hiện tại
     ├── data/processed/{danang_weather_cleaned,vietnam_holidays}.csv
     ├── outputs/ai0{1..5}_*.json + export_status.json ← envelope mà backend đọc
     ├── reports/                  ← báo cáo markdown + snapshot CSV
-    ├── notebooks/01_data_preprocessing.ipynb      ← file rỗng (0 byte)
     ├── data/raw/kiotviet/ + data/processed/kiotviet/ ← S7: hóa đơn KiotViet 09/2026 của cửa hàng khác + bộ kéo dài (gitignore)
     ├── tests/                    ← 349 test unittest (database/seed + bộ hóa đơn mẫu tests/fixtures/rsmart_hoa_don_mau.json.gz, không cần MongoDB), PASS toàn bộ (~10 giây)
     └── legacy/                   ← pipeline Favorita (Ecuador) tách khỏi src/ ngày 16/11 (F-15) + 5 test riêng
