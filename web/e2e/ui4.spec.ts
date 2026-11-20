@@ -63,7 +63,7 @@ test('DoD 3 — Tổng quan khớp số liệu Báo cáo cuối ngày', async ({
 test('DoD 1 — duyệt đề xuất AI-04 tạo Đặt hàng nhập NHÁP', async ({ page }) => {
   const errors = watchConsole(page)
   await page.goto('/ai/de-xuat-nhap-hang')
-  await expect(page.getByText(/Số liệu AI đang là ước tính/)).toBeVisible()
+  await expect(page.getByText(/Lưu ý: số liệu ước tính/)).toBeVisible()
   const box = page.locator('input[type="checkbox"][aria-label^="Chọn "]:not([disabled])').first()
   await box.check()
   await page.waitForTimeout(300)

@@ -19,6 +19,8 @@ import {
   AI_LOAI_CANH_BAO_PHU,
   type AiBangDiem,
   type AiCanhBaoTonKho,
+  type AiDuBaoMatHang,
+  type AiDuBaoNhom,
   type AiHieuQuaKm,
   type AiMucCanhBao,
   type PhuongPhapDuBao,
@@ -83,7 +85,7 @@ export function DuBaoPage() {
   return (
     <PageContainer
       title="Dự báo nhu cầu (AI-01)"
-      description="Lịch sử 28 ngày và dự báo 7 ngày tới theo từng mặt hàng; mặc định là tổng cửa hàng."
+      description="7 ngày tới mỗi nhóm hàng bán được bao nhiêu, mặt hàng nào có thể thiếu; chọn một mặt hàng để xem biểu đồ từng ngày."
       extra={
         <Flex gap={8} wrap style={{ maxWidth: '100%' }}>
           <div style={{ width: 340, maxWidth: '100%' }}>
@@ -101,6 +103,7 @@ export function DuBaoPage() {
       {d ? (
         <>
           <AiEnvelopeBanner meta={d.meta} />
+          {!sku ? <DuBaoNhomCard nhom={d.nhom} onPick={(m) => patch({ maSKU: m })} /> : null}
           <Card
             size="small"
             title={
@@ -112,7 +115,7 @@ export function DuBaoPage() {
                   </Typography.Text>
                 </span>
               ) : (
-                'Tổng cửa hàng (mọi mặt hàng, đơn vị cơ bản)'
+                'Tổng cửa hàng theo ngày (cộng mọi mặt hàng, đơn vị cơ bản)'
               )
             }
           >
@@ -125,7 +128,7 @@ export function DuBaoPage() {
                 groups={[
                   { key: 'lichSu', label: histLabel, color: BRAND.green },
                   { key: 'duBao', label: nhanDuBao(d.phuongPhap), color: BRAND.chartAlt },
-                  ...(coP90 ? [{ key: 'p90', label: 'Mức cao (P90)', color: BRAND.orange }] : []),
+                  ...(coP90 ? [{ key: 'p90', label: 'Ngày bán mạnh', color: BRAND.orange }] : []),
                 ]}
                 points={points}
                 footer={
@@ -134,8 +137,10 @@ export function DuBaoPage() {
                       ? `Lịch sử: hóa đơn hoàn thành 28 ngày tới ngày dữ liệu cuối của AI-01. ${baseline ? GIAI_THICH_BASELINE : ''}`
                       : d.nguonLichSu === 'KHOI_DONG'
                         ? 'Lịch sử KHỞI ĐỘNG: ngày trước khi mở bán là số mô phỏng (không phải số bán của RSMart), từ ngày mở bán là hóa đơn thật — đủ 28 ngày bán thật thì chỉ dùng hóa đơn.'
-                        : 'Lịch sử là dữ liệu mô phỏng mà AI-01 dùng để huấn luyện (chưa có hóa đơn thật).'}{' '}
-                    Dải tin cậy P10–P90 sẽ hiện ở đây khi AI-01 có dự báo xác suất (lộ trình AI sprint S3).
+                        : 'Lịch sử là dữ liệu mô phỏng mà AI-01 dùng để huấn luyện (chưa có hóa đơn thật).'}
+                    {coP90
+                      ? ' Đường cam "Ngày bán mạnh": 9 / 10 ngày bán không vượt mức này — dùng để giữ tồn an toàn.'
+                      : ''}
                   </Typography.Text>
                 }
               />
@@ -152,14 +157,16 @@ export function DuBaoPage() {
               columns={[
                 { title: 'Ngày', dataIndex: 'ngay', render: (x: string) => <DateText date={x} /> },
                 {
-                  title: baseline ? 'Dự báo (trung bình 14 ngày)' : 'Kỳ vọng (trung bình)',
+                  title: 'Dự kiến bán',
                   dataIndex: 'expectedUnits',
                   align: 'right',
                   render: (v: number) => <span className="rs-num">{units(v)}</span>,
                 },
                 {
                   title: (
-                    <Tooltip title="Số nguyên dùng cho vận hành (làm tròn từ kỳ vọng)">Số vận hành</Tooltip>
+                    <Tooltip title="Làm tròn theo đơn vị bán (hàng đếm cái / gói thì là số nguyên)">
+                      Làm tròn
+                    </Tooltip>
                   ),
                   dataIndex: 'operationalUnits',
                   align: 'right',
@@ -169,8 +176,8 @@ export function DuBaoPage() {
                   ? [
                       {
                         title: (
-                          <Tooltip title="90% khả năng bán không vượt mức này — dùng cho tồn an toàn">
-                            Mức cao (P90)
+                          <Tooltip title="9 / 10 ngày bán không vượt mức này — dùng để giữ tồn an toàn">
+                            Ngày bán mạnh
                           </Tooltip>
                         ),
                         dataIndex: 'p90',
@@ -202,6 +209,161 @@ export function DuBaoPage() {
         </>
       ) : null}
     </PageContainer>
+  )
+}
+
+/** Dự kiến 7 ngày tới theo nhóm hàng — mở một nhóm để xem mặt hàng bán nhiều nhất và hàng có thể thiếu. */
+function DuBaoNhomCard({ nhom, onPick }: { nhom: AiDuBaoNhom[]; onPick: (maSKU: string) => void }) {
+  const tong = nhom.reduce((s, g) => s + g.doanhThu7Ngay, 0)
+  const thieu = nhom.reduce((s, g) => s + g.soMatHangCoTheThieu, 0)
+  return (
+    <Card
+      size="small"
+      title="7 ngày tới bán được bao nhiêu — theo nhóm hàng"
+      extra={
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          Bấm vào một nhóm để xem từng mặt hàng
+        </Typography.Text>
+      }
+    >
+      <Flex gap="4px 24px" wrap style={{ marginBottom: 8 }}>
+        <span>
+          Doanh thu dự kiến cả cửa hàng: <b className="rs-num">{formatVnd(tong)}</b>
+        </span>
+        {thieu ? (
+          <span>
+            <BrandTag tone="orange">{thieu} mặt hàng có thể thiếu</BrandTag>{' '}
+            <Link to="/ai/de-xuat-nhap-hang">Xem đề xuất nhập →</Link>
+          </span>
+        ) : null}
+      </Flex>
+      <Table<AiDuBaoNhom>
+        size="small"
+        rowKey="maDanhMuc"
+        pagination={false}
+        dataSource={nhom}
+        expandable={{
+          expandRowByClick: true,
+          expandedRowRender: (g) => (
+            <Table<AiDuBaoMatHang>
+              size="small"
+              rowKey="maSKU"
+              pagination={false}
+              dataSource={g.matHang}
+              columns={[
+                {
+                  title: 'Mặt hàng (bán nhiều nhất)',
+                  key: 'ten',
+                  render: (_, r) => (
+                    <Button
+                      type="link"
+                      size="small"
+                      style={{ padding: 0, height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}
+                      onClick={() => onPick(r.maSKU)}
+                    >
+                      {r.tenSanPham}
+                    </Button>
+                  ),
+                },
+                {
+                  title: 'Dự kiến bán 7 ngày',
+                  key: 'db',
+                  align: 'right',
+                  render: (_, r) => (
+                    <span className="rs-num">
+                      {units(r.duBao7Ngay)} {r.tenDonVi.toLowerCase()}
+                    </span>
+                  ),
+                },
+                {
+                  title: '7 ngày qua',
+                  key: 'qua',
+                  align: 'right',
+                  render: (_, r) =>
+                    r.daBan7Ngay === null ? '—' : <span className="rs-num">{units(r.daBan7Ngay)}</span>,
+                },
+                {
+                  title: 'Đang có',
+                  key: 'co',
+                  align: 'right',
+                  render: (_, r) =>
+                    r.coTheBan === null ? '—' : <span className="rs-num">{units(Number(r.coTheBan))}</span>,
+                },
+                {
+                  title: 'Tình trạng',
+                  key: 'tt',
+                  render: (_, r) =>
+                    r.coTheThieu ? (
+                      <BrandTag tone="orange">Có thể thiếu</BrandTag>
+                    ) : (
+                      <BrandTag tone="green">Đủ bán</BrandTag>
+                    ),
+                },
+              ]}
+            />
+          ),
+        }}
+        columns={[
+          {
+            title: 'Nhóm hàng',
+            key: 'ten',
+            render: (_, g) => (
+              <span>
+                <b>{g.tenDanhMuc}</b>{' '}
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {g.soMatHang} mặt hàng
+                </Typography.Text>
+              </span>
+            ),
+          },
+          {
+            title: 'Doanh thu dự kiến 7 ngày',
+            dataIndex: 'doanhThu7Ngay',
+            align: 'right',
+            render: (v: number) => <span className="rs-num">{formatVnd(v)}</span>,
+          },
+          {
+            title: 'So với 7 ngày qua',
+            dataIndex: 'thayDoiPct',
+            align: 'right',
+            render: (v: number | null) =>
+              v === null ? (
+                '—'
+              ) : v === 0 ? (
+                'Như cũ'
+              ) : (
+                <BrandTag tone={v > 0 ? 'green' : 'orange'}>{v > 0 ? `↑ ${v}%` : `↓ ${-v}%`}</BrandTag>
+              ),
+          },
+          {
+            title: (
+              <Tooltip title="Ảnh hưởng của mùa (nóng / mưa / lạnh), lễ tết và thời tiết dự báo trong 7 ngày tới, so với 14 ngày vừa qua">
+                Mùa · lễ · thời tiết
+              </Tooltip>
+            ),
+            dataIndex: 'muaVuPct',
+            align: 'right',
+            render: (v: number | null) =>
+              v === null || v === 0 ? (
+                <Typography.Text type="secondary">—</Typography.Text>
+              ) : (
+                <Link to="/ai/lich-mua-vu">{v > 0 ? `+${v}%` : `${v}%`}</Link>
+              ),
+          },
+          {
+            title: 'Có thể thiếu hàng',
+            dataIndex: 'soMatHangCoTheThieu',
+            align: 'right',
+            render: (v: number) =>
+              v ? (
+                <BrandTag tone="orange">{v} mặt hàng</BrandTag>
+              ) : (
+                <Typography.Text type="secondary">Không</Typography.Text>
+              ),
+          },
+        ]}
+      />
+    </Card>
   )
 }
 
@@ -296,7 +458,7 @@ export function CanhBaoTonKhoPage() {
   return (
     <PageContainer
       title="Cảnh báo tồn kho (AI-02)"
-      description="Theo xác suất hết hàng từ khoảng dự báo AI-01: nguy cơ hết hàng khi khả năng hết trước khi kịp nhập ≥ 30%, tồn thấp khi khả năng hết trong chu kỳ đặt tới ≥ 30%. Kèm cảnh báo lô sắp hết hạn, hàng không bán được, lệch sổ kho."
+      description="Mặt hàng nào sắp hết hoặc còn ít so với sức bán, lô nào sắp hết hạn — xếp theo mức cần xử lý trước."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {meta ? <AiEnvelopeBanner meta={meta.envelope} /> : q.isPending ? <Skeleton active /> : null}
@@ -505,7 +667,7 @@ export function HieuQuaKhuyenMaiPage() {
   return (
     <PageContainer
       title="Hiệu quả khuyến mại (AI-05)"
-      description="Scorecard từng chương trình: tăng doanh số, lãi gộp tăng thêm, sụt giảm sau KM, phân loại và an toàn tài chính."
+      description="Mỗi chương trình khuyến mại có giúp bán thêm và lãi thêm không (đã trừ tiền giảm giá và phần bán chậm lại sau khuyến mại)."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {q.data ? <AiEnvelopeBanner meta={q.data.meta.envelope} /> : q.isPending ? <Skeleton active /> : null}

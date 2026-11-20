@@ -347,7 +347,8 @@ export function DeXuatNhapPage() {
               rowKey="maBanGhi"
               dataSource={g.records}
               pagination={g.records.length > 10 ? { pageSize: 10, size: 'small' } : false}
-              scroll={{ x: 1890 }}
+              tableLayout="fixed"
+              scroll={{ x: 1000 }}
               rowSelection={
                 canApprove
                   ? {
@@ -365,126 +366,70 @@ export function DeXuatNhapPage() {
               }
               columns={[
                 {
-                  title: 'Ưu tiên',
-                  dataIndex: 'priority',
-                  width: 130,
-                  render: (p: AiDeXuatNhap['priority'], r) => (
-                    <Tooltip title={`${p} · ${TRANG_THAI_NHAP[r.status]}`}>
-                      <span>
-                        <BrandTag tone={UU_TIEN_NHAP[p]?.tone ?? 'neutral'}>
-                          {UU_TIEN_NHAP[p]?.label ?? p}
-                        </BrandTag>
-                      </span>
-                    </Tooltip>
-                  ),
-                },
-                {
                   title: 'Hàng hóa',
                   dataIndex: 'tenSanPham',
-                  width: 230,
                   render: (t: string, r) => (
-                    <Flex vertical>
+                    <Flex vertical gap={2}>
                       {r.maSKU ? <Link to={`/hang-hoa/${r.maSKU}`}>{t}</Link> : <span>{t}</span>}
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        <span className="rs-mono">{r.maSKU ?? r.maBanGhi}</span>
-                        {r.gopTuMaCu.length ? ` · gộp ${r.gopTuMaCu.join(', ')}` : ''}
-                      </Typography.Text>
+                      <Flex gap={4} wrap align="center">
+                        <Tooltip title={`${TRANG_THAI_NHAP[r.status]}`}>
+                          <span>
+                            <BrandTag tone={UU_TIEN_NHAP[r.priority]?.tone ?? 'neutral'}>
+                              {UU_TIEN_NHAP[r.priority]?.label ?? r.priority}
+                            </BrandTag>
+                          </span>
+                        </Tooltip>
+                        <Tooltip
+                          title={`Nhóm ${r.abcXyz ?? '—'} (A = bán nhiều tiền nhất, X = bán đều). ${CHINH_SACH_NHAP[r.policy].giaiThich} Mức phục vụ ${r.serviceLevel !== null ? pct(r.serviceLevel) : '—'}; chu kỳ đặt ${r.reviewPeriodDays} ngày. Nguồn phân nhóm: ${NGUON_ABC_XYZ[r.abcXyzSource] ?? r.abcXyzSource}.`}
+                        >
+                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                            <span className="rs-mono">{r.maSKU ?? r.maBanGhi}</span>
+                            {r.abcXyz ? ` · nhóm ${r.abcXyz}` : ''}
+                            {r.policy === 'NEWSVENDOR'
+                              ? ` · hàng tươi${r.serviceLevel !== null ? ` (tỷ lệ ${pct(r.serviceLevel)})` : ''}`
+                              : r.serviceLevel !== null
+                                ? ` ${pct(r.serviceLevel)}`
+                                : ''}
+                            {r.gopTuMaCu.length ? ` · gộp ${r.gopTuMaCu.join(', ')}` : ''}
+                          </Typography.Text>
+                        </Tooltip>
+                      </Flex>
                     </Flex>
                   ),
                 },
                 {
                   title: (
-                    <Tooltip title="Nhóm ABC (doanh thu) – XYZ (độ biến động) và mức phục vụ AI dùng để tính số lượng">
-                      Nhóm · mức phục vụ
+                    <Tooltip title="Tồn có thể bán bây giờ → tồn dự kiến lúc hàng về (sau thời gian giao)">
+                      Tồn nay → khi về
                     </Tooltip>
                   ),
-                  dataIndex: 'abcXyz',
-                  width: 140,
-                  render: (v: string | null, r) => (
+                  key: 'ton',
+                  width: 130,
+                  render: (_v, r) => (
                     <Tooltip
-                      title={`${CHINH_SACH_NHAP[r.policy].giaiThich} Nhóm ${NGUON_ABC_XYZ[r.abcXyzSource] ?? r.abcXyzSource}. Chu kỳ đặt ${r.reviewPeriodDays} ngày.`}
+                      title={`Điểm đặt lại: ${n1(r.reorderPoint)} — tồn dưới mức này là nên đặt. ${r.stockoutProbabilityBeforeArrival !== null ? `Khả năng hết trước khi hàng về: ${pct(r.stockoutProbabilityBeforeArrival)}.` : ''}`}
                     >
                       <Flex vertical align="flex-start">
-                        <span>
-                          {v ? <BrandTag tone={v.startsWith('A') ? 'green' : 'neutral'}>{v}</BrandTag> : '—'}
-                          {r.serviceLevel !== null ? (
-                            <span className="rs-num">
-                              {r.policy === 'NEWSVENDOR' ? ' tỷ lệ ' : ' '}
-                              {pct(r.serviceLevel)}
-                            </span>
-                          ) : null}
+                        <span className="rs-num">
+                          {n1(r.currentAvailableStock)} →{' '}
+                          <span style={{ color: r.expectedStockAtArrival <= 0 ? BRAND.red : undefined }}>
+                            {n1(r.expectedStockAtArrival)}
+                          </span>
                         </span>
-                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                          {CHINH_SACH_NHAP[r.policy].label}
-                        </Typography.Text>
+                        {r.stockoutProbabilityBeforeArrival !== null &&
+                        r.stockoutProbabilityBeforeArrival >= 0.3 ? (
+                          <Typography.Text style={{ fontSize: 12, color: BRAND.red }}>
+                            {pct(r.stockoutProbabilityBeforeArrival)} có thể hết
+                          </Typography.Text>
+                        ) : null}
                       </Flex>
                     </Tooltip>
                   ),
                 },
                 {
-                  title: 'Tồn hiện tại',
-                  dataIndex: 'currentAvailableStock',
-                  width: 90,
-                  align: 'right',
-                  render: (v: number) => <span className="rs-num">{n1(v)}</span>,
-                },
-                {
-                  title: <Tooltip title="Tồn dự kiến khi hàng về (sau lead time)">Tồn khi về</Tooltip>,
-                  dataIndex: 'expectedStockAtArrival',
-                  width: 90,
-                  align: 'right',
-                  render: (v: number) => (
-                    <span className="rs-num" style={{ color: v <= 0 ? BRAND.red : undefined }}>
-                      {n1(v)}
-                    </span>
-                  ),
-                },
-                {
-                  title: (
-                    <Tooltip title="Khả năng hết hàng trước khi hàng về, từ khoảng dự báo P50/P90 của AI-01">
-                      Hết trước khi về
-                    </Tooltip>
-                  ),
-                  dataIndex: 'stockoutProbabilityBeforeArrival',
-                  width: 100,
-                  align: 'right',
-                  render: (v: number | null) =>
-                    v === null ? (
-                      '—'
-                    ) : (
-                      <span className="rs-num" style={{ color: v >= 0.3 ? BRAND.red : undefined }}>
-                        {pct(v)}
-                      </span>
-                    ),
-                },
-                {
-                  title: (
-                    <Tooltip title="Điểm đặt hàng lại (ROP): tồn cần để đủ bán trong thời gian giao hàng ở mức phục vụ đã chọn">
-                      Điểm đặt lại
-                    </Tooltip>
-                  ),
-                  dataIndex: 'reorderPoint',
-                  width: 70,
-                  align: 'right',
-                  render: (v: number) => <span className="rs-num">{n1(v)}</span>,
-                },
-                {
-                  title: 'Thời gian giao',
-                  dataIndex: 'leadTimeDays',
-                  width: 100,
-                  render: (v: number | null, r) => (
-                    <span>
-                      {v === null ? '—' : `${v} ngày`}{' '}
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        ({LEAD_TIME_STATUS[r.leadTimeStatus] ?? r.leadTimeStatus})
-                      </Typography.Text>
-                    </span>
-                  ),
-                },
-                {
-                  title: 'SL đặt',
+                  title: 'Số lượng đặt',
                   dataIndex: 'recommendedOrderQty',
-                  width: 130,
+                  width: 150,
                   render: (v: string, r) => {
                     const theoDonViNhap = r.soLuongTheoDonViNhap ? (
                       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -537,7 +482,7 @@ export function DeXuatNhapPage() {
                           return (
                             <Flex vertical align="flex-end">
                               {c === null ? '—' : <MoneyText value={c} />}
-                              {r.priorityScoreVnd ? (
+                              {r.priorityScoreVnd && r.priorityScoreVnd > 0 ? (
                                 <Tooltip title="Lãi gộp có thể mất nếu không nhập (thiếu hàng kỳ vọng × biên lãi)">
                                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                                     mất lãi ~{formatVnd(r.priorityScoreVnd)}
@@ -551,10 +496,18 @@ export function DeXuatNhapPage() {
                     ]
                   : []),
                 {
-                  title: 'Giao dự kiến',
+                  title: 'Giao hàng',
                   dataIndex: 'expectedDeliveryDate',
-                  width: 100,
-                  render: (d: string | null) => <DateText date={d} />,
+                  width: 110,
+                  render: (d: string | null, r) => (
+                    <Flex vertical>
+                      <DateText date={d} />
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {r.leadTimeDays === null ? '—' : `${r.leadTimeDays} ngày`} (
+                        {LEAD_TIME_STATUS[r.leadTimeStatus] ?? r.leadTimeStatus})
+                      </Typography.Text>
+                    </Flex>
+                  ),
                 },
                 {
                   title: 'Lý do',
@@ -563,7 +516,7 @@ export function DeXuatNhapPage() {
                   // FB-12: 2 dòng đầu, "Xem thêm" để đọc đủ (gồm lý do chọn NCC)
                   render: (t: string, r) => (
                     <Typography.Paragraph
-                      style={{ marginBottom: 0 }}
+                      style={{ marginBottom: 0, fontSize: 13 }}
                       ellipsis={{
                         rows: 2,
                         expandable: 'collapsible',
@@ -577,7 +530,7 @@ export function DeXuatNhapPage() {
                 },
                 {
                   title: 'Trạng thái',
-                  width: 130,
+                  width: 110,
                   render: (_v, r) =>
                     (r.status === 'NO_ORDER_NEEDED' || r.status === 'INSUFFICIENT_DATA') && !r.phanHoi ? (
                       <BrandTag tone="neutral">{TRANG_THAI_NHAP[r.status]}</BrandTag>

@@ -1870,6 +1870,36 @@ export interface AiBangDiem {
   datDieuKien: PhuongPhapDuBao[]
 }
 
+export interface AiDuBaoMatHang {
+  maSKU: string
+  tenSanPham: string
+  tenDonVi: string
+  /** Dự kiến bán 7 ngày tới (đơn vị cơ bản). */
+  duBao7Ngay: number
+  /** Đã bán 7 ngày gần nhất (theo lịch sử AI dùng); null nếu không có lịch sử. */
+  daBan7Ngay: number | null
+  doanhThu7Ngay: Vnd
+  /** Có thể bán hiện tại (đơn vị cơ bản). */
+  coTheBan: DecimalString | null
+  /** Có thể bán < dự kiến bán 7 ngày → có thể thiếu hàng. */
+  coTheThieu: boolean
+}
+export interface AiDuBaoNhom {
+  maDanhMuc: string
+  tenDanhMuc: string
+  soMatHang: number
+  doanhThu7Ngay: Vnd
+  /** Doanh thu (giá bán hiện tại × số đã bán) 7 ngày gần nhất; null nếu không có lịch sử. */
+  doanhThu7NgayQua: Vnd | null
+  /** Tăng / giảm so với 7 ngày qua (%); null nếu không so được. */
+  thayDoiPct: number | null
+  /** Ảnh hưởng mùa vụ / lễ tết / thời tiết trung bình trong 7 ngày (%); null nếu AI chưa tính. */
+  muaVuPct: number | null
+  soMatHangCoTheThieu: number
+  /** Mặt hàng bán nhiều nhất (theo doanh thu dự kiến), tối đa 10. */
+  matHang: AiDuBaoMatHang[]
+}
+
 export interface AiDuBao {
   meta: AiEnvelopeMeta
   /** Lịch sử 28 ngày: HOA_DON = hóa đơn trong DB (AI-01 chạy trên hóa đơn thật — Phase 6 · S2); MO_PHONG = dữ liệu huấn luyện mô phỏng. */
@@ -1882,6 +1912,8 @@ export interface AiDuBao {
   bangDiem: AiBangDiem | null
   cuaHang: Array<{ ngay: LocalDate; expectedUnits: number }>
   lichSuCuaHang: Array<{ ngay: LocalDate; soLuong: number }>
+  /** Dự báo 7 ngày tới gộp theo nhóm hàng cấp 1 (20/11/2026 — chủ dự án: dễ nắm bắt hơn từng mặt hàng). */
+  nhom: AiDuBaoNhom[]
   sku: {
     maSKU: string
     tenSanPham: string

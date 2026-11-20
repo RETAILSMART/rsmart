@@ -1,7 +1,14 @@
-import { CheckCircleOutlined, CloseCircleOutlined, EditOutlined, RobotOutlined } from '@ant-design/icons'
-import { Alert, Collapse, Flex, Tooltip, Typography } from 'antd'
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  EditOutlined,
+  ExclamationCircleOutlined,
+  RobotOutlined,
+} from '@ant-design/icons'
+import { Button, Flex, Popover, Tooltip, Typography } from 'antd'
 import { Link } from 'react-router'
 import type { AiCheDoModule, AiEnvelopeMeta, AiPhanHoi } from '../../api/types.ts'
+import { BRAND } from '../../app/brand.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
 import { formatInstant, formatLocalDate } from '../../domain/date.ts'
 import { thongDiepAi } from './aiThongDiep.ts'
@@ -14,109 +21,107 @@ import { thongDiepAi } from './aiThongDiep.ts'
  */
 export function AiEnvelopeBanner({ meta }: { meta: AiEnvelopeMeta }) {
   const thongDiep = thongDiepAi(meta)
-  const facts = (
-    <Flex gap="2px 16px" wrap style={{ fontSize: 13 }}>
-      <span>
-        Cập nhật lúc <b className="rs-num">{formatInstant(meta.generatedAt)}</b>
-      </span>
-      {meta.dataAsOf ? (
+  const canChuY = meta.isSynthetic || thongDiep.some((t) => t.loai === 'warning')
+  const luuY = (
+    <Flex vertical gap={6} style={{ maxWidth: 440, fontSize: 13 }}>
+      {meta.isSynthetic ? (
         <span>
-          Theo số bán tới ngày <b className="rs-num">{formatLocalDate(meta.dataAsOf)}</b>
+          <b>Số liệu AI đang là ước tính.</b> Cửa hàng chưa có đủ số bán thật nên AI dựa trên số bán ước tính
+          và kinh nghiệm bán lẻ chung — kiểm tra lại trước khi duyệt; AI chính xác dần khi cửa hàng bán thật.
         </span>
       ) : null}
-      <span>AI chỉ gợi ý — người có quyền xem và duyệt mới thực hiện</span>
+      <span>AI chỉ gợi ý — người có quyền xem và duyệt mới thực hiện.</span>
+      {thongDiep.length ? (
+        <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+          {thongDiep.map((t) => (
+            <li key={t.noiDung}>
+              {t.noiDung}
+              {t.viec ? (
+                <>
+                  {' '}
+                  <Link to={t.viec.den}>{t.viec.nhan} →</Link>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Flex>
+  )
+  const kyThuat = (
+    <Flex vertical gap={4} style={{ maxWidth: 560, maxHeight: 360, overflowY: 'auto', fontSize: 12 }}>
+      <Typography.Text type="secondary">
+        {meta.moduleId} · mô hình <span className="rs-mono">{meta.modelVersion}</span> · ngày đánh giá{' '}
+        {formatLocalDate(meta.evaluationDate)}
+      </Typography.Text>
+      <Typography.Text type="secondary">
+        Nguồn <span className="rs-mono">{meta.provenance}</span>
+      </Typography.Text>
+      {meta.warnings.length ? (
+        <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+          {meta.warnings.map((w) => (
+            <li key={w}>
+              <Typography.Text type="secondary">{w}</Typography.Text>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </Flex>
   )
   return (
-    <Flex vertical gap={8}>
-      {meta.isSynthetic ? (
-        <Alert
-          type="warning"
-          showIcon
-          role="note"
-          title="Số liệu AI đang là ước tính — xem như gợi ý tham khảo"
-          description={
-            <Flex vertical gap={4}>
-              <span>
-                Cửa hàng chưa có đủ số bán thật, nên AI dựa trên số bán ước tính và kinh nghiệm bán lẻ chung.
-                Hãy kiểm tra lại trước khi duyệt; AI sẽ chính xác dần khi cửa hàng bán thật.
-              </span>
-              {facts}
-            </Flex>
+    <Flex
+      gap="4px 12px"
+      wrap
+      align="center"
+      role="note"
+      aria-label="Thông tin kết quả AI"
+      style={{ fontSize: 13 }}
+    >
+      <Popover content={luuY} title="Lưu ý về kết quả AI" trigger="click" placement="bottomLeft">
+        <Button
+          size="small"
+          icon={<ExclamationCircleOutlined />}
+          style={
+            canChuY
+              ? { color: BRAND.orange, borderColor: BRAND.orangeBorder, background: BRAND.orangeBg }
+              : undefined
           }
-        />
-      ) : (
-        <Alert type="info" showIcon role="note" title="Gợi ý của AI" description={facts} />
-      )}
+        >
+          Lưu ý{meta.isSynthetic ? ': số liệu ước tính' : ''}
+          {thongDiep.length ? ` (${thongDiep.length})` : ''}
+        </Button>
+      </Popover>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        Cập nhật <span className="rs-num">{formatInstant(meta.generatedAt)}</span>
+        {meta.dataAsOf ? (
+          <>
+            {' '}
+            · theo số bán tới <span className="rs-num">{formatLocalDate(meta.dataAsOf)}</span>
+          </>
+        ) : null}
+      </Typography.Text>
       {meta.stale ? (
-        <Alert
-          type="error"
-          showIcon
-          role="alert"
-          title="Kết quả AI đã cũ — số liệu có thể không còn đúng"
-          description={
-            <span>
-              Lần cập nhật cuối: {formatInstant(meta.generatedAt)} (quá {meta.soGioCanhBao} giờ). AI tự chạy
-              lúc 2 giờ sáng mỗi ngày — máy chủ cần bật lúc đó. Muốn cập nhật ngay:{' '}
+        <Popover
+          trigger="click"
+          title="Kết quả AI đã cũ"
+          content={
+            <span style={{ display: 'block', maxWidth: 380 }}>
+              Lần cập nhật cuối quá {meta.soGioCanhBao} giờ — số liệu có thể không còn đúng. AI tự chạy lúc 2
+              giờ sáng mỗi ngày (máy chủ cần bật). Cập nhật ngay:{' '}
               <Link to="/ai/van-hanh">AI › Vận hành AI</Link> → "Chạy AI ngay".
             </span>
           }
-        />
+        >
+          <Button size="small" danger icon={<ExclamationCircleOutlined />}>
+            Kết quả AI đã cũ
+          </Button>
+        </Popover>
       ) : null}
-      {thongDiep.length ? (
-        <Alert
-          type={thongDiep.some((t) => t.loai === 'warning') ? 'warning' : 'info'}
-          showIcon
-          role="note"
-          title="Điều cần biết"
-          description={
-            <ul style={{ margin: 0, paddingInlineStart: 18 }}>
-              {thongDiep.map((t) => (
-                <li key={t.noiDung}>
-                  {t.noiDung}
-                  {t.viec ? (
-                    <>
-                      {' '}
-                      <Link to={t.viec.den}>{t.viec.nhan} →</Link>
-                    </>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          }
-        />
-      ) : null}
-      {meta.warnings.length ? (
-        <Collapse
-          size="small"
-          ghost
-          items={[
-            {
-              key: 'w',
-              label: (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  Chi tiết kỹ thuật (cho người quản trị hệ thống)
-                </Typography.Text>
-              ),
-              children: (
-                <Flex vertical gap={4} style={{ fontSize: 12 }}>
-                  <Typography.Text type="secondary">
-                    {meta.moduleId} · mô hình <span className="rs-mono">{meta.modelVersion}</span> · nguồn{' '}
-                    <span className="rs-mono">{meta.provenance}</span>
-                  </Typography.Text>
-                  <ul style={{ margin: 0, paddingInlineStart: 18 }}>
-                    {meta.warnings.map((w) => (
-                      <li key={w}>
-                        <Typography.Text type="secondary">{w}</Typography.Text>
-                      </li>
-                    ))}
-                  </ul>
-                </Flex>
-              ),
-            },
-          ]}
-        />
-      ) : null}
+      <Popover content={kyThuat} title="Chi tiết kỹ thuật (cho người quản trị hệ thống)" trigger="click">
+        <Button size="small" type="text" style={{ fontSize: 12, color: BRAND.textSecondary }}>
+          Chi tiết kỹ thuật
+        </Button>
+      </Popover>
     </Flex>
   )
 }
@@ -182,16 +187,12 @@ export function PhanHoiTag({ phanHoi }: { phanHoi: AiPhanHoi | null }) {
 export function CheDoNgamBanner({ cheDo }: { cheDo?: AiCheDoModule }) {
   if (!cheDo || cheDo.cheDo !== 'NGAM') return null
   return (
-    <Alert
-      type="warning"
-      showIcon
-      title="Đang chạy ngầm — đề xuất chưa hiện cho nhân viên"
-      description={
-        <span>
-          AI vẫn tính mỗi đêm để so với thực tế{cheDo.macDinh ? ' (mặc định khi đã bán thật)' : ''}; chưa
-          duyệt / từ chối được. Bật "Hiện" ở <Link to="/ai/van-hanh">Vận hành AI</Link> khi số so sánh đủ tốt.
-        </span>
-      }
-    />
+    <Flex gap={8} align="center" wrap style={{ fontSize: 13 }}>
+      <BrandTag tone="orange">Đang chạy ngầm — đề xuất chưa hiện cho nhân viên</BrandTag>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        AI vẫn tính mỗi đêm để so với thực tế; chưa duyệt / từ chối được.{' '}
+        <Link to="/ai/van-hanh">Bật "Hiện" ở Vận hành AI</Link>
+      </Typography.Text>
+    </Flex>
   )
 }

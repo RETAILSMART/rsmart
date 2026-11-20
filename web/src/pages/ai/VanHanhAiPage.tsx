@@ -121,7 +121,7 @@ export function VanHanhAiPage() {
   return (
     <PageContainer
       title="Vận hành AI"
-      description="Lịch chạy AI, chế độ chạy ngầm / hiện đề xuất từng module, so đề xuất ngầm với thực tế, tỷ lệ chấp nhận, lệch dữ liệu và huấn luyện lại."
+      description="AI chạy lúc nào, bật / tắt hiện đề xuất cho nhân viên, AI đoán đúng tới đâu so với thực tế."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {q.isPending ? <Skeleton active /> : null}

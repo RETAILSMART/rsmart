@@ -107,7 +107,7 @@ export function DeXuatGiamGiaPage() {
   return (
     <PageContainer
       title="Đề xuất giảm giá (AI-03)"
-      description="Lô cận hạn, giờ vàng cuối ngày cho món chế biến sẵn / bánh mì, và hàng tồn chậm. Mức giảm chọn theo số bán thêm dự kiến (độ co giãn giá), luôn trong trần an toàn — không bán dưới sàn biên lãi. Duyệt để tạo khuyến mại nháp."
+      description="Nên giảm giá hàng nào, bao nhiêu %: lô sắp hết hạn, món chế biến / bánh mì cuối ngày, hàng bán chậm. Không bao giờ giảm tới mức bán lỗ. Duyệt để tạo khuyến mại nháp."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {envelope ? <AiEnvelopeBanner meta={envelope} /> : q.isPending ? <Skeleton active /> : null}

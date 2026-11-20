@@ -54,7 +54,7 @@ describe('Tổng quan', () => {
 describe('AI Center', () => {
   it('duyệt đề xuất nhập hàng AI-04 → tạo đơn đặt hàng nhập NHÁP (DoD)', async () => {
     renderApp('/ai/de-xuat-nhap-hang')
-    expect(await screen.findByText(/Số liệu AI đang là ước tính/)).toBeInTheDocument()
+    expect(await screen.findByText(/Lưu ý: số liệu ước tính/)).toBeInTheDocument()
     const boxes = await screen.findAllByRole('checkbox', { name: /^Chọn / })
     const first = boxes.find((b) => !(b as HTMLInputElement).disabled)
     expect(first).toBeTruthy()

@@ -350,7 +350,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (183 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (185 kiểu, trích nguyên văn `web/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -2263,6 +2263,8 @@ export interface AiDuBao {
   bangDiem: AiBangDiem | null
   cuaHang: Array<{ ngay: LocalDate; expectedUnits: number }>
   lichSuCuaHang: Array<{ ngay: LocalDate; soLuong: number }>
+  /** Dự báo 7 ngày tới gộp theo nhóm hàng cấp 1 (20/11/2026 — chủ dự án: dễ nắm bắt hơn từng mặt hàng). */
+  nhom: AiDuBaoNhom[]
   sku: {
     maSKU: string
     tenSanPham: string
@@ -2300,6 +2302,37 @@ export interface AiBangDiem {
     lyDo: string[]
   }>
   datDieuKien: PhuongPhapDuBao[]
+}
+
+export interface AiDuBaoNhom {
+  maDanhMuc: string
+  tenDanhMuc: string
+  soMatHang: number
+  doanhThu7Ngay: Vnd
+  /** Doanh thu (giá bán hiện tại × số đã bán) 7 ngày gần nhất; null nếu không có lịch sử. */
+  doanhThu7NgayQua: Vnd | null
+  /** Tăng / giảm so với 7 ngày qua (%); null nếu không so được. */
+  thayDoiPct: number | null
+  /** Ảnh hưởng mùa vụ / lễ tết / thời tiết trung bình trong 7 ngày (%); null nếu AI chưa tính. */
+  muaVuPct: number | null
+  soMatHangCoTheThieu: number
+  /** Mặt hàng bán nhiều nhất (theo doanh thu dự kiến), tối đa 10. */
+  matHang: AiDuBaoMatHang[]
+}
+
+export interface AiDuBaoMatHang {
+  maSKU: string
+  tenSanPham: string
+  tenDonVi: string
+  /** Dự kiến bán 7 ngày tới (đơn vị cơ bản). */
+  duBao7Ngay: number
+  /** Đã bán 7 ngày gần nhất (theo lịch sử AI dùng); null nếu không có lịch sử. */
+  daBan7Ngay: number | null
+  doanhThu7Ngay: Vnd
+  /** Có thể bán hiện tại (đơn vị cơ bản). */
+  coTheBan: DecimalString | null
+  /** Có thể bán < dự kiến bán 7 ngày → có thể thiếu hàng. */
+  coTheThieu: boolean
 }
 
 export interface AiHieuQuaKm {

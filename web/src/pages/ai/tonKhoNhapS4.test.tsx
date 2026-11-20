@@ -34,15 +34,12 @@ describe('AI-02 / AI-04 sau S4', () => {
   it('Đề xuất nhập: nhóm AX 98%, hàng tươi, khả năng hết trước khi về, số theo đơn vị nhập, lãi có thể mất', async () => {
     await useS4Envelopes()
     renderApp('/ai/de-xuat-nhap-hang')
-    const ax = await screen.findByText('AX')
+    const ax = await screen.findByText(/· nhóm AX 98%/)
     const row = ax.closest('tr') as HTMLElement
-    expect(within(row).getByText('98%')).toBeInTheDocument()
-    expect(within(row).getByText('Theo mức phục vụ')).toBeInTheDocument()
-    expect(within(row).getByText('42%')).toBeInTheDocument()
+    expect(within(row).getByText('42% có thể hết')).toBeInTheDocument()
     expect(within(row).getByText(/AI: 2 /)).toBeInTheDocument()
     expect(within(row).getByText(/mất lãi ~125\.400/)).toBeInTheDocument()
-    const fresh = (await screen.findByText('Hàng tươi')).closest('tr') as HTMLElement
-    expect(within(fresh).getByText('tỷ lệ 30%', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByText(/hàng tươi \(tỷ lệ 30%\)/)).toBeInTheDocument()
     expect(screen.getAllByText(/Lãi có thể mất:/).length).toBeGreaterThan(0)
   })
 })

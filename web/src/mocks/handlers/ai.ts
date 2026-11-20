@@ -5,6 +5,8 @@ import type {
   AiDeXuatGiamGia,
   AiDeXuatNhapNhom,
   AiDuBao,
+  AiDuBaoMatHang,
+  AiDuBaoNhom,
   PhuongPhapDuBao,
   AiEnvelopeMeta,
   AiHieuQuaKm,
@@ -36,6 +38,7 @@ import {
 } from '../extraData.ts'
 import { canhBaoVanHanh, chapNhan, cheDoHieuLuc } from '../services/aiVanHanh.ts'
 import { lichMuaVu } from '../services/muaVu.ts'
+import type { DanhMucRecord } from '../records.ts'
 import {
   AI_DUYET_COLLECTIONS,
   type AiRefData,
@@ -290,6 +293,89 @@ async function ai01History(env: RawEnvelope): Promise<{
   }
 }
 
+/** Dự báo 7 ngày tới gộp theo nhóm hàng cấp 1 + mặt hàng bán nhiều nhất của từng nhóm (màn Dự báo nhu cầu). */
+function duBaoTheoNhom(
+  env: RawEnvelope,
+  ix: ReturnType<typeof refIndex>,
+  danhMuc: readonly DanhMucRecord[],
+  hist: { tuNgay: string; soNgay: number; sku: Record<string, number[]> } | null,
+): AiDuBaoNhom[] {
+  const cha = new Map(danhMuc.map((d) => [d.maDanhMuc, d]))
+  const l1 = (ma: string) => {
+    let c = cha.get(ma)
+    while (c?.maDanhMucCha) c = cha.get(c.maDanhMucCha) ?? undefined
+    return c ?? null
+  }
+  const r2 = (v: number) => Math.round(v * 100) / 100
+  const sku = new Map<string, { units: number; base: number; weighted: number }>()
+  for (const r of env.records) {
+    const h = Number(r.horizon)
+    if (!(h >= 1 && h <= 7)) continue
+    const m = ix.newCode(r.sku)
+    if (!m) continue
+    const e = Number(r.expectedUnits) || 0
+    const base = typeof r.baseExpectedUnits === 'number' ? r.baseExpectedUnits : null
+    const cur = sku.get(m) ?? { units: 0, base: 0, weighted: 0 }
+    cur.units += e
+    if (base !== null) {
+      cur.base += base
+      cur.weighted += e
+    }
+    sku.set(m, cur)
+  }
+  const groups = new Map<string, AiDuBaoNhom & { _base: number; _wt: number }>()
+  for (const [maSKU, v] of sku) {
+    const sp = ix.product.get(maSKU)
+    if (!sp) continue
+    const g1 = l1(sp.maDanhMuc)
+    if (!g1) continue
+    const series = hist?.sku[maSKU]
+    const daBan = series ? r2(series.slice(-7).reduce((s, x) => s + x, 0)) : null
+    const coTheBan = ix.coTheBan(maSKU)
+    const it: AiDuBaoMatHang = {
+      maSKU,
+      tenSanPham: sp.tenSanPham,
+      tenDonVi: ix.donVi(maSKU)?.tenDonVi ?? sp.maDonVi,
+      duBao7Ngay: r2(v.units),
+      daBan7Ngay: daBan,
+      doanhThu7Ngay: Math.round(v.units * sp.giaBan),
+      coTheBan,
+      coTheThieu: coTheBan !== null && Number(coTheBan) < v.units,
+    }
+    const g = groups.get(g1.maDanhMuc) ?? {
+      maDanhMuc: g1.maDanhMuc,
+      tenDanhMuc: g1.tenDanhMuc,
+      soMatHang: 0,
+      doanhThu7Ngay: 0,
+      doanhThu7NgayQua: hist ? 0 : null,
+      thayDoiPct: null,
+      muaVuPct: null,
+      soMatHangCoTheThieu: 0,
+      matHang: [],
+      _base: 0,
+      _wt: 0,
+    }
+    g.soMatHang++
+    g.doanhThu7Ngay += it.doanhThu7Ngay
+    if (g.doanhThu7NgayQua !== null && daBan !== null) g.doanhThu7NgayQua += Math.round(daBan * sp.giaBan)
+    if (it.coTheThieu) g.soMatHangCoTheThieu++
+    g._base += v.base
+    g._wt += v.weighted
+    g.matHang.push(it)
+    groups.set(g1.maDanhMuc, g)
+  }
+  return [...groups.values()]
+    .map(({ _base, _wt, ...g }) => ({
+      ...g,
+      thayDoiPct: g.doanhThu7NgayQua
+        ? Math.round(((g.doanhThu7Ngay - g.doanhThu7NgayQua) / g.doanhThu7NgayQua) * 100)
+        : null,
+      muaVuPct: _base > 0 ? Math.round((_wt / _base - 1) * 100) : null,
+      matHang: g.matHang.sort((a, b) => b.doanhThu7Ngay - a.doanhThu7Ngay).slice(0, 10),
+    }))
+    .sort((a, b) => b.doanhThu7Ngay - a.doanhThu7Ngay)
+}
+
 export const aiHandlers = [
   http.get<PathParams, DefaultBodyType, ItemResponse<AiTongQuan> | ApiErrorBody>(
     apiPath('/ai/tong-quan'),
@@ -365,6 +451,7 @@ export const aiHandlers = [
         data: {
           meta: await metaOf(env),
           nguonLichSu,
+          nhom: duBaoTheoNhom(env, ix, await collection('Danh_muc'), hist),
           ...phuongPhapVaBangDiem(env),
           cuaHang: Object.entries(store)
             .sort(([a], [b]) => a.localeCompare(b))
