@@ -50,7 +50,7 @@ export interface BackendConfig {
   backupCopyDir: string | null
   backupKey: string
   backupSchedule: string | null
-  /** Thư mục giao diện bản build cho máy chủ (`cd web && npm run build:may-chu`); có thì phục vụ tại "/". */
+  /** Thư mục giao diện bản build cho máy chủ (`cd frontend && npm run build:may-chu`); có thì phục vụ tại "/". */
   webDir: string | null
 }
 
@@ -151,6 +151,6 @@ export function loadConfig(overrides: Partial<BackendConfig> = {}): BackendConfi
     webDir:
       overrides.webDir !== undefined
         ? overrides.webDir
-        : (process.env.RSMART_WEB_DIR ?? path.join(ROOT_DIR, 'web', 'dist-may-chu')),
+        : (process.env.RSMART_WEB_DIR ?? path.join(ROOT_DIR, 'frontend', 'dist-may-chu')),
   }
 }

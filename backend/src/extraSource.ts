@@ -1,5 +1,5 @@
 /**
- * Dữ liệu ngoài collection cho backend (web/src/mocks/extraData.ts › ExtraDataSource):
+ * Dữ liệu ngoài collection cho backend (frontend/src/nghiep-vu/extraData.ts › ExtraDataSource):
  * - Envelope AI: ĐỌC file ai/outputs/*.json do lớp AI ghi nguyên tử (CLAUDE.md INV-02) — đọc lại khi file đổi.
  * - Lịch sử bán MÔ PHỎNG cho biểu đồ trước ngày khởi tạo (giống bản demo, có nhãn mô phỏng trên giao diện).
  *   Tự tắt khi database ở chế độ bán thật (không còn mặt hàng MO_PHONG); tắt hẳn bằng RSMART_DEMO_HISTORY=false.
@@ -7,7 +7,7 @@
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { collection, find } from '../../web/src/mocks/db.ts'
+import { collection, find } from '../../frontend/src/nghiep-vu/db.ts'
 import {
   AI_FILES,
   type Ai01History,
@@ -17,8 +17,8 @@ import {
   type ExtraDataSource,
   type RawEnvelope,
   type SalesHistory,
-} from '../../web/src/mocks/extraData.ts'
-import { buildDemoHistory } from '../../web/scripts/demo-history.ts'
+} from '../../frontend/src/nghiep-vu/extraData.ts'
+import { buildDemoHistory } from '../../frontend/scripts/demo-history.ts'
 
 export function createExtraSource(
   aiOutputDir: string,

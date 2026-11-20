@@ -1,0 +1,61 @@
+{
+ "contractVersion": "1.0",
+ "moduleId": "AI-03",
+ "moduleName": "Near-Expiry Markdown",
+ "generatedAt": "2026-11-12T05:33:19.418385+00:00",
+ "evaluationDate": "2026-11-12",
+ "dataAsOf": "2026-11-12",
+ "modelVersion": "ai03_markdown_rules_v2_r10+lgb_retailsmart_sku_7d_v2",
+ "datasetVersion": null,
+ "provenance": "MONGODB_SIMULATED_LOTS+AI01_LGBM:lgb_retailsmart_sku_7d_v2:TRAINED_ON_SYNTHETIC_RETAILSMART_DATA",
+ "isSynthetic": true,
+ "decisionPolicy": "ADVISORY_ONLY",
+ "warnings": [
+  "Trần giảm giá 30% (quản lý cấu hình, R10-11); biên gộp tối thiểu 5%; làm tròn bội 100đ (R10-10).",
+  "Mọi đề xuất ở trạng thái CHO_PHE_DUYET; AI không tự đổi giá. Thanh lý chịu lỗ là quy trình riêng.",
+  "Giá vốn lấy từ giaVonThamKhao (chưa xác minh)."
+ ],
+ "summary": {
+  "byStatus": {
+   "SUGGESTED": 1
+  },
+  "byRiskLevel": {
+   "MEDIUM": 1
+  },
+  "rules": {
+   "maxDiscountRate": 0.3,
+   "minGrossMarginRate": 0.05,
+   "priceRoundingUnitVnd": 100
+  }
+ },
+ "recordCount": 1,
+ "records": [
+  {
+   "sku": "SP_644",
+   "batchId": "LH202610_0609",
+   "skuName": "Sữa chua uống Betagen hương cam chai 300ml",
+   "category": "DM_SUA",
+   "expiryDate": "2026-11-17",
+   "daysUntilExpiry": 5,
+   "availableQuantity": 21.0,
+   "allocatedDemand": 26.6993,
+   "inventoryPressureRatio": 0.7865080167638565,
+   "originalPrice": 26000.0,
+   "unitCost": 18000.0,
+   "maxSafeDiscount": 0.27125506072874495,
+   "proposedDiscount": 0.1,
+   "discountedPrice": 23400.0,
+   "effectiveGrossMargin": 0.23076923076923078,
+   "riskLevel": "MEDIUM",
+   "status": "SUGGESTED",
+   "approvalStatus": "CHO_PHE_DUYET",
+   "reason": "Nguy cơ tồn đọng nhẹ (IPR = 0.79). Đề xuất mức giảm kích cầu 10% (trong trần an toàn 27.1%).",
+   "activePromotionInfo": "KHONG_CO",
+   "dataProvenance": "MO_PHONG_KIEM_THU_AI03",
+   "dateProvenance": "DANH_GIA_HIEN_TAI",
+   "pricingProvenance": "MO_PHONG_TU_FILE_GOC",
+   "costProvenance": "GIA_VON_THAM_KHAO_TU_SAN_PHAM",
+   "demandProvenance": "AI01_LGBM:lgb_retailsmart_sku_7d_v2:TRAINED_ON_SYNTHETIC_RETAILSMART_DATA"
+  }
+ ]
+}

@@ -50,7 +50,7 @@ PRIOR = Elasticity(-2.0, SOURCE_PRIOR, 0.0, 0)
 
 
 class TestF16Rounding(unittest.TestCase):
-    """Cùng bộ ca với web/src/domain/pricing.test.ts — Python giờ trùng hệ thống ở cả 2 điểm giữa."""
+    """Cùng bộ ca với frontend/src/domain/pricing.test.ts — Python giờ trùng hệ thống ở cả 2 điểm giữa."""
 
     CASES = [  # (P, C, d, giá hệ thống)
         (22000, 15000, 0.1, 19800), (35000, 25000, 0.15, 29800), (45000, 32000, 0.2, 36000),

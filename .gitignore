@@ -11,25 +11,24 @@ database/local/.env.local
 
 # ---- Node / web ----
 node_modules/
-web/dist/
-web/coverage/
-web/test-results/
-web/playwright-report/
-web/blob-report/
-web/.vite/
-# Dữ liệu demo sinh tự động từ database/seed (chạy: cd web && npm run fixtures)
-web/src/mocks/fixtures/
+frontend/dist/
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/.vite/
+# Dữ liệu demo sinh tự động từ database/seed (chạy: cd frontend && npm run fixtures)
+frontend/src/nghiep-vu/fixtures/
 # Ảnh chụp màn hình kiểm tra giao diện (sinh tự động)
-web/screenshots/
+frontend/screenshots/
 
 # ---- Python / AI ----
 .venv/
 **/.venv/
 __pycache__/
 *.pyc
-# Dữ liệu Favorita (Ecuador) lớn, legacy — file train.csv 122 MB vượt giới hạn GitHub
+# Dữ liệu gốc lớn / có thông tin cá nhân (hóa đơn KiotViet) — không commit
 ai/data/raw/
-ai/data/processed/favorita/
 # Output AI sinh lại được bằng ai/src/export_ai_outputs.py
 ai/outputs/
 # Bản cache dữ liệu rsmart AI đọc lần gần nhất (sẽ chứa dữ liệu vận hành thật — không commit)
@@ -43,7 +42,7 @@ ai/data/processed/rsmart_khoi_dong/
 # Sao lưu MongoDB (mã hóa) — không commit
 database/local/backups/
 *.rsmb
-web/dist-may-chu/
-web/dist-e2e-may-chu/
+frontend/dist-may-chu/
+frontend/dist-e2e-may-chu/
 # Dữ liệu dẫn xuất từ hóa đơn KiotViet của cửa hàng khác (S7) — không commit; sinh lại: python ai/src/kiotviet_extend.py
 ai/data/processed/kiotviet/

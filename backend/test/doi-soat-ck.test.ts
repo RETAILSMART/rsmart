@@ -3,7 +3,7 @@
  * trả giống hệt bản demo; index khóa dòng sao kê / mỗi phiếu một dòng; Date / số nguyên đúng kiểu.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { businessDate, businessNow } from '../../web/src/domain/date.ts'
+import { businessDate, businessNow } from '../../frontend/src/domain/date.ts'
 import { type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'
 

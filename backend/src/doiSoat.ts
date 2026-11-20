@@ -25,14 +25,14 @@ import {
   mulDecimal,
   subDecimal,
   sumDecimal,
-} from '../../web/src/domain/decimal.ts'
-import { lineAmount } from '../../web/src/domain/money.ts'
+} from '../../frontend/src/domain/decimal.ts'
+import { lineAmount } from '../../frontend/src/domain/money.ts'
 import type {
   CaLamViecRecord,
   DatHangRecord,
   HoaDonRecord,
   TraHangRecord,
-} from '../../web/src/mocks/records.ts'
+} from '../../frontend/src/nghiep-vu/records.ts'
 import { fromBson } from './bson.ts'
 
 export interface ChenhLech {

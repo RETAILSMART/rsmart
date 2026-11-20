@@ -5,7 +5,7 @@
  * xung đột, giao dịch thua được chạy lại trên dữ liệu mới và kiểm lại quy tắc nghiệp vụ.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../frontend/src/test/invariants.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 
 let be: TestBackend

@@ -6,12 +6,12 @@
  * (XH000001, LH202611_0001…) cấp từ Bo_dem nên phải trùng khớp.
  */
 import { expect } from 'vitest'
-import { businessNow } from '../../web/src/domain/date.ts'
-import { setDataDriver } from '../../web/src/mocks/db.ts'
-import { handlers } from '../../web/src/mocks/handlers/index.ts'
-import { DEMO_AUTH, setAuthConfig } from '../../web/src/mocks/handlers/http.ts'
-import { getResponse } from '../../web/src/mocks/handlers/runtime.ts'
-import { memoryDriver } from '../../web/src/mocks/memoryDriver.ts'
+import { businessNow } from '../../frontend/src/domain/date.ts'
+import { setDataDriver } from '../../frontend/src/nghiep-vu/db.ts'
+import { handlers } from '../../frontend/src/nghiep-vu/handlers/index.ts'
+import { DEMO_AUTH, setAuthConfig } from '../../frontend/src/nghiep-vu/handlers/http.ts'
+import { getResponse } from '../../frontend/src/nghiep-vu/handlers/runtime.ts'
+import { memoryDriver } from '../../frontend/src/nghiep-vu/memoryDriver.ts'
 import { installBackend } from '../src/install.ts'
 import { type TestBackend, login } from './harness.ts'
 

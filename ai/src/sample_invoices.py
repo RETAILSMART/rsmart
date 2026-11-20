@@ -1,4 +1,4 @@
-"""Bộ hóa đơn MẪU 35 ngày (ai/tests/fixtures/rsmart_hoa_don_mau.json.gz, sinh qua API POS — web/src/test/aiHoaDonMau.ts).
+"""Bộ hóa đơn MẪU 35 ngày (ai/tests/fixtures/rsmart_hoa_don_mau.json.gz, sinh qua API POS — frontend/src/test/aiHoaDonMau.ts).
 
 Chỉ dùng cho test và cho bước kiểm "mô hình có chuyển được sang hóa đơn" khi huấn luyện. KHÔNG phải số thật, không
 nạp vào DB, không đưa vào đầu ra AI (CLAUDE.md §0.8).

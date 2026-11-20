@@ -8,7 +8,7 @@ import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { hash } from '@node-rs/argon2'
 import { BSON, type Db } from 'mongodb'
-import { buildDemoCustomers } from '../../web/scripts/demo-customers.ts'
+import { buildDemoCustomers } from '../../frontend/scripts/demo-customers.ts'
 import { loadSchemas, toBson } from './bson.ts'
 import { ROOT_DIR } from './config.ts'
 import { TEST_PASSWORDS } from './testAccounts.ts'
@@ -57,8 +57,8 @@ export async function setTestPasswords(db: Db, mustChange: readonly string[] = [
 }
 
 /**
- * ~300 khách hàng MÔ PHỎNG giống hệt dữ liệu demo của web (web/scripts/demo-customers.ts, seed cố định; database/seed
- * có 0 khách — DATA_MODEL D12). Bộ đếm KH tiếp nối như web/scripts/fixtures-lib.ts → máy chủ thử và test đối chiếu có
+ * ~300 khách hàng MÔ PHỎNG giống hệt dữ liệu demo của web (frontend/scripts/demo-customers.ts, seed cố định; database/seed
+ * có 0 khách — DATA_MODEL D12). Bộ đếm KH tiếp nối như frontend/scripts/fixtures-lib.ts → máy chủ thử và test đối chiếu có
  * cùng dữ liệu với bản demo. Không dùng cho database thật.
  */
 export async function loadDemoCustomers(db: Db): Promise<number> {
@@ -71,8 +71,8 @@ export async function loadDemoCustomers(db: Db): Promise<number> {
   return docs.length
 }
 
-/** Bộ đầu ra AI CỐ ĐỊNH 12/11/2026 của web (web/scripts/ai-frozen) — để test / máy chủ thử có đề xuất AI ổn định. */
-export const AI_FROZEN_DIR = path.join(ROOT_DIR, 'web', 'scripts', 'ai-frozen')
+/** Bộ đầu ra AI CỐ ĐỊNH 12/11/2026 của web (frontend/scripts/ai-frozen) — để test / máy chủ thử có đề xuất AI ổn định. */
+export const AI_FROZEN_DIR = path.join(ROOT_DIR, 'frontend', 'scripts', 'ai-frozen')
 
 /** Giải nén bộ đầu ra AI cố định vào `dir` (thư mục tạm) — backend đọc như ai/outputs. Trả số file. */
 export function prepareFrozenAiOutputs(dir: string): number {

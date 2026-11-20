@@ -99,9 +99,9 @@ async function bat() {
       `Cổng ${cfg.port} đang có chương trình khác (có thể cửa sổ "npm start" / "npm run dev") — tắt nó rồi chạy lại lệnh này.`,
     )
 
-  say('1/4 Dựng giao diện bản build (web/dist-may-chu)…')
+  say('1/4 Dựng giao diện bản build (frontend/dist-may-chu)…')
   const build = spawnSync('npm', ['run', 'build:may-chu'], {
-    cwd: path.join(ROOT_DIR, 'web'),
+    cwd: path.join(ROOT_DIR, 'frontend'),
     stdio: 'inherit',
   })
   if (build.status !== 0) die('Dựng giao diện lỗi — xem thông báo ở trên.')

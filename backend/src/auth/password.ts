@@ -3,7 +3,7 @@
  * (m = 19 MiB, t = 2, p = 1) đạt mức tối thiểu OWASP. Đăng ký vào tầng nghiệp vụ dùng chung bằng setPasswordHasher.
  */
 import { hash, verify } from '@node-rs/argon2'
-import type { PasswordHasher } from '../../../web/src/mocks/services/password.ts'
+import type { PasswordHasher } from '../../../frontend/src/nghiep-vu/services/password.ts'
 
 export const argon2Hasher: PasswordHasher = {
   hash: (matKhau) => hash(matKhau), // mặc định của @node-rs/argon2 là argon2id

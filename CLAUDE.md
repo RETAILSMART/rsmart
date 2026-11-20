@@ -17,7 +17,8 @@
 7. **Không rò rỉ dữ liệu tương lai** trong feature dự báo. Mọi thay đổi feature phải qua `verify_leakage_immunity`.
 8. **Dữ liệu mô phỏng không bao giờ được trình bày như số thật.** Mọi output AI mang `provenance` + `isSynthetic`.
 9. **Trước khi sửa code AI, đọc §13.** S1 (16/11) đã sửa F-02, F-03, F-11, F-13, F-14 và một phần F-04/F-07/F-15; S2 (17/11) dựng lịch sử bán từ `Hoa_don` (F-01 phần pipeline — cửa hàng chưa bán thật nên DB chưa có hóa đơn). **Chủ dự án chốt 17/11:** khi có hóa đơn thật, dự báo chính của AI-01 = **baseline MA14** (mô hình LightGBM học trên dữ liệu mô phỏng chạy song song, chỉ thay khi thắng ≥ 8 tuần dữ liệu thật); mỗi mặt hàng cần ≥ 28 ngày lịch sử; AI-05 không dùng doanh số mô phỏng. **S3 (17/11):** AI-01 v4 (21 ngày, P50/P90/P95, không dùng mã hàng làm đặc trưng, âm lịch, KM đã lên lịch); mọi phương pháp được chấm điểm trên hóa đơn thật — phương pháp khác chỉ thay trung bình 14 ngày khi đạt gate §16.3 **và quản lý bật** (`Cau_hinh.ai.phuongPhapDuBao`, AI chỉ đọc). **S4 (17/11):** AI-02 / AI-04 dùng P50/P90 (`demand_distribution.py`); chủ dự án chốt: mức phục vụ theo ABC-XYZ (A-X 98% … C-Z 90%), không giới hạn ngân sách (xếp theo lãi gộp có thể mất), hàng tươi thừa coi như hủy; gate AI-04 chưa đạt trên dữ liệu mô phỏng (`ai/reports/AI04_POLICY_SIMULATION.md`). **S5 (18/11):** AI-03 chọn mức giảm theo kỳ vọng với độ co giãn (số tham khảo theo nhóm → đo trên hóa đơn), thêm giờ vàng 20:00 và tồn chậm / tồn đọng, **không bán dưới sàn biên** (chủ dự án chốt); AI-05 kết luận chỉ khi khoảng tin cậy 95% (placebo) không chứa 0. **S6 (18/11):** đề xuất AI-02/03/04 **chạy ngầm** tới khi quản lý bật từng module (`Cau_hinh.ai.cheDoHienThi`, DMC-23; chưa chọn = ngầm khi AI chạy trên hóa đơn thật); backend gọi AI 02:00 giờ VN (`backend/src/aiRunner.ts`); `ops_monitoring.py` → `ai/outputs/ai_monitoring.json`; huấn luyện lại chỉ khi đủ 90 ngày hóa đơn (`retrain_real.py`), mô hình mới chỉ dùng khi tốt hơn ≥ 8 tuần + quản lý bật (`Cau_hinh.ai.moHinhDuBao`). **S7 (19/11):** AI-01 mặc định = **v5** = bộ mô phỏng v2 + bộ **neo hóa đơn thật KiotViet của một cửa hàng khác** (`kiotviet_data.py` / `kiotviet_extend.py` / `retailsmart_train_v5.py`, báo cáo `AI_FINAL_05`); dữ liệu KiotViet + bộ dẫn xuất **không commit, không vào DB**, mô hình vẫn `isSynthetic=true`; huấn luyện lại trên hóa đơn RSMart = `v6_hd…`. **S8 (19/11) — chủ dự án ĐỔI quyết định 17/11:** khi DB có < 28 ngày hóa đơn thật, AI-01 dùng **lịch sử khởi động** 90 ngày (`rsmart_warmstart.py`: ngày trước mở bán = mô phỏng `MO_PHONG_KHOI_DONG` hiệu chỉnh theo doanh thu / nhịp thứ của hóa đơn KiotViet, từ ngày mở bán = hóa đơn thật; đủ 28 ngày thật → chỉ hóa đơn); chỉ nguồn MONGO / CACHE, không ghi DB, `isSynthetic=true`, không chấm bảng điểm, AI-02/03/04 mặc định **chạy ngầm**; AI-05 / huấn luyện lại / theo dõi vẫn chỉ hóa đơn; tắt: `RSMART_AI_KHOI_DONG=off`. **S9 (19/11):** dự báo thống kê nhân **hệ số mùa vụ / lễ tết / thời tiết** theo nhóm hàng (`seasonality.py`, bảng `ai/data/reference/mua_vu_mac_dinh.json` — ước lượng; chủ cửa hàng sửa ở AI › Lịch mùa vụ → `Cau_hinh.ai.muaVu` DMC-29, AI chỉ đọc), tương đối với 14 ngày gốc; thời tiết dự báo Open-Meteo (chỉ dữ liệu cửa hàng, tắt `RSMART_AI_THOI_TIET=off`); envelope 1.7. **Luật nghiêm F-04** (chủ dự án chốt 15/11, kể cả khi demo): dữ liệu bán cũ hơn 2 ngày → AI-02/03/04 trả `INSUFFICIENT_DATA`, không dời ngày, không ánh xạ theo thứ.
-10. **Backend (`backend/`, Phase 5) chạy CHÍNH handler + service của `web/src/mocks/`** trên MongoDB thật (đổi bộ dữ liệu, xác thực, băm mật khẩu bằng phần cắm). Sửa nghiệp vụ ở `web/src/mocks/services` → đúng cho cả bản demo lẫn backend; chạy cả `cd web && npm run check` và `cd backend && npm run check`. **Collection lớn dần (hóa đơn, phiếu trả, sổ quỹ, ca, sổ kho, nhật ký) không đọc bằng `collection()`**: giao dịch khai báo phạm vi (`TxScope`), màn hình đọc dùng `find`/`sum`/`groupSum` theo index (Phase 5 · B4–B5). Bộ test web kiểm mọi document ghi theo `database/schema` (`web/src/test/schemaValidator.ts`) — field ngày (`date`) phải là ISO UTC mili giây. Chi tiết: [backend/README.md](backend/README.md).
+10. **Backend (`backend/`, Phase 5) chạy CHÍNH handler + service của `frontend/src/nghiep-vu/`** trên MongoDB thật (đổi bộ dữ liệu, xác thực, băm mật khẩu bằng phần cắm). Sửa nghiệp vụ ở `frontend/src/nghiep-vu/services` → đúng cho cả bản demo lẫn backend; chạy cả `cd frontend && npm run check` và `cd backend && npm run check`. **Collection lớn dần (hóa đơn, phiếu trả, sổ quỹ, ca, sổ kho, nhật ký) không đọc bằng `collection()`**: giao dịch khai báo phạm vi (`TxScope`), màn hình đọc dùng `find`/`sum`/`groupSum` theo index (Phase 5 · B4–B5). Bộ test web kiểm mọi document ghi theo `database/schema` (`frontend/src/test/schemaValidator.ts`) — field ngày (`date`) phải là ISO UTC mili giây. Chi tiết: [backend/README.md](backend/README.md).
+11. **Cấu trúc thư mục (20/11, chủ dự án chốt đổi tên):** `frontend/` (giao diện, trước là `web/`), `frontend/src/nghiep-vu/` (API + nghiệp vụ dùng chung máy chủ / kiểm thử, trước là `web/src/mocks/`), `backend/`, `database/`, `ai/`; bản đồ ở [README.md](README.md). Đã xóa bộ Favorita (ai/legacy, dữ liệu Ecuador, mô hình lgb_store1_family_7d) và ai.zip.
 11. **Chủ dự án chốt 19/11: ứng dụng phải HOÀN THIỆN rồi mới đưa vào dùng thật** (không "chạy thử rồi sửa dần"); **không còn bản demo cho người dùng** — một hệ thống trên máy chủ; cửa hàng không có máy quét mã vạch (POS dùng lưới chọn nhanh + tìm chữ cái đầu), chưa có máy in (in qua trình duyệt); kết nối ngân hàng tự động tạm bỏ qua.
 12. **Lộ trình thực thi nằm ở [plan.md](plan.md).** **Database đã thiết kế & kiểm chứng: [DATA_MODEL.md](DATA_MODEL.md)** (33 collection, seed 696 SKU, 0 lỗi trên 25 bất biến + 27 ca test dương/âm trên MongoDB thật; schema v2 ngày 15/11). Mọi thay đổi schema phải qua `database/scripts/` và `check_seed.py` phải trả 0 lỗi.
 
@@ -36,19 +37,19 @@
 
 ---
 
-## 2. Hiện trạng repo (đã kiểm chứng ngày 2026-11-12)
+## 2. Hiện trạng repo (cập nhật 2026-11-20 — đổi tên thư mục, dọn Favorita)
 
 ```
-retailsmart/                      ← thư mục làm việc hiện tại
+RSMart/                           ← thư mục làm việc hiện tại
+├── README.md                     ← bản đồ thư mục (frontend / API & nghiệp vụ / backend / database / AI)
 ├── CLAUDE.md                     ← file này
 ├── DATA_MODEL.md                 ← thiết kế database (nguồn sự thật)
 ├── plan.md                       ← lộ trình thực thi
 ├── docs/data-model-changes.md    ← thay đổi database đề xuất, phát hiện khi xây giao diện (quyết định ở Phase 3)
 ├── database/                     ← schema_def.py, build/check/init scripts, schema JSON, seed, báo cáo kiểm chứng
-├── web/                          ← giao diện React + Ant Design, chạy với backend thật (từ 19/11 không còn bản demo cho người dùng; MSW trong bộ nhớ chỉ cho kiểm thử) — xem web/README.md
-├── backend/                      ← Node.js 26 + TS + Fastify + mongodb 7; chạy chung handler/service với web/src/mocks — xem backend/README.md
-├── ai.zip                        ← bản gốc (242 MB, gồm cả .venv 58k file và .env — xem F-15)
-└── ai/                           ← đã giải nén (bỏ .venv, __pycache__, __MACOSX)
+├── frontend/                     ← giao diện React + Ant Design, chạy với backend thật (từ 19/11 không còn bản demo cho người dùng; MSW trong bộ nhớ chỉ cho kiểm thử) — xem frontend/README.md
+├── backend/                      ← Node.js 26 + TS + Fastify + mongodb 7; chạy chung handler/service với frontend/src/nghiep-vu — xem backend/README.md
+└── ai/                           ← lớp AI (Python, chỉ đọc DB)
     ├── requirements.txt          ← Python 3.13.7; pandas 3.0.6, numpy 2.5.4, scikit-learn 1.9.1, lightgbm 4.7.0, scipy 1.18.1, joblib 1.6.0
     ├── .env / .env.example       ← RETAILSMART_AI_MONGODB_URI (user read-only retailsmart_ai). KHÔNG in, KHÔNG commit.
     ├── src/
@@ -65,23 +66,18 @@ retailsmart/                      ← thư mục làm việc hiện tại
     │   ├── pricing/              ← AI-03 giảm giá (+ elasticity.py, markdown_optimizer.py — S5)
     │   ├── replenishment/        ← AI-04 đề xuất nhập hàng (+ abc_xyz.py, policy_simulation.py — S4)
     │   ├── promotion_analytics/  ← AI-05 hiệu quả khuyến mãi (+ causal.py — phản thực, khoảng tin cậy — S5)
-    │   └── train.py, config.py, data_loader.py, models.py, feature_engineering.py, evaluate.py, backtest.py
-    │                             ← LEGACY: pipeline Favorita (Ecuador, store×family). Không dùng cho production.
     ├── models/lgb_retailsmart_sku_21d_v5.joblib   ← model AI-01 v5 (đang dùng từ S7 19/11: v2 + neo KiotViet; kèm bảng mã nhóm/đơn vị + bảng khoảng dự báo)
-    ├── models/lgb_store1_family_7d.joblib         ← model Favorita legacy — KHÔNG GHI ĐÈ
     ├── models/archive/                            ← v1 (log1p, lệch -28%), v2, v3 (7 ngày, có mã hàng), v4 (21 ngày, chỉ mô phỏng)
-    ├── data/raw/ + data/processed/favorita/       ← Favorita (bị trùng 2 bản, ~122 MB mỗi bản)
     ├── data/processed/vietnam_retail/sku_daily_sales.csv ← 420.128 dòng = 691 SKU × 608 ngày (2025-01-01 → 2026-08-31)
     ├── data/processed/{inventory_snapshot,promotions_snapshot}.json ← snapshot đọc từ MongoDB (dữ liệu MO_PHONG_DO_AN)
     ├── data/processed/{danang_weather_cleaned,vietnam_holidays}.csv
     ├── outputs/ai0{1..5}_*.json + export_status.json ← envelope mà backend đọc
     ├── reports/                  ← báo cáo markdown + snapshot CSV
     ├── data/raw/kiotviet/ + data/processed/kiotviet/ ← S7: hóa đơn KiotViet 09/2026 của cửa hàng khác + bộ kéo dài (gitignore)
-    ├── tests/                    ← 349 test unittest (database/seed + bộ hóa đơn mẫu tests/fixtures/rsmart_hoa_don_mau.json.gz, không cần MongoDB), PASS toàn bộ (~10 giây)
-    └── legacy/                   ← pipeline Favorita (Ecuador) tách khỏi src/ ngày 16/11 (F-15) + 5 test riêng
+    └── tests/                    ← 349 test unittest (database/seed + bộ hóa đơn mẫu tests/fixtures/rsmart_hoa_don_mau.json.gz, không cần MongoDB), PASS toàn bộ (~30 giây)
 ```
 
-**Đã chốt (12/11/2026): đây là một hệ thống MỚI, độc lập.** Thư mục này là gốc repo. `database/` chứa schema + seed đã kiểm chứng (xem [DATA_MODEL.md](DATA_MODEL.md)). Frontend `web/` (React + Ant Design) và backend `backend/` (Node.js + TypeScript, từ Phase 5 · B1 ngày 16/11) dùng chung tầng nghiệp vụ `web/src/mocks/`.
+**Đã chốt (12/11/2026): đây là một hệ thống MỚI, độc lập.** Thư mục này là gốc repo. `database/` chứa schema + seed đã kiểm chứng (xem [DATA_MODEL.md](DATA_MODEL.md)). Frontend `frontend/` (React + Ant Design) và backend `backend/` (Node.js + TypeScript, từ Phase 5 · B1 ngày 16/11) dùng chung tầng nghiệp vụ `frontend/src/nghiep-vu/`.
 
 **Code AI cũ còn tham chiếu tới hệ thống cũ** (`~/RETAILSMART/`, không dùng nữa). Khi nối AI vào hệ thống mới, phải thay các tham chiếu này bằng DB `rsmart` (xem DATA_MODEL §11):
 - `backend/`: Node.js, driver chính thức `mongodb` v6; `backend/src/config/database.js` (`connectDB`), `backend/src/config/business.rules.js`, `backend/src/shared/utils/micro.units` (`normalizeQuantities`: Decimal128 → number, "schema-contract §4"), `backend/src/modules/ai` (API chỉ đọc `/api/v1/ai/*`), script `npm run ai:export`.
@@ -107,7 +103,7 @@ retailsmart/                      ← thư mục làm việc hiện tại
 | INV-09 | Không bán âm (trừ khi cửa hàng bật cấu hình "cho phép bán âm"; khi đó ledger ghi nhận và AI coi ngày đó là dữ liệu bị kiểm duyệt). |
 | INV-10 | Feature dự báo tại origin T chỉ dùng dữ liệu ≤ T. Được dùng cho ngày tương lai: lịch, ngày lễ, âm lịch, **khuyến mại đã lên lịch trước T**, **dự báo thời tiết phát hành ≤ T**. Cấm: doanh số/thời tiết thực tế sau T. |
 | INV-11 | Nhãn provenance bắt buộc: `TRAINED_ON_SYNTHETIC_RETAILSMART_DATA`, `MO_PHONG_*`, `ESTIMATED`/`MEASURED`/`CONTRACTED` (lead time), `GIA_VON_THAM_KHAO_*`. Không xóa nhãn khi chưa thay bằng dữ liệu thật. |
-| INV-12 | Model mới = version mới (`lgb_retailsmart_sku_7d_vN`), bản cũ chuyển vào `models/archive/`. **Không bao giờ ghi đè** `lgb_store1_family_7d.joblib`. |
+| INV-12 | Model mới = version mới (`lgb_retailsmart_sku_7d_vN`), bản cũ chuyển vào `models/archive/`. **Không bao giờ ghi đè** mô hình đang dùng. |
 | INV-13 | Số liệu trong báo cáo phải do code sinh ra, không gõ tay (xem F-11). |
 | INV-14 | Không in, log hay commit secret (`ai/.env`, `backend/.env`). Thông báo lỗi kết nối không được chứa URI. |
 
@@ -141,7 +137,7 @@ retailsmart/                      ← thư mục làm việc hiện tại
 - **Modular monolith** cho backend; không tách microservice khi chưa có nhu cầu scale thật.
 - **MongoDB replica set bắt buộc** vì hóa đơn + ledger + lô + tồn phải ghi nguyên tử.
 - **AI dạng batch** đọc DB và ghi file. Backend không import Python. Giai đoạn sau có thể thêm AI service (FastAPI) cho truy vấn "what-if" theo yêu cầu, nhưng vẫn giữ INV-01.
-- **POS bán khi mất mạng** (Phase 5 · B6, phạm vi chốt 17/11: 1 máy, tối đa 1 ca): hóa đơn lưu hàng đợi trên máy (`web/src/pages/pos/offline.ts`, mã tạm TAM…), gửi lại `POST /hoa-don` với `banOffline` + `thoiDiemBan` + `idempotencyKey` (server dedupe); máy chủ kiểm giá/KM theo lúc bán, thiếu tồn → tự kiểm kê thừa. **Tải lại trang khi mất mạng (18/11):** chạy bản build `cd web && npm run build:may-chu` do backend phục vụ cùng địa chỉ với API (`RSMART_WEB_DIR`, mặc định `web/dist-may-chu`) — Service Worker `web/public/pos-sw.js` giữ mã giao diện, `web/src/app/offlineCache.ts` lưu phiên / cửa hàng / cấu hình / nhóm hàng / đơn vị / ca / KM đang áp dụng tối đa 24 giờ (xóa khi đăng xuất). `npm run dev` (Vite) không có Service Worker.
+- **POS bán khi mất mạng** (Phase 5 · B6, phạm vi chốt 17/11: 1 máy, tối đa 1 ca): hóa đơn lưu hàng đợi trên máy (`frontend/src/pages/pos/offline.ts`, mã tạm TAM…), gửi lại `POST /hoa-don` với `banOffline` + `thoiDiemBan` + `idempotencyKey` (server dedupe); máy chủ kiểm giá/KM theo lúc bán, thiếu tồn → tự kiểm kê thừa. **Tải lại trang khi mất mạng (18/11):** chạy bản build `cd frontend && npm run build:may-chu` do backend phục vụ cùng địa chỉ với API (`RSMART_WEB_DIR`, mặc định `frontend/dist-may-chu`) — Service Worker `frontend/public/pos-sw.js` giữ mã giao diện, `frontend/src/app/offlineCache.ts` lưu phiên / cửa hàng / cấu hình / nhóm hàng / đơn vị / ca / KM đang áp dụng tối đa 24 giờ (xóa khi đăng xuất). `npm run dev` (Vite) không có Service Worker.
 
 **Tech stack**
 
@@ -168,25 +164,25 @@ retailsmart/                      ← thư mục làm việc hiện tại
 ```
 
 ```bash
-# Giao diện web (Phase 0+) — chi tiết: web/README.md
-cd web && npm install && npm run dev      # http://127.0.0.1:5173 — gọi backend thật (cần backend chạy); npm run dev:kiem-thu = bộ dữ liệu trong bộ nhớ, chỉ cho kiểm thử
+# Giao diện web (Phase 0+) — chi tiết: frontend/README.md
+cd frontend && npm install && npm run dev      # http://127.0.0.1:5173 — gọi backend thật (cần backend chạy); npm run dev:kiem-thu = bộ dữ liệu trong bộ nhớ, chỉ cho kiểm thử
 npm run check                             # typecheck + lint + format + test + build — chạy trước mỗi commit
-npm run e2e                               # Playwright trên Chromium thật, chụp màn hình vào web/screenshots/
+npm run e2e                               # Playwright trên Chromium thật, chụp màn hình vào frontend/screenshots/
 ```
 
 ```bash
 # Backend (Phase 5) — chi tiết: backend/README.md. Cần MongoDB phát triển đang chạy (trên)
 cd backend && npm install
 npm run tai-khoan:dat-mat-khau            # lần đầu: chủ cửa hàng đặt mật khẩu cho chu_cua_hang (nhập ẩn)
-npm run dev                               # http://127.0.0.1:3001; giao diện: cd web && npm run dev
+npm run dev                               # http://127.0.0.1:3001; giao diện: cd frontend && npm run dev
 npm run thu                               # máy chủ THỬ: MongoDB tạm trong RAM + seed + 4 tài khoản thử (không đụng DB thật)
 npm run sao-luu                           # sao lưu ngay (mã hóa; máy chủ tự chạy 01:30) · npm run khoi-phuc -- <file.rsmb> (vào DB mới)
 npm run doi-soat                          # đối soát CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; công nợ NCC, hàng chờ nhập (mã thoát 1 nếu lệch)
 npm run check                             # typecheck + format + 260 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
-cd web && npm run build:may-chu && cd ../backend && npm start   # CHẠY TẠI CỬA HÀNG: giao diện + API cùng http://127.0.0.1:3001 (POS tải lại trang khi mất mạng được)
+cd frontend && npm run build:may-chu && cd ../backend && npm start   # CHẠY TẠI CỬA HÀNG: giao diện + API cùng http://127.0.0.1:3001 (POS tải lại trang khi mất mạng được)
 npm run tu-khoi-dong -- bat | trang-thai | tat   # macOS: MongoDB + máy chủ tự chạy khi đăng nhập Mac, tự chạy lại khi thoát lỗi, giữ máy thức khi cắm sạc (LaunchAgent vn.rsmart.*)
-cd web && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1…UI-4 của bản demo chạy lại trên backend
-cd web && npm run e2e:may-chu             # e2e bản build do máy chủ phục vụ: mất mạng → tải lại trang → vẫn bán offline
+cd frontend && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1…UI-4 của bản demo chạy lại trên backend
+cd frontend && npm run e2e:may-chu             # e2e bản build do máy chủ phục vụ: mất mạng → tải lại trang → vẫn bán offline
 ```
 
 ```bash
@@ -221,7 +217,7 @@ ai/.venv/bin/python ai/src/replenishment/runner.py       [--date YYYY-MM-DD] [--
 ai/.venv/bin/python ai/src/promotion_analytics/runner.py [--promo-id KM_...] [--clearance-only]
 ```
 
-Lưu ý (từ 16/11, F-13): AI đọc Mongo bằng `pymongo` (`ai/src/rsmart_data.py`) — chuỗi kết nối lấy từ `RSMART_AI_MONGODB_URI` (env hoặc `ai/.env`), mặc định `MONGODB_URI_AI` của `database/local/.env.local`. Đọc xong ghi cache `ai/data/processed/rsmart_snapshot.json` (gitignore). Biến cũ `RETAILSMART_AI_MONGODB_URI` (hệ thống cũ) bị bỏ qua có chủ đích. Giao diện web: hệ thống thật hiện `ai/outputs` (đầu ra thật); test/e2e dùng bộ đầu ra cố định 12/11 (`web/scripts/ai-frozen/`, `RSMART_AI_FIXTURES=frozen`).
+Lưu ý (từ 16/11, F-13): AI đọc Mongo bằng `pymongo` (`ai/src/rsmart_data.py`) — chuỗi kết nối lấy từ `RSMART_AI_MONGODB_URI` (env hoặc `ai/.env`), mặc định `MONGODB_URI_AI` của `database/local/.env.local`. Đọc xong ghi cache `ai/data/processed/rsmart_snapshot.json` (gitignore). Biến cũ `RETAILSMART_AI_MONGODB_URI` (hệ thống cũ) bị bỏ qua có chủ đích. Giao diện web: hệ thống thật hiện `ai/outputs` (đầu ra thật); test/e2e dùng bộ đầu ra cố định 12/11 (`frontend/scripts/ai-frozen/`, `RSMART_AI_FIXTURES=frozen`).
 
 ---
 
@@ -533,8 +529,8 @@ Thứ tự module và trạng thái chạy: `export_ai_outputs.py` → `outputs/
 | F-12 ✅ 17/11 | MEDIUM | Không tuning, không early stopping (`n_estimators=120` cố định), không ensemble. | `retailsmart_forecast_config.py` | Optuna + early stopping — **Đã sửa (S3):** Optuna 12 lượt + dừng sớm (`retailsmart_train.py`); ensemble = phương pháp `LGBM_TSB`. |
 | F-13 ✅ 16/11 | MEDIUM | Python đọc Mongo bằng cách sinh script `node -e` trong `backend/`, rồi đọc snapshot JSON: giòn, khó test, phụ thuộc cấu trúc backend. | `*/db_reader.py` | `pymongo` với user read-only, hoặc endpoint export chỉ đọc của backend — **Đã sửa (S1):** `ai/src/rsmart_data.py` (pymongo 4.19, `rsmart_ai`), kiểm quyền chỉ đọc khi kết nối, nguồn seed cho test; bỏ `node -e`. |
 | F-14 ✅ 16/11 | HIGH | Quy ước ngày lẫn lộn. `Khuyen_mai.ngayBatDau = "…T00:00:00.000Z"`, tức 07:00 giờ VN, nên KM lệch 7 giờ. `Lo_hang` dùng giờ 15:00Z/17:00Z/19:00Z/23:00Z: **445/820 `hanSuDung` (54%) có ngày UTC khác ngày giờ VN**, mà AI cắt `[:10]` nên đọc HSD lệch 1 ngày. | `promotions_snapshot.json`, `inventory_snapshot.json`; plan.md Phụ lục A (D-04) | INV-06; parse ngày theo `Asia/Ho_Chi_Minh` trong mọi `db_reader`; migration M1 (plan.md) — **Đã sửa:** DB `rsmart` lưu ngày nghiệp vụ dạng chuỗi giờ VN; bộ đọc AI đổi Date → ngày VN (`vn_date`), test KM "15/01" có hiệu lực 15/01 không phải 14/01. |
-| F-15 ◐ 16/11 | LOW | Vệ sinh repo: `ai.zip` chứa `.env` có mật khẩu Mongo, `.venv` (58k file), Favorita trùng 2 bản (~244 MB), notebook rỗng; pipeline Favorita legacy lẫn với code production. | Danh sách file zip | Đổi mật khẩu `retailsmart_ai`; `.gitignore`; chuyển legacy sang `ai/legacy/`; dữ liệu lớn đưa vào storage/DVC — **Một phần (S1):** pipeline Favorita chuyển sang `ai/legacy/`; AI dùng tài khoản mới `rsmart_ai` (biến cũ bị bỏ qua). Còn: chủ dự án đổi mật khẩu `retailsmart_ai` ở hệ thống cũ, dữ liệu Favorita trùng 2 bản / DVC. |
-| F-16 ✅ 18/11 | MEDIUM | AI-03 (`round_discounted_price_safely`) làm tròn giá sau giảm bằng `round()` của Python trên số thực. `round()` làm tròn kiểu ngân hàng (0,5 về số chẵn), trong khi quy tắc hệ thống (DATA_MODEL §7) là 0,5 lên. Ở đúng điểm giữa, giá AI đề xuất khác giá hệ thống sẽ áp khi tạo KM: 25.000đ giảm 15% → AI 21.200đ, hệ thống 21.300đ; 13.000đ giảm 15% → 11.000đ so với 11.100đ. Cả hai giá vẫn qua rào chắn biên, nhưng số trên màn hình duyệt sẽ lệch số thực thi. | `web/src/domain/pricing.test.ts`: 13 ca sinh từ chính code Python khớp, 2 ca điểm giữa lệch (13/11/2026) | Python tính bằng số nguyên (VND × bps) và làm tròn 0,5 lên như `web/src/domain/pricing.ts`; thêm 2 ca điểm giữa vào test AI-03 — **Đã sửa (S5):** số nguyên 0,5 lên; `ai/tests/test_ai_s5.py` chạy cùng 15 ca với web. |
+| F-15 ◐ 16/11 | LOW | Vệ sinh repo: `ai.zip` chứa `.env` có mật khẩu Mongo, `.venv` (58k file), Favorita trùng 2 bản (~244 MB), notebook rỗng; pipeline Favorita legacy lẫn với code production. | Danh sách file zip | Đổi mật khẩu `retailsmart_ai`; `.gitignore`; chuyển legacy sang `ai/legacy/`; dữ liệu lớn đưa vào storage/DVC — **Một phần (S1):** pipeline Favorita chuyển sang `ai/legacy/`; AI dùng tài khoản mới `rsmart_ai` (biến cũ bị bỏ qua). **20/11:** đã xóa `ai.zip` (chứa `.env` cũ) và toàn bộ Favorita (code legacy, dữ liệu, mô hình). Còn: chủ dự án đổi mật khẩu `retailsmart_ai` ở hệ thống cũ. |
+| F-16 ✅ 18/11 | MEDIUM | AI-03 (`round_discounted_price_safely`) làm tròn giá sau giảm bằng `round()` của Python trên số thực. `round()` làm tròn kiểu ngân hàng (0,5 về số chẵn), trong khi quy tắc hệ thống (DATA_MODEL §7) là 0,5 lên. Ở đúng điểm giữa, giá AI đề xuất khác giá hệ thống sẽ áp khi tạo KM: 25.000đ giảm 15% → AI 21.200đ, hệ thống 21.300đ; 13.000đ giảm 15% → 11.000đ so với 11.100đ. Cả hai giá vẫn qua rào chắn biên, nhưng số trên màn hình duyệt sẽ lệch số thực thi. | `frontend/src/domain/pricing.test.ts`: 13 ca sinh từ chính code Python khớp, 2 ca điểm giữa lệch (13/11/2026) | Python tính bằng số nguyên (VND × bps) và làm tròn 0,5 lên như `frontend/src/domain/pricing.ts`; thêm 2 ca điểm giữa vào test AI-03 — **Đã sửa (S5):** số nguyên 0,5 lên; `ai/tests/test_ai_s5.py` chạy cùng 15 ca với web. |
 
 ---
 
@@ -563,7 +559,7 @@ Thư viện đề xuất thêm (ghim version khi thêm): `statsforecast`, `mlfor
 |---|---|---|
 | **FreshRetailNet-50K** (HF `Dingdong-Inc/FreshRetailNet-50K`, code `Dingdong-Inc/frn-50k-baseline`, arXiv 2505.16319) | Hàng tươi, **cầu bị kiểm duyệt do hết hàng** (nhãn stockout theo giờ), giảm giá, thời tiết → AI-01 (khôi phục cầu ẩn), AI-03 (prior độ co giãn hàng tươi) | 50.000 chuỗi cửa hàng–SKU, 898 cửa hàng, 863 SKU tươi, dữ liệu theo giờ 03–06/2024; CC BY 4.0 |
 | **M5 Forecasting** (Kaggle, Walmart; code giải top: `github.com/Mcompetitions/M5-methods`) | Cầu gián đoạn cấp SKU, giá bán theo tuần (prior độ co giãn), benchmark LightGBM Tweedie (cách tiếp cận phổ biến của nhóm dẫn đầu) | Theo điều khoản cuộc thi |
-| **Corporación Favorita** (đã có trong `ai/data/raw`) | `onpromotion`, ngày lễ, số giao dịch → pretrain hiệu ứng KM/lễ cấp nhóm hàng | Ecuador, cấp store×family |
+| **Corporación Favorita** (đã xóa khỏi repo 20/11 — tải lại từ Kaggle nếu cần) | `onpromotion`, ngày lễ, số giao dịch → pretrain hiệu ứng KM/lễ cấp nhóm hàng | Ecuador, cấp store×family |
 | **dunnhumby: Breakfast at the Frat** (dunnhumby.com/source-files) | Giá kệ vs giá gốc, display/feature/TPR theo tuần → AI-05 (tách hiệu ứng giảm giá và trưng bày), độ co giãn | 156 tuần, 4 nhóm hàng |
 | **dunnhumby: The Complete Journey** | Giao dịch theo hộ + chiến dịch/coupon → hiệu quả voucher/tích điểm | — |
 | **Rossmann Store Sales** (Kaggle) | Hiệu ứng KM/lễ cấp cửa hàng | — |
@@ -601,7 +597,7 @@ Tài liệu nền: Syntetos & Boylan (2005) về phân loại cầu; kết quả
 ## 16. Kiểm thử & quality gates
 
 ### 16.1 Test hiện có
-`ai/tests/`: 349 test unittest (mùa vụ / lễ tết / thời tiết — S9; khởi động AI: chỉ dữ liệu cửa hàng, cửa sổ 90 ngày, chạy lại cùng kết quả, chuyển hẳn sang hóa đơn ở ngày 28, chuỗi AI có nhãn mô phỏng — S8; bộ KiotViet: ghép nhóm / đơn vị có thật, làm sạch + ẩn danh, hệ số nhân, kéo dài không rò rỉ từ ngày chấm, file ngoài git — S7; AI-01 pipeline/forecast + F-03, AI-02, AI-03, AI-04, AI-05, đọc rsmart/HSD/lead time/F-07/F-14, synthetic generator, backend bridge, lịch sử bán từ hóa đơn + chuỗi AI trên hóa đơn mẫu — S2; âm lịch, đặc trưng v4, phương pháp/khoảng dự báo, bảng điểm, phương pháp quản lý bật — S3; phân phối nhu cầu, AI-02 xác suất + cảnh báo phụ, hàng chờ nhập có ngày, AI-04 phân vị / newsvendor / lịch giao / MOQ / ABC-XYZ, mô phỏng chính sách — S4; làm tròn F-16, độ co giãn, tối ưu kỳ vọng, giờ vàng, tồn chậm, phản thực + khoảng tin cậy AI-05 — S5; lịch sử đầu ra, so đề xuất ngầm với thực tế, PSI, huấn luyện lại — S6; khách hỏi mà hết hàng → ngày bị kiểm duyệt + lý do AI-02/04 — 18/11); `ai/legacy/`: 5 test Favorita. Bộ hóa đơn mẫu sinh qua API POS: `cd web && npm run fixtures:ai-hoa-don` (test web báo khi file lệch nghiệp vụ). Chạy trước và sau mọi thay đổi AI (§5).
+`ai/tests/`: 349 test unittest (mùa vụ / lễ tết / thời tiết — S9; khởi động AI: chỉ dữ liệu cửa hàng, cửa sổ 90 ngày, chạy lại cùng kết quả, chuyển hẳn sang hóa đơn ở ngày 28, chuỗi AI có nhãn mô phỏng — S8; bộ KiotViet: ghép nhóm / đơn vị có thật, làm sạch + ẩn danh, hệ số nhân, kéo dài không rò rỉ từ ngày chấm, file ngoài git — S7; AI-01 pipeline/forecast + F-03, AI-02, AI-03, AI-04, AI-05, đọc rsmart/HSD/lead time/F-07/F-14, synthetic generator, backend bridge, lịch sử bán từ hóa đơn + chuỗi AI trên hóa đơn mẫu — S2; âm lịch, đặc trưng v4, phương pháp/khoảng dự báo, bảng điểm, phương pháp quản lý bật — S3; phân phối nhu cầu, AI-02 xác suất + cảnh báo phụ, hàng chờ nhập có ngày, AI-04 phân vị / newsvendor / lịch giao / MOQ / ABC-XYZ, mô phỏng chính sách — S4; làm tròn F-16, độ co giãn, tối ưu kỳ vọng, giờ vàng, tồn chậm, phản thực + khoảng tin cậy AI-05 — S5; lịch sử đầu ra, so đề xuất ngầm với thực tế, PSI, huấn luyện lại — S6; khách hỏi mà hết hàng → ngày bị kiểm duyệt + lý do AI-02/04 — 18/11). Bộ hóa đơn mẫu sinh qua API POS: `cd frontend && npm run fixtures:ai-hoa-don` (test web báo khi file lệch nghiệp vụ). Chạy trước và sau mọi thay đổi AI (§5).
 
 ### 16.2 Test bắt buộc phải thêm
 - **F-02:** mọi `maDanhMuc` của SKU `deHong=true` có HSD đo được (từ lô) hoặc cấu hình tường minh; fallback thì test fail.
@@ -672,7 +668,7 @@ Tài liệu nền: Syntetos & Boylan (2005) về phân loại cầu; kết quả
 **Không bao giờ**
 - Ghi vào MongoDB từ code AI; dùng user backend (read-write) cho AI.
 - In/log nội dung `ai/.env` hoặc URI kết nối.
-- Ghi đè `models/lgb_store1_family_7d.joblib` hoặc model đang chạy mà không bump version.
+- Ghi đè model đang chạy mà không bump version.
 - Gõ tay số liệu vào báo cáo; trình bày kết quả trên dữ liệu mô phỏng như độ chính xác tại cửa hàng.
 - Thêm cấu hình theo mã danh mục mà không kiểm tra mã đó có trong `Danh_muc`/`San_pham`.
 - Dùng doanh số hoặc thời tiết thực tế sau origin T làm feature.

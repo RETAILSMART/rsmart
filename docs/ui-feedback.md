@@ -3,7 +3,7 @@
 Nơi duy nhất ghi nhận vấn đề / mong muốn về giao diện từ Phase 3 trở đi (plan.md 3.2). Sau UI freeze, mọi thay đổi UI lớn phải có dòng ở đây.
 
 - **Mức:** Chặn (không làm xong việc được) · Cao (làm được nhưng sai/chậm/dễ nhầm) · Thấp (góp ý).
-- **Nguồn:** `Claude` = lượt tự review khi chạy kịch bản Phụ lục C (`web/e2e/demo-mot-ngay.spec.ts`); `Chủ DA` = chủ dự án; `Người dùng` = buổi thử 3.3 ([thu-nghiem-nguoi-dung.md](thu-nghiem-nguoi-dung.md)).
+- **Nguồn:** `Claude` = lượt tự review khi chạy kịch bản Phụ lục C (`frontend/e2e/demo-mot-ngay.spec.ts`); `Chủ DA` = chủ dự án; `Người dùng` = buổi thử 3.3 ([thu-nghiem-nguoi-dung.md](thu-nghiem-nguoi-dung.md)).
 - **Trạng thái:** Đã sửa (ngày) · Chờ quyết định · Để sau (ghi phase) · Không làm (ghi lý do).
 - **15/11/2026:** chủ dự án duyệt theo cột "Quyết định" mọi mục đang chờ (FB-07, 08, 10, 12, 14, 17) — đã làm cùng ngày.
 

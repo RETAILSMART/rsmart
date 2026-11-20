@@ -4,7 +4,7 @@
  * hủy hóa đơn đúng lúc đang trả hàng của chính hóa đơn đó.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../frontend/src/test/invariants.ts'
 import { doiSoatBanHang, doiSoatKho } from '../src/doiSoat.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 

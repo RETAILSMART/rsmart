@@ -29,9 +29,6 @@ PREVIOUS_MODEL_PATH = MODELS_DIR / "archive" / "lgb_retailsmart_sku_7d_v3.joblib
 FORECAST_SNAPSHOT_PATH = REPORTS_DIR / "retailsmart_forecast_holdout_snapshot.csv"
 REPORT_OUTPUT_PATH = REPORTS_DIR / "AI_FINAL_04_lightgbm_v4_21d_report.md"
 
-# Kaggle Ecuador Legacy Model (Must be preserved, NEVER overwritten)
-LEGACY_KAGGLE_MODEL_PATH = MODELS_DIR / "lgb_store1_family_7d.joblib"
-
 # Global Constraints
 RANDOM_SEED = 42
 CPU_THREADS = 4

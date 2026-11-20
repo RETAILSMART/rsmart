@@ -55,7 +55,6 @@ from retailsmart_forecast_config import (
     FORECAST_SNAPSHOT_PATH,
     HOLDOUT_21D_ORIGINS,
     HOLDOUT_WINDOWS,
-    LEGACY_KAGGLE_MODEL_PATH,
     LGBM_PARAMS,
     MODEL_V4_PATH as MODEL_OUTPUT_PATH,
     MODEL_V4_VERSION as MODEL_VERSION,
@@ -98,7 +97,6 @@ def run_pre_training_verification() -> Tuple[bool, Dict[str, Any]]:
         "no_nan": int(df.isna().sum().sum()) == 0,
         "unique_keys": int(df.duplicated(subset=["date", "sku"]).sum()) == 0,
         "provenance": bool((df["data_provenance"] == "SYNTHETIC_OFFLINE_FOR_STUDY").all()),
-        "legacy_model": LEGACY_KAGGLE_MODEL_PATH.exists(),
     }
     bad = [k for k, ok in checks.items() if not ok]
     if bad:

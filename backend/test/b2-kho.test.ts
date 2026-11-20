@@ -1,11 +1,11 @@
 /**
  * B2 — Kho trên MongoDB: chuỗi thao tác xuất hủy + kiểm kho (kể cả kiểm kê thừa DMC-02 tự lập phiếu nhập + lô mới) chạy
  * song song trên bản demo và backend từ cùng database/seed → MỌI phản hồi giống hệt; sau đó toàn bộ bất biến dữ liệu
- * (web/src/test/invariants.ts: Ton_kho = Σ lô = Σ thẻ kho, tonSauGiaoDich lũy kế, thuTu duy nhất…) đúng trên MongoDB.
+ * (frontend/src/test/invariants.ts: Ton_kho = Σ lô = Σ thẻ kho, tonSauGiaoDich lũy kế, thuTu duy nhất…) đúng trên MongoDB.
  */
 import { Decimal128 } from 'mongodb'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../frontend/src/test/invariants.ts'
 import { type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'
 

@@ -4,7 +4,7 @@
  */
 import { Decimal128 } from 'mongodb'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { addDays, businessDate, businessNow } from '../../web/src/domain/date.ts'
+import { addDays, businessDate, businessNow } from '../../frontend/src/domain/date.ts'
 import { type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'
 

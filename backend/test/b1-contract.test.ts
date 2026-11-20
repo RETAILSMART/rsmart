@@ -4,14 +4,14 @@
  * Bản demo đã có 300+ test nghiệp vụ → khớp từng byte nghĩa là backend kế thừa đúng hợp đồng (docs/api-contract.md),
  * và lớp chuyển BSON ↔ JSON (Decimal128, Date, ObjectId, int/long) không làm sai dữ liệu.
  *
- * Yêu cầu: đã chạy `cd web && npm run fixtures` (dữ liệu demo của bản demo).
+ * Yêu cầu: đã chạy `cd frontend && npm run fixtures` (dữ liệu demo của bản demo).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { setDataDriver } from '../../web/src/mocks/db.ts'
-import { handlers } from '../../web/src/mocks/handlers/index.ts'
-import { DEMO_AUTH, setAuthConfig } from '../../web/src/mocks/handlers/http.ts'
-import { getResponse } from '../../web/src/mocks/handlers/runtime.ts'
-import { memoryDriver } from '../../web/src/mocks/memoryDriver.ts'
+import { setDataDriver } from '../../frontend/src/nghiep-vu/db.ts'
+import { handlers } from '../../frontend/src/nghiep-vu/handlers/index.ts'
+import { DEMO_AUTH, setAuthConfig } from '../../frontend/src/nghiep-vu/handlers/http.ts'
+import { getResponse } from '../../frontend/src/nghiep-vu/handlers/runtime.ts'
+import { memoryDriver } from '../../frontend/src/nghiep-vu/memoryDriver.ts'
 import { installBackend } from '../src/install.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 

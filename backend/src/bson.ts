@@ -1,5 +1,5 @@
 /**
- * Chuyển đổi giữa dạng THUẦN JSON của tầng nghiệp vụ dùng chung (web/src/mocks: số lượng = chuỗi thập phân, thời điểm =
+ * Chuyển đổi giữa dạng THUẦN JSON của tầng nghiệp vụ dùng chung (frontend/src/nghiep-vu: số lượng = chuỗi thập phân, thời điểm =
  * chuỗi ISO UTC, _id = chuỗi hex — đúng hợp đồng API) và BSON lưu trong MongoDB (Decimal128, Date, ObjectId, int/long).
  *
  * Chiều GHI dựa vào $jsonSchema của từng collection (database/schema/*.json — nguồn sự thật, sinh từ schema_def.py):

@@ -1,7 +1,7 @@
 """Phase 6 · S2 — lịch sử bán từ HÓA ĐƠN THẬT (sửa F-01) và các module AI chạy trên đó.
 
 Dữ liệu: database/seed + bộ hóa đơn MẪU 35 ngày (ai/tests/fixtures/rsmart_hoa_don_mau.json.gz) sinh qua đúng API của POS
-(web/src/test/aiHoaDonMau.ts — test web kiểm file luôn khớp nghiệp vụ hiện tại). Không cần MongoDB.
+(frontend/src/test/aiHoaDonMau.ts — test web kiểm file luôn khớp nghiệp vụ hiện tại). Không cần MongoDB.
 
 Quyết định chủ dự án 17/11/2026 được kiểm ở đây: mỗi mặt hàng cần ≥ 28 ngày lịch sử; dự báo chính = baseline MA14 (mô
 hình chạy song song); AI-05 không còn doanh số mô phỏng.

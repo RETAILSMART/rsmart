@@ -1,6 +1,6 @@
 # Bộ ảnh màn hình (Phase 3 · UI freeze)
 
-> Sinh bằng `cd web && npm run e2e && npm run screens` — ảnh chụp trên Chromium thật, 1366 × 768 (trừ ảnh ghi 1920), dữ liệu demo (mô phỏng). Các ảnh `demo-…` là từng bước của kịch bản "Một ngày ở cửa hàng" (plan.md Phụ lục C, `web/e2e/demo-mot-ngay.spec.ts`). Màn hình AI dùng bộ đầu ra AI cố định 12/11 (`web/scripts/ai-frozen/`) để thấy luồng duyệt đề xuất; đầu ra AI hiện hành theo luật nghiêm F-04 chưa có đề xuất khi chưa có hóa đơn thật.
+> Sinh bằng `cd frontend && npm run e2e && npm run screens` — ảnh chụp trên Chromium thật, 1366 × 768 (trừ ảnh ghi 1920), dữ liệu demo (mô phỏng). Các ảnh `demo-…` là từng bước của kịch bản "Một ngày ở cửa hàng" (plan.md Phụ lục C, `frontend/e2e/demo-mot-ngay.spec.ts`). Màn hình AI dùng bộ đầu ra AI cố định 12/11 (`frontend/scripts/ai-frozen/`) để thấy luồng duyệt đề xuất; đầu ra AI hiện hành theo luật nghiêm F-04 chưa có đề xuất khi chưa có hóa đơn thật.
 >
 > **Trạng thái: chủ dự án đã duyệt 15/11/2026** (Gate Phase 3). Từ đó mọi thay đổi giao diện lớn phải có dòng trong [ui-feedback.md](../ui-feedback.md); bộ ảnh sinh lại sau mỗi lượt `npm run e2e`.
 

@@ -4,14 +4,14 @@ Node.js 26 + TypeScript (chạy thẳng file `.ts`, không bước build), Fasti
 
 ## Kiến trúc: một nguồn logic cho bản demo và backend
 
-Backend **không viết lại** nghiệp vụ. Nó chạy CHÍNH các handler + service của bản demo (`web/src/mocks/handlers`, `web/src/mocks/services`) — cùng đường dẫn, quyền, dạng phản hồi, mã lỗi của [docs/api-contract.md](../docs/api-contract.md) — và thay 4 phần cắm:
+Backend **không viết lại** nghiệp vụ. Nó chạy CHÍNH các handler + service của bản demo (`frontend/src/nghiep-vu/handlers`, `frontend/src/nghiep-vu/services`) — cùng đường dẫn, quyền, dạng phản hồi, mã lỗi của [docs/api-contract.md](../docs/api-contract.md) — và thay 4 phần cắm:
 
-| Phần cắm                                                  | Bản demo (trình duyệt)                 | Backend                                                                                                                                                                                                                                                        |
-| --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dữ liệu (`DataDriver`, `web/src/mocks/db.ts`)             | bộ nhớ + localStorage                  | `src/mongoDriver.ts`: mỗi thao tác ghi = **1 transaction** MongoDB (snapshot, majority); xung đột ghi đồng thời → MongoDB tự chạy lại; lỗi nghiệp vụ → không ghi gì; `The_kho`, `Audit_log` chỉ ghi thêm; `find()` đọc sổ kho theo index thay vì cả collection |
-| Xác thực (`AuthConfig`, `web/src/mocks/handlers/http.ts`) | header `X-Demo-Vai-Tro`                | cookie phiên `rsmart_phien` (`src/auth/`) — header demo bị xóa                                                                                                                                                                                                 |
-| Đầu ra AI (`ExtraDataSource`)                             | fixture đóng gói                       | file envelope `ai/outputs/*.json` (chỉ đọc, CLAUDE.md INV-02)                                                                                                                                                                                                  |
-| Băm mật khẩu (`PasswordHasher`)                           | SHA-256 giả (không bảo mật — chỉ demo) | argon2id                                                                                                                                                                                                                                                       |
+| Phần cắm                                                           | Bản demo (trình duyệt)                 | Backend                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dữ liệu (`DataDriver`, `frontend/src/nghiep-vu/db.ts`)             | bộ nhớ + localStorage                  | `src/mongoDriver.ts`: mỗi thao tác ghi = **1 transaction** MongoDB (snapshot, majority); xung đột ghi đồng thời → MongoDB tự chạy lại; lỗi nghiệp vụ → không ghi gì; `The_kho`, `Audit_log` chỉ ghi thêm; `find()` đọc sổ kho theo index thay vì cả collection |
+| Xác thực (`AuthConfig`, `frontend/src/nghiep-vu/handlers/http.ts`) | header `X-Demo-Vai-Tro`                | cookie phiên `rsmart_phien` (`src/auth/`) — header demo bị xóa                                                                                                                                                                                                 |
+| Đầu ra AI (`ExtraDataSource`)                                      | fixture đóng gói                       | file envelope `ai/outputs/*.json` (chỉ đọc, CLAUDE.md INV-02)                                                                                                                                                                                                  |
+| Băm mật khẩu (`PasswordHasher`)                                    | SHA-256 giả (không bảo mật — chỉ demo) | argon2id                                                                                                                                                                                                                                                       |
 
 `src/app.ts` nhận mọi `/api/v1/*`, chuyển thành `Request` chuẩn Fetch rồi gọi `getResponse` của MSW trên danh sách handler (handler đăng nhập `src/auth/phien.ts` đứng trước). Fastify lo phần vận hành: giới hạn body 1 MB, log (che cookie), `cache-control: no-store`, kiểm `Origin` của yêu cầu ghi, IP người thao tác (`Audit_log.diaChiIP`).
 
@@ -19,7 +19,7 @@ Kiểu dữ liệu BSON (Decimal128 cho số lượng, Date cho thời điểm, 
 
 ### Giao dịch chỉ nạp dữ liệu liên quan (Phase 5 · B4)
 
-Collection nhỏ (hàng hóa, lô, tồn kho, cấu hình, vai trò…) nạp đầy đủ vào giao dịch. Collection **lớn dần theo thời gian** (hóa đơn, phiếu trả, sổ quỹ, ca, khách hàng, sổ kho, nhật ký) chỉ nạp phần liên quan: thao tác khai báo **phạm vi** (`TxScope` — `{ name, where }` trong `web/src/mocks/db.ts`), VD bán hàng nạp hóa đơn cùng `idempotencyKey` + hóa đơn của khách; `where: []` = chỉ ghi thêm. Bản demo lọc **y hệt** nên bộ test của web bắt được dịch vụ đọc ngoài phạm vi. Màn hình đọc dùng `find(name, where)` / `sum(name, where, field)` / `groupSum(name, where, by, fields)` (điều kiện bằng, thuộc tập, khoảng ngày `YYYY-MM-DD`, dấu `{ sign: '+' }`, đường dẫn `a.b`) → MongoDB dùng index / aggregation. Báo cáo chỉ nạp giao dịch trong khoảng ngày; xuất nhập tồn và doanh thu theo ngày cộng ở MongoDB. Kết quả với 30.000 hóa đơn: thanh toán ~50 ms (trước 1,2 s).
+Collection nhỏ (hàng hóa, lô, tồn kho, cấu hình, vai trò…) nạp đầy đủ vào giao dịch. Collection **lớn dần theo thời gian** (hóa đơn, phiếu trả, sổ quỹ, ca, khách hàng, sổ kho, nhật ký) chỉ nạp phần liên quan: thao tác khai báo **phạm vi** (`TxScope` — `{ name, where }` trong `frontend/src/nghiep-vu/db.ts`), VD bán hàng nạp hóa đơn cùng `idempotencyKey` + hóa đơn của khách; `where: []` = chỉ ghi thêm. Bản demo lọc **y hệt** nên bộ test của web bắt được dịch vụ đọc ngoài phạm vi. Màn hình đọc dùng `find(name, where)` / `sum(name, where, field)` / `groupSum(name, where, by, fields)` (điều kiện bằng, thuộc tập, khoảng ngày `YYYY-MM-DD`, dấu `{ sign: '+' }`, đường dẫn `a.b`) → MongoDB dùng index / aggregation. Báo cáo chỉ nạp giao dịch trong khoảng ngày; xuất nhập tồn và doanh thu theo ngày cộng ở MongoDB. Kết quả với 30.000 hóa đơn: thanh toán ~50 ms (trước 1,2 s).
 
 An toàn đồng thời: hai giao dịch ghi cùng document → MongoDB báo xung đột, một bên chạy lại trên dữ liệu mới; trùng khóa duy nhất (VD POS gửi lại cùng `idempotencyKey` cùng lúc) → chạy lại một lần, lần sau dịch vụ thấy bản ghi kia và trả chứng từ cũ. Hai thao tác đọc chung nhưng ghi khác document (hủy hóa đơn ↔ trả hàng của nó) phải "chạm" cùng một document để MongoDB thấy xung đột: `serialize(tx, khoa)` trong `services/core.ts` tăng một bộ đếm dùng chung trong `Bo_dem`.
 
@@ -37,7 +37,7 @@ cd ../web && npm run dev:backend        # giao diện ở chế độ backend: h
 **Chạy tại cửa hàng (một địa chỉ cho giao diện + API, POS tải lại trang khi mất mạng được):**
 
 ```bash
-cd ../web && npm run build:may-chu      # bản build giao diện → web/dist-may-chu (làm lại sau mỗi lần cập nhật code)
+cd ../web && npm run build:may-chu      # bản build giao diện → frontend/dist-may-chu (làm lại sau mỗi lần cập nhật code)
 cd ../backend && npm start              # http://127.0.0.1:3001 — mở thẳng địa chỉ này trên máy POS
 ```
 
@@ -54,7 +54,7 @@ Hai LaunchAgent của người dùng (không cần quyền quản trị, không 
 
 Lịch 01:30 (sao lưu) / 02:00 (AI) theo **giờ thực** (`src/lichHangNgay.ts`: nhịp 30 giây so đồng hồ — bộ hẹn giờ của Node trên macOS đứng yên khi máy ngủ) và **chạy bù**: máy chủ khởi động khi bản sao lưu mới nhất cũ hơn 24 giờ → sao lưu ngay; AI chưa chạy kể từ 02:00 gần nhất (`export_status.json`) → chạy ngay; máy thức dậy sau giờ chạy → chạy một lần.
 
-Máy chủ phục vụ `RSMART_WEB_DIR` (mặc định `web/dist-may-chu`) nếu có `index.html`: file trong `/assets/` (có mã băm) lưu lâu dài, `index.html` / `pos-sw.js` / `sw-manifest.json` luôn kiểm bản mới, đường dẫn trang → `index.html`; không phục vụ file ngoài thư mục và file mô phỏng API (`mockServiceWorker.js`).
+Máy chủ phục vụ `RSMART_WEB_DIR` (mặc định `frontend/dist-may-chu`) nếu có `index.html`: file trong `/assets/` (có mã băm) lưu lâu dài, `index.html` / `pos-sw.js` / `sw-manifest.json` luôn kiểm bản mới, đường dẫn trang → `index.html`; không phục vụ file ngoài thư mục và file mô phỏng API (`mockServiceWorker.js`).
 
 Sau khi đăng nhập, chủ cửa hàng vào **Thiết lập › Người dùng › Đặt mật khẩu tạm** cho từng nhân viên; nhân viên phải đổi mật khẩu ở lần đăng nhập đầu.
 
@@ -96,7 +96,7 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 | `RSMART_BACKUP_KEY`                           | tự sinh vào `backend/.env.local`                                              | Khóa mã hóa (64 hex). CHÉP RA NƠI AN TOÀN — mất khóa là không khôi phục được                                                  |
 | `RSMART_GIU_THUC`                             | —                                                                             | `true` (macOS): giữ máy không ngủ khi cắm sạc trong lúc máy chủ chạy (tự khởi động đặt sẵn)                                   |
 | `RSMART_LOG_LEVEL`                            | `info`                                                                        | Mức nhật ký của máy chủ (`warn` khi tự khởi động: không ghi từng request)                                                     |
-| `RSMART_WEB_DIR`                              | `web/dist-may-chu`                                                            | Giao diện bản build phục vụ tại `/` (`npm run build:may-chu`); không có `index.html` thì bỏ qua                               |
+| `RSMART_WEB_DIR`                              | `frontend/dist-may-chu`                                                       | Giao diện bản build phục vụ tại `/` (`npm run build:may-chu`); không có `index.html` thì bỏ qua                               |
 | `RSMART_RESTORE_MONGODB_URI`                  | `MONGODB_URI_ADMIN`                                                           | Tài khoản quản trị cho `npm run khoi-phuc`                                                                                    |
 | `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                                                         |
 
@@ -114,7 +114,7 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 
 ## Bảo mật đăng nhập
 
-- Mật khẩu băm argon2id (m = 19 MiB, t = 2 — mức tối thiểu OWASP). Luật mật khẩu dùng chung với giao diện: `web/src/domain/password.ts`.
+- Mật khẩu băm argon2id (m = 19 MiB, t = 2 — mức tối thiểu OWASP). Luật mật khẩu dùng chung với giao diện: `frontend/src/domain/password.ts`.
 - Cookie `rsmart_phien`: HttpOnly, SameSite=Lax, Path=/, 12 giờ, token ký HMAC-SHA256 mang dấu vân tay của hash mật khẩu → **đổi mật khẩu / đặt mật khẩu tạm làm mọi phiên cũ mất hiệu lực**; tài khoản bị khóa bị từ chối ở request kế tiếp.
 - Sai tên/mật khẩu → một thông báo chung (không lộ tài khoản có tồn tại không). Sai 5 lần / 15 phút theo (tên đăng nhập, IP) → tạm khóa đăng nhập 15 phút, ghi nhật ký `DANG_NHAP_TAM_KHOA`.
 - Yêu cầu ghi có `Origin` khác trang → 403 `NGUON_YEU_CAU_KHONG_HOP_LE` (lớp thứ hai sau SameSite). Chạy giao diện qua proxy của Vite phải giữ `changeOrigin: false`.
@@ -142,7 +142,7 @@ Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài
 - `auth.test.ts` — cookie, thông báo chung, tạm khóa, tài khoản khóa, header demo bị bỏ qua, mật khẩu tạm → bắt buộc đổi, Origin, 404/413.
 - `write.test.ts` — kiểu BSON sau khi ghi, hủy giao dịch khi lỗi, ghi đồng thời không trùng, validator chặn document sai kiểu.
 - `cli.test.ts` — chạy đúng công cụ đặt mật khẩu như chủ cửa hàng sẽ chạy.
-- `b2-kho.test.ts` — chuỗi GHI xuất hủy + kiểm kho (kể cả kiểm kê thừa tự lập phiếu nhập) chạy song song trên bản demo và backend (`test/twin.ts`) → mọi phản hồi giống hệt; rồi toàn bộ bất biến dữ liệu của web (`web/src/test/invariants.ts`) đúng trên MongoDB.
+- `b2-kho.test.ts` — chuỗi GHI xuất hủy + kiểm kho (kể cả kiểm kê thừa tự lập phiếu nhập) chạy song song trên bản demo và backend (`test/twin.ts`) → mọi phản hồi giống hệt; rồi toàn bộ bất biến dữ liệu của web (`frontend/src/test/invariants.ts`) đúng trên MongoDB.
 - `b2-dong-thoi.test.ts` — thao tác kho đồng thời: hai người xuất cùng một lô (không âm kho), cùng chốt một phiếu (ghi sổ một lần), kiểm kho chen giữa xuất hủy; mã phiếu và `thuTu` liền mạch.
 - `doi-soat.test.ts` — đối soát khớp trên seed và sau thao tác; dữ liệu sửa tay bị phát hiện đúng loại.
 - `b3-mua-hang.test.ts` / `b3-dong-thoi.test.ts` — chuỗi ghi mua hàng & đối tác song sinh (cùng 300 khách mô phỏng như bản demo); giá vốn BQ không mất cập nhật khi nhập đồng thời, trả nợ / trả hàng / thêm khách đồng thời không vượt, không trùng.
@@ -154,7 +154,7 @@ Test chạy trên **MongoDB thật** (replica set 1 node tạm, mongod đã cài
 - `b6-offline.test.ts` — hóa đơn bán khi mất mạng gửi lên sau (`banOffline` + `thoiDiemBan`): giá theo lịch sử giá lúc bán, giới hạn thời điểm bán, thiếu tồn → tự kiểm kê thừa, gửi lại không trùng; song sinh + bất biến + đối soát.
 - `s3-phuong-phap.test.ts` — phương pháp dự báo chính AI-01 (`Cau_hinh.ai.phuongPhapDuBao`, DMC-22): chặn phương pháp chưa đạt bảng điểm, bật / tắt, lưu quy tắc giữ lựa chọn; MongoDB lưu ngày đổi là Date; song sinh.
 
-E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `web/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho, `e2e/ui2.spec.ts` — POS, `e2e/ui3.spec.ts` — mua hàng, đối tác, KM ở POS, sổ quỹ, `e2e/ui4.spec.ts` — báo cáo, duyệt AI, thiết lập, `e2e/demo-mot-ngay.spec.ts` — Phụ lục C; mỗi test dựng lại DB tạm từ seed qua `web/e2e/batDau.ts`, đồng hồ trình duyệt theo giờ của máy chủ thử). Spec riêng: đăng nhập, kết ca có mật khẩu người duyệt, **bán khi mất mạng** (`ban-offline.spec.ts`, tắt mạng thật bằng `context.setOffline`).
+E2E trên trình duyệt với backend thật: `cd ../web && npm run e2e:backend` — spec riêng `frontend/e2e-backend/` + **spec của bản demo chạy lại nguyên vẹn** trên backend (hiện có `e2e/ui1.spec.ts` — hàng hóa & kho, `e2e/ui2.spec.ts` — POS, `e2e/ui3.spec.ts` — mua hàng, đối tác, KM ở POS, sổ quỹ, `e2e/ui4.spec.ts` — báo cáo, duyệt AI, thiết lập, `e2e/demo-mot-ngay.spec.ts` — Phụ lục C; mỗi test dựng lại DB tạm từ seed qua `frontend/e2e/batDau.ts`, đồng hồ trình duyệt theo giờ của máy chủ thử). Spec riêng: đăng nhập, kết ca có mật khẩu người duyệt, **bán khi mất mạng** (`ban-offline.spec.ts`, tắt mạng thật bằng `context.setOffline`).
 
 ## Giới hạn đã biết
 

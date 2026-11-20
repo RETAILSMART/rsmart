@@ -5,8 +5,8 @@
  * hệt (giao dịch phạm vi: lịch sử giá theo SKU, phiếu kiểm kho / phiếu nhập chỉ ghi thêm). Sau đó bất biến + đối soát.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { businessNow } from '../../web/src/domain/date.ts'
-import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
+import { businessNow } from '../../frontend/src/domain/date.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../frontend/src/test/invariants.ts'
 import { doiSoatBanHang, doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
 import { type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'

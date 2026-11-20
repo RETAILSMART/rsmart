@@ -2,7 +2,7 @@
   "name": "rsmart-backend",
   "private": true,
   "version": "0.1.0",
-  "description": "RSMart — backend Node.js + TypeScript (Phase 5). Dùng chung tầng nghiệp vụ với bản demo (web/src/mocks) trên MongoDB thật.",
+  "description": "RSMart — backend Node.js + TypeScript (Phase 5). Dùng chung tầng nghiệp vụ với bản demo (frontend/src/nghiep-vu) trên MongoDB thật.",
   "type": "module",
   "engines": {
     "node": ">=26"

@@ -9,8 +9,8 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import type { AiLuotChay } from '../../web/src/api/types.ts'
-import type { AiRunner } from '../../web/src/mocks/extraData.ts'
+import type { AiLuotChay } from '../../frontend/src/api/types.ts'
+import type { AiRunner } from '../../frontend/src/nghiep-vu/extraData.ts'
 import {
   type DailyJob,
   type DailyJobOptions,

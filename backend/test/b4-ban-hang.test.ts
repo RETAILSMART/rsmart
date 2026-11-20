@@ -8,7 +8,7 @@
  * khớp nghĩa là phạm vi đủ cho nghiệp vụ.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../frontend/src/test/invariants.ts'
 import { doiSoatBanHang, doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
 import { TEST_PASSWORDS, type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'

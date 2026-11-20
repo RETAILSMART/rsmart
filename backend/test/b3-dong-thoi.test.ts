@@ -3,8 +3,8 @@
  * nhập cùng một đơn đặt hàng, cùng trả nợ một nhà cung cấp, cùng trả hàng một lô, cùng thêm khách một SĐT.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { movingAverageCost } from '../../web/src/domain/purchase.ts'
-import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
+import { movingAverageCost } from '../../frontend/src/domain/purchase.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../frontend/src/test/invariants.ts'
 import { doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 

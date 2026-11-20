@@ -5,7 +5,7 @@
  */
 import type { Db, MongoClient } from 'mongodb'
 import { ObjectId } from 'mongodb'
-import { passwordError } from '../../../web/src/domain/password.ts'
+import { passwordError } from '../../../frontend/src/domain/password.ts'
 import { argon2Hasher } from './password.ts'
 
 export interface ServerPasswordOptions {

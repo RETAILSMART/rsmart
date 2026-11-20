@@ -1,6 +1,6 @@
 # Hợp đồng API RETAILSMART (`/api/v1`)
 
-> **Tài liệu sinh tự động — không sửa tay.** Nguồn: handler `web/src/mocks/handlers/*` + `backend/src/auth/phien.ts`, service `web/src/mocks/services/*`, client `web/src/api/hooks.ts`, kiểu `web/src/api/types.ts`, lớp HTTP `backend/src/app.ts`. Sinh lại: `cd web && npm run contract` (test `scripts/api-contract.test.ts` báo lỗi nếu tài liệu lệch mã nguồn).
+> **Tài liệu sinh tự động — không sửa tay.** Nguồn: handler `frontend/src/nghiep-vu/handlers/*` + `backend/src/auth/phien.ts`, service `frontend/src/nghiep-vu/services/*`, client `frontend/src/api/hooks.ts`, kiểu `frontend/src/api/types.ts`, lớp HTTP `backend/src/app.ts`. Sinh lại: `cd frontend && npm run contract` (test `scripts/api-contract.test.ts` báo lỗi nếu tài liệu lệch mã nguồn).
 >
 > Phase 3 · 3.4 (UI freeze). Từ Phase 5, backend (`backend/`) chạy CHÍNH các handler này trên MongoDB thật — bản demo và backend cùng một hợp đồng; mọi thay đổi đi qua `docs/ui-feedback.md`.
 
@@ -350,7 +350,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (185 kiểu, trích nguyên văn `web/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (185 kiểu, trích nguyên văn `frontend/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {

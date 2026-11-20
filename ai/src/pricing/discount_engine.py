@@ -51,7 +51,7 @@ def _ceil_div(a: int, b: int) -> int:
 
 
 def _round_half_up_div(a: int, b: int) -> int:
-    """round(a / b) kiểu 0,5 lên (a ≥ 0, b > 0) — như web/src/domain/pricing.ts."""
+    """round(a / b) kiểu 0,5 lên (a ≥ 0, b > 0) — như frontend/src/domain/pricing.ts."""
     return (2 * a + b) // (2 * b)
 
 
@@ -66,7 +66,7 @@ def round_discounted_price_safely(
     """Round discounted price to nearest currency unit without violating the gross-margin floor.
 
     Tính bằng SỐ NGUYÊN (VND × bps), làm tròn 0,5 LÊN về bội `rounding_unit` — đúng như hệ thống áp khi tạo KM
-    (web/src/domain/pricing.ts `safeDiscountedPrice`; sửa F-16: trước đây round() của Python làm tròn về số chẵn nên
+    (frontend/src/domain/pricing.ts `safeDiscountedPrice`; sửa F-16: trước đây round() của Python làm tròn về số chẵn nên
     25.000đ giảm 15% ra 21.200đ thay vì 21.300đ). Thứ tự: làm tròn → không vượt trần (làm tròn LÊN) → không phá sàn
     biên (làm tròn LÊN, R10-10) → không vượt giá gốc.
 

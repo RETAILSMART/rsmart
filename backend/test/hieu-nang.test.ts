@@ -5,7 +5,7 @@
  */
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { collectEndpoints } from '../../web/scripts/api-contract-lib.ts'
+import { collectEndpoints } from '../../frontend/scripts/api-contract-lib.ts'
 import { ROOT_DIR } from '../src/config.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 
@@ -36,7 +36,7 @@ afterAll(async () => be?.close())
 
 describe('Hiệu năng API đọc trên MongoDB', () => {
   it(`mọi GET có trung vị < ${BUDGET_MS} ms (dữ liệu seed + 300 khách)`, async () => {
-    const { endpoints } = collectEndpoints(path.join(ROOT_DIR, 'web'))
+    const { endpoints } = collectEndpoints(path.join(ROOT_DIR, 'frontend'))
     const gets = endpoints.filter((e) => e.method === 'GET').map((e) => SAMPLE[e.path] ?? e.path)
     expect(gets.length).toBeGreaterThan(50)
     const rows: Array<{ path: string; status: number; ms: number }> = []

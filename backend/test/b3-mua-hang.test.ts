@@ -5,7 +5,7 @@
  * của web (công nợ NCC = sổ công nợ, hàng chờ nhập = phần còn lại của đơn đã gửi, lô ↔ phiếu nhập…) và đối soát kho đúng.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { assertInvariants, assertPurchaseInvariants } from '../../web/src/test/invariants.ts'
+import { assertInvariants, assertPurchaseInvariants } from '../../frontend/src/test/invariants.ts'
 import { doiSoatBanHang, doiSoatKho, doiSoatMuaHang } from '../src/doiSoat.ts'
 import { type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'

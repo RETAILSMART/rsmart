@@ -12,11 +12,11 @@ import {
   HttpResponse,
   type PathParams,
   http,
-} from '../../../web/src/mocks/handlers/runtime.ts'
-import type { ApiErrorBody, ItemResponse, TaiKhoanHienTai, VaiTro } from '../../../web/src/api/types.ts'
-import { businessDate } from '../../../web/src/domain/date.ts'
-import { passwordError } from '../../../web/src/domain/password.ts'
-import { collection, transaction } from '../../../web/src/mocks/db.ts'
+} from '../../../frontend/src/nghiep-vu/handlers/runtime.ts'
+import type { ApiErrorBody, ItemResponse, TaiKhoanHienTai, VaiTro } from '../../../frontend/src/api/types.ts'
+import { businessDate } from '../../../frontend/src/domain/date.ts'
+import { passwordError } from '../../../frontend/src/domain/password.ts'
+import { collection, transaction } from '../../../frontend/src/nghiep-vu/db.ts'
 import {
   type SessionIdentity,
   apiPath,
@@ -26,10 +26,10 @@ import {
   errorResponse,
   readJsonBody,
   serverNow,
-} from '../../../web/src/mocks/handlers/http.ts'
-import type { NguoiDungRecord, VaiTroRecord } from '../../../web/src/mocks/records.ts'
-import { type ServiceContext, audit, invalid } from '../../../web/src/mocks/services/core.ts'
-import { passwordHasher } from '../../../web/src/mocks/services/password.ts'
+} from '../../../frontend/src/nghiep-vu/handlers/http.ts'
+import type { NguoiDungRecord, VaiTroRecord } from '../../../frontend/src/nghiep-vu/records.ts'
+import { type ServiceContext, audit, invalid } from '../../../frontend/src/nghiep-vu/services/core.ts'
+import { passwordHasher } from '../../../frontend/src/nghiep-vu/services/password.ts'
 import {
   SESSION_COOKIE,
   clearSessionCookie,

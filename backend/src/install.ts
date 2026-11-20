@@ -1,12 +1,16 @@
 /**
- * Gắn backend vào tầng nghiệp vụ dùng chung (web/src/mocks): MongoDB thay bộ nhớ, phiên đăng nhập thật thay vai trò demo,
+ * Gắn backend vào tầng nghiệp vụ dùng chung (frontend/src/nghiep-vu): MongoDB thay bộ nhớ, phiên đăng nhập thật thay vai trò demo,
  * argon2id thay hash demo, envelope AI đọc từ ai/outputs. Gọi MỘT lần lúc khởi động (server.ts, test).
  */
 import { type Db, MongoClient } from 'mongodb'
-import { setDataDriver } from '../../web/src/mocks/db.ts'
-import { type AiRunner, type BackupService, setExtraDataSource } from '../../web/src/mocks/extraData.ts'
-import { setAuthConfig } from '../../web/src/mocks/handlers/http.ts'
-import { setPasswordHasher } from '../../web/src/mocks/services/password.ts'
+import { setDataDriver } from '../../frontend/src/nghiep-vu/db.ts'
+import {
+  type AiRunner,
+  type BackupService,
+  setExtraDataSource,
+} from '../../frontend/src/nghiep-vu/extraData.ts'
+import { setAuthConfig } from '../../frontend/src/nghiep-vu/handlers/http.ts'
+import { setPasswordHasher } from '../../frontend/src/nghiep-vu/services/password.ts'
 import { argon2Hasher } from './auth/password.ts'
 import { type AuthOptions, createSessionResolver } from './auth/phien.ts'
 import type { BackendConfig } from './config.ts'

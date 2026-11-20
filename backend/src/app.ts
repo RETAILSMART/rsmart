@@ -1,14 +1,14 @@
 /**
- * Ứng dụng HTTP (Fastify). Mọi /api/v1/* đi qua CÙNG bộ handler với bản demo (web/src/mocks/handlers) bằng
+ * Ứng dụng HTTP (Fastify). Mọi /api/v1/* đi qua CÙNG bộ handler với bản demo (frontend/src/nghiep-vu/handlers) bằng
  * `getResponse` của MSW — một nguồn logic, một hợp đồng API (docs/api-contract.md). Handler đăng nhập (auth/phien.ts)
  * đứng trước. Fastify lo phần vận hành: giới hạn body, log (che cookie), header bảo mật, kiểm nguồn yêu cầu ghi.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import Fastify, { type FastifyInstance } from 'fastify'
-import { handlers } from '../../web/src/mocks/handlers/index.ts'
-import { CLIENT_IP_HEADER } from '../../web/src/mocks/handlers/http.ts'
-import { getResponse } from '../../web/src/mocks/handlers/runtime.ts'
+import { handlers } from '../../frontend/src/nghiep-vu/handlers/index.ts'
+import { CLIENT_IP_HEADER } from '../../frontend/src/nghiep-vu/handlers/http.ts'
+import { getResponse } from '../../frontend/src/nghiep-vu/handlers/runtime.ts'
 import { authHandlers } from './auth/phien.ts'
 import type { BackendConfig } from './config.ts'
 import { authOptions } from './install.ts'

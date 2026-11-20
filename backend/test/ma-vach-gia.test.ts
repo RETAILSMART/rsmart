@@ -3,7 +3,7 @@
  * (maVachPhu, giaDaXacMinh, nguonGia, Lich_su_gia), POS tìm được mặt hàng theo mã vừa thêm.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { gs1CheckDigit } from '../../web/src/domain/barcode.ts'
+import { gs1CheckDigit } from '../../frontend/src/domain/barcode.ts'
 import { type TestBackend, startBackend } from './harness.ts'
 import { Twin } from './twin.ts'
 

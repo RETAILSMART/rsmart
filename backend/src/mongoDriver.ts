@@ -1,5 +1,5 @@
 /**
- * Bộ điều khiển dữ liệu MongoDB cho tầng nghiệp vụ dùng chung (web/src/mocks/db.ts › DataDriver).
+ * Bộ điều khiển dữ liệu MongoDB cho tầng nghiệp vụ dùng chung (frontend/src/nghiep-vu/db.ts › DataDriver).
  *
  * - `collection(name)`: đọc toàn bộ collection (thứ tự tự nhiên = thứ tự nạp, giống dữ liệu demo), đổi BSON → thuần.
  * - `find(name, where)` / `sum(name, where, field)`: đọc / cộng có điều kiện (theo index) — cho collection lớn dần.
@@ -32,9 +32,9 @@ import {
   type Tx,
   normalizeScopes,
   stageTx,
-} from '../../web/src/mocks/db.ts'
-import type { CollectionName } from '../../web/src/mocks/records.ts'
-import { BusinessError } from '../../web/src/mocks/services/core.ts'
+} from '../../frontend/src/nghiep-vu/db.ts'
+import type { CollectionName } from '../../frontend/src/nghiep-vu/records.ts'
+import { BusinessError } from '../../frontend/src/nghiep-vu/services/core.ts'
 import { fromBson, loadSchemas, toBson } from './bson.ts'
 
 export const APPEND_ONLY: ReadonlySet<CollectionName> = new Set(['The_kho', 'Audit_log'])

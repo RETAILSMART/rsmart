@@ -4,7 +4,7 @@
  * (Bản demo không có mật khẩu → bước này chỉ có ở backend.)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { resetApproverThrottleForTest } from '../../web/src/mocks/handlers/banHang.ts'
+import { resetApproverThrottleForTest } from '../../frontend/src/nghiep-vu/handlers/banHang.ts'
 import { TEST_PASSWORDS, type TestBackend, login, startBackend } from './harness.ts'
 
 let be: TestBackend

@@ -1,7 +1,7 @@
 /**
  * Máy chủ THỬ: backend thật trên một MongoDB TẠM trong bộ nhớ (replica set 1 node, mongod đã cài trên máy), nạp
  * database/seed + 300 khách mô phỏng (giống dữ liệu demo của web), đặt mật khẩu thử cho 4 tài khoản. Tắt là mất hết — không đụng database `rsmart` thật.
- * Dùng để thử đăng nhập trên giao diện (`cd web && npm run dev:backend`) và cho e2e (`npm run e2e:backend`).
+ * Dùng để thử đăng nhập trên giao diện (`cd frontend && npm run dev:backend`) và cho e2e (`npm run e2e:backend`).
  *
  *   npm run thu                                   # cổng 3001
  *   RSMART_BACKEND_PORT=3011 npm run thu          # cổng khác
@@ -102,5 +102,5 @@ for (const [ten, mk] of Object.entries(TEST_PASSWORDS))
 console.log(
   cfg.webDir
     ? `Giao diện (bản build ${cfg.webDir}): http://127.0.0.1:${cfg.port}`
-    : 'Giao diện: cd web && npm run dev → http://127.0.0.1:5173 (hoặc chạy với RSMART_WEB_DIR=../web/dist-may-chu)',
+    : 'Giao diện: cd frontend && npm run dev → http://127.0.0.1:5173 (hoặc chạy với RSMART_WEB_DIR=../frontend/dist-may-chu)',
 )

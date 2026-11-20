@@ -5,7 +5,7 @@
  */
 import { Decimal128 } from 'mongodb'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { transaction } from '../../web/src/mocks/db.ts'
+import { transaction } from '../../frontend/src/nghiep-vu/db.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 
 let be: TestBackend

@@ -240,7 +240,7 @@ Không bắt buộc. Hai lệnh này không xóa dữ liệu, chỉ tắt.
 
 ## 10. Bước sau
 
-Khi `verify_db: TẤT CẢ ĐẠT` và mở được dữ liệu trong Compass, database đã sẵn sàng. Bước tiếp theo theo [plan.md](../plan.md) là **Phase 0**: dựng giao diện `web/` (React + Ant Design). Giao diện sẽ đọc dữ liệu từ `database/seed` trước, rồi chuyển sang đọc MongoDB thật khi có backend (Phase 5, dùng tài khoản `rsmart_app`).
+Khi `verify_db: TẤT CẢ ĐẠT` và mở được dữ liệu trong Compass, database đã sẵn sàng. Bước tiếp theo theo [plan.md](../plan.md) là **Phase 0**: dựng giao diện `frontend/` (React + Ant Design). Giao diện sẽ đọc dữ liệu từ `database/seed` trước, rồi chuyển sang đọc MongoDB thật khi có backend (Phase 5, dùng tài khoản `rsmart_app`).
 
 ## Bắt đầu bán thật (chế độ bán thật)
 

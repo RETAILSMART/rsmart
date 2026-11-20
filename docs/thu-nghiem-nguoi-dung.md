@@ -8,7 +8,7 @@ Mục tiêu: xem **thu ngân** và **chủ cửa hàng** dùng được giao di�
 
 1. Máy tính có Chrome, màn hình ≥ 1366 px. Chưa có máy in: bấm In → hộp thoại in của trình duyệt → Hủy (chỉ kiểm tra bố cục).
 2. Chạy **máy chủ thử** ở cổng 3011 (máy chủ thật của cửa hàng vẫn chạy ở 3001, không bị ảnh hưởng):
-   `cd web && npm run build:may-chu` rồi `cd ../backend && RSMART_WEB_DIR=../web/dist-may-chu RSMART_BACKEND_PORT=3011 npm run thu` → mở http://127.0.0.1:3011.
+   `cd frontend && npm run build:may-chu` rồi `cd ../backend && RSMART_WEB_DIR=../frontend/dist-may-chu RSMART_BACKEND_PORT=3011 npm run thu` → mở http://127.0.0.1:3011.
 3. Tài khoản thử (chỉ có trên máy chủ thử): thu ngân `thu_ngan_1` / `Thu-ngan-quay-2026`, chủ cửa hàng `chu_cua_hang` / `Chu-cua-hang-2026`. Muốn dữ liệu về ban đầu: tắt máy chủ thử (Ctrl+C) rồi chạy lại.
 4. Hàng dùng trong tác vụ (thu ngân tìm bằng tên không dấu, chữ cái đầu, hoặc bấm ô ở **Chọn nhanh**):
 
