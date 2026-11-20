@@ -13,13 +13,13 @@
 
 Toàn bộ công việc hiệu chỉnh được giới hạn nghiêm ngặt trong phạm vi thư mục `ai/`, tuyệt đối không tác động vào `backend/` hay `src/`:
 
-1. [synthetic_time_series_generator.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/synthetic_time_series_generator.py): Cập nhật tham số nhu cầu cơ sở phân loại ABC, bổ sung hàm chặn tương tác phi tuyến (sublinear interaction cap & promo damper), xuất metadata kiểm toán phiên bản `synthetic_mini_store_v2`.
-2. [test_synthetic_time_series_generator.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/tests/test_synthetic_time_series_generator.py): Bổ sung 4 bài kiểm thử mới (`test_13` đến `test_16`) kiểm tra cận quy mô cửa hàng [900, 1350], kiểm tra tỷ lệ zero [45%, 55%], kiểm tra trần spike $\le 60$ đơn vị, và kiểm tra tính toàn vẹn metadata.
+1. [synthetic_time_series_generator.py](../src/synthetic_time_series_generator.py): Cập nhật tham số nhu cầu cơ sở phân loại ABC, bổ sung hàm chặn tương tác phi tuyến (sublinear interaction cap & promo damper), xuất metadata kiểm toán phiên bản `synthetic_mini_store_v2`.
+2. [test_synthetic_time_series_generator.py](../tests/test_synthetic_time_series_generator.py): Bổ sung 4 bài kiểm thử mới (`test_13` đến `test_16`) kiểm tra cận quy mô cửa hàng [900, 1350], kiểm tra tỷ lệ zero [45%, 55%], kiểm tra trần spike $\le 60$ đơn vị, và kiểm tra tính toàn vẹn metadata.
 3. `ai/data/processed/vietnam_retail/sku_daily_sales.csv`: File dữ liệu V2 đã hiệu chỉnh (35.46 MB, 420.128 dòng).
 4. `ai/data/processed/vietnam_retail/sku_daily_sales.csv.gz`: File nén gzip V2 (2.91 MB).
 5. `ai/data/processed/vietnam_retail/sku_daily_sales_v1.csv.gz`: Bản lưu trữ ngoại tuyến V1 (3.17 MB) phục vụ đối chứng kiểm toán.
 6. `ai/data/processed/vietnam_retail/dataset_metadata.json`: File metadata mô tả chi tiết phiên bản, hash SHA-256, tham số và chính sách data leakage.
-7. [AI_FINAL_02_dataset_calibration_report.md](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/AI_FINAL_02_dataset_calibration_report.md): Báo cáo kỹ thuật chi tiết Phase 1.2.
+7. [AI_FINAL_02_dataset_calibration_report.md](AI_FINAL_02_dataset_calibration_report.md): Báo cáo kỹ thuật chi tiết Phase 1.2.
 
 ---
 
@@ -64,7 +64,7 @@ Dựa trên kết quả kiểm toán Phase 1.1, ba nhóm tham số cốt lõi đ
 
 ## 3. DATASET VERSIONING (QUẢN LÝ PHIÊN BẢN VÀ METADATA)
 
-Hệ thống thiết lập truy xuất nguồn gốc hai chiều giữa V1 và V2 thông qua file [dataset_metadata.json](file:///Users/nguyenphanvinh/RETAILSMART/ai/data/processed/vietnam_retail/dataset_metadata.json):
+Hệ thống thiết lập truy xuất nguồn gốc hai chiều giữa V1 và V2 thông qua file [dataset_metadata.json](../data/processed/vietnam_retail/dataset_metadata.json):
 
 ```json
 {
@@ -165,7 +165,7 @@ Kiểm toán lại tính khả thi vật lý và thương mại của dataset V2
 
 ## 7. DATA QUALITY TESTS (KẾT QUẢ KIỂM THỬ TỰ ĐỘNG GENERATOR)
 
-Bộ kiểm thử [test_synthetic_time_series_generator.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/tests/test_synthetic_time_series_generator.py) được mở rộng lên **16 test cases** chuyên sâu và đạt **16/16 PASS (100%)**:
+Bộ kiểm thử [test_synthetic_time_series_generator.py](../tests/test_synthetic_time_series_generator.py) được mở rộng lên **16 test cases** chuyên sâu và đạt **16/16 PASS (100%)**:
 
 ```bash
 $ python -m unittest ai/tests/test_synthetic_time_series_generator.py

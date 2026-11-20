@@ -84,9 +84,9 @@ Script tự làm 6 việc:
 
 Kết quả mong đợi:
 ```
-==> 1/6 Tạo thư mục dữ liệu: /Users/nguyenphanvinh/.rsmart/mongodb
+==> 1/6 Tạo thư mục dữ liệu: ~/.rsmart/mongodb
 ==> 2/6 Tạo keyfile (khóa nội bộ của replica set)
-==> 3/6 Ghi cấu hình /Users/nguyenphanvinh/.rsmart/mongodb/mongod.conf
+==> 3/6 Ghi cấu hình ~/.rsmart/mongodb/mongod.conf
 ==> 4/6 Khởi động server lần đầu
     Replica set 'rs_rsmart' đã sẵn sàng.
 ==> 5/6 Tạo file mật khẩu .../database/local/.env.local (chỉ bạn đọc được)
@@ -133,7 +133,7 @@ Kiểm tra nhanh:
 ./database/local/rsmart-mongo.sh status
 ```
 ```
-==> Đang chạy: PID 12345, cổng 27020, replica set rs_rsmart, dữ liệu tại /Users/nguyenphanvinh/.rsmart/mongodb/data
+==> Đang chạy: PID 12345, cổng 27020, replica set rs_rsmart, dữ liệu tại ~/.rsmart/mongodb/data
     Database "rsmart": 32 collection
       Danh_muc            84
       Lo_hang             1000

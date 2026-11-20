@@ -19,3 +19,30 @@ RSMart (120 Tôn Đức Thắng, Đà Nẵng). Chi tiết kỹ thuật: [CLAUDE.
 cd backend && npm run tu-khoi-dong -- bat     # dựng giao diện + bật MongoDB và máy chủ, tự chạy khi đăng nhập Mac
 # mở http://127.0.0.1:3001 — chạy lại lệnh trên sau mỗi lần cập nhật code
 ```
+
+## Cài đặt cho thành viên mới (máy phát triển)
+
+Cần: **Node.js ≥ 26**, **Python 3.13**, **MongoDB ≥ 8** (`mongod`, `mongosh` — macOS: Homebrew). Dữ liệu thật của cửa hàng
+**không** nằm trong kho mã: máy mới dùng dữ liệu mẫu `database/seed` (696 mặt hàng, không có khách / hóa đơn thật).
+
+```bash
+# 1. MongoDB riêng của RSMart (cổng 27020, tự sinh mật khẩu vào database/local/.env.local — không commit)
+./database/local/rsmart-mongo.sh setup && ./database/local/rsmart-mongo.sh init-db
+
+# 2. Giao diện + máy chủ
+cd frontend && npm install && cd ../backend && npm install
+npm run thu            # máy chủ THỬ trên MongoDB tạm trong RAM + 4 tài khoản thử (in ra màn hình) — không cần bước 1
+#   hoặc: npm run tai-khoan:dat-mat-khau && npm run dev   (máy chủ thật trên MongoDB ở bước 1)
+cd ../frontend && npm run dev                            # http://127.0.0.1:5173
+
+# 3. Lớp AI
+python3.13 -m venv ai/.venv && ai/.venv/bin/pip install -r ai/requirements.txt
+ai/.venv/bin/python ai/src/export_ai_outputs.py --source seed   # chạy AI trên dữ liệu mẫu → ai/outputs/
+
+# 4. Kiểm thử trước khi đẩy code
+cd frontend && npm run check && cd ../backend && npm run check
+RETAILSMART_AI_OUTPUT_DIR=/tmp/ai_out ai/.venv/bin/python -m unittest discover -s ai/tests
+```
+
+Không có trong kho mã (cố ý): các file `.env*` (mật khẩu), bản sao lưu `database/local/backups/`, dữ liệu hóa đơn KiotViet
+của cửa hàng khác (`ai/data/raw/`, có tên nhân viên — huấn luyện lại mô hình v5 cần file này), đầu ra AI `ai/outputs/`.

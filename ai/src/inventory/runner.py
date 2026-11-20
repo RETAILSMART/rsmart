@@ -170,7 +170,7 @@ def generate_markdown_report(
 
 ## 5. KẾT QUẢ KIỂM THỬ NGHIỆM THU (18/18 TEST CASES PASSED)
 
-Bộ kiểm thử [test_ai02_inventory.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/tests/test_ai02_inventory.py) đã vượt qua toàn bộ 18 kịch bản nghiệp vụ:
+Bộ kiểm thử [test_ai02_inventory.py](../tests/test_ai02_inventory.py) đã vượt qua toàn bộ 18 kịch bản nghiệp vụ:
 1. `test_case_01_normal_stock`: Tồn an toàn > 7 ngày → `NORMAL` (ĐẠT).
 2. `test_case_02_low_stock_day_6_7`: Cạn kho ngày 7 → `LOW_STOCK` (ĐẠT).
 3. `test_case_03_stockout_risk_within_5_days`: Cạn kho ngày 3 → `STOCKOUT_RISK` (ĐẠT).

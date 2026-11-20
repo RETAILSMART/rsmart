@@ -44,7 +44,7 @@ Bộ dữ liệu gồm đúng 12 cột chuẩn hóa, được đối chiếu ch�
 
 ## 3. THIẾT KẾ THUẬT TOÁN SINH DỮ LIỆU (GENERATOR ARCHITECTURE)
 
-Bộ sinh [synthetic_time_series_generator.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/synthetic_time_series_generator.py) được thiết kế theo các nguyên tắc thống kê hiện đại, tránh việc sử dụng công thức tuyến tính đơn giản:
+Bộ sinh [synthetic_time_series_generator.py](../src/synthetic_time_series_generator.py) được thiết kế theo các nguyên tắc thống kê hiện đại, tránh việc sử dụng công thức tuyến tính đơn giản:
 
 ```
 [Master 691 SKU & 36 UOM] ---> Deterministic Hash PRNG (Seed 42)
@@ -104,7 +104,7 @@ Bộ sinh [synthetic_time_series_generator.py](file:///Users/nguyenphanvinh/RETA
 
 ## 4. BÁO CÁO CHẤT LƯỢNG VÀ THỐNG KÊ PHÂN PHỐI DỮ LIỆU
 
-Qua kiểm toán toàn diện trên 420.128 bản ghi của [sku_daily_sales.csv](file:///Users/nguyenphanvinh/RETAILSMART/ai/data/processed/vietnam_retail/sku_daily_sales.csv):
+Qua kiểm toán toàn diện trên 420.128 bản ghi của [sku_daily_sales.csv](../data/processed/vietnam_retail/sku_daily_sales.csv):
 
 ### 4.1. Thống kê tổng hợp toàn cửa hàng
 - **Tổng số bản ghi:** `420.128`
@@ -143,7 +143,7 @@ Qua kiểm toán toàn diện trên 420.128 bản ghi của [sku_daily_sales.csv
 
 ## 5. KẾT QUẢ KIỂM THỬ TỰ ĐỘNG (TEST SUITE RESULTS)
 
-Bộ kiểm thử độc lập [test_synthetic_time_series_generator.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/tests/test_synthetic_time_series_generator.py) gồm 12 test cases đã thực thi và **PASS 100%**:
+Bộ kiểm thử độc lập [test_synthetic_time_series_generator.py](../tests/test_synthetic_time_series_generator.py) gồm 12 test cases đã thực thi và **PASS 100%**:
 
 ```bash
 $ python -m unittest ai/tests/test_synthetic_time_series_generator.py
@@ -182,11 +182,11 @@ Ran 127 tests in 1.985s — OK (Tất cả 115 tests cũ + 12 tests mới đều
 
 ## 6. DANH SÁCH FILE ĐÃ TẠO VÀ THAY ĐỔI
 
-1. [synthetic_time_series_generator.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/synthetic_time_series_generator.py): Module sinh dữ liệu chuỗi thời gian ngoại tuyến tái lập.
-2. [test_synthetic_time_series_generator.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/tests/test_synthetic_time_series_generator.py): Bộ kiểm thử tự động 12 test cases.
+1. [synthetic_time_series_generator.py](../src/synthetic_time_series_generator.py): Module sinh dữ liệu chuỗi thời gian ngoại tuyến tái lập.
+2. [test_synthetic_time_series_generator.py](../tests/test_synthetic_time_series_generator.py): Bộ kiểm thử tự động 12 test cases.
 3. `ai/data/processed/vietnam_retail/sku_daily_sales.csv`: File dữ liệu thô chuẩn hóa (35.64 MB, 420.128 dòng).
 4. `ai/data/processed/vietnam_retail/sku_daily_sales.csv.gz`: File dữ liệu nén chuẩn gzip (3.17 MB).
-5. [AI_FINAL_01_dataset_preparation_report.md](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/AI_FINAL_01_dataset_preparation_report.md): Báo cáo kiểm toán và chuẩn bị dữ liệu Phase 1.
+5. [AI_FINAL_01_dataset_preparation_report.md](AI_FINAL_01_dataset_preparation_report.md): Báo cáo kiểm toán và chuẩn bị dữ liệu Phase 1.
 
 ---
 

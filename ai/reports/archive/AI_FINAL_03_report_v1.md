@@ -178,7 +178,7 @@ Khi cộng gộp toàn bộ 691 SKU theo từng ngày mục tiêu để dự bá
 ## 9. MODEL ARTIFACTS
 
 Mô hình đã được đóng gói và lưu trữ an toàn:
-- **File Artifact:** [lgb_retailsmart_sku_7d.joblib](file:///Users/nguyenphanvinh/RETAILSMART/ai/models/lgb_retailsmart_sku_7d.joblib)
+- **File Artifact:** [lgb_retailsmart_sku_7d.joblib](../../models/lgb_retailsmart_sku_7d.joblib)
 - **Metadata đi kèm:** Lưu đầy đủ phiên bản model, phiên bản dataset, mã hash SHA-256, danh sách đặc trưng, cấu hình siêu tham số, nhãn provenance, và thời điểm huấn luyện.
 - **Mô hình cũ:** `ai/models/lgb_store1_family_7d.joblib` (Kaggle Favorita Ecuador) giữ nguyên vẹn 100%.
 
@@ -187,7 +187,7 @@ Mô hình đã được đóng gói và lưu trữ an toàn:
 ## 10. FORECAST OUTPUT SNAPSHOT
 
 File dữ liệu dự báo mẫu cho tuần đầu tiên của Final Holdout (Origin `2026-07-31` dự báo cho `2026-08-01` đến `2026-08-07`) đã được xuất tại:
-- [retailsmart_forecast_holdout_snapshot.csv](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/retailsmart_forecast_holdout_snapshot.csv) (4.837 dòng = 691 SKU $\times$ 7 ngày).
+- [retailsmart_forecast_holdout_snapshot.csv](../retailsmart_forecast_holdout_snapshot.csv) (4.837 dòng = 691 SKU $\times$ 7 ngày).
 - Định dạng chuẩn gồm đầy đủ các cột nghiệp vụ:
   - `forecast_origin`, `forecast_date`, `horizon`
   - `sku`, `category_id`, `unit_id`
@@ -207,14 +207,14 @@ File dữ liệu dự báo mẫu cho tuần đầu tiên của Final Holdout (Or
 
 ## 12. FILES CHANGED (DANH MỤC FILE THỰC THI)
 
-1. [retailsmart_forecast_config.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_forecast_config.py): Cấu hình tham số, đường dẫn, rolling windows và siêu tham số.
-2. [retailsmart_metrics.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_metrics.py): Module tính toán WAPE an toàn (mẫu số 0), MAE, RMSE, Bias và phân rã đa chiều.
-3. [retailsmart_feature_engineering.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_feature_engineering.py): Module ma trận trích xuất đặc trưng có rào chắn chống rò rỉ dữ liệu.
-4. [retailsmart_models.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_models.py): Các baseline (Zero, Seasonal Naive, Moving Average), Forecaster LightGBM và UOM postprocessor.
-5. [retailsmart_train.py](file:///Users/nguyenphanvinh/RETAILSMART/ai/src/retailsmart_train.py): Pipeline huấn luyện, backtesting rolling windows và xuất báo cáo.
-6. [lgb_retailsmart_sku_7d.joblib](file:///Users/nguyenphanvinh/RETAILSMART/ai/models/lgb_retailsmart_sku_7d.joblib): Artifact mô hình LightGBM kèm metadata.
-7. [retailsmart_forecast_holdout_snapshot.csv](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/retailsmart_forecast_holdout_snapshot.csv): Snapshot dự báo 7 ngày Holdout.
-8. [AI_FINAL_03_lightgbm_sku_demand_training_report.md](file:///Users/nguyenphanvinh/RETAILSMART/ai/reports/AI_FINAL_03_lightgbm_sku_demand_training_report.md): Báo cáo kỹ thuật chi tiết Phase 2.
+1. [retailsmart_forecast_config.py](../../src/retailsmart_forecast_config.py): Cấu hình tham số, đường dẫn, rolling windows và siêu tham số.
+2. [retailsmart_metrics.py](../../src/retailsmart_metrics.py): Module tính toán WAPE an toàn (mẫu số 0), MAE, RMSE, Bias và phân rã đa chiều.
+3. [retailsmart_feature_engineering.py](../../src/retailsmart_feature_engineering.py): Module ma trận trích xuất đặc trưng có rào chắn chống rò rỉ dữ liệu.
+4. [retailsmart_models.py](../../src/retailsmart_models.py): Các baseline (Zero, Seasonal Naive, Moving Average), Forecaster LightGBM và UOM postprocessor.
+5. [retailsmart_train.py](../../src/retailsmart_train.py): Pipeline huấn luyện, backtesting rolling windows và xuất báo cáo.
+6. [lgb_retailsmart_sku_7d.joblib](../../models/lgb_retailsmart_sku_7d.joblib): Artifact mô hình LightGBM kèm metadata.
+7. [retailsmart_forecast_holdout_snapshot.csv](../retailsmart_forecast_holdout_snapshot.csv): Snapshot dự báo 7 ngày Holdout.
+8. [AI_FINAL_03_lightgbm_sku_demand_training_report.md](../AI_FINAL_03_lightgbm_sku_demand_training_report.md): Báo cáo kỹ thuật chi tiết Phase 2.
 
 ---
 
