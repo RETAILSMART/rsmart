@@ -1,0 +1,72 @@
+# RSMart trên máy chủ (VPS): MongoDB (replica set, có đăng nhập) + máy chủ RSMart (giao diện + API + AI) + Caddy (HTTPS).
+# Quản lý bằng deploy/rsmart.sh — không gọi trực tiếp lần đầu (cần tạo deploy/.env + tài khoản MongoDB trước).
+# Mật khẩu / khóa nằm trong deploy/.env (tự sinh, quyền 600, KHÔNG commit).
+name: rsmart
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    entrypoint: ['/usr/local/bin/rsmart-mongo-entrypoint.sh']
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - ./mongo-entrypoint.sh:/usr/local/bin/rsmart-mongo-entrypoint.sh:ro
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    # Chỉ mở trong máy chủ (127.0.0.1) — quản trị từ xa qua đường hầm SSH, không bao giờ mở ra Internet
+    ports:
+      - '127.0.0.1:${RSMART_MONGO_PORT:-27020}:27017'
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.runCommand({ ping: 1 }).ok']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: rsmart-app:latest
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      RSMART_BACKEND_MONGODB_URI: mongodb://rsmart_app:${RSMART_APP_PASS:?chưa có deploy/.env — chạy deploy/rsmart.sh setup}@mongo:27017/rsmart?replicaSet=rs_rsmart&authSource=admin
+      RSMART_AI_MONGODB_URI: mongodb://rsmart_ai:${RSMART_AI_PASS:?}@mongo:27017/rsmart?replicaSet=rs_rsmart&authSource=admin
+      RSMART_SESSION_SECRET: ${RSMART_SESSION_SECRET:?}
+      RSMART_BACKUP_KEY: ${RSMART_BACKUP_KEY:?}
+      RSMART_COOKIE_SECURE: ${RSMART_COOKIE_SECURE:-true}
+      RSMART_TRUST_PROXY: 'true'
+      RSMART_AI_SCHEDULE: ${RSMART_AI_SCHEDULE:-02:00}
+      RSMART_BACKUP_SCHEDULE: ${RSMART_BACKUP_SCHEDULE:-01:30}
+      RSMART_RATE_LIMIT_PER_MIN: ${RSMART_RATE_LIMIT_PER_MIN:-1500}
+    volumes:
+      - backups:/data/backups
+      - ai-outputs:/app/ai/outputs
+      - ai-candidates:/app/ai/models/candidates
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      RSMART_DOMAIN: ${RSMART_DOMAIN:?}
+    ports:
+      - '${RSMART_HTTP_PORT:-80}:80'
+      - '${RSMART_HTTPS_PORT:-443}:443'
+      - '${RSMART_HTTPS_PORT:-443}:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  mongo-data:
+  mongo-config:
+  backups:
+  ai-outputs:
+  ai-candidates:
+  caddy-data:
+  caddy-config:

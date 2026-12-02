@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**134 endpoint** trong 21 nhóm.
+**135 endpoint** trong 21 nhóm.
 
 ## chayThu
 
@@ -252,6 +252,7 @@
 | POST | `/nguoi-dung/:ma/mat-khau-tam` | `NGUOI_DUNG_QUAN_LY` | — | — | `MatKhauTamBody` | `ItemResponse<NguoiDung>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_NGUOI_DUNG` |
 | GET | `/sao-luu` | `CAU_HINH_SUA` | — | — | — | `ItemResponse<SaoLuuTrangThai \| null>` | — |
 | POST | `/sao-luu` | `CAU_HINH_SUA` | — | — | `{}` | `ItemResponse<{ batDau: boolean }>` | 409 `SAO_LUU_KHONG_KHA_DUNG` |
+| GET | `/sao-luu/tai-ve` | `CAU_HINH_SUA` | — | `file` | — | `ArrayBuffer` | 404 `KHONG_TIM_THAY_SAO_LUU` |
 | POST | `/thuong-hieu` | `HANG_HOA_SUA` | — | — | `ThuongHieuBody` | `ItemResponse<ThuongHieu>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_THUONG_HIEU` |
 | PUT | `/thuong-hieu/:ma` | `HANG_HOA_SUA` | — | — | `ThuongHieuBody` | `ItemResponse<ThuongHieu>` | 400 tham số, 400 dữ liệu, 404 `KHONG_TIM_THAY_THUONG_HIEU` |
 
@@ -306,6 +307,7 @@
 | 404 | `KHONG_TIM_THAY_NHOM` | Không tìm thấy nhóm … | `services/doiTac.ts` |
 | 404 | `KHONG_TIM_THAY_PHIEU` | Không tìm thấy phiếu trả … | `handlers/banHang.ts`, `handlers/kho.ts`, `handlers/muaHang.ts`, `handlers/soQuy.ts`, `services/muaHang.ts`, `services/soQuy.ts`, `services/xuatHuy.ts` |
 | 404 | `KHONG_TIM_THAY_SAN_PHAM` | Không có hàng … | `handlers/ai.ts`, `handlers/sanPham.ts`, `services/sanPham.ts` |
+| 404 | `KHONG_TIM_THAY_SAO_LUU` | Không có bản sao lưu này trên máy chủ | `handlers/thietLap.ts` |
 | 404 | `KHONG_TIM_THAY_THUONG_HIEU` | Không tìm thấy thương hiệu … | `services/thietLap.ts` |
 | 409 | `AI_CHUA_CO_LICH_MUA_VU` | Chưa có lịch mùa vụ từ lớp AI — chạy AI trước | `services/muaVu.ts` |
 | 409 | `AI_DANG_CHAY_NGAM` | … đang chạy ngầm — bật "hiện đề xuất" ở AI › Vận hành AI trước khi duyệt / từ chối | `handlers/ai.ts` |

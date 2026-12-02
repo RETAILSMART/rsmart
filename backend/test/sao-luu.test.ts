@@ -125,6 +125,11 @@ describe('Sao lưu → khôi phục', () => {
     expect(st.quaHan).toBe(false)
     expect(st.danhSach.length).toBeGreaterThan(0)
     expect([st.batTuDong, st.lanTiepTheo]).toEqual([false, null])
+    // Tải về: đúng nội dung file; tên ngoài mẫu (đi ra ngoài thư mục, file khác) → null
+    const f = st.danhSach[0]!.file
+    expect(Buffer.from((await svc.readFile(f))!)).toEqual(readFileSync(path.join(dir, f)))
+    for (const bad of ['../' + f, 'backup_status.json', 'rsmart_20260101T0000.rsmb', ''])
+      expect(await svc.readFile(bad), bad).toBeNull()
     svc.stop()
   })
 })
@@ -187,7 +192,15 @@ describe('API sao lưu giống bản demo khi không có dịch vụ', () => {
     await t.same('GET', '/sao-luu', 'CHU_CUA_HANG')
     await t.same('POST', '/sao-luu', 'CHU_CUA_HANG', {})
     await t.same('GET', '/sao-luu', 'THU_NGAN')
-    expect(t.history).toEqual(['200 GET /sao-luu', '409 POST /sao-luu', '403 GET /sao-luu'])
+    await t.same('GET', '/sao-luu/tai-ve?file=rsmart_20261101T0130.rsmb', 'CHU_CUA_HANG')
+    await t.same('GET', '/sao-luu/tai-ve?file=rsmart_20261101T0130.rsmb', 'THU_NGAN')
+    expect(t.history).toEqual([
+      '200 GET /sao-luu',
+      '409 POST /sao-luu',
+      '403 GET /sao-luu',
+      '404 GET /sao-luu/tai-ve?file=rsmart_20261101T0130.rsmb',
+      '403 GET /sao-luu/tai-ve?file=rsmart_20261101T0130.rsmb',
+    ])
     expect(readdirSync(dir).some((n) => n.endsWith('.tmp'))).toBe(false)
   })
 })

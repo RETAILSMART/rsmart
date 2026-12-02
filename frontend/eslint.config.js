@@ -28,7 +28,13 @@ export default defineConfig([
     languageOptions: { ecmaVersion: 2023, globals: globals.browser },
   },
   {
-    files: ['scripts/**/*.ts', 'e2e/**/*.ts', 'e2e-backend/**/*.ts', '*.config.{ts,js}'],
+    files: [
+      'scripts/**/*.ts',
+      'e2e/**/*.ts',
+      'e2e-backend/**/*.ts',
+      'e2e-trien-khai/**/*.ts',
+      '*.config.{ts,js}',
+    ],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: { ecmaVersion: 2023, globals: globals.node },
   },

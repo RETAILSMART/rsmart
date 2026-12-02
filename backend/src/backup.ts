@@ -331,6 +331,7 @@ export function createBackupService(
 ): BackupService & {
   stop(): void
   runNow(by: string): Promise<void>
+  readFile(file: string): Promise<Uint8Array | null>
 } {
   const now = o.now ?? (() => new Date())
   const statusFile = path.join(o.dir, 'backup_status.json')
@@ -419,6 +420,12 @@ export function createBackupService(
       if (running) return { batDau: false, lyDo: 'Đang sao lưu — đợi lượt này xong' }
       void run(by)
       return { batDau: true }
+    },
+    async readFile(file: string) {
+      // Chỉ tên đúng mẫu bản sao lưu (không có "/" hay "..") trong thư mục sao lưu
+      if (!FILE_RE.test(file)) return null
+      const p = path.join(o.dir, file)
+      return existsSync(p) ? readFileSync(p) : null
     },
     runNow: (by: string) => run(by),
     stop() {

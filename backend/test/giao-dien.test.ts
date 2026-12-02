@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { CONTENT_SECURITY_POLICY, createRateLimiter } from '../src/app.ts'
 import { type TestBackend, login, startBackend } from './harness.ts'
 
 let be: TestBackend
@@ -73,5 +74,36 @@ describe('Máy chủ phục vụ giao diện', () => {
     const sai = await get('/api/khong-co')
     expect(sai.statusCode).toBe(404)
     expect(sai.json().error.code).toBe('KHONG_TIM_THAY_API')
+  })
+})
+
+describe('Máy chủ ra Internet: header bảo mật + giới hạn yêu cầu', () => {
+  it('trang có chính sách nội dung (chỉ mã của RSMart, không nhúng trang khác); API không cần', async () => {
+    const html = await get('/')
+    expect(html.headers['content-security-policy']).toBe(CONTENT_SECURITY_POLICY)
+    expect(CONTENT_SECURITY_POLICY).toContain("script-src 'self'")
+    expect(CONTENT_SECURITY_POLICY).not.toMatch(/script-src[^;]*unsafe/)
+    const api = await get('/api/v1/tai-khoan/hien-tai')
+    expect(api.headers['content-security-policy']).toBeUndefined()
+    for (const r of [html, api, await get('/healthz')]) {
+      expect(r.headers['x-frame-options']).toBe('DENY')
+      expect(r.headers['x-content-type-options']).toBe('nosniff')
+      expect(r.headers['referrer-policy']).toBe('same-origin')
+      // Chưa chạy sau HTTPS (RSMART_COOKIE_SECURE) → không gửi HSTS
+      expect(r.headers['strict-transport-security']).toBeUndefined()
+    }
+  })
+
+  it('giới hạn theo IP trong cửa sổ 1 phút, báo số giây chờ; IP khác không ảnh hưởng; 0 = tắt', () => {
+    let t = 0
+    const lim = createRateLimiter(3, () => t)
+    expect([1, 2, 3].map(() => lim('1.1.1.1').ok)).toEqual([true, true, true])
+    t = 20_000
+    expect(lim('1.1.1.1')).toEqual({ ok: false, retryAfterSec: 40 })
+    expect(lim('2.2.2.2').ok).toBe(true)
+    t = 60_000
+    expect(lim('1.1.1.1').ok).toBe(true)
+    const off = createRateLimiter(0)
+    expect(Array.from({ length: 10 }, () => off('x').ok).every(Boolean)).toBe(true)
   })
 })

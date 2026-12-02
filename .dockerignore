@@ -1,0 +1,25 @@
+# RSMart — những gì KHÔNG đưa vào image máy chủ (deploy/Dockerfile): mật khẩu, dữ liệu máy cá nhân, thư viện cài sẵn.
+**/node_modules
+**/.venv
+**/__pycache__
+**/.DS_Store
+.git
+.claude
+**/.env
+**/.env.*
+!**/.env.example
+deploy/.env
+database/local/backups
+ai/outputs
+ai/data/raw
+ai/data/processed/kiotviet
+ai/data/processed/rsmart_snapshot.json
+ai/data/processed/thoi_tiet_du_bao.json
+ai/models/candidates
+frontend/dist
+frontend/dist-*
+frontend/screenshots
+frontend/test-results
+frontend/playwright-report
+frontend/src/nghiep-vu/fixtures
+docs/screenshots

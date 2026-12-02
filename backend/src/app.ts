@@ -23,6 +23,60 @@ const STRIP_HEADERS = new Set([
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 const errorBody = (code: string, message: string) => ({ error: { code, message } })
+
+/**
+ * Chính sách nội dung cho giao diện (máy chủ ra Internet): chỉ chạy mã của chính RSMart, không nhúng vào trang khác.
+ * Ant Design chèn style vào trang nên cần 'unsafe-inline' cho style (không cho script). Ảnh data:/blob: — mã VietQR, xuất file.
+ */
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
+/** Header bảo mật cho mọi phản hồi; HSTS chỉ khi chạy sau HTTPS (RSMART_COOKIE_SECURE=true). */
+export function securityHeaders(https: boolean): Record<string, string> {
+  return {
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+    'referrer-policy': 'same-origin',
+    'cross-origin-opener-policy': 'same-origin',
+    'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    ...(https ? { 'strict-transport-security': 'max-age=31536000' } : {}),
+  }
+}
+
+/**
+ * Giới hạn số yêu cầu API theo địa chỉ IP (cửa sổ 1 phút, trong bộ nhớ) — chặn dò quét / gửi dồn khi máy chủ ra Internet.
+ * Mặc định 1.500 yêu cầu/phút/IP: đủ cho cả cửa hàng chung một IP đồng bộ hóa đơn bán offline (POC, chỉnh bằng
+ * RSMART_RATE_LIMIT_PER_MIN; 0 = tắt). Đăng nhập còn có giới hạn riêng theo tài khoản (auth/phien.ts).
+ */
+export function createRateLimiter(limitPerMin: number, now: () => number = Date.now) {
+  const hits = new Map<string, { start: number; n: number }>()
+  return (ip: string): { ok: boolean; retryAfterSec: number } => {
+    if (limitPerMin <= 0) return { ok: true, retryAfterSec: 0 }
+    const t = now()
+    if (hits.size > 10_000) for (const [k, v] of hits) if (t - v.start >= 60_000) hits.delete(k)
+    const h = hits.get(ip)
+    if (!h || t - h.start >= 60_000) {
+      hits.set(ip, { start: t, n: 1 })
+      return { ok: true, retryAfterSec: 0 }
+    }
+    h.n += 1
+    return h.n <= limitPerMin
+      ? { ok: true, retryAfterSec: 0 }
+      : { ok: false, retryAfterSec: Math.max(1, Math.ceil((h.start + 60_000 - t) / 1000)) }
+  }
+}
 const khongCoApi = () => errorBody('KHONG_TIM_THAY_API', 'Không có API này.')
 
 /** Origin hợp lệ phải trùng host đang phục vụ; "null" (iframe sandbox, file://) hay chuỗi hỏng đều bị từ chối. */
@@ -71,9 +125,7 @@ function serveWeb(app: FastifyInstance, dir: string): void {
     const immutable = file.startsWith(path.join(root, 'assets') + path.sep)
     reply
       .header('content-type', MIME[ext] ?? 'application/octet-stream')
-      .header('x-content-type-options', 'nosniff')
       .header('cache-control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache')
-    if (path.basename(file) === 'index.html') reply.header('x-frame-options', 'DENY')
     return reply.send(readFileSync(file))
   })
 }
@@ -98,11 +150,29 @@ export async function buildApp(
 
   const all = [...authHandlers(authOptions(cfg)), ...handlers]
 
+  const headers = securityHeaders(cfg.cookieSecure)
+  app.addHook('onSend', async (_req, reply, payload) => {
+    reply.headers(headers)
+    if (String(reply.getHeader('content-type') ?? '').startsWith('text/html'))
+      reply.header('content-security-policy', CONTENT_SECURITY_POLICY)
+    return payload
+  })
+  const limit = createRateLimiter(Number(process.env.RSMART_RATE_LIMIT_PER_MIN ?? 1500))
+  app.addHook('onRequest', async (req, reply) => {
+    if (!req.url.startsWith('/api/')) return
+    const r = limit(req.ip)
+    if (!r.ok)
+      return reply
+        .code(429)
+        .header('retry-after', String(r.retryAfterSec))
+        .send(errorBody('QUA_NHIEU_YEU_CAU', `Quá nhiều yêu cầu — thử lại sau ${r.retryAfterSec} giây.`))
+  })
+
   app.get('/healthz', async () => ({ ok: true }))
   if (cfg.webDir && existsSync(path.join(cfg.webDir, 'index.html'))) serveWeb(app, cfg.webDir)
 
   app.all('/api/v1/*', async (req, reply) => {
-    reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff')
+    reply.header('cache-control', 'no-store')
     const host = req.headers.host ?? 'localhost'
     // Chống CSRF: thao tác ghi từ trang khác nguồn bị từ chối (cookie đã SameSite=Lax, đây là lớp thứ hai)
     const origin = req.headers.origin

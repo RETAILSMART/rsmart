@@ -544,6 +544,12 @@ Chủ dự án chốt: đo thời gian bán **từ món đầu tiên tới thanh
 - Tự khởi động đã bật trên máy chủ (18/11); lần đầu mất ~3–4 phút mới trả lời (nghi macOS hỏi quyền thư mục Downloads — đã chuyển dự án sang `~/RSMart`). Máy chủ nay **chờ MongoDB tối đa 2 phút** khi khởi động (`connectMongoCho`) thay vì thoát lỗi rồi để launchd chạy lại — hết dòng lỗi đỏ trong nhật ký mỗi lần mở máy.
 - Cùng ngày: sửa Tổng quan lỗi 500 ở chế độ bán thật (lịch sử bán mô phỏng tự tắt khi bán thật — `02e919a`).
 
+#### Máy chủ trên mạng (VPS) — 02/12/2026
+Chủ dự án chọn **B: cửa hàng chạy trên máy chủ thuê, dùng qua đường link HTTPS** (thay máy Mac tại quầy).
+- [x] **Đóng gói Docker** (`deploy/`): image `app` (giao diện bản build + API + Python 3.13/LightGBM + mongodump/mongorestore), MongoDB 8 replica set có đăng nhập (keyfile tự sinh, chỉ mở 127.0.0.1), Caddy tự xin HTTPS. `deploy/rsmart.sh`: setup (mật khẩu ngẫu nhiên vào `deploy/.env`, nhập khóa sao lưu máy cũ), init-db [--ban-that], khoi-phuc (chuyển dữ liệu từ Mac), up, mat-khau, cap-nhat (sao lưu trước → dựng lại → apply-schema), status / logs / sao-luu / doi-soat / shell. Hướng dẫn: [deploy/README.md](deploy/README.md).
+- [x] **Máy chủ ra Internet:** header bảo mật cho mọi phản hồi (CSP chỉ mã của RSMart, chống nhúng trang, HSTS khi HTTPS), giới hạn 1.500 yêu cầu API/phút/IP; bản sao lưu **Tải về** (Thiết lập › Sao lưu, `GET /sao-luu/tai-ve`) để giữ bản ngoài VPS.
+- [ ] Chủ cửa hàng: thuê VPS + tên miền, chạy theo deploy/README.md (chuyển dữ liệu từ Mac bằng sao lưu → khôi phục), tắt máy chủ trên Mac.
+
 ---
 
 ## 6. Quy ước kỹ thuật cho `frontend/`

@@ -11,6 +11,7 @@ Chạy: python3 database/scripts/check_seed.py      (exit 0 = đạt, 1 = có l�
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -680,6 +681,10 @@ def main() -> int:
         for x in w[:5]:
             print(f"        ⚠ {x}")
     table = "\n".join(lines)
+    if os.environ.get("CHECK_SEED_NO_WRITE") == "1":
+        # Máy chủ (init_db.sh với SKIP_BUILD_SEED=1): chỉ kiểm, không ghi báo cáo / DATA_MODEL.md vào mã nguồn
+        print(f"\nTổng: {total_err} lỗi")
+        return 0 if total_err == 0 else 1
     (DB / "reports").mkdir(exist_ok=True)
     (DB / "reports" / "CHECK_REPORT.md").write_text(
         f"# CHECK_REPORT — kiểm chứng seed (tự sinh bởi check_seed.py)\n\nTổng lỗi: **{total_err}**\n\n{table}\n", encoding="utf-8")

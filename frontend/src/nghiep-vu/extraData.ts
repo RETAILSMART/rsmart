@@ -67,6 +67,8 @@ export interface ExtraDataSource {
 export interface BackupService {
   status(): Promise<SaoLuuTrangThai>
   start(nguoiChay: string): { batDau: boolean; lyDo?: string }
+  /** Nội dung một bản sao lưu (đã mã hóa) để tải về máy khác; tên không hợp lệ / không có → null. */
+  readFile?(file: string): Promise<Uint8Array | null>
 }
 
 /** Bộ chạy lớp AI (backend): một lượt một lúc; HANG_NGAY = xuất AI-01…05 + theo dõi, HUAN_LUYEN = huấn luyện lại khi đến hạn. */

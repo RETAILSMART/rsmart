@@ -22,8 +22,10 @@
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.backend.config.ts",
+    "playwright.trien-khai.config.ts",
     "scripts",
     "e2e",
-    "e2e-backend"
+    "e2e-backend",
+    "e2e-trien-khai"
   ]
 }

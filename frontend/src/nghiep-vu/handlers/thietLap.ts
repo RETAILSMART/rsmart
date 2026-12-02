@@ -207,6 +207,25 @@ export const thietLapHandlers = [
       return HttpResponse.json<ItemResponse<{ batDau: boolean }>>({ data: { batDau: true } }, { status: 202 })
     },
   ),
+  /** Tải một bản sao lưu (file .rsmb đã mã hóa) về máy — giữ bản ngoài máy chủ khi máy chủ đặt trên mạng. */
+  http.get<PathParams, DefaultBodyType, ArrayBuffer | ApiErrorBody>(
+    apiPath('/sao-luu/tai-ve'),
+    async ({ request }) => {
+      await simulateLatency()
+      const session = await authorize(request, { quyen: 'CAU_HINH_SUA' })
+      if (session instanceof Response) return session
+      const file = new URL(request.url).searchParams.get('file') ?? ''
+      const svc = await currentBackup()
+      const bytes = svc?.readFile ? await svc.readFile(file) : null
+      if (!bytes) return errorResponse(404, 'KHONG_TIM_THAY_SAO_LUU', 'Không có bản sao lưu này trên máy chủ')
+      return new HttpResponse(new Uint8Array(bytes).buffer, {
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-disposition': `attachment; filename="${file}"`,
+        },
+      })
+    },
+  ),
   /** S6 (DMC-23): bật / tắt "hiện đề xuất" của AI-02/03/04 (chạy ngầm ↔ hiện) — quyền duyệt AI, có nhật ký. */
   http.put<PathParams, DefaultBodyType, ItemResponse<CauHinh> | ApiErrorBody>(
     apiPath('/cau-hinh/che-do-ai'),

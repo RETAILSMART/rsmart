@@ -21,6 +21,7 @@
 11. **Cấu trúc thư mục (20/11, chủ dự án chốt đổi tên):** `frontend/` (giao diện, trước là `web/`), `frontend/src/nghiep-vu/` (API + nghiệp vụ dùng chung máy chủ / kiểm thử, trước là `web/src/mocks/`), `backend/`, `database/`, `ai/`; bản đồ ở [README.md](README.md). Đã xóa bộ Favorita (ai/legacy, dữ liệu Ecuador, mô hình lgb_store1_family_7d) và ai.zip.
 11. **Chủ dự án chốt 19/11: ứng dụng phải HOÀN THIỆN rồi mới đưa vào dùng thật** (không "chạy thử rồi sửa dần"); **không còn bản demo cho người dùng** — một hệ thống trên máy chủ; cửa hàng không có máy quét mã vạch (POS dùng lưới chọn nhanh + tìm chữ cái đầu), chưa có máy in (in qua trình duyệt); kết nối ngân hàng tự động tạm bỏ qua.
 12. **Lộ trình thực thi nằm ở [plan.md](plan.md).** **Database đã thiết kế & kiểm chứng: [DATA_MODEL.md](DATA_MODEL.md)** (33 collection, seed 696 SKU, 0 lỗi trên 25 bất biến + 27 ca test dương/âm trên MongoDB thật; schema v2 ngày 15/11). Mọi thay đổi schema phải qua `database/scripts/` và `check_seed.py` phải trả 0 lỗi.
+13. **Chủ dự án chốt 02/12: cửa hàng chạy trên MÁY CHỦ THUÊ (VPS) qua đường link HTTPS** thay cho máy Mac tại quầy — `deploy/` (Docker: `mongo` replica set có đăng nhập, `app` = giao diện + API + AI + sao lưu, `caddy` HTTPS), quản lý bằng `./deploy/rsmart.sh` (setup / init-db / khoi-phuc / up / mat-khau / cap-nhat), hướng dẫn [deploy/README.md](deploy/README.md). Máy chủ ra Internet: header bảo mật + CSP (`backend/src/app.ts`), giới hạn 1.500 yêu cầu API/phút/IP (`RSMART_RATE_LIMIT_PER_MIN`), cookie Secure + trust proxy; bản sao lưu tải về được (Thiết lập › Sao lưu › Tải về) để giữ bản ngoài VPS. Mất mạng tại quầy → POS offline (1 máy, ≤ 1 ca).
 
 ---
 
@@ -180,6 +181,7 @@ npm run sao-luu                           # sao lưu ngay (mã hóa; máy chủ 
 npm run doi-soat                          # đối soát CHỈ ĐỌC: sổ kho = tồn lô = tồn kho; công nợ NCC, hàng chờ nhập (mã thoát 1 nếu lệch)
 npm run check                             # typecheck + format + 260 test trên MongoDB thật (replica set tạm, gồm đo 30.000 hóa đơn)
 cd frontend && npm run build:may-chu && cd ../backend && npm start   # CHẠY TẠI CỬA HÀNG: giao diện + API cùng http://127.0.0.1:3001 (POS tải lại trang khi mất mạng được)
+./deploy/rsmart.sh setup <tên-miền> | init-db [--ban-that] | khoi-phuc <file.rsmb> | up | mat-khau | cap-nhat | status | logs   # MÁY CHỦ VPS (Docker) — deploy/README.md
 npm run tu-khoi-dong -- bat | trang-thai | tat   # macOS: MongoDB + máy chủ tự chạy khi đăng nhập Mac, tự chạy lại khi thoát lỗi, giữ máy thức khi cắm sạc (LaunchAgent vn.rsmart.*)
 cd frontend && npm run e2e:backend             # e2e với backend thật: spec riêng + spec UI-1…UI-4 của bản demo chạy lại trên backend
 cd frontend && npm run e2e:may-chu             # e2e bản build do máy chủ phục vụ: mất mạng → tải lại trang → vẫn bán offline

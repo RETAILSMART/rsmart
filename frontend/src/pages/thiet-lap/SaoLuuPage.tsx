@@ -4,6 +4,7 @@
  * Giữ thêm (chủ dự án chốt 18/11): mọi bản trong 48 giờ; bản tự tạo trước thao tác xóa / ghi đè dữ liệu giữ vĩnh viễn.
  */
 import { Alert, App, Button, Card, Descriptions, Flex, Skeleton, Table, Typography } from 'antd'
+import { API_BASE } from '../../api/client.ts'
 import { useSaoLuu, useSaoLuuNgay } from '../../api/hooks.ts'
 import type { SaoLuuBan } from '../../api/types.ts'
 import { BrandTag } from '../../components/BrandTag.tsx'
@@ -115,7 +116,9 @@ export function SaoLuuPage() {
                 <span className="rs-mono">{d.maKhoa}</span>). Chép khóa ra giấy hoặc trình quản lý mật khẩu —
                 mất khóa là không khôi phục được dữ liệu. Khôi phục:{' '}
                 <span className="rs-mono">cd backend && npm run khoi-phuc -- &lt;file .rsmb&gt;</span> (mặc
-                định vào một database mới, không đụng dữ liệu đang chạy).
+                định vào một database mới, không đụng dữ liệu đang chạy). Máy chủ đặt trên mạng: mỗi tuần bấm{' '}
+                <b>Tải về</b> bản mới nhất, cất ở máy tại cửa hàng / ổ ngoài (file đã mã hóa, không có khóa
+                thì không đọc được).
               </span>
             }
           />
@@ -147,6 +150,19 @@ export function SaoLuuPage() {
                   dataIndex: 'daChepRaNgoai',
                   render: (v: boolean) => (
                     <BrandTag tone={v ? 'green' : 'neutral'}>{v ? 'Đã chép' : 'Chưa'}</BrandTag>
+                  ),
+                },
+                {
+                  title: '',
+                  key: 'taiVe',
+                  align: 'right',
+                  render: (_: unknown, r) => (
+                    <Typography.Link
+                      href={`${API_BASE}/sao-luu/tai-ve?file=${encodeURIComponent(r.file)}`}
+                      download={r.file}
+                    >
+                      Tải về
+                    </Typography.Link>
                   ),
                 },
               ]}

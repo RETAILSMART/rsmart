@@ -1,0 +1,6 @@
+# Cổng vào Internet: tự xin + gia hạn chứng chỉ HTTPS (Let's Encrypt) cho tên miền, chuyển yêu cầu về máy chủ RSMart.
+# RSMART_DOMAIN đặt trong deploy/.env (vd. quanly.rsmart.vn). Thử trên máy: RSMART_DOMAIN=localhost (chứng chỉ nội bộ).
+{$RSMART_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3001
+}
