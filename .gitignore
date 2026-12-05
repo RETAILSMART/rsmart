@@ -46,3 +46,6 @@ frontend/dist-may-chu/
 frontend/dist-e2e-may-chu/
 # Dữ liệu dẫn xuất từ hóa đơn KiotViet của cửa hàng khác (S7) — không commit; sinh lại: python ai/src/kiotviet_extend.py
 ai/data/processed/kiotviet/
+
+# File tải về từ KiotViet / nơi khác đặt tạm ở gốc repo (có thể chứa tên nhân viên, khách) — không commit
+dataset/
