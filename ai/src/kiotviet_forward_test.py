@@ -30,9 +30,10 @@ if str(SRC) not in sys.path:
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from forecast_methods import METHOD_LABELS, IntervalTable  # noqa: E402
+from forecast_methods import METHOD_LABELS, IntervalTable, complete_tables  # noqa: E402
 from kiotviet_data import (  # noqa: E402
     AI_DIR,
+    EXCLUDED_SUBGROUPS,
     INVOICE_CODE,
     OUT_DIR,
     RAW_PATH as SEPT_RAW,
@@ -112,8 +113,13 @@ def load_nov(path: Path, sept_raw: pd.DataFrame) -> Dict[str, Any]:
     daily = daily_sales(cleaned.lines, scale)
     sample_value = (pd.to_numeric(raw["Thành tiền"], errors="coerce").fillna(0)
                     + pd.to_numeric(raw["VAT hàng"], errors="coerce").fillna(0))
+    m_val = (pd.to_numeric(matched["Thành tiền"], errors="coerce").fillna(0)
+             + pd.to_numeric(matched["VAT hàng"], errors="coerce").fillna(0))
+    m_tob = matched["Nhóm hàng"].map(lambda g: plain(g).split(">>")[-1].strip()).isin(EXCLUDED_SUBGROUPS)
+    value_split = {"matched_non_tobacco": float(m_val[~m_tob].sum()), "matched_tobacco": float(m_val[m_tob].sum()),
+                   "unmatched": float(sample_value.sum() - m_val.sum())}
     return {"raw": raw, "raw_rows": len(raw), "clean": cleaned, "scale": scale, "daily": daily, "match": stats,
-            "sample_value_per_invoice": float(sample_value[ok].sum() / codes[ok].nunique())}
+            "sample_value_per_invoice": float(sample_value[ok].sum() / codes[ok].nunique()), "value_split": value_split}
 
 
 # ---------------------------------------------------------------- thời tiết
@@ -221,7 +227,7 @@ def evaluate(frame: pd.DataFrame, sept_mean: pd.Series, offline: bool = False) -
 
     cols = list(METHOD_LABELS) + EXTRA_COLS
     fm = ev[ev["fast_medium"]]
-    tables = {m: IntervalTable.from_dict(d) for m, d in (v5.metadata_.get("intervals") or {}).items()}
+    tables = complete_tables({m: IntervalTable.from_dict(d) for m, d in (v5.metadata_.get("intervals") or {}).items()})
     out: Dict[str, Any] = {"methods": {}, "by_origin": [], "rows": int(len(ev)), "fast_medium_rows": int(len(fm)),
                            "skus": int(ev["sku"].nunique()), "fast_medium_skus_first_origin":
                            int(ev.loc[ev["origin"] == ORIGINS[0]].query("fast_medium")["sku"].nunique())}

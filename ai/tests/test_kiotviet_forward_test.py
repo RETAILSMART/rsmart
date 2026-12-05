@@ -122,6 +122,9 @@ class RealFileTest(unittest.TestCase):
         self.assertEqual(sorted(nov["daily"]["date"].unique())[0], ft.NOV_START)
         self.assertEqual(sorted(nov["daily"]["date"].unique())[-1], ft.NOV_END)
         self.assertTrue(nov["daily"]["sku"].str.startswith(kd.SKU_PREFIX).all())
+        v = nov["value_split"]
+        self.assertGreater(v["matched_non_tobacco"], 0)
+        self.assertGreaterEqual(v["unmatched"], 0)
 
 
 if __name__ == "__main__":

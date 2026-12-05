@@ -2,7 +2,8 @@
 
 - Phương pháp (cùng được chấm điểm trên hóa đơn thật — forecast_scoreboard.py):
   BASELINE_MA14 (mặc định, chủ dự án chốt 17/11/2026), MA14_THEO_THU, TSB, LGBM_V4 (khóa cũ — mô hình đang dùng là v5
-  từ S7), LGBM_TSB.
+  từ S7), LGBM_TSB, TB_CO_VE (06/12/2026: trung bình 14 ngày co về trung bình 91 ngày —
+  bài chấm tiến KiotViet 11/2026 cho thấy trung bình ngắn bám nhiễu; báo cáo ai/reports/AI01_TB_CO_VE.md).
 - Phân loại cầu Syntetos–Boylan (2005): ADI ≥ 1,32 và/hoặc CV² ≥ 0,49 → INTERMITTENT / ERRATIC / LUMPY (CLAUDE.md §12
   AI-01.5); hàng gián đoạn dùng TSB (Teunter–Syntetos–Babai) — tự cài vài công thức, không thêm thư viện nặng.
 - Khoảng dự báo P50/P90/P95: split-conformal trên phần dư của tập hiệu chỉnh, phân tầng theo mức dự báo × khoảng ngày
@@ -24,6 +25,7 @@ METHOD_LABELS: Dict[str, str] = {
     "TSB": "TSB (hàng bán chậm, gián đoạn)",
     "LGBM_V4": "Mô hình LightGBM v5",  # khóa giữ nguyên (Cau_hinh.ai.phuongPhapDuBao); mô hình = v5 từ S7
     "LGBM_TSB": "LightGBM v5, hàng gián đoạn dùng TSB",
+    "TB_CO_VE": "Trung bình 14 ngày co về trung bình 91 ngày",
 }
 METHODS = tuple(METHOD_LABELS)
 DEFAULT_METHOD = "BASELINE_MA14"
@@ -39,6 +41,10 @@ MA_MIN_OBSERVED_DAYS = 7          # < 7 ngày còn hàng trong 14 ngày → trun
 TSB_ALPHA = 0.1                   # làm trơn độ lớn đơn hàng
 TSB_BETA = 0.1                    # làm trơn xác suất có bán
 WEEKDAY_INDEX_CLIP = (0.5, 2.0)
+# TB_CO_VE — POC heuristic: chọn trên bộ mô phỏng v2 (holdout 8/2026), KiotViet 09/2026, bộ hóa đơn mẫu RSMart; tháng
+# 11/2026 KiotViet chỉ để xác nhận (ý tưởng đến từ chính bài chấm đó → không hoàn toàn độc lập). Xem AI01_TB_CO_VE.md.
+SHRINK_LONG_DAYS = 91             # mức dài hạn = trung bình 91 ngày quan sát được tới T
+SHRINK_K_LONG = 28.0              # f = (n14·TB14 + k·TB91) / (n14 + k): đủ lịch sử → 1/3 TB14 + 2/3 TB91
 
 
 def ma14(pivot: pd.DataFrame, origin: pd.Timestamp) -> pd.Series:
@@ -47,6 +53,16 @@ def ma14(pivot: pd.DataFrame, origin: pd.Timestamp) -> pd.Series:
     w28 = pivot.loc[origin - pd.Timedelta(days=27):origin]
     m14, n14, m28 = w14.mean(), w14.count(), w28.mean()
     return m14.where(n14 >= MA_MIN_OBSERVED_DAYS, m28)
+
+
+def tb_co_ve(pivot: pd.DataFrame, origin: pd.Timestamp, k_long: float = SHRINK_K_LONG) -> pd.Series:
+    """(n14 × TB14 + k × TB91) / (n14 + k), bỏ NaN (ngày hết hàng / chưa mở bán); không có ngày quan sát nào trong 91
+    ngày → NaN. Ít ngày quan sát gần đây → nghiêng về mức 91 ngày."""
+    w14 = pivot.loc[origin - pd.Timedelta(days=13):origin]
+    wl = pivot.loc[origin - pd.Timedelta(days=SHRINK_LONG_DAYS - 1):origin]
+    m14, n14 = w14.mean(), w14.count()
+    ml, nl = wl.mean(), wl.count()
+    return ((n14 * m14.fillna(0.0) + k_long * ml) / (n14 + k_long)).where(nl > 0)
 
 
 def weekday_index(pivot: pd.DataFrame, origin: pd.Timestamp) -> np.ndarray:
@@ -117,19 +133,21 @@ def method_forecasts(
     """Dự báo của mọi phương pháp tại gốc T: một dòng / (mặt hàng, bước), một cột / phương pháp (NaN = không tính được)."""
     skus = list(skus)
     base = ma14(pivot, origin).reindex(skus)
+    shrunk = tb_co_ve(pivot, origin).reindex(skus)
     tsb_f = tsb(pivot, origin).reindex(skus)
     wd = weekday_index(pivot, origin)
     classes = classes if classes is not None else demand_classes(pivot, origin)
     rows = []
     for sku in skus:
-        b, t, c = float(base[sku]), float(tsb_f[sku]), classes.get(sku, "NO_DEMAND")
+        b, t, c, sv = float(base[sku]), float(tsb_f[sku]), classes.get(sku, "NO_DEMAND"), float(shrunk[sku])
         for h in range(1, horizons + 1):
             dow = (origin + pd.Timedelta(days=h)).dayofweek
             m = model_pred.get((sku, h)) if model_pred is not None else None
             m = float("nan") if m is None else float(m)
-            rows.append((sku, h, b, b * wd[dow], t, m, t if c in INTERMITTENT_CLASSES else m, c))
+            rows.append((sku, h, b, b * wd[dow], t, m, t if c in INTERMITTENT_CLASSES else m, sv, c))
     return pd.DataFrame(
-        rows, columns=["sku", "horizon", "BASELINE_MA14", "MA14_THEO_THU", "TSB", "LGBM_V4", "LGBM_TSB", "demandClass"]
+        rows,
+        columns=["sku", "horizon", "BASELINE_MA14", "MA14_THEO_THU", "TSB", "LGBM_V4", "LGBM_TSB", "TB_CO_VE", "demandClass"],
     )
 
 
@@ -194,3 +212,16 @@ class IntervalTable:
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "IntervalTable":
         return cls(d["cells"], d.get("source", "UNKNOWN"))
+
+
+# Phương pháp thêm sau khi mô hình đã lưu bảng khoảng dự báo (INV-12: không ghi lại artifact) → mượn bảng của phương
+# pháp gần nhất tới khi huấn luyện lại / bảng điểm trên hóa đơn thay bằng bảng đo được (nguồn ghi rõ "MUON_…").
+BORROWED_INTERVALS = {"TB_CO_VE": "BASELINE_MA14"}
+
+
+def complete_tables(tables: Dict[str, IntervalTable]) -> Dict[str, IntervalTable]:
+    out = dict(tables)
+    for m, src in BORROWED_INTERVALS.items():
+        if m not in out and src in out:
+            out[m] = IntervalTable(out[src].table, source=f"MUON_{src}:{out[src].source}")
+    return out

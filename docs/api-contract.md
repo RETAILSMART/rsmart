@@ -500,7 +500,7 @@ export interface CauHinh {
 }
 
 /** Phương pháp dự báo AI-01 (Phase 6 · S3). Mặc định trung bình 14 ngày — chủ dự án chốt 17/11/2026. */
-export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB'
+export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB' | 'TB_CO_VE'
 
 /** S6: NGAM = AI tính và lưu để so với thực tế, chưa hiện cho duyệt; HIEN = hiện đề xuất. */
 export type AiCheDo = 'NGAM' | 'HIEN'

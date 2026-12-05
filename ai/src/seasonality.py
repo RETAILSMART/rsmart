@@ -23,7 +23,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import pandas as pd
 
@@ -227,7 +227,7 @@ class SeasonalModel:
         self.normals = normals if normals is not None else monthly_normal_tmax()
         self.lo, self.hi = table.get("gioiHanHeSo") or (0.3, 3.0)
         self._events: Dict[Tuple[date, date], List[Tuple[Dict, Dict, date]]] = {}
-        self._base: Dict[Tuple[Optional[str], date, int], float] = {}
+        self._base: Dict[Tuple[Optional[str], date, Tuple[Tuple[int, float], ...]], float] = {}
 
     def chain(self, cat: Optional[str]) -> List[str]:
         out, seen = [], set()
@@ -314,11 +314,18 @@ class SeasonalModel:
         return min(max(f, self.lo), self.hi)
 
     def relative_factor(self, cat: Optional[str], target: date, origin: date,
-                        base_days: int = BASE_WINDOW_DAYS) -> float:
-        key = (cat, origin, base_days)
+                        base_days: int = BASE_WINDOW_DAYS,
+                        base_mix: Optional[Sequence[Tuple[int, float]]] = None) -> float:
+        """Mức ngày mục tiêu ÷ mức trung bình của cửa sổ gốc; `base_mix` = [(số ngày, trọng số)…] cho phương pháp trộn
+        nhiều cửa sổ (TB_CO_VE)."""
+        mix = tuple(base_mix) if base_mix else ((base_days, 1.0),)
+        key = (cat, origin, mix)
         if key not in self._base:
-            base = [self.level(cat, origin - timedelta(days=i), weather=False) for i in range(base_days)]
-            self._base[key] = sum(base) / len(base)
+            total = 0.0
+            for days, w in mix:
+                base = [self.level(cat, origin - timedelta(days=i), weather=False) for i in range(days)]
+                total += w * sum(base) / len(base)
+            self._base[key] = total / sum(w for _, w in mix)
         ref = self._base[key]
         return min(max(self.level(cat, target) / ref, self.lo), self.hi)
 

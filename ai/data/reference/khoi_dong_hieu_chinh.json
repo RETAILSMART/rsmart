@@ -1,16 +1,30 @@
 {
-  "nguon": "Hóa đơn KiotViet 09/2026 của một cửa hàng tiện lợi Việt Nam (KHÔNG phải RSMart) — chỉ số tổng hợp",
-  "soNgay": 30,
-  "hoaDonMoiNgay": 975.8,
-  "doanhThuMoiNgayVnd": 50159000,
-  "ghiChuDoanhThu": "Đã bỏ thuốc lá; số trong file × hệ số số hóa đơn (file chỉ có ~10% hóa đơn mỗi ngày).",
+  "nguon": "Hóa đơn KiotViet 2026-09 + 2026-11 của một cửa hàng tiện lợi Việt Nam (KHÔNG phải RSMart) — chỉ số tổng hợp",
+  "soNgay": 45,
+  "hoaDonMoiNgay": 940.6,
+  "doanhThuMoiNgayVnd": 47948000,
+  "ghiChuDoanhThu": "Đã bỏ thuốc lá; số trong file × hệ số số hóa đơn (file chỉ có ~10% hóa đơn mỗi ngày). Tháng 11: phần tên hàng không ghép được với tháng 9 giả định cùng tỷ lệ thuốc lá.",
   "nhipTheoThu": {
-    "0": 0.9575,
-    "1": 0.9696,
-    "2": 1.0435,
-    "3": 1.0288,
-    "4": 1.0262,
-    "5": 0.9845,
-    "6": 0.9898
-  }
+    "0": 0.9729,
+    "1": 0.9994,
+    "2": 1.0317,
+    "3": 1.0434,
+    "4": 0.9868,
+    "5": 0.9737,
+    "6": 0.9922
+  },
+  "theoThang": [
+    {
+      "thang": "2026-09",
+      "soNgay": 30,
+      "hoaDonMoiNgay": 975.8,
+      "doanhThuMoiNgayVnd": 50159000
+    },
+    {
+      "thang": "2026-11",
+      "soNgay": 15,
+      "hoaDonMoiNgay": 870.2,
+      "doanhThuMoiNgayVnd": 43527000
+    }
+  ]
 }

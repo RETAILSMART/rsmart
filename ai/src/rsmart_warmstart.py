@@ -78,24 +78,46 @@ def enabled(snap: RsmartSnapshot) -> bool:
 
 # ------------------------------------------------------------------------------------------------ hiệu chỉnh
 
-def calibrate(path: Path = REFERENCE_JSON) -> Dict[str, Any]:
-    """Chỉ số tổng hợp từ hóa đơn KiotViet thật (không tên người, không mã hóa đơn) → file tham chiếu (commit được)."""
-    from kiotviet_data import load_clean
-    clean = load_clean()
-    lines = clean["clean"].lines
-    scale = clean["scale"]
+def _month_stats(label: str, lines: pd.DataFrame, scale: pd.DataFrame, revenue_factor: float = 1.0) -> Dict[str, Any]:
+    """Một tháng: số hóa đơn / ngày, doanh thu / ngày (bỏ thuốc lá, × hệ số ngày × hệ số phần không ghép được)."""
     days = len(scale)
-    inv = scale["est_invoices"]
-    dow = pd.to_datetime(scale.index).dayofweek
-    by = inv.groupby(dow).mean()
-    revenue = float((lines["value_vnd"] * lines["date"].map(scale["scale"])).sum()) / days
+    revenue = float((lines["value_vnd"] * lines["date"].map(scale["scale"])).sum()) * revenue_factor / days
+    return {"thang": label, "soNgay": days, "hoaDonMoiNgay": round(float(scale["est_invoices"].mean()), 1),
+            "doanhThuMoiNgayVnd": int(round(revenue, -3))}
+
+
+def calibrate(path: Path = REFERENCE_JSON) -> Dict[str, Any]:
+    """Chỉ số tổng hợp từ hóa đơn KiotViet thật (không tên người, không mã hóa đơn) → file tham chiếu (commit được).
+
+    Tháng 09/2026 (bắt buộc) + 16–30/11/2026 (khi có file — 06/12/2026). Tháng 11 không có cột Mã / Nhóm hàng: dòng ghép
+    được tên với tháng 9 biết nhóm (bỏ thuốc lá); phần không ghép được (~20% giá trị) giả định cùng tỷ lệ thuốc lá với
+    phần ghép được. Nhịp theo thứ: số hóa đơn mỗi ngày ÷ trung bình tháng đó (khử chênh mức giữa hai tháng) rồi trung
+    bình theo thứ; mức / ngày = trung bình theo số ngày của các tháng."""
+    from kiotviet_data import RAW_PATH, USE_COLUMNS, load_clean
+    clean = load_clean()
+    months = [_month_stats("2026-09", clean["clean"].lines, clean["scale"])]
+    rel = [clean["scale"]["est_invoices"] / clean["scale"]["est_invoices"].mean()]
+    import kiotviet_forward_test as ft
+    if ft.NOV_RAW.exists():
+        nov = ft.load_nov(ft.NOV_RAW, pd.read_excel(RAW_PATH, usecols=USE_COLUMNS))
+        v = nov["value_split"]
+        known = v["matched_non_tobacco"] + v["matched_tobacco"]
+        factor = 1.0 + (v["unmatched"] / known if known else 0.0)  # phần không ghép được, cùng tỷ lệ thuốc lá
+        months.append(_month_stats("2026-11", nov["clean"].lines, nov["scale"], factor))
+        rel.append(nov["scale"]["est_invoices"] / nov["scale"]["est_invoices"].mean())
+    r = pd.concat(rel)
+    by = r.groupby(pd.to_datetime(r.index).dayofweek).mean()
+    days = sum(m["soNgay"] for m in months)
     ref = {
-        "nguon": "Hóa đơn KiotViet 09/2026 của một cửa hàng tiện lợi Việt Nam (KHÔNG phải RSMart) — chỉ số tổng hợp",
+        "nguon": "Hóa đơn KiotViet " + " + ".join(m["thang"] for m in months)
+                 + " của một cửa hàng tiện lợi Việt Nam (KHÔNG phải RSMart) — chỉ số tổng hợp",
         "soNgay": days,
-        "hoaDonMoiNgay": round(float(inv.mean()), 1),
-        "doanhThuMoiNgayVnd": int(round(revenue, -3)),
-        "ghiChuDoanhThu": "Đã bỏ thuốc lá; số trong file × hệ số số hóa đơn (file chỉ có ~10% hóa đơn mỗi ngày).",
+        "hoaDonMoiNgay": round(sum(m["hoaDonMoiNgay"] * m["soNgay"] for m in months) / days, 1),
+        "doanhThuMoiNgayVnd": int(round(sum(m["doanhThuMoiNgayVnd"] * m["soNgay"] for m in months) / days, -3)),
+        "ghiChuDoanhThu": "Đã bỏ thuốc lá; số trong file × hệ số số hóa đơn (file chỉ có ~10% hóa đơn mỗi ngày). Tháng 11:"
+                          " phần tên hàng không ghép được với tháng 9 giả định cùng tỷ lệ thuốc lá.",
         "nhipTheoThu": {str(d): round(float(by.get(d, by.mean()) / by.mean()), 4) for d in range(7)},
+        "theoThang": months,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(ref, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

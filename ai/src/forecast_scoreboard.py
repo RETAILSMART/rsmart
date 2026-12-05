@@ -15,7 +15,15 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 import pandas as pd
 
-from forecast_methods import DEFAULT_METHOD, METHOD_LABELS, METHODS, IntervalTable, demand_classes, method_forecasts
+from forecast_methods import (  # noqa: I001
+    DEFAULT_METHOD,
+    METHOD_LABELS,
+    METHODS,
+    IntervalTable,
+    complete_tables,
+    demand_classes,
+    method_forecasts,
+)
 from retailsmart_feature_engineering import PromoWindow, RetailsmartFeaturePipeline
 
 GATE_MIN_WEEKS = 8
@@ -36,6 +44,7 @@ def score_methods(
     tables: Dict[str, IntervalTable],
 ) -> Dict[str, Any]:
     """Bảng điểm + bảng khoảng dự báo hiệu chỉnh trên hóa đơn (khi đủ dữ liệu). `frame`: lịch sử thật (NaN = kiểm duyệt)."""
+    tables = complete_tables(tables)
     pipeline = RetailsmartFeaturePipeline(frame, encoder=encoder, promo_schedule=promo_schedule)
     pivot = pipeline.sales_pivot
     starts = pd.to_datetime(frame.groupby("sku")["date"].min())

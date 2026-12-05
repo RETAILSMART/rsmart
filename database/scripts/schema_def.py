@@ -248,7 +248,7 @@ coll("Cau_hinh", "Hệ thống", "Quy tắc kinh doanh & tham số vận hành. 
         "phuongPhapDuBao": F(STR, "Phương pháp dự báo chính của AI-01 khi chạy trên hóa đơn thật (DMC-22). Mặc định BASELINE_MA14; "
                              "phương pháp khác chỉ bật được khi đạt điều kiện trên bảng điểm AI-01 (≥ 8 tuần, CLAUDE.md §16.3). "
                              "Thiếu field = BASELINE_MA14.", req=False,
-                             enum=["BASELINE_MA14", "MA14_THEO_THU", "TSB", "LGBM_V4", "LGBM_TSB"]),
+                             enum=["BASELINE_MA14", "MA14_THEO_THU", "TSB", "LGBM_V4", "LGBM_TSB", "TB_CO_VE"]),
         "ngayDoiPhuongPhap": F(DATE, "Thời điểm đổi phương pháp dự báo gần nhất.", req=False, null=True),
         "nguoiDoiPhuongPhap": ma(P_ND, "Người đổi phương pháp dự báo gần nhất.", req=False, null=True),
         "cheDoHienThi": O("Chế độ đề xuất AI theo module (DMC-23, Phase 6 · S6): NGAM = AI vẫn tính và lưu để so với thực tế nhưng "

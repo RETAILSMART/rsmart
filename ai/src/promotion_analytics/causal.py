@@ -22,9 +22,9 @@ import numpy as np
 import pandas as pd
 
 import promotion_analytics.config as cfg
-from forecast_methods import ma14, tsb, weekday_index
+from forecast_methods import ma14, tb_co_ve, tsb, weekday_index
 
-STAT_METHODS = ("BASELINE_MA14", "MA14_THEO_THU", "TSB")
+STAT_METHODS = ("BASELINE_MA14", "MA14_THEO_THU", "TSB", "TB_CO_VE")
 MODEL_FALLBACK = "MA14_THEO_THU"
 
 
@@ -109,7 +109,13 @@ class SalesCube:
         cols = [s for s in skus if s in self.observed.columns]
         piv = self.observed.loc[:pd.Timestamp(origin), cols]
         o = pd.Timestamp(origin)
-        level = (tsb(piv, o) if method == "TSB" else ma14(piv, o)).reindex(list(skus))
+        if method == "TSB":
+            level = tsb(piv, o)
+        elif method == "TB_CO_VE":
+            level = tb_co_ve(piv, o)
+        else:
+            level = ma14(piv, o)
+        level = level.reindex(list(skus))
         if method == "MA14_THEO_THU":
             wd = weekday_index(self.observed.loc[:o], o)
             factor = sum(wd[(o + pd.Timedelta(days=start_offset + h)).dayofweek] for h in range(1, days + 1))

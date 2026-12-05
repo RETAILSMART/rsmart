@@ -21,7 +21,17 @@ import pandas as pd
 
 from ai_output_contract import build_envelope, write_envelope
 from ai01_forecast_reader import MAX_FORECAST_GAP_DAYS
-from forecast_methods import DEFAULT_METHOD, METHOD_LABELS, METHODS, IntervalTable, demand_classes, method_forecasts
+from forecast_methods import (
+    DEFAULT_METHOD,
+    METHOD_LABELS,
+    METHODS,
+    SHRINK_K_LONG,
+    SHRINK_LONG_DAYS,
+    IntervalTable,
+    complete_tables,
+    demand_classes,
+    method_forecasts,
+)
 from forecast_scoreboard import score_methods
 from retailsmart_feature_engineering import FEATURE_SET, PromoWindow, RetailsmartFeaturePipeline
 from retailsmart_forecast_config import (
@@ -142,7 +152,7 @@ def forecast_next_7_days(
     sub = pipeline.sales_pivot.loc[:origin]
     classes = demand_classes(sub, origin)
     mf = method_forecasts(sub, origin, pipeline.skus, HORIZON_DAYS, model_pred=model_pred, classes=classes)
-    tables = {m: IntervalTable.from_dict(d) for m, d in (meta.get("intervals") or {}).items()}
+    tables = complete_tables({m: IntervalTable.from_dict(d) for m, d in (meta.get("intervals") or {}).items()})
 
     scoreboard = None
     # Khởi động: KHÔNG chấm bảng điểm trên lịch sử có phần mô phỏng (không để phương pháp "đạt" nhờ số mô phỏng)
@@ -167,10 +177,12 @@ def forecast_next_7_days(
         o = origin.date()
         cats = mf["sku"].map(meta_sku["category_id"]).tolist()
         cache: Dict[Tuple[Any, int], float] = {}
+        # Hệ số tương đối với cửa sổ gốc của phương pháp: TB_CO_VE = 14 ngày và 91 ngày theo trọng số khi đủ lịch sử
+        mix = ((14, 14.0), (SHRINK_LONG_DAYS, SHRINK_K_LONG)) if method == "TB_CO_VE" else None
         for i, (c, h) in enumerate(zip(cats, mf["horizon"].astype(int))):
             k = (c, int(h))
             if k not in cache:
-                cache[k] = sm.relative_factor(c, o + timedelta(days=int(h)), o)
+                cache[k] = sm.relative_factor(c, o + timedelta(days=int(h)), o, base_mix=mix)
             factors[i] = cache[k]
         yhat = yhat * factors
         if method in tables:

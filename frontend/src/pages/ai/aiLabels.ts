@@ -166,4 +166,5 @@ export const PHUONG_PHAP_TEN: Record<PhuongPhapDuBao, string> = {
   TSB: 'TSB (hàng bán chậm, gián đoạn)',
   LGBM_V4: 'Mô hình LightGBM v5',
   LGBM_TSB: 'LightGBM v5 + TSB cho hàng gián đoạn',
+  TB_CO_VE: 'Trung bình 14 ngày co về trung bình 91 ngày',
 }

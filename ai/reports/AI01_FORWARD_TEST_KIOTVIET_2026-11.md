@@ -1,6 +1,6 @@
 # Bài chấm tiến AI-01 trên hóa đơn KiotViet 16–30/11/2026
 
-> Sinh tự động bởi `ai/src/kiotviet_forward_test.py` lúc 2026-12-05 16:22 UTC (INV-13 — không gõ tay số liệu).
+> Sinh tự động bởi `ai/src/kiotviet_forward_test.py` lúc 2026-12-05 17:19 UTC (INV-13 — không gõ tay số liệu).
 > **Không phải dữ liệu RSMart**: hóa đơn của cửa hàng tiện lợi khác đã dùng ở S7, tháng 11 đến SAU khi mô hình
 > v5 huấn luyện xong (19/11, chỉ học tới 30/09) nên đây là bài chấm tiến thật cho mô hình. Kết quả không thay đổi
 > phương pháp dự báo mặc định (trung bình 14 ngày) — v5 vẫn chạy ngầm.
@@ -26,6 +26,7 @@
 | TSB (hàng bán chậm, gián đoạn) | 135,8% | 24,7% | 75,7% | 27,7% | 1,25 | 0,94 |
 | Mô hình LightGBM v5 | 136,5% | 16,7% | 80,8% | 23,2% | 0,98 | 0,94 |
 | LightGBM v5, hàng gián đoạn dùng TSB | 135,1% | 19,5% | 74,3% | 21,1% | 1,20 | 0,94 |
+| Trung bình 14 ngày co về trung bình 91 ngày | 132,1% | 18,3% | 71,8% | 19,8% | 1,28 | 0,94 |
 | Mô hình LightGBM v4 (lưu trữ) | 133,9% | -26,1% | 88,3% | -24,4% | 0,64 | — |
 | Trung bình / ngày của tháng 9 (mức cũ) | 127,7% | 9,7% | 73,6% | 9,1% | 1,42 | — |
 

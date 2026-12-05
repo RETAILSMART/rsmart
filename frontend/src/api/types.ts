@@ -1834,13 +1834,14 @@ export interface AiDeXuatGiamGia {
 }
 
 /** Phương pháp dự báo AI-01 (Phase 6 · S3). Mặc định trung bình 14 ngày — chủ dự án chốt 17/11/2026. */
-export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB'
+export type PhuongPhapDuBao = 'BASELINE_MA14' | 'MA14_THEO_THU' | 'TSB' | 'LGBM_V4' | 'LGBM_TSB' | 'TB_CO_VE'
 export const PHUONG_PHAP_DU_BAO: readonly PhuongPhapDuBao[] = [
   'BASELINE_MA14',
   'MA14_THEO_THU',
   'TSB',
   'LGBM_V4',
   'LGBM_TSB',
+  'TB_CO_VE',
 ]
 
 /** PUT /cau-hinh/phuong-phap-du-bao — khác BASELINE_MA14 chỉ bật được khi đạt điều kiện trên bảng điểm AI-01. */
