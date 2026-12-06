@@ -3,8 +3,10 @@
  * quyền, hỏi → trả lời, Esc đóng, lịch sử giữ trên trình duyệt và bỏ khi đổi người.
  */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { resetDemoSession, setDemoVaiTro } from '../auth/demoSession.ts'
+import { server } from '../nghiep-vu/server.ts'
 import { renderApp } from '../test/render.tsx'
 import { docLichSu, ghiLichSu, xoaLichSu } from './lichSu.ts'
 
@@ -102,5 +104,54 @@ describe('Trợ lý RSMart — khung chat', () => {
     await waitFor(() => expect(within(dlg).getAllByTestId('tro-ly-tin-tro-ly')).toHaveLength(1))
     fireEvent.click(within(dlg).getByRole('button', { name: 'Xóa cuộc trò chuyện' }))
     await waitFor(() => expect(within(dlg).queryAllByTestId('tro-ly-tin-tro-ly')).toHaveLength(0))
+  })
+})
+
+describe('Trợ lý RSMart — C3 Claude dự phòng (máy chủ giả lập bật Claude)', () => {
+  it('câu chưa hiểu → gửi máy chủ kèm lịch sử, hiện câu trả lời + nhãn Claude', async () => {
+    const guiLen: unknown[] = []
+    server.use(
+      http.get('*/api/v1/tro-ly/trang-thai', () =>
+        HttpResponse.json({
+          data: { claude: { bat: true, model: 'claude-haiku-5-5', gioiHanNgay: 200, conLaiHomNay: 199 } },
+        }),
+      ),
+      http.post('*/api/v1/tro-ly/hoi', async ({ request }) => {
+        guiLen.push(await request.json())
+        return HttpResponse.json({
+          data: {
+            traLoi: 'Dòng một\nDòng hai',
+            manHinh: [{ nhan: 'Báo cáo bán hàng', duongDan: '/bao-cao/ban-hang' }],
+            congCu: ['bao_cao_ban_hang'],
+            conLaiHomNay: 198,
+          },
+        })
+      }),
+    )
+    setDemoVaiTro('QUAN_LY')
+    renderApp('/tong-quan')
+    fireEvent.click(await screen.findByRole('button', { name: /Mở Trợ lý RSMart/ }))
+    const dlg = await khung()
+    expect(await within(dlg).findByText(/· có Claude/)).toBeInTheDocument()
+    const o = within(dlg).getByRole('textbox', { name: 'Câu hỏi cho Trợ lý' })
+    fireEvent.change(o, { target: { value: 'lam sao nhap hang' } })
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Gửi câu hỏi' }))
+    await waitFor(() => expect(within(dlg).getAllByTestId('tro-ly-tin-tro-ly')).toHaveLength(1))
+    expect(guiLen).toHaveLength(0) // câu bộ hiểu câu đã hiểu không gửi Claude
+
+    fireEvent.change(o, { target: { value: 'asdfgh qwerty zxcv' } })
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Gửi câu hỏi' }))
+    expect(await within(dlg).findByText(/Claude \(AI ngoài\) trả lời/)).toBeInTheDocument()
+    expect(within(dlg).getByText(/Dòng một/)).toBeInTheDocument()
+    expect(within(dlg).getByRole('button', { name: /Mở Báo cáo bán hàng/ })).toBeInTheDocument()
+    expect(guiLen).toHaveLength(1)
+    expect(guiLen[0]).toMatchObject({
+      cauHoi: 'asdfgh qwerty zxcv',
+      duongDan: '/tong-quan',
+      lichSu: [
+        { vai: 'nguoi', noiDung: 'lam sao nhap hang' },
+        { vai: 'tro-ly', noiDung: expect.stringContaining('Nhập hàng') },
+      ],
+    })
   })
 })

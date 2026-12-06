@@ -42,6 +42,9 @@ services:
       RSMART_AI_SCHEDULE: ${RSMART_AI_SCHEDULE:-02:00}
       RSMART_BACKUP_SCHEDULE: ${RSMART_BACKUP_SCHEDULE:-01:30}
       RSMART_RATE_LIMIT_PER_MIN: ${RSMART_RATE_LIMIT_PER_MIN:-1500}
+      # Trợ lý RSMart · C3 (tùy chọn): khóa Claude API — đặt bằng ./deploy/rsmart.sh claude; trống = tắt
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      RSMART_TRO_LY_GIOI_HAN_NGAY: ${RSMART_TRO_LY_GIOI_HAN_NGAY:-200}
     volumes:
       - backups:/data/backups
       - ai-outputs:/app/ai/outputs

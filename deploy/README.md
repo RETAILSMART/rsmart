@@ -87,6 +87,7 @@ Mở `https://quanly.rsmart.vn`. Hệ thống tự chạy lại khi VPS khởi �
 | Sao lưu ngay | `./deploy/rsmart.sh sao-luu` (máy chủ tự sao lưu lúc 01:30 giờ VN) |
 | **Giữ bản sao lưu ngoài VPS** | **Mỗi tuần**: Thiết lập › Sao lưu dữ liệu › **Tải về** bản mới nhất, cất ở máy tại cửa hàng / ổ ngoài. File đã mã hóa |
 | Đối soát sổ kho | `./deploy/rsmart.sh doi-soat` |
+| Trợ lý hỏi Claude (tùy chọn) | `./deploy/rsmart.sh claude` — dán khóa Claude API (console.anthropic.com → API Keys), ẩn ký tự; tối đa 200 câu/ngày (`RSMART_TRO_LY_GIOI_HAN_NGAY` trong `deploy/.env`). `./deploy/rsmart.sh claude --tat` để tắt |
 | Mở MongoDB (Compass) | `ssh -L 27020:127.0.0.1:27020 root@<IP-VPS>`, rồi kết nối `127.0.0.1:27020` với tài khoản `rsmart_admin` (mật khẩu trong `deploy/.env` trên VPS) |
 
 ## 6. Lưu ý khi cửa hàng dùng máy chủ trên mạng

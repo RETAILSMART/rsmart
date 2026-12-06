@@ -98,6 +98,10 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 | `RSMART_LOG_LEVEL`                            | `info`                                                                        | Mức nhật ký của máy chủ (`warn` khi tự khởi động: không ghi từng request)                                                     |
 | `RSMART_WEB_DIR`                              | `frontend/dist-may-chu`                                                       | Giao diện bản build phục vụ tại `/` (`npm run build:may-chu`); không có `index.html` thì bỏ qua                               |
 | `RSMART_RESTORE_MONGODB_URI`                  | `MONGODB_URI_ADMIN`                                                           | Tài khoản quản trị cho `npm run khoi-phuc`                                                                                    |
+| `ANTHROPIC_API_KEY`                           | — (`npm run tro-ly:claude` lưu vào `backend/.env.local`)                      | Trợ lý · C3: khóa Claude API — có thì Trợ lý hỏi Claude khi chưa hiểu câu. **Không in, không commit**                         |
+| `RSMART_TRO_LY_CLAUDE`                        | bật (khi có khóa)                                                             | `off` = tắt Claude dù có khóa                                                                                                 |
+| `RSMART_TRO_LY_GIOI_HAN_NGAY`                 | `200`                                                                         | Số câu hỏi Claude tối đa / ngày (cả cửa hàng, giờ VN); thêm 5 câu / phút / người                                              |
+| `RSMART_TRO_LY_MODEL`                         | `claude-haiku-5-5`                                                            | Mô hình Claude của Trợ lý                                                                                                     |
 | `VITE_DEMO_TODAY`                             | đồng hồ thật (giờ VN)                                                         | Cố định "hôm nay" (chỉ dùng khi test)                                                                                         |
 
 ## Bắt đầu bán thật
@@ -120,6 +124,14 @@ printf '%s\n' "$MAT_KHAU" | npm run tai-khoan:dat-mat-khau -- chu_cua_hang --std
 - Yêu cầu ghi có `Origin` khác trang → 403 `NGUON_YEU_CAU_KHONG_HOP_LE` (lớp thứ hai sau SameSite). Chạy giao diện qua proxy của Vite phải giữ `changeOrigin: false`.
 - Thông báo lỗi kết nối không chứa chuỗi kết nối (CLAUDE.md INV-14).
 - Kết ca lệch tiền: người duyệt (khác người kết ca) nhập **mật khẩu đăng nhập của chính họ** tại quầy (`matKhauNguoiDuyet`, không lưu, không log); sai 5 lần / 15 phút theo (người duyệt, IP) → 429 `XAC_THUC_TAM_KHOA`. Người có quyền duyệt tự kết ca của mình không cần nhập lại.
+
+## Trợ lý RSMart · Claude dự phòng (C3)
+
+- Tùy chọn. `npm run tro-ly:claude` dán khóa Claude API (ẩn ký tự) → `backend/.env.local`; `-- --tat` xóa. Khởi động lại máy chủ để áp dụng. Máy chủ VPS: `./deploy/rsmart.sh claude`.
+- `GET /api/v1/tro-ly/trang-thai` (đã đăng nhập): `{ claude: { bat, model, gioiHanNgay, conLaiHomNay } }`. `POST /api/v1/tro-ly/hoi` `{ cauHoi ≤ 500 ký tự, lichSu ≤ 8 tin, duongDan }` → `{ traLoi, manHinh[], congCu[], conLaiHomNay }`. Lỗi: 503 `TRO_LY_CLAUDE_TAT`, 429 `TRO_LY_HET_LUOT` / `TRO_LY_HOI_QUA_NHANH`, 502/503 `TRO_LY_CLAUDE_*`. Hai route này chỉ có ở backend (bản kiểm thử trong bộ nhớ không có → giao diện coi như chưa bật).
+- **Chỉ đọc, đúng quyền:** Claude chỉ có 14 công cụ GET (`src/troLy/congCu.ts`: hàng hóa, lô, KM đang áp dụng, báo cáo bán hàng / hàng hóa / cuối ngày / khách hỏi, công nợ NCC, sổ quỹ, ca đang mở, đơn đặt, kết quả AI, dự báo). Mỗi công cụ gọi đúng API của giao diện bằng **cookie của người hỏi** qua cùng bộ handler → máy chủ tự kiểm quyền, tự ẩn giá vốn / lãi gộp. Chỉ đưa cho Claude công cụ người hỏi có quyền; không có công cụ khách hàng, không có công cụ ghi.
+- **Không gửi thông tin cá nhân:** không gửi tên người hỏi (chỉ vai trò); che số điện thoại trong câu hỏi / lịch sử; bỏ trường tên khách, SĐT, email, địa chỉ, người tạo / thu ngân, ghi chú khỏi kết quả công cụ; danh sách cắt còn 15 dòng (`src/troLy/anDanh.ts`). Không ghi câu hỏi vào log hay MongoDB.
+- Mô hình `claude-haiku-5-5`, `effort: low`, tối đa 5 vòng gọi công cụ (vòng cuối buộc trả lời bằng chữ), phần đầu prompt (quy tắc + bài hướng dẫn theo quyền, lấy từ `frontend/src/tro-ly/yDinh/huongDan.ts`) có bộ nhớ đệm. Đếm lượt trong bộ nhớ: khởi động lại máy chủ thì đếm lại.
 
 ## Đối soát kho
 

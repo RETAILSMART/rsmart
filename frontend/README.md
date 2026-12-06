@@ -73,7 +73,8 @@ src/
 │                 #   yDinh/ (hàng hóa, soLieu — doanh thu / lãi / bán chạy / công nợ / sổ quỹ / ca / đặt hàng, ai — đề xuất + dự báo:
 │                 #   gọi API GET bằng phiên người hỏi; ~40 bài hướng dẫn; trò chuyện), thoiGian.ts ("hôm qua", "tháng 11", "từ 1/11 đến 10/11"),
 │                 #   engine.ts (kiểm quyền trước khi gọi API, hỏi tiếp theo ngữ cảnh, "Ý bạn là…?"), goiY.ts (câu gợi ý theo màn hình),
-│                 #   lichSu.ts (sessionStorage, xóa khi đăng xuất), TroLy.tsx (khung chat). Chỉ đọc — không có hàm ghi nào.
+│                 #   lichSu.ts (sessionStorage, xóa khi đăng xuất), TroLy.tsx (khung chat), claude.ts (C3: câu chưa hiểu → máy chủ
+│                 #   hỏi Claude, chỉ khi backend bật — backend/src/troLy). Chỉ đọc — không có hàm ghi nào.
 ├── config/       # biến môi trường
 └── test/         # thiết lập test, renderApp()
 scripts/          # build-fixtures.ts (chạy trực tiếp bằng Node, không cần build)

@@ -21,6 +21,7 @@ import { usePermissions } from '../auth/usePermissions.ts'
 import { troLyApi } from './api.ts'
 import { hoi } from './engine.ts'
 import { goiYChoManHinh } from './goiY.ts'
+import { claudeApi, docTrangThaiClaude, vanBanTraLoi } from './claude.ts'
 import { docLichSu, ghiLichSu, type LichSu, type TinNhan } from './lichSu.ts'
 import type { Khoi, TaiKhoanNho, Tone, TraLoi } from './types.ts'
 import { GIOI_THIEU } from './yDinh/troChuyen.ts'
@@ -56,7 +57,7 @@ function KhoiView({ khoi, moManHinh }: { khoi: Khoi; moManHinh: (duongDan: strin
   switch (khoi.loai) {
     case 'van-ban':
       return (
-        <p style={{ margin: 0 }}>
+        <p style={{ margin: 0, whiteSpace: 'pre-line' }}>
           <VanBan text={khoi.noiDung} />
         </p>
       )
@@ -131,7 +132,7 @@ function KhoiView({ khoi, moManHinh }: { khoi: Khoi; moManHinh: (duongDan: strin
     case 'nhan':
       return (
         <div>
-          <Tag color={TONE_TAG[khoi.tone]} style={{ marginInlineEnd: 0 }}>
+          <Tag color={TONE_TAG[khoi.tone]} style={{ marginInlineEnd: 0, whiteSpace: 'normal' }}>
             {khoi.noiDung}
           </Tag>
         </div>
@@ -251,6 +252,15 @@ function TroLyKhung({
     staleTime: 10 * 60_000,
     retry: false,
   })
+  // C3: máy chủ có bật Claude không (bản kiểm thử / lỗi → không)
+  const claude = useQuery({
+    queryKey: ['tro-ly', 'claude'],
+    queryFn: docTrangThaiClaude,
+    enabled: mo,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const coClaude = claude.data?.bat === true
   const tenHangMau = mau.data?.data[0]?.tenSanPham
   const goiY = useMemo(() => goiYChoManHinh(pathname, can, tenHangMau), [pathname, can, tenHangMau])
 
@@ -287,6 +297,11 @@ function TroLyKhung({
         homNay,
         duongDan: pathname,
         triNho,
+        claude: coClaude ? claudeApi : undefined,
+        lichSuGanDay: lichSu.tin.slice(-6).map((t) => ({
+          vai: t.tu,
+          noiDung: t.tu === 'nguoi' ? (t.noiDung ?? '') : t.traLoi ? vanBanTraLoi(t.traLoi) : '',
+        })),
       })
       traLoi = kq.traLoi
       triNho = kq.triNho
@@ -389,7 +404,10 @@ function TroLyKhung({
             </span>
             <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
               <div style={{ fontWeight: 600, fontSize: 15 }}>Trợ lý RSMart</div>
-              <div style={{ fontSize: 12, opacity: 0.92 }}>Chỉ đọc · theo quyền {taiKhoan.tenVaiTro}</div>
+              <div style={{ fontSize: 12, opacity: 0.92 }}>
+                Chỉ đọc · theo quyền {taiKhoan.tenVaiTro}
+                {coClaude ? ' · có Claude' : ''}
+              </div>
             </div>
             <Tooltip title="Cuộc trò chuyện mới">
               <Button

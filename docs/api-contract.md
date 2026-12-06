@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**135 endpoint** trong 21 nhóm.
+**137 endpoint** trong 22 nhóm.
 
 ## chayThu
 
@@ -56,6 +56,13 @@
 | DELETE | `/phien` | công khai | — | — | — | `ItemResponse<null>` | — |
 | POST | `/phien` | công khai | — | — | `DangNhapBody` | `ItemResponse<TaiKhoanHienTai>` | 400 tham số, 401 `SAI_THONG_TIN_DANG_NHAP`, 403 `TAI_KHOAN_KHONG_HOAT_DONG`, 429 `DANG_NHAP_TAM_KHOA` |
 | POST | `/tai-khoan/doi-mat-khau` | đã đăng nhập | — | — | `DoiMatKhauBody` | `ItemResponse<TaiKhoanHienTai>` | 400 tham số, 400 dữ liệu |
+
+## Trợ lý RSMart — Claude dự phòng (chỉ backend)
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| POST | `/tro-ly/hoi` | đã đăng nhập | — | — | — | `ItemResponse<TraLoiClaude>` | 400 tham số |
+| GET | `/tro-ly/trang-thai` | đã đăng nhập | — | — | — | `ItemResponse<{ claude: TrangThaiClaude }>` | — |
 
 ## Tài khoản & phân quyền
 

@@ -12,6 +12,9 @@ import { getResponse } from '../../frontend/src/nghiep-vu/handlers/runtime.ts'
 import { authHandlers } from './auth/phien.ts'
 import type { BackendConfig } from './config.ts'
 import { authOptions } from './install.ts'
+import { loadTroLyConfig, taoTroLyClaude, type TroLyClaude } from './troLy/claude.ts'
+import type { GoiApi } from './troLy/congCu.ts'
+import { troLyHandlers } from './troLy/troLyHandlers.ts'
 
 const STRIP_HEADERS = new Set([
   CLIENT_IP_HEADER,
@@ -132,7 +135,7 @@ function serveWeb(app: FastifyInstance, dir: string): void {
 
 export async function buildApp(
   cfg: BackendConfig,
-  options: { logger?: boolean; logLevel?: string } = {},
+  options: { logger?: boolean; logLevel?: string; troLy?: TroLyClaude } = {},
 ): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger
@@ -148,7 +151,30 @@ export async function buildApp(
   app.removeAllContentTypeParsers()
   app.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, done) => done(null, body))
 
-  const all = [...authHandlers(authOptions(cfg)), ...handlers]
+  // Trợ lý RSMart · C3: Claude dự phòng (chỉ đọc, công cụ chạy bằng phiên người hỏi qua chính bộ handler này)
+  const troLy = options.troLy ?? taoTroLyClaude(loadTroLyConfig(), { log: (m) => app.log.warn(m) })
+  /** Gọi API GET nội bộ bằng cookie + IP của request gốc — cùng bộ handler, cùng kiểm quyền. */
+  const goiNoiBo =
+    (goc: Request): GoiApi =>
+    async (duongDan, query) => {
+      const url = new URL(`/api/v1${duongDan}`, goc.url)
+      for (const [k, v] of Object.entries(query ?? {}))
+        if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v))
+      const h = new Headers()
+      for (const k of ['cookie', CLIENT_IP_HEADER]) {
+        const v = goc.headers.get(k)
+        if (v) h.set(k, v)
+      }
+      const res = await getResponse(all, new Request(url, { method: 'GET', headers: h }))
+      if (!res) return { status: 404, body: khongCoApi() }
+      const text = await res.text()
+      try {
+        return { status: res.status, body: text ? (JSON.parse(text) as unknown) : null }
+      } catch {
+        return { status: res.status, body: null }
+      }
+    }
+  const all = [...authHandlers(authOptions(cfg)), ...troLyHandlers(troLy, goiNoiBo), ...handlers]
 
   const headers = securityHeaders(cfg.cookieSecure)
   app.addHook('onSend', async (_req, reply, payload) => {

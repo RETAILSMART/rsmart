@@ -6,6 +6,7 @@
  * - Không hiểu: nói thật + câu gợi ý.
  * Hỏi tiếp theo ngữ cảnh: "còn pepsi?" (đổi mặt hàng, giữ ý), "nó còn hạn không" (giữ mặt hàng, đổi ý).
  * Quyền: thiếu quyền → từ chối, KHÔNG gọi API; máy chủ vẫn tự kiểm quyền lần nữa (403 → từ chối).
+ * C3: máy chủ bật Claude → câu không hiểu (hoặc "Hỏi Claude: …") được hỏi Claude qua máy chủ (chỉ đọc, theo quyền).
  */
 import { ApiError } from '../api/client.ts'
 import type { Quyen } from '../api/types.ts'
@@ -14,6 +15,7 @@ import { canOpen, findNavLeaf } from '../app/navigation.ts'
 import type { LocalDate } from '../domain/date.ts'
 import { isNetworkError } from '../pages/pos/offline.ts'
 import type { TroLyApi } from './api.ts'
+import { cauHoiClaude, type ClaudeApi, khoiTuClaude, tachTienToClaude, type TinLichSu } from './claude.ts'
 import { BoHieuCau, phanTich, type PhanTich } from './nlu/matcher.ts'
 import type { Khoi, NguCanh, TaiKhoanNho, TraLoi, TriNho, YDinh } from './types.ts'
 import { traLoiTheSanPham, Y_DINH_HANG_HOA } from './yDinh/hangHoa.ts'
@@ -60,6 +62,10 @@ export interface MoiTruong {
   homNay: LocalDate
   duongDan: string
   triNho: TriNho
+  /** C3: có khi máy chủ bật Claude (dự phòng cho câu chưa hiểu). */
+  claude?: ClaudeApi
+  /** Vài tin gần nhất (chữ) — gửi kèm cho Claude hiểu câu hỏi tiếp. */
+  lichSuGanDay?: TinLichSu[]
 }
 
 export interface KetQua {
@@ -193,11 +199,43 @@ function nguCanh(cauHoi: string, pt: PhanTich, tenHang: string, env: MoiTruong):
   }
 }
 
+/** Hỏi Claude qua máy chủ. Lỗi → khối lưu ý (để nơi gọi ghép với câu "chưa hiểu"). */
+async function hoiClaude(cau: string, env: MoiTruong): Promise<{ ketQua?: KetQua; loi?: Khoi }> {
+  try {
+    const kq = await (env.claude as ClaudeApi).hoi({
+      cauHoi: cau,
+      lichSu: env.lichSuGanDay ?? [],
+      duongDan: env.duongDan,
+    })
+    const traLoi = locLienKet({ khoi: khoiTuClaude(kq), yDinh: 'claude' }, env.can)
+    return { ketQua: { traLoi, triNho: { ...env.triNho, yDinhTruoc: undefined }, yDinh: 'claude' } }
+  } catch (e) {
+    const noiDung = isNetworkError(e)
+      ? 'Đang mất mạng nên chưa hỏi được Claude.'
+      : `Chưa hỏi được Claude: ${e instanceof Error ? e.message : String(e)}`
+    return { loi: { loai: 'luu-y', tone: 'canh-bao', noiDung } }
+  }
+}
+
 /** Tên hàng trong câu: phần còn lại (đại từ "nó / món này" → rỗng, dùng mặt hàng vừa nói). */
 const tenHangTrongCau = (pt: PhanTich) => pt.conLai.filter((t) => t !== 'no').join(' ')
 
 /** Trả lời một câu hỏi. */
 export async function hoi(cauHoi: string, env: MoiTruong): Promise<KetQua> {
+  // 0) "Hỏi Claude: …" — người dùng muốn hỏi thẳng Claude
+  const tienTo = tachTienToClaude(cauHoi)
+  if (tienTo !== null) {
+    const loiNoi = (noiDung: string): KetQua => ({
+      traLoi: { khoi: [{ loai: 'luu-y', tone: 'canh-bao', noiDung }] },
+      triNho: env.triNho,
+    })
+    if (!env.claude) return loiNoi('Máy chủ chưa bật trả lời bằng Claude — hỏi trực tiếp câu của bạn nhé.')
+    if (!tienTo)
+      return loiNoi('Bạn muốn hỏi Claude điều gì? Gõ ví dụ: "Hỏi Claude: tuần này bán chạy nhất món gì".')
+    const r = await hoiClaude(tienTo, env)
+    return r.ketQua ?? { traLoi: { khoi: [r.loi as Khoi] }, triNho: env.triNho }
+  }
+
   const pt = phanTich(cauHoi)
   const bo = layBoHieuCau()
   const xep = bo.xepHang(pt)
@@ -258,15 +296,23 @@ export async function hoi(cauHoi: string, env: MoiTruong): Promise<KetQua> {
     return {
       traLoi: {
         khoi: [{ loai: 'van-ban', noiDung: 'Mình chưa chắc ý bạn. Có phải bạn muốn hỏi:' }],
-        goiY: luaChon.map((y) => y.tieuDe),
+        goiY: [...luaChon.map((y) => y.tieuDe), ...(env.claude ? [cauHoiClaude(cauHoi)] : [])],
       },
       triNho: env.triNho,
     }
 
-  // 5) Không hiểu
+  // 5) Không hiểu → Claude (nếu máy chủ bật); lỗi thì nói chưa hiểu kèm lý do
+  let loiClaude: Khoi | undefined
+  if (env.claude) {
+    const r = await hoiClaude(cauHoi, env)
+    if (r.ketQua) return r.ketQua
+    loiClaude = r.loi
+  }
+
   return {
     traLoi: {
       khoi: [
+        ...(loiClaude ? [loiClaude] : []),
         {
           loai: 'van-ban',
           noiDung:

@@ -29,6 +29,9 @@ describe('hợp đồng API (Phase 3 · UI freeze)', () => {
       'DELETE /phien',
       'POST /phien',
       'POST /tai-khoan/doi-mat-khau',
+      // Trợ lý · C3 (backend): chỉ cần đăng nhập — công cụ của Claude tự kiểm quyền ở từng API đọc
+      'POST /tro-ly/hoi',
+      'GET /tro-ly/trang-thai',
       'GET /tai-khoan/hien-tai',
       'GET /vai-tro',
       'GET /cau-hinh',

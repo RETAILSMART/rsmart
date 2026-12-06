@@ -16,6 +16,7 @@ import {
   setTestPasswords,
 } from '../src/devDatabase.ts'
 import { connectMongo, installBackend } from '../src/install.ts'
+import type { TroLyClaude } from '../src/troLy/claude.ts'
 
 export { TEST_PASSWORDS }
 
@@ -30,7 +31,13 @@ export interface TestBackend {
 /** `demoCustomers`: nạp thêm 300 khách mô phỏng như dữ liệu demo của web (cho test đối chiếu khách hàng / POS). */
 export async function startBackend(
   dbName: string,
-  options: { aiOutputDir?: string; demoCustomers?: boolean; frozenAi?: boolean; webDir?: string } = {},
+  options: {
+    aiOutputDir?: string
+    demoCustomers?: boolean
+    frozenAi?: boolean
+    webDir?: string
+    troLy?: TroLyClaude
+  } = {},
 ): Promise<TestBackend> {
   // frozenAi: đọc bộ đầu ra AI cố định 12/11 (giống bộ test của web) thay cho ai/outputs
   let aiOutputDir = options.aiOutputDir
@@ -62,7 +69,7 @@ export async function startBackend(
   if (options.demoCustomers) await loadDemoCustomers(db)
   await setTestPasswords(db)
   installBackend(client, db, cfg)
-  const app = await buildApp(cfg)
+  const app = await buildApp(cfg, { troLy: options.troLy })
   return {
     app,
     db,

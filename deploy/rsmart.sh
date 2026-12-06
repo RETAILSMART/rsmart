@@ -7,6 +7,7 @@
 #   ./deploy/rsmart.sh up                     # chạy (MongoDB + máy chủ + HTTPS); tự chạy lại khi VPS khởi động lại
 #   ./deploy/rsmart.sh mat-khau [tài-khoản]   # đặt mật khẩu (mặc định chu_cua_hang)
 #   ./deploy/rsmart.sh cap-nhat               # lấy code mới (git pull) → dựng lại → cập nhật validator → chạy lại
+#   ./deploy/rsmart.sh claude [--tat]         # Trợ lý: dán khóa Claude API (ẩn ký tự) để trả lời câu chưa hiểu; --tat = tắt
 #   ./deploy/rsmart.sh status | logs [dịch-vụ] | down | sao-luu | doi-soat | apply-schema | shell [admin|app|ai]
 #
 # Mật khẩu / khóa nằm trong deploy/.env (quyền 600) — không in ra màn hình, không commit (CLAUDE.md INV-14).
@@ -189,6 +190,31 @@ cmd_mat_khau() {
   dc exec app node backend/scripts/dat-mat-khau.ts "$@"
 }
 
+# Trợ lý RSMart · C3: lưu / xóa ANTHROPIC_API_KEY trong deploy/.env (quyền 600, không in khóa) rồi chạy lại máy chủ
+cmd_claude() {
+  load_env; need_docker
+  local key="" tmp
+  if [ "${1:-}" != "--tat" ]; then
+    printf 'Dán khóa Claude API (console.anthropic.com → API Keys), Enter: '
+    read -rs key; echo
+    [ -n "$key" ] || die "Chưa dán khóa. Muốn tắt: ./deploy/rsmart.sh claude --tat"
+    [[ "$key" =~ ^[A-Za-z0-9_-]{20,300}$ ]] || die "Khóa không đúng dạng — dán lại nguyên khóa (một dòng)."
+  fi
+  tmp="$(mktemp)"
+  grep -v -e '^ANTHROPIC_API_KEY=' -e 'Khóa Claude API' "$ENV_FILE" > "$tmp" || true
+  if [ -n "$key" ]; then
+    printf '# Khóa Claude API cho Trợ lý RSMart (C3) — KHÔNG commit, KHÔNG chia sẻ\nANTHROPIC_API_KEY=%s\n' "$key" >> "$tmp"
+  fi
+  cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"; chmod 600 "$ENV_FILE"
+  load_env
+  dc up -d app
+  if [ -n "$key" ]; then
+    say "Đã bật Claude cho Trợ lý (tối đa ${RSMART_TRO_LY_GIOI_HAN_NGAY:-200} câu/ngày cả cửa hàng)."
+  else
+    say "Đã tắt Claude — Trợ lý chỉ dùng bộ hiểu câu có sẵn."
+  fi
+}
+
 cmd_cap_nhat() {
   load_env; need_docker
   say "Lấy code mới..."
@@ -243,6 +269,7 @@ case "${1:-}" in
   doi-soat)     load_env; dc exec -T app node backend/scripts/doi-soat.ts ;;
   apply-schema) cmd_apply_schema ;;
   cap-nhat)     cmd_cap_nhat ;;
+  claude)       shift; cmd_claude "$@" ;;
   shell)        shift; cmd_shell "${1:-admin}" ;;
   *) sed -n '2,12p' "$0"; exit 1 ;;
 esac
