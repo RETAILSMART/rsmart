@@ -19,7 +19,7 @@ const top = (q: string) => layBoHieuCau().xepHang(phanTich(q))[0]
 /** Liên kết trong câu trả lời tĩnh (hướng dẫn + "sắp có"). */
 async function lienKet(id: string): Promise<Array<{ nhan: string; duongDan: string }>> {
   const yd = yDinhTheoId(id)
-  if (!yd || !['huong-dan', 'so-lieu', 'ai'].includes(yd.nhom)) return []
+  if (!yd || yd.nhom !== 'huong-dan') return []
   const tl = await yd.traLoi({} as never)
   return tl.khoi.flatMap((k: Khoi) => (k.loai === 'lien-ket' ? k.muc : []))
 }
@@ -102,8 +102,10 @@ describe('Trợ lý — câu gợi ý', () => {
     const pos = goiYChoManHinh('/ban-hang', can, 'Nước ngọt Pepsi lon 330ml')
     expect(pos[0]).toBe('Phím tắt khi bán hàng')
     expect(pos).toContain('Giá Nước ngọt Pepsi lon 330ml?')
-    expect(goiYChoManHinh('/tong-quan', can, undefined)).not.toContain('Nhập hàng thế nào?')
-    expect(goiYChoManHinh('/tong-quan', () => true, undefined)).toContain('Nhập hàng thế nào?')
+    expect(goiYChoManHinh('/tong-quan', can, undefined)).not.toContain('Doanh thu hôm nay?')
+    expect(goiYChoManHinh('/tong-quan', can, undefined)).not.toContain('Nên nhập hàng gì?')
+    expect(goiYChoManHinh('/tong-quan', () => true, undefined)).toContain('Doanh thu hôm nay?')
+    expect(goiYChoManHinh('/giao-dich/nhap-hang', () => true, undefined)).toContain('Nhập hàng thế nào?')
     // chưa có hàng mẫu → bỏ câu có tên hàng
     expect(goiYChoManHinh('/ban-hang', can, undefined).some((c) => c.startsWith('Giá '))).toBe(false)
     expect(goiYChoManHinh('/ban-hang', can, 'x').length).toBeLessThanOrEqual(6)

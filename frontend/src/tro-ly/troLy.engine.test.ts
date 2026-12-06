@@ -204,13 +204,7 @@ describe('Trợ lý — quản lý', () => {
 
   it('mất mạng: câu hỏi số liệu báo mất mạng, câu hướng dẫn vẫn trả lời', async () => {
     const loiMang = () => Promise.reject(new TypeError('Failed to fetch'))
-    const api: TroLyApi = {
-      sanPhamList: loiMang,
-      sanPham: loiMang,
-      loHangList: loiMang,
-      khuyenMaiDangApDung: loiMang,
-      danhMuc: loiMang,
-    }
+    const api = new Proxy({}, { get: () => loiMang }) as TroLyApi
     const env = await moiTruong('QUAN_LY', api)
     const so = await hoi('giá coca lon 330ml', env)
     expect(chu(so)).toMatch(/mất mạng/i)

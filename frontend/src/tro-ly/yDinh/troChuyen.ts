@@ -3,7 +3,7 @@ import { QUYEN_NHOM } from '../../app/labels.ts'
 import type { YDinh } from '../types.ts'
 
 export const GIOI_THIEU =
-  'Mình là **Trợ lý RSMart** — hỏi mình về hàng hóa (giá, tồn kho, hạn sử dụng, khuyến mại) hoặc cách dùng phần mềm, viết sao cũng được, có dấu hay không dấu đều hiểu.'
+  'Mình là **Trợ lý RSMart** — hỏi mình về hàng hóa (giá, tồn kho, hạn sử dụng, khuyến mại), doanh thu, đề xuất của AI hoặc cách dùng phần mềm; viết sao cũng được, có dấu hay không dấu đều hiểu.'
 
 export const Y_DINH_TRO_CHUYEN: YDinh[] = [
   {
@@ -70,6 +70,18 @@ export const Y_DINH_TRO_CHUYEN: YDinh[] = [
       if (ctx.can('BAN_HANG'))
         buoc.push('**Khuyến mại**: "đang có khuyến mãi gì", "bia tiger có giảm giá không".')
       if (ctx.can('GIA_VON_XEM')) buoc.push('**Giá vốn**: "giá vốn mì hảo hảo", "biên lãi sữa tươi".')
+      if (ctx.can('BAO_CAO_XEM'))
+        buoc.push(
+          '**Số liệu**: "doanh thu hôm nay", "tuần này bán chạy gì", "hàng nào bán chậm", "khách hỏi gì mà hết".',
+        )
+      if (ctx.can('BAO_CAO_LOI_NHUAN')) buoc.push('**Lợi nhuận**: "lãi tháng này", "lợi nhuận hôm qua".')
+      if (ctx.can('SO_QUY_XEM') || ctx.can('NHA_CUNG_CAP_QUAN_LY'))
+        buoc.push('**Tiền**: "quỹ tiền mặt còn bao nhiêu", "đang nợ nhà cung cấp bao nhiêu".')
+      if (ctx.can('KET_CA')) buoc.push('**Ca của bạn**: "ca này bán được bao nhiêu", "tiền trong két".')
+      if (ctx.can('AI_XEM'))
+        buoc.push(
+          '**AI**: "nên nhập hàng gì", "nên giảm giá lô nào", "món nào có nguy cơ hết hàng", "dự báo sữa tươi tuần tới".',
+        )
       buoc.push(
         '**Cách dùng phần mềm**: "làm sao nhập hàng", "kết ca thế nào", "phím tắt", "khách trả hàng", "mất mạng có bán được không".',
       )
@@ -78,11 +90,6 @@ export const Y_DINH_TRO_CHUYEN: YDinh[] = [
         khoi: [
           { loai: 'van-ban', noiDung: 'Bạn có thể hỏi mình, ví dụ:' },
           { loai: 'buoc', buoc },
-          {
-            loai: 'luu-y',
-            noiDung:
-              'Câu hỏi về doanh thu, lợi nhuận, công nợ, đề xuất AI sẽ trả lời trực tiếp ở bản cập nhật tới.',
-          },
         ],
       }
     },

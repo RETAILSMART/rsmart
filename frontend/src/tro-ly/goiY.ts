@@ -18,6 +18,7 @@ const THEO_MAN_HINH: Array<[string, GoiY[]]> = [
   [
     '/ban-hang/ket-ca',
     [
+      { cau: 'Ca hiện tại bán được bao nhiêu?', yDinh: 'sl-ca' },
       { cau: 'Mở ca, kết ca thế nào?', yDinh: 'hd-mo-ket-ca' },
       { cau: 'Ghi khoản thu, chi khác thế nào?', yDinh: 'hd-so-quy' },
     ],
@@ -29,6 +30,8 @@ const THEO_MAN_HINH: Array<[string, GoiY[]]> = [
       { cau: `Giá ${CHO_TRONG}?`, yDinh: 'sp-gia' },
       { cau: 'Đang có khuyến mại gì?', yDinh: 'sp-km' },
       { cau: 'Khách trả hàng thế nào?', yDinh: 'hd-tra-hang' },
+      { cau: 'Ca hiện tại bán được bao nhiêu?', yDinh: 'sl-ca' },
+      { cau: 'Có đơn đặt nào đến hẹn, quá hẹn không?', yDinh: 'sl-dat-hang' },
       { cau: 'Khách chuyển khoản thế nào?', yDinh: 'hd-chuyen-khoan' },
       { cau: 'Mất mạng có bán được không?', yDinh: 'hd-ban-offline' },
     ],
@@ -57,12 +60,25 @@ const THEO_MAN_HINH: Array<[string, GoiY[]]> = [
     '/giao-dich/nhap-hang',
     [
       { cau: 'Nhập hàng thế nào?', yDinh: 'hd-nhap-hang' },
+      { cau: 'Nên nhập hàng gì?', yDinh: 'ai-nhap-hang' },
       { cau: 'Hàng nào sắp hết (dưới định mức)?', yDinh: 'ds-duoi-dinh-muc' },
     ],
   ],
-  ['/giao-dich/dat-hang-nhap', [{ cau: 'Đặt hàng nhà cung cấp thế nào?', yDinh: 'hd-dat-hang-nhap' }]],
+  [
+    '/giao-dich/dat-hang-nhap',
+    [
+      { cau: 'Nên nhập hàng gì?', yDinh: 'ai-nhap-hang' },
+      { cau: 'Đặt hàng nhà cung cấp thế nào?', yDinh: 'hd-dat-hang-nhap' },
+    ],
+  ],
   ['/giao-dich/tra-hang-nhap', [{ cau: 'Trả hàng cho nhà cung cấp thế nào?', yDinh: 'hd-tra-hang-nhap' }]],
-  ['/giao-dich/dat-hang', [{ cau: 'Khách đặt hàng, giữ hàng thế nào?', yDinh: 'hd-dat-hang-khach' }]],
+  [
+    '/giao-dich/dat-hang',
+    [
+      { cau: 'Có đơn đặt nào đến hẹn, quá hẹn không?', yDinh: 'sl-dat-hang' },
+      { cau: 'Khách đặt hàng, giữ hàng thế nào?', yDinh: 'hd-dat-hang-khach' },
+    ],
+  ],
   ['/giao-dich/tra-hang', [{ cau: 'Khách trả hàng thế nào?', yDinh: 'hd-tra-hang' }]],
   [
     '/giao-dich',
@@ -71,7 +87,13 @@ const THEO_MAN_HINH: Array<[string, GoiY[]]> = [
       { cau: 'In hóa đơn, in lại thế nào?', yDinh: 'hd-in-hoa-don' },
     ],
   ],
-  ['/doi-tac/nha-cung-cap', [{ cau: 'Trả nợ nhà cung cấp thế nào?', yDinh: 'hd-ncc' }]],
+  [
+    '/doi-tac/nha-cung-cap',
+    [
+      { cau: 'Đang nợ nhà cung cấp bao nhiêu?', yDinh: 'sl-cong-no-ncc' },
+      { cau: 'Trả nợ nhà cung cấp thế nào?', yDinh: 'hd-ncc' },
+    ],
+  ],
   [
     '/doi-tac',
     [
@@ -83,17 +105,48 @@ const THEO_MAN_HINH: Array<[string, GoiY[]]> = [
     '/khuyen-mai',
     [
       { cau: 'Đang có khuyến mại gì?', yDinh: 'sp-km' },
+      { cau: 'Khuyến mại vừa rồi có lãi không?', yDinh: 'ai-hieu-qua-km' },
       { cau: 'Tạo khuyến mại thế nào?', yDinh: 'hd-khuyen-mai' },
     ],
   ],
   ['/so-quy/doi-soat-chuyen-khoan', [{ cau: 'Đối soát chuyển khoản thế nào?', yDinh: 'hd-doi-soat' }]],
-  ['/so-quy', [{ cau: 'Ghi khoản thu, chi khác thế nào?', yDinh: 'hd-so-quy' }]],
-  ['/bao-cao', [{ cau: 'Xem báo cáo ở đâu?', yDinh: 'hd-bao-cao' }]],
+  [
+    '/so-quy',
+    [
+      { cau: 'Quỹ tiền mặt còn bao nhiêu?', yDinh: 'sl-so-quy' },
+      { cau: 'Ghi khoản thu, chi khác thế nào?', yDinh: 'hd-so-quy' },
+    ],
+  ],
+  [
+    '/bao-cao/khach-hoi-het-hang',
+    [{ cau: 'Hôm nay khách hỏi những hàng gì mà hết?', yDinh: 'sl-khach-hoi' }],
+  ],
+  [
+    '/bao-cao',
+    [
+      { cau: 'Doanh thu tháng này?', yDinh: 'sl-doanh-thu' },
+      { cau: 'Lợi nhuận tháng này?', yDinh: 'sl-loi-nhuan' },
+      { cau: 'Hàng nào bán chạy nhất?', yDinh: 'sl-ban-chay' },
+      { cau: 'Hàng nào bán chậm?', yDinh: 'sl-ban-cham' },
+      { cau: 'Xem báo cáo ở đâu?', yDinh: 'hd-bao-cao' },
+    ],
+  ],
   ['/ai/lich-mua-vu', [{ cau: 'Lịch mùa vụ, lễ tết của AI là gì?', yDinh: 'hd-mua-vu' }]],
-  ['/ai/du-bao', [{ cau: 'Dự báo nhu cầu của AI đọc thế nào?', yDinh: 'hd-du-bao' }]],
+  [
+    '/ai/du-bao',
+    [
+      { cau: 'Dự báo bán 7 ngày tới?', yDinh: 'ai-du-bao-sp' },
+      { cau: `Dự báo ${CHO_TRONG} tuần tới?`, yDinh: 'ai-du-bao-sp' },
+      { cau: 'Dự báo nhu cầu của AI đọc thế nào?', yDinh: 'hd-du-bao' },
+    ],
+  ],
   [
     '/ai',
     [
+      { cau: 'Nên nhập hàng gì?', yDinh: 'ai-nhap-hang' },
+      { cau: 'Nên giảm giá lô nào?', yDinh: 'ai-giam-gia' },
+      { cau: 'Món nào có nguy cơ hết hàng?', yDinh: 'ai-canh-bao' },
+      { cau: 'AI chạy lần cuối lúc nào?', yDinh: 'ai-van-hanh' },
       { cau: 'Duyệt đề xuất AI thế nào?', yDinh: 'hd-duyet-ai' },
       { cau: 'AI chạy ngầm nghĩa là gì?', yDinh: 'hd-ai-chay-ngam' },
     ],
@@ -109,6 +162,8 @@ const THEO_MAN_HINH: Array<[string, GoiY[]]> = [
 
 /** Câu chung, thêm vào sau câu của màn hình. */
 const CHUNG: GoiY[] = [
+  { cau: 'Doanh thu hôm nay?', yDinh: 'sl-doanh-thu' },
+  { cau: 'Nên nhập hàng gì?', yDinh: 'ai-nhap-hang' },
   { cau: 'Lô nào sắp hết hạn?', yDinh: 'ds-sap-het-han' },
   { cau: `Giá ${CHO_TRONG}?`, yDinh: 'sp-gia' },
   { cau: 'Đang có khuyến mại gì?', yDinh: 'sp-km' },

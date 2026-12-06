@@ -70,7 +70,8 @@ src/
 ├── lib/          # tiện ích không thuộc nghiệp vụ: csv.ts (xuất CSV cho Excel), storage.ts (localStorage an toàn)
 ├── mocks/        # API giả lập MSW: handlers/ (xác thực, phân quyền, kiểm kiểu body), services/ (★ lớp dịch vụ: ghi sổ kho, hàng hóa, kiểm kho, xuất hủy — backend Phase 5 port lại), db.ts (giao dịch nguyên tử + lưu thay đổi)
 ├── tro-ly/       # Trợ lý RSMart (chat box, F1): nlu/ (bỏ dấu, viết tắt, gõ sai, từ đồng nghĩa → khái niệm → chấm điểm ý định),
-│                 #   yDinh/ (hàng hóa — gọi API GET bằng phiên người hỏi; ~40 bài hướng dẫn; câu số liệu / AI "sắp có"; trò chuyện),
+│                 #   yDinh/ (hàng hóa, soLieu — doanh thu / lãi / bán chạy / công nợ / sổ quỹ / ca / đặt hàng, ai — đề xuất + dự báo:
+│                 #   gọi API GET bằng phiên người hỏi; ~40 bài hướng dẫn; trò chuyện), thoiGian.ts ("hôm qua", "tháng 11", "từ 1/11 đến 10/11"),
 │                 #   engine.ts (kiểm quyền trước khi gọi API, hỏi tiếp theo ngữ cảnh, "Ý bạn là…?"), goiY.ts (câu gợi ý theo màn hình),
 │                 #   lichSu.ts (sessionStorage, xóa khi đăng xuất), TroLy.tsx (khung chat). Chỉ đọc — không có hàm ghi nào.
 ├── config/       # biến môi trường

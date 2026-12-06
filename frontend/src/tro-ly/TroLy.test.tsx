@@ -41,7 +41,7 @@ describe('Trợ lý RSMart — khung chat', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Mở Trợ lý RSMart/ }))
     const dlg = await khung()
     expect(within(dlg).getByText(/Chỉ đọc · theo quyền Quản lý/)).toBeInTheDocument()
-    expect(await within(dlg).findByRole('button', { name: 'Nhập hàng thế nào?' })).toBeInTheDocument()
+    expect(await within(dlg).findByRole('button', { name: 'Doanh thu hôm nay?' })).toBeInTheDocument()
 
     // Hỏi bằng ô nhập (không dấu, viết tắt)
     fireEvent.change(within(dlg).getByRole('textbox', { name: 'Câu hỏi cho Trợ lý' }), {
@@ -70,7 +70,7 @@ describe('Trợ lý RSMart — khung chat', () => {
     })
     const dlg = await khung()
     const chip = await within(dlg).findByRole('button', { name: 'Phím tắt khi bán hàng' })
-    expect(within(dlg).queryByRole('button', { name: 'Nhập hàng thế nào?' })).not.toBeInTheDocument()
+    expect(within(dlg).queryByRole('button', { name: 'Nên nhập hàng gì?' })).not.toBeInTheDocument()
     fireEvent.click(chip)
     await waitFor(() => expect(within(dlg).getAllByTestId('tro-ly-tin-tro-ly')).toHaveLength(1))
     expect(within(dlg).getByText(/F9/)).toBeInTheDocument()

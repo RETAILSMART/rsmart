@@ -34,6 +34,11 @@ function khopTu(a: string, b: string): boolean {
 /** Khái niệm chỉ tính khi đứng đầu câu: "chào" bỏ dấu trùng "cháo" (giá cháo gà). */
 const CHI_DAU_CAU: ReadonlySet<KhaiNiem> = new Set(['CHAO'])
 
+/** Cụm chỉ thời gian ("tháng này", "hôm qua") — cụm dài chứa chúng ("lãi tháng này") vẫn mang khái niệm THOI_GIAN. */
+const CUM_THOI_GIAN = CUM.filter((c) => c.khaiNiem === 'THOI_GIAN')
+const chuaThoiGian = (tu: readonly string[]) =>
+  CUM_THOI_GIAN.some((c) => tu.some((_, i) => c.tu.every((t, k) => tu[i + k] === t)))
+
 /** Câu hỏi → khái niệm + phần còn lại. Khớp tham lam cụm dài nhất trước; mỗi từ thuộc tối đa một cụm. */
 export function phanTich(cauHoi: string): PhanTich {
   const tu = tokenize(cauHoi)
@@ -49,6 +54,8 @@ export function phanTich(cauHoi: string): PhanTich {
       CUM.find((c) => hopLe(c) && c.tu.every((t, k) => khopTu(tu[i + k] as string, t)))
     if (cum) {
       if (!khaiNiem.includes(cum.khaiNiem)) khaiNiem.push(cum.khaiNiem)
+      if (cum.khaiNiem !== 'THOI_GIAN' && !khaiNiem.includes('THOI_GIAN') && chuaThoiGian(cum.tu))
+        khaiNiem.push('THOI_GIAN')
       i += cum.tu.length
       continue
     }

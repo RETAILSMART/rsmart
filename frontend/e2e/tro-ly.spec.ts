@@ -95,7 +95,7 @@ test('Trợ lý — thu ngân ở POS: nút thanh đầu, F1, từ chối theo q
   await page.keyboard.press('F1')
   await expect(khung(page)).toBeVisible()
   await expect(khung(page).getByRole('button', { name: 'Phím tắt khi bán hàng' })).toBeVisible()
-  await expect(khung(page).getByRole('button', { name: 'Nhập hàng thế nào?' })).toHaveCount(0)
+  await expect(khung(page).getByRole('button', { name: 'Nên nhập hàng gì?' })).toHaveCount(0)
   await shot(page, 'tro-ly-05-pos-thu-ngan')
 
   await khung(page).getByRole('button', { name: 'Phím tắt khi bán hàng' }).click()
@@ -116,5 +116,39 @@ test('Trợ lý — thu ngân ở POS: nút thanh đầu, F1, từ chối theo q
   await page.keyboard.press('F1')
   await expect(khung(page)).toBeHidden()
   expect(await page.evaluate(() => sessionStorage.getItem('rsmart.troLy.v1'))).toContain('giá vốn coca')
+  expect(errors).toEqual([])
+})
+
+test('Trợ lý C2 — số liệu kinh doanh và AI: doanh thu, lợi nhuận, đề xuất nhập, dự báo', async ({
+  page,
+}, testInfo) => {
+  const errors = watchConsole(page)
+  await batDauTuDuLieuGoc(page, testInfo)
+  await page.goto('/bao-cao/ban-hang')
+  await page.getByRole('button', { name: /Mở Trợ lý RSMart/ }).click()
+  await expect(khung(page).getByRole('button', { name: 'Doanh thu tháng này?' })).toBeVisible()
+
+  const dt = await hoi(page, 'thang nay ban duoc bn tien')
+  await expect(dt).toContainText('Doanh thu thuần')
+  await expect(dt).toContainText('So sánh')
+  await shot(page, 'tro-ly-08-doanh-thu-thang')
+
+  const lai = await hoi(page, 'lãi tuần này')
+  await expect(lai).toContainText('Biên lãi gộp')
+  await shot(page, 'tro-ly-09-loi-nhuan')
+
+  await page.goto('/ai/de-xuat-nhap-hang')
+  // tải lại trang: chờ nút Trợ lý (đã biết người đăng nhập) rồi mới bấm F1
+  await expect(page.getByRole('button', { name: /Mở Trợ lý RSMart/ })).toBeVisible()
+  await page.keyboard.press('F1')
+  const nhap = await hoi(page, 'nên nhập hàng gì')
+  await expect(nhap).toContainText('AI chạy lúc')
+  await expect(nhap).toContainText(/AI đề xuất nhập|chưa có đề xuất/)
+  await shot(page, 'tro-ly-10-de-xuat-nhap')
+
+  const duBao = await hoi(page, 'dự báo coca lon 330ml tuần tới')
+  await expect(duBao).toContainText('Nước ngọt có gas Coca-Cola lon 330ml')
+  await expect(duBao).toContainText('Mức cao (P90)')
+  await shot(page, 'tro-ly-11-du-bao')
   expect(errors).toEqual([])
 })

@@ -72,7 +72,7 @@ export async function timSanPham(ctx: NguCanh): Promise<KetQuaTim> {
 }
 
 /** Câu trả lời chung khi không xác định được đúng một mặt hàng. */
-function khongMotMon(
+export function khongMotMon(
   kq: Exclude<KetQuaTim, { loai: 'mot' }>,
   mau: (ten: string) => string,
   hoi: string,

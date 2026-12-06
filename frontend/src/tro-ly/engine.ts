@@ -18,7 +18,8 @@ import { BoHieuCau, phanTich, type PhanTich } from './nlu/matcher.ts'
 import type { Khoi, NguCanh, TaiKhoanNho, TraLoi, TriNho, YDinh } from './types.ts'
 import { traLoiTheSanPham, Y_DINH_HANG_HOA } from './yDinh/hangHoa.ts'
 import { BAI_HUONG_DAN, yDinhHuongDan } from './yDinh/huongDan.ts'
-import { Y_DINH_SAP_CO } from './yDinh/sapCo.ts'
+import { Y_DINH_AI } from './yDinh/ai.ts'
+import { Y_DINH_SO_LIEU } from './yDinh/soLieu.ts'
 import { Y_DINH_TRO_CHUYEN } from './yDinh/troChuyen.ts'
 
 /** Ngưỡng điểm — POC heuristic, chỉnh theo bộ câu kiểm thử `troLy.nlu.test.ts`. */
@@ -28,7 +29,8 @@ export const NGUONG_GOI_Y = 0.25
 export const TAT_CA_Y_DINH: readonly YDinh[] = [
   ...Y_DINH_HANG_HOA,
   ...BAI_HUONG_DAN.map(yDinhHuongDan),
-  ...Y_DINH_SAP_CO,
+  ...Y_DINH_SO_LIEU,
+  ...Y_DINH_AI,
   ...Y_DINH_TRO_CHUYEN,
 ]
 
@@ -121,6 +123,16 @@ function loiThanhCau(e: unknown): TraLoi {
           tone: 'canh-bao',
           noiDung:
             'Đang mất mạng — mình chưa lấy được số liệu. Câu hỏi về cách dùng phần mềm vẫn trả lời được.',
+        },
+      ],
+    }
+  if (e instanceof ApiError && e.code === 'CHUA_CO_DAU_RA_AI')
+    return {
+      khoi: [
+        {
+          loai: 'luu-y',
+          tone: 'canh-bao',
+          noiDung: 'AI **chưa có kết quả** (chưa chạy lần nào trên máy chủ này). Xem AI › Vận hành AI.',
         },
       ],
     }
@@ -261,7 +273,7 @@ export async function hoi(cauHoi: string, env: MoiTruong): Promise<KetQua> {
             (khongThayHang
               ? `Xin lỗi, mình chưa hiểu câu này (cũng không thấy mặt hàng nào tên "${tenHang}"). `
               : 'Xin lỗi, mình chưa hiểu câu này. ') +
-            'Mình trả lời về hàng hóa (giá, tồn kho, hạn sử dụng, khuyến mại) và cách dùng phần mềm. Bạn thử hỏi cách khác, hoặc chọn:',
+            'Mình trả lời về hàng hóa, số liệu bán hàng, đề xuất AI và cách dùng phần mềm. Bạn thử hỏi cách khác, hoặc chọn:',
         },
       ],
       goiY: [
