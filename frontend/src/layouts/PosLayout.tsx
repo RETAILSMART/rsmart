@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 import { BRAND } from '../app/brand.ts'
 import { Logo } from '../components/Logo.tsx'
 import { StoreChip } from './StoreChip.tsx'
+import { TroLy } from '../tro-ly/TroLy.tsx'
 import { UserMenu } from './UserMenu.tsx'
 
 /** Bố cục màn hình bán hàng (POS): toàn màn hình, tối giản cho thu ngân. */
@@ -37,6 +38,7 @@ export function PosLayout() {
         <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
           <StoreChip />
         </div>
+        <TroLy cheDo="pos" />
         <UserMenu />
         <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/')}>
           Về trang quản lý

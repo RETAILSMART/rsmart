@@ -10,6 +10,7 @@ import { Logo } from '../components/Logo.tsx'
 import { HeaderSearch } from './HeaderSearch.tsx'
 import { NotificationBell } from './NotificationBell.tsx'
 import { StoreChip } from './StoreChip.tsx'
+import { TroLy } from '../tro-ly/TroLy.tsx'
 import { UserMenu } from './UserMenu.tsx'
 
 const BAR_BORDER = `1px solid ${BRAND.borderSecondary}`
@@ -97,6 +98,7 @@ export function AdminLayout() {
       <Layout.Content style={{ padding: 16 }}>
         <Outlet />
       </Layout.Content>
+      <TroLy cheDo="quan-ly" />
     </Layout>
   )
 }

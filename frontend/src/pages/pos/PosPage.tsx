@@ -581,7 +581,7 @@ function PosScreen({ userKey, hoTen }: { userKey: string; hoTen: string }) {
             </Badge>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               F2 tìm hàng · F4 khách hàng · F8 hóa đơn mới · F6 giảm giá · F7 khách hỏi hết hàng · F9 thanh
-              toán · Esc xóa dòng đang chọn
+              toán · Esc xóa dòng đang chọn · F1 trợ lý
             </Typography.Text>
           </Flex>
         </Card>

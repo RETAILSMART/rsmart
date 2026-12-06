@@ -69,6 +69,10 @@ src/
 ├── domain/       # ★ logic nghiệp vụ thuần, độ phủ test 100%: tiền, số thập phân, ngày giờ VN, hạn dùng, FEFO, giá sau giảm an toàn
 ├── lib/          # tiện ích không thuộc nghiệp vụ: csv.ts (xuất CSV cho Excel), storage.ts (localStorage an toàn)
 ├── mocks/        # API giả lập MSW: handlers/ (xác thực, phân quyền, kiểm kiểu body), services/ (★ lớp dịch vụ: ghi sổ kho, hàng hóa, kiểm kho, xuất hủy — backend Phase 5 port lại), db.ts (giao dịch nguyên tử + lưu thay đổi)
+├── tro-ly/       # Trợ lý RSMart (chat box, F1): nlu/ (bỏ dấu, viết tắt, gõ sai, từ đồng nghĩa → khái niệm → chấm điểm ý định),
+│                 #   yDinh/ (hàng hóa — gọi API GET bằng phiên người hỏi; ~40 bài hướng dẫn; câu số liệu / AI "sắp có"; trò chuyện),
+│                 #   engine.ts (kiểm quyền trước khi gọi API, hỏi tiếp theo ngữ cảnh, "Ý bạn là…?"), goiY.ts (câu gợi ý theo màn hình),
+│                 #   lichSu.ts (sessionStorage, xóa khi đăng xuất), TroLy.tsx (khung chat). Chỉ đọc — không có hàm ghi nào.
 ├── config/       # biến môi trường
 └── test/         # thiết lập test, renderApp()
 scripts/          # build-fixtures.ts (chạy trực tiếp bằng Node, không cần build)
@@ -86,6 +90,7 @@ e2e/              # Playwright
 - **Quyền:** giao diện chỉ dùng quyền để ẩn/hiện (menu, nút, cột). **Dữ liệu nhạy cảm (giá vốn, giá nhập) do API tự lọc theo vai trò**; không bao giờ lọc ở client. Mỗi mục menu khai báo `quyen` trong `navigation.ts`.
 - **Dữ liệu mô phỏng** luôn có `ProvenanceBanner` (CLAUDE.md INV-11).
 - **FEFO và giá sau giảm** chỉ tính qua `domain/fefo.ts` và `domain/pricing.ts`. Đây cũng là hiện thực chuẩn để backend (Phase 5) đối chiếu.
+- **Trợ lý RSMart** chỉ trả lời trong quyền của người đăng nhập: ý định khai báo `quyen` (thiếu → từ chối, không gọi API), nút "Mở màn hình" lọc theo `navigation.ts`. Thêm câu hỏi mới: thêm ý định + câu mẫu, thêm câu kiểm thử vào `troLy.nlu.test.ts`; đổi tên nút / menu thì sửa bài ở `tro-ly/yDinh/huongDan.ts` (test kiểm đường dẫn có trong menu).
 - Trạng thái danh sách (bộ lọc, trang, sắp xếp) nằm trên URL (`useSearchParamState`). localStorage chỉ dùng cho tiện ích của riêng người xem (cột hiển thị, panel thu gọn).
 
 ## API giả lập hiện có

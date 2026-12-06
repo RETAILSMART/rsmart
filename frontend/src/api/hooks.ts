@@ -1,4 +1,5 @@
 import { clearOfflineCache } from '../app/offlineCache.ts'
+import { xoaLichSu } from '../tro-ly/lichSu.ts'
 import {
   type QueryClient,
   keepPreviousData,
@@ -286,6 +287,7 @@ export function useDangXuat() {
     mutationFn: () => apiSend<ItemResponse<null>>('DELETE', '/phien'),
     onSettled: () => {
       clearOfflineCache() // không để phiên / dữ liệu cửa hàng lại trên máy sau khi đăng xuất
+      xoaLichSu() // lịch sử Trợ lý RSMart (chỉ trên trình duyệt)
       queryClient.clear()
     },
   })
