@@ -26,6 +26,7 @@ import {
 } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { SePayTrangThai } from './SePayTrangThai.tsx'
 import { ApiError } from '../../api/client.ts'
 import {
   useAiDuBao,
@@ -243,7 +244,7 @@ export function CuaHangPage() {
               name="coVietQr"
               label="Nhận chuyển khoản qua VietQR"
               valuePropName="checked"
-              extra="Màn thanh toán hiện mã QR đúng số tiền, nội dung = mã tham chiếu hóa đơn; khách quét bằng app ngân hàng bất kỳ. Thu ngân xác nhận khi thấy tiền về (chưa đối soát tự động)."
+              extra="Màn thanh toán hiện mã QR đúng số tiền, nội dung = mã tham chiếu hóa đơn; khách quét bằng app ngân hàng bất kỳ. Có SePay (bên dưới): máy tự báo khi tiền về và tự đối soát; chưa có: thu ngân xác nhận khi thấy tiền về."
             >
               <Switch />
             </Form.Item>
@@ -321,6 +322,9 @@ export function CuaHangPage() {
                     </Flex>
                   </Col>
                 ) : null}
+                <Col span={24}>
+                  <SePayTrangThai soTaiKhoanDangNhap={stk ?? null} />
+                </Col>
               </Row>
             ) : null}
             <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>

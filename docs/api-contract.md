@@ -14,7 +14,7 @@
 - Xác thực: bản demo dùng header `X-Demo-Vai-Tro`; backend dùng cookie phiên `rsmart_phien` (HttpOnly, SameSite=Lax, ký HMAC) cấp bởi `POST /phien` và **bỏ qua** mọi header demo. Mã lỗi 401/403 giống nhau ở cả hai.
 - Backend từ chối thao tác ghi (POST/PUT/PATCH/DELETE) có header `Origin` khác nguồn → 403 `NGUON_YEU_CAU_KHONG_HOP_LE`.
 
-**137 endpoint** trong 22 nhóm.
+**142 endpoint** trong 23 nhóm.
 
 ## chayThu
 
@@ -63,6 +63,16 @@
 |---|---|---|---|---|---|---|---|
 | POST | `/tro-ly/hoi` | đã đăng nhập | — | — | — | `ItemResponse<TraLoiClaude>` | 400 tham số |
 | GET | `/tro-ly/trang-thai` | đã đăng nhập | — | — | — | `ItemResponse<{ claude: TrangThaiClaude }>` | — |
+
+## SePay — tự xác nhận tiền chuyển khoản (chỉ backend)
+
+| Phương thức | Đường dẫn | Quyền | Quyền thêm | Query | Body | Phản hồi | Lỗi riêng |
+|---|---|---|---|---|---|---|---|
+| POST | `/sepay/dong-bo` | `SO_QUY_GHI` | — | — | — | `ItemResponse<DongBoSePayKetQua>` | 409 `SEPAY_CHUA_BAT` |
+| GET | `/sepay/giao-dich` | `SO_QUY_GHI` | — | — | — | `ItemResponse<DongSaoKeBody[]>` | 400 tham số, 409 `SEPAY_CHUA_BAT` |
+| GET | `/sepay/tien-ve` | `BAN_HANG` | — | — | — | `ItemResponse<TienVeSePay>` | 400 tham số |
+| GET | `/sepay/trang-thai` | đã đăng nhập | — | — | — | `ItemResponse<TrangThaiSePay>` | — |
+| POST | `/sepay/webhook` | công khai | — | — | — | `{ success: boolean; message?: string }` | — |
 
 ## Tài khoản & phân quyền
 
@@ -349,6 +359,7 @@
 | 409 | `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` | Phương pháp này chưa đạt điều kiện trên bảng điểm AI-01 (cần ≥ 8 tuần hóa đơn, sai số thấp hơn trung bình 14 ngày ít nhất 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95) | `services/thietLap.ts` |
 | 409 | `SAI_TRANG_THAI` | Không thể chuyển … từ … sang … | `services/khuyenMai.ts` |
 | 409 | `SAO_LUU_KHONG_KHA_DUNG` | Máy chủ chưa bật sao lưu | `handlers/thietLap.ts` |
+| 409 | `SEPAY_CHUA_BAT` | Máy chủ chưa bật SePay (npm run sepay:khoa / ./deploy/rsmart.sh sepay). | `backend/src/sepay/sePayHandlers.ts` |
 | 409 | `TON_KHO_KHONG_DU` | …: thiếu … … | `services/banHang.ts`, `services/inventory.ts` |
 | 409 | `TONG_TIEN_DA_THAY_DOI` | Khuyến mại vừa thay đổi — khách cần trả …, POS đang thu … | `services/banHang.ts` |
 | 409 | `TRUNG_MA_PLU` | Mã PLU … đã dùng cho … | `services/sanPham.ts` |
@@ -359,7 +370,7 @@
 | 429 | `DANG_NHAP_TAM_KHOA` | Đăng nhập sai quá nhiều lần — thử lại sau … phút. | `backend/src/auth/phien.ts` |
 | 429 | `XAC_THUC_TAM_KHOA` | Nhập sai mật khẩu người duyệt quá nhiều lần — thử lại sau … phút. | `handlers/banHang.ts` |
 
-## Phụ lục — kiểu dữ liệu (185 kiểu, trích nguyên văn `frontend/src/api/types.ts`)
+## Phụ lục — kiểu dữ liệu (188 kiểu, trích nguyên văn `frontend/src/api/types.ts`)
 
 ```ts
 export interface ItemResponse<T> {
@@ -662,6 +673,8 @@ export interface DoiSoatTinhTrang {
       ketQua: 'KHOP' | 'KHOP_TAY' | null
       ngayGiaoDichNganHang: LocalDate | null
       maThamChieuNganHang: string | null
+      /** SEPAY = máy chủ tự đối soát qua SePay (DMC-30). */
+      nguonDoiSoat: 'SAO_KE' | 'SEPAY' | null
     }
   >
   dongKhongKhop: Array<{
@@ -711,6 +724,8 @@ export interface DoiSoatGhiKetQua {
 /** POST /doi-soat-chuyen-khoan — ghi quyết định cho từng dòng (KHOP_TAY: ghép phiếu đúng số tiền; KHONG_KHOP: ghi chú). */
 export interface DoiSoatGhiBody {
   tenFile: string | null
+  /** SEPAY = các dòng lấy từ SePay (nút "Lấy từ SePay"); thiếu = file sao kê. */
+  nguon?: 'SAO_KE' | 'SEPAY'
   dong: Array<DongSaoKeBody & { quyetDinh: QuyetDinhDoiSoat; maPhieu: string | null; ghiChu: string | null }>
 }
 
@@ -833,6 +848,41 @@ export interface DangNhapBody {
 export interface DoiMatKhauBody {
   matKhauCu: string
   matKhauMoi: string
+}
+
+/** POST /sepay/dong-bo — đồng bộ ngay + tự đối soát. */
+export interface DongBoSePayKetQua {
+  giaoDichMoi: number
+  daDoiSoat: number
+}
+
+/** GET /sepay/tien-ve?ma=XXXXXXXX&soTien=N — POS hỏi tiền chuyển khoản mã "RSM xxxxxxxx" đã về chưa. */
+export interface TienVeSePay {
+  /** DU = đủ đúng số; THUA / THIEU = có tiền mang mã nhưng lệch; CHUA_THAY; TAT = máy chủ chưa bật SePay. */
+  trangThai: 'DU' | 'THUA' | 'THIEU' | 'CHUA_THAY' | 'TAT'
+  /** Tổng tiền vào mang mã này (VND). */
+  soTienDaNhan: Vnd
+  thoiDiem: IsoInstant | null
+  nganHang: string | null
+  kiemLuc: IsoInstant
+}
+
+// ---------- SePay — tự xác nhận tiền chuyển khoản (chỉ backend, 06/12/2026) ----------
+/** GET /sepay/trang-thai — không bao giờ chứa khóa. */
+export interface TrangThaiSePay {
+  /** Máy chủ có khóa SePay (API và / hoặc webhook) và không tắt. */
+  bat: boolean
+  hoiDinhKy: boolean
+  webhook: boolean
+  /** Số tài khoản nhận tiền (Thiết lập › Cửa hàng) mà máy chủ đang theo dõi; null = chưa khai. */
+  soTaiKhoan: string | null
+  lanDongBoCuoi: IsoInstant | null
+  lanWebhookCuoi: IsoInstant | null
+  giaoDichMoiNhat: IsoInstant | null
+  /** Lỗi gần nhất khi gọi SePay (đã bỏ thông tin nhạy cảm); null = ổn. */
+  loiCuoi: string | null
+  /** Số giao dịch tiền vào máy chủ đang giữ (3 ngày gần nhất). */
+  soGiaoDich: number
 }
 
 // ---------- Cửa hàng & cấu hình ----------

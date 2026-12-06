@@ -32,6 +32,9 @@ describe('hợp đồng API (Phase 3 · UI freeze)', () => {
       // Trợ lý · C3 (backend): chỉ cần đăng nhập — công cụ của Claude tự kiểm quyền ở từng API đọc
       'POST /tro-ly/hoi',
       'GET /tro-ly/trang-thai',
+      // SePay (backend): trạng thái chỉ cần đăng nhập (không có khóa); webhook xác thực bằng khóa riêng "Apikey …"
+      'GET /sepay/trang-thai',
+      'POST /sepay/webhook',
       'GET /tai-khoan/hien-tai',
       'GET /vai-tro',
       'GET /cau-hinh',
@@ -45,6 +48,7 @@ describe('hợp đồng API (Phase 3 · UI freeze)', () => {
     expect(endpoints.filter((e) => e.congKhai).map((e) => `${e.method} ${e.path}`)).toEqual([
       'DELETE /phien',
       'POST /phien',
+      'POST /sepay/webhook',
     ])
   })
 })

@@ -1111,7 +1111,7 @@ Khách hỏi mua nhưng không có hàng (lost sales) — tín hiệu cho AI-01/
 
 #### `Doi_soat_chuyen_khoan`
 
-Đối soát chuyển khoản từ file sao kê ngân hàng (DMC-28, chủ dự án chốt 19/11/2026): mỗi dòng tiền VÀO đã xử lý = 1 document (khóa chống nhập trùng). KHOP / KHOP_TAY trỏ tới phiếu thu chuyển khoản (So_quy) — phiếu đã khớp ⇔ có document trỏ tới; KHONG_KHOP = tiền vào không thuộc chứng từ nào (ghi chú lý do). Không sửa So_quy.
+Đối soát chuyển khoản từ file sao kê ngân hàng (DMC-28, chủ dự án chốt 19/11/2026) hoặc SePay (DMC-30, 06/12/2026): mỗi dòng tiền VÀO đã xử lý = 1 document (khóa chống nhập trùng). KHOP / KHOP_TAY trỏ tới phiếu thu chuyển khoản (So_quy) — phiếu đã khớp ⇔ có document trỏ tới; KHONG_KHOP = tiền vào không thuộc chứng từ nào (ghi chú lý do). Không sửa So_quy.
 
 | Field | Kiểu | Bắt buộc | Null | Ràng buộc | Mô tả |
 |---|---|:-:|:-:|---|---|
@@ -1127,8 +1127,9 @@ Khách hỏi mua nhưng không có hàng (lost sales) — tín hiệu cho AI-01/
 | `maPhieu` | string | ✓ | ✓ | `^PT\d{6}$` | Phiếu thu chuyển khoản được khớp (null khi KHONG_KHOP). |
 | `maChungTu` | string | ✓ | ✓ | `^(HD|PN|TH|DH|DHN|THN|KK|XH|PT|PC|CA)\d{6}$` | Chứng từ của phiếu thu (hóa đơn / đơn đặt). |
 | `tenFile` | string | ✓ | ✓ | dài 0–200 | Tên file sao kê đã tải. |
+| `nguon` | string |  |  | ∈ {SAO_KE, SEPAY} | Nguồn dòng tiền (DMC-30): SAO_KE = file sao kê; SEPAY = giao dịch SePay (API / webhook). Thiếu = SAO_KE. |
 | `ghiChu` | string | ✓ | ✓ |  | Ghi chú tự do. |
-| `nguoiTao` | string | ✓ |  | `^ND\d{3}$` | Mã người dùng tạo chứng từ. |
+| `nguoiTao` | string | ✓ | ✓ | `^ND\d{3}$` | Người đối soát; null = hệ thống tự đối soát (giao dịch SePay khớp mã RSM + số tiền — DMC-30). |
 | `thoiDiemTao` | Date | ✓ |  |  | Thời điểm đối soát. |
 
 **Index:** 🔑 `{khoaGiaoDich: 1}` · 🔑 `{maPhieu: 1}` (partial) · `{ngayGiaoDich: 1}`

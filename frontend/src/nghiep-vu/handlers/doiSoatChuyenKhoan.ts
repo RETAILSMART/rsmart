@@ -129,6 +129,7 @@ export const doiSoatChuyenKhoanHandlers = [
       if (dong.some((d) => !isValidLocalDate(d.ngay))) return badRequest('Ngày giao dịch không hợp lệ')
       const input = {
         tenFile: (body?.tenFile as string | null | undefined) ?? null,
+        nguon: body?.nguon === 'SEPAY' ? 'SEPAY' : 'SAO_KE',
         dong,
       } as unknown as DoiSoatGhiBody
       const { tu, den } = khoangNgay(dong)

@@ -16,6 +16,7 @@ import {
   setTestPasswords,
 } from '../src/devDatabase.ts'
 import { connectMongo, installBackend } from '../src/install.ts'
+import { type SePay, taoSePay } from '../src/sepay/sePay.ts'
 import type { TroLyClaude } from '../src/troLy/claude.ts'
 
 export { TEST_PASSWORDS }
@@ -37,6 +38,7 @@ export async function startBackend(
     frozenAi?: boolean
     webDir?: string
     troLy?: TroLyClaude
+    sePay?: SePay
   } = {},
 ): Promise<TestBackend> {
   // frozenAi: đọc bộ đầu ra AI cố định 12/11 (giống bộ test của web) thay cho ai/outputs
@@ -69,7 +71,11 @@ export async function startBackend(
   if (options.demoCustomers) await loadDemoCustomers(db)
   await setTestPasswords(db)
   installBackend(client, db, cfg)
-  const app = await buildApp(cfg, { troLy: options.troLy })
+  // SePay mặc định TẮT trong test (không đọc khóa thật ở backend/.env.local)
+  const sePay =
+    options.sePay ??
+    taoSePay({ apiToken: null, webhookKey: null, tat: true, baseUrl: 'http://127.0.0.1:9', chuKyGiay: 0 })
+  const app = await buildApp(cfg, { troLy: options.troLy, sePay })
   return {
     app,
     db,

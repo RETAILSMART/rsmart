@@ -45,6 +45,10 @@ services:
       # Trợ lý RSMart · C3 (tùy chọn): khóa Claude API — đặt bằng ./deploy/rsmart.sh claude; trống = tắt
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       RSMART_TRO_LY_GIOI_HAN_NGAY: ${RSMART_TRO_LY_GIOI_HAN_NGAY:-200}
+      # SePay — tự xác nhận tiền chuyển khoản (./deploy/rsmart.sh sepay); trống = tắt
+      SEPAY_API_TOKEN: ${SEPAY_API_TOKEN:-}
+      SEPAY_WEBHOOK_KEY: ${SEPAY_WEBHOOK_KEY:-}
+      RSMART_SEPAY_CHU_KY_GIAY: ${RSMART_SEPAY_CHU_KY_GIAY:-120}
     volumes:
       - backups:/data/backups
       - ai-outputs:/app/ai/outputs

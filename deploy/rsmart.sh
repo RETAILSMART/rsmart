@@ -8,6 +8,7 @@
 #   ./deploy/rsmart.sh mat-khau [tài-khoản]   # đặt mật khẩu (mặc định chu_cua_hang)
 #   ./deploy/rsmart.sh cap-nhat               # lấy code mới (git pull) → dựng lại → cập nhật validator → chạy lại
 #   ./deploy/rsmart.sh claude [--tat]         # Trợ lý: dán khóa Claude API (ẩn ký tự) để trả lời câu chưa hiểu; --tat = tắt
+#   ./deploy/rsmart.sh sepay [--tat]          # SePay: dán API token (ẩn ký tự) → POS tự báo tiền về + tự đối soát; --tat = tắt
 #   ./deploy/rsmart.sh status | logs [dịch-vụ] | down | sao-luu | doi-soat | apply-schema | shell [admin|app|ai]
 #
 # Mật khẩu / khóa nằm trong deploy/.env (quyền 600) — không in ra màn hình, không commit (CLAUDE.md INV-14).
@@ -215,6 +216,39 @@ cmd_claude() {
   fi
 }
 
+cmd_sepay() {
+  load_env; need_docker
+  local token="" whk="" moi="" tmp
+  if [ "${1:-}" != "--tat" ]; then
+    printf 'Dán API token SePay (my.sepay.vn → Cấu hình Công ty → API Access), Enter: '
+    read -rs token; echo
+    [ -n "$token" ] || die "Chưa dán token. Muốn tắt: ./deploy/rsmart.sh sepay --tat"
+    [[ "$token" =~ ^[A-Za-z0-9._-]{20,300}$ ]] || die "Token không đúng dạng — dán lại nguyên token (một dòng)."
+    whk="${SEPAY_WEBHOOK_KEY:-}"
+    if [ -z "$whk" ]; then whk="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"; moi=1; fi
+  fi
+  tmp="$(mktemp)"
+  grep -v -e '^SEPAY_API_TOKEN=' -e '^SEPAY_WEBHOOK_KEY=' -e 'Khóa SePay' "$ENV_FILE" > "$tmp" || true
+  if [ -n "$token" ]; then
+    printf '# Khóa SePay (tự xác nhận tiền chuyển khoản) — KHÔNG commit, KHÔNG chia sẻ\nSEPAY_API_TOKEN=%s\nSEPAY_WEBHOOK_KEY=%s\n' "$token" "$whk" >> "$tmp"
+  fi
+  cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"; chmod 600 "$ENV_FILE"
+  load_env
+  dc up -d app
+  if [ -z "$token" ]; then
+    say "Đã tắt SePay — thu ngân tự xác nhận tiền chuyển khoản như trước."
+    return
+  fi
+  say "Đã bật SePay (hỏi định kỳ). Kiểm tra: Thiết lập › Cửa hàng → \"Tự xác nhận tiền về (SePay)\"."
+  say "Thêm webhook để báo tiền ngay (my.sepay.vn → Tích hợp WebHooks → Thêm):"
+  say "  URL: https://$RSMART_DOMAIN${RSMART_HTTPS_PORT:+:$RSMART_HTTPS_PORT}/api/v1/sepay/webhook · Chứng thực: API Key · Kiểu nội dung: JSON"
+  if [ -n "$moi" ]; then
+    say "  API Key (chỉ hiện lần này, dán vào SePay): $whk"
+  else
+    say "  API Key: giữ khóa webhook cũ (đã dán vào SePay trước đây)."
+  fi
+}
+
 cmd_cap_nhat() {
   load_env; need_docker
   say "Lấy code mới..."
@@ -270,6 +304,7 @@ case "${1:-}" in
   apply-schema) cmd_apply_schema ;;
   cap-nhat)     cmd_cap_nhat ;;
   claude)       shift; cmd_claude "$@" ;;
+  sepay)        shift; cmd_sepay "$@" ;;
   shell)        shift; cmd_shell "${1:-admin}" ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  *) sed -n '2,13p' "$0"; exit 1 ;;
 esac

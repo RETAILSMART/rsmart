@@ -599,7 +599,7 @@ coll("Nhu_cau_bi_mat", "Kho", "Khách hỏi mua nhưng không có hàng (lost sa
     # DMC-24: báo cáo "Khách hỏi mà hết hàng" / Tổng quan / AI đọc theo khoảng ngày (mọi mặt hàng)
     ({"ngayNghiepVu": 1, "thoiDiem": 1}, {})])
 
-coll("Doi_soat_chuyen_khoan", "Tài chính", "Đối soát chuyển khoản từ file sao kê ngân hàng (DMC-28, chủ dự án chốt 19/11/2026): mỗi dòng tiền "
+coll("Doi_soat_chuyen_khoan", "Tài chính", "Đối soát chuyển khoản từ file sao kê ngân hàng (DMC-28, chủ dự án chốt 19/11/2026) hoặc SePay (DMC-30, 06/12/2026): mỗi dòng tiền "
      "VÀO đã xử lý = 1 document (khóa chống nhập trùng). KHOP / KHOP_TAY trỏ tới phiếu thu chuyển khoản (So_quy) — phiếu "
      "đã khớp ⇔ có document trỏ tới; KHONG_KHOP = tiền vào không thuộc chứng từ nào (ghi chú lý do). Không sửa So_quy.", {
     "_id": ID,
@@ -617,8 +617,11 @@ coll("Doi_soat_chuyen_khoan", "Tài chính", "Đối soát chuyển khoản từ
     "maPhieu": F(STR, "Phiếu thu chuyển khoản được khớp (null khi KHONG_KHOP).", null=True, pattern=r"^PT\d{6}$"),
     "maChungTu": F(STR, "Chứng từ của phiếu thu (hóa đơn / đơn đặt).", null=True, pattern=P_DOC),
     "tenFile": F(STR, "Tên file sao kê đã tải.", null=True, maxLength=200),
+    "nguon": F(STR, "Nguồn dòng tiền (DMC-30): SAO_KE = file sao kê; SEPAY = giao dịch SePay (API / webhook). Thiếu = SAO_KE.",
+               req=False, enum=["SAO_KE", "SEPAY"]),
     "ghiChu": GHI_CHU,
-    "nguoiTao": NGUOI_TAO,
+    "nguoiTao": F(STR, "Người đối soát; null = hệ thống tự đối soát (giao dịch SePay khớp mã RSM + số tiền — DMC-30).",
+                  null=True, pattern=P_ND),
     "thoiDiemTao": F(DATE, "Thời điểm đối soát."),
 }, [
     ({"khoaGiaoDich": 1}, U),

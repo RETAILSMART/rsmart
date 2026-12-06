@@ -20,7 +20,7 @@ import { isVnd } from '../../domain/money.ts'
 import { maRsmTrongNoiDung } from '../../domain/saoKe.ts'
 import { type Tx, type TxCollections, newObjectId } from '../db.ts'
 import type { DoiSoatChuyenKhoanRecord, HoaDonRecord, SoQuyRecord } from '../records.ts'
-import { BusinessError, type ServiceContext, audit, invalid } from './core.ts'
+import { BusinessError, type ServiceContext, audit, invalid, nguoiThucHien } from './core.ts'
 
 export const MAX_DONG_SAO_KE = 2000
 /** Đọc phiếu / hóa đơn rộng hơn khoảng ngày sao kê vài ngày (chuyển khoản cuối ngày, ngân hàng ghi ngày hôm sau). */
@@ -204,8 +204,9 @@ export function ghiDoiSoat(tx: Tx, ctx: ServiceContext, body: DoiSoatGhiBody): D
       maPhieu,
       maChungTu: maPhieu ? (phieu.get(maPhieu)?.maChungTuLienQuan ?? null) : null,
       tenFile: body.tenFile?.slice(0, 200) || null,
+      nguon: body.nguon ?? 'SAO_KE',
       ghiChu: d.ghiChu?.trim() || null,
-      nguoiTao: ctx.maNguoiDung,
+      nguoiTao: nguoiThucHien(ctx),
       thoiDiemTao: ctx.now,
     })
     if (ketQua === 'KHOP') kq.soKhop++
@@ -227,9 +228,48 @@ export function ghiDoiSoat(tx: Tx, ctx: ServiceContext, body: DoiSoatGhiBody): D
     hanhDong: 'DOI_SOAT_CHUYEN_KHOAN',
     collection: 'Doi_soat_chuyen_khoan',
     ma: null,
-    sau: { ...kq, tenFile: body.tenFile },
+    sau: { ...kq, tenFile: body.tenFile, nguon: body.nguon ?? 'SAO_KE' },
   })
   return kq
+}
+
+/**
+ * Đối soát TỰ ĐỘNG (SePay — DMC-30): chỉ ghi các dòng KHỚP CHẮC CHẮN (mã RSM + đúng số tiền, phiếu chưa đối soát);
+ * dòng gợi ý / lệch tiền / không rõ để người dùng xử lý ở màn Đối soát (nút "Lấy từ SePay"). Không có dòng khớp → 0, không lỗi.
+ */
+export function doiSoatTuDong(
+  tx: Tx,
+  ctx: ServiceContext,
+  dong: readonly DongSaoKeBody[],
+  nguon: 'SAO_KE' | 'SEPAY' = 'SEPAY',
+): { soKhop: number; khoaXong: string[] } {
+  if (!dong.length) return { soKhop: 0, khoaXong: [] }
+  const data: DuLieuDoiSoat = {
+    soQuy: tx.all('So_quy'),
+    hoaDon: tx.all('Hoa_don'),
+    doiSoat: tx.all('Doi_soat_chuyen_khoan'),
+  }
+  const kq = kiemTraSaoKe(data, dong).dong
+  const khop = kq.filter((d) => d.ketQua === 'KHOP' && d.phieu)
+  // Dòng đã xong (khớp lần này / đã đối soát trước) — bên gọi không cần thử lại
+  const khoaXong = kq.filter((d) => d.ketQua === 'KHOP' || d.ketQua === 'DA_DOI_SOAT').map((d) => d.khoa)
+  if (!khop.length) return { soKhop: 0, khoaXong }
+  const r = ghiDoiSoat(tx, ctx, {
+    tenFile: nguon === 'SEPAY' ? 'SePay (tự động)' : null,
+    nguon,
+    dong: khop.map((d) => ({
+      hang: d.hang,
+      ngay: d.ngay,
+      thoiDiem: d.thoiDiem,
+      soTien: d.soTien,
+      noiDung: d.noiDung,
+      maThamChieu: d.maThamChieu,
+      quyetDinh: 'KHOP' as const,
+      maPhieu: d.phieu?.maPhieu ?? null,
+      ghiChu: null,
+    })),
+  })
+  return { soKhop: r.soKhop, khoaXong }
 }
 
 export function tinhTrangDoiSoat(d: DuLieuDoiSoat, tu: LocalDate, den: LocalDate): DoiSoatTinhTrang {
@@ -244,6 +284,7 @@ export function tinhTrangDoiSoat(d: DuLieuDoiSoat, tu: LocalDate, den: LocalDate
         ketQua: x && x.ketQua !== 'KHONG_KHOP' ? x.ketQua : null,
         ngayGiaoDichNganHang: x?.ngayGiaoDich ?? null,
         maThamChieuNganHang: x?.maThamChieuNganHang ?? null,
+        nguonDoiSoat: x && x.ketQua !== 'KHONG_KHOP' ? (x.nguon ?? 'SAO_KE') : null,
       }
     })
   const chua = phieu.filter((p) => !p.ketQua)

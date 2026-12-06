@@ -1,15 +1,84 @@
-import { Alert, Button, Flex, Input, Modal, QRCode, Segmented, Typography } from 'antd'
-import { useState } from 'react'
+import { Alert, App, Button, Flex, Input, Modal, QRCode, Segmented, Spin, Typography } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 import { useCuaHangHienTai } from '../../api/hooks.ts'
-import type { HoaDonBody, PhuongThucThanhToan } from '../../api/types.ts'
+import { useTienVeSePay, useTrangThaiSePay } from '../../api/sepay.ts'
+import type { HoaDonBody, PhuongThucThanhToan, TienVeSePay } from '../../api/types.ts'
 import { BRAND } from '../../app/brand.ts'
 import { PHUONG_THUC_LABEL } from '../../app/labels.ts'
 import { MoneyInput } from '../../components/form/MoneyInput.tsx'
+import { vnTimeOfDay } from '../../domain/date.ts'
 import { cashSuggestions } from '../../domain/invoice.ts'
 import { formatVnd } from '../../domain/money.ts'
 import { noiDungChuyenKhoan, tenNganHang, vietQrPayload } from '../../domain/vietqr.ts'
 
 type Mode = PhuongThucThanhToan | 'KET_HOP'
+
+/** Tiền đã về qua SePay (đủ hoặc thừa) → cho hoàn tất không cần hỏi lại. */
+const daNhanTien = (t: TienVeSePay | undefined) => t?.trangThai === 'DU' || t?.trangThai === 'THUA'
+
+/** Ô trạng thái tiền về (SePay) dưới mã VietQR. */
+function TienVe({ q, canTra }: { q: ReturnType<typeof useTienVeSePay>; canTra: number }) {
+  const t = q.data
+  if (!t) {
+    if (q.isError)
+      return (
+        <Alert
+          type="warning"
+          showIcon
+          title="Chưa kiểm được tiền về qua SePay"
+          description={`${q.error instanceof Error ? q.error.message : 'Lỗi'} — thu ngân tự kiểm tra thông báo ngân hàng.`}
+        />
+      )
+    return null
+  }
+  const luc = t.thoiDiem ? ` lúc ${vnTimeOfDay(t.thoiDiem).slice(0, 5)}` : ''
+  const nh = t.nganHang ? ` · ${t.nganHang}` : ''
+  switch (t.trangThai) {
+    case 'DU':
+      return (
+        <Alert
+          type="success"
+          showIcon
+          role="status"
+          title={`Đã nhận đủ ${formatVnd(t.soTienDaNhan)}${luc}${nh} (SePay)`}
+          description="Bấm Enter để hoàn tất và in hóa đơn."
+        />
+      )
+    case 'THUA':
+      return (
+        <Alert
+          type="warning"
+          showIcon
+          role="status"
+          title={`Đã nhận ${formatVnd(t.soTienDaNhan)}${luc} — khách chuyển THỪA ${formatVnd(t.soTienDaNhan - canTra)}`}
+          description="Trả lại khách phần thừa, rồi bấm Enter để hoàn tất."
+        />
+      )
+    case 'THIEU':
+      return (
+        <Alert
+          type="warning"
+          showIcon
+          role="status"
+          title={`Mới nhận ${formatVnd(t.soTienDaNhan)}${luc} — còn THIẾU ${formatVnd(canTra - t.soTienDaNhan)}`}
+          description="Chờ khách chuyển thêm (cùng mã), hoặc thu phần thiếu bằng tiền mặt (Kết hợp)."
+        />
+      )
+    case 'CHUA_THAY':
+      return (
+        <Alert
+          type="info"
+          showIcon
+          icon={<Spin size="small" />}
+          role="status"
+          title="Đang chờ tiền về…"
+          description="Máy tự kiểm tài khoản qua SePay mỗi 3 giây — tiền về sẽ báo xanh ở đây."
+        />
+      )
+    default:
+      return null
+  }
+}
 
 /**
  * Thanh toán (F9): tiền mặt (gợi ý mệnh giá, tiền thừa), chuyển khoản (VietQR động theo số tiền khi cửa hàng đã khai tài
@@ -42,6 +111,11 @@ function PaymentBody({
   // VietQR: sinh trên máy (không cần mạng); thông tin tài khoản nằm trong bản sao dữ liệu POS khi mất mạng
   const tk = useCuaHangHienTai().data?.taiKhoanNhanTien ?? null
   const noiDung = noiDungChuyenKhoan(`RSM ${maThamChieu}`)
+  const { modal } = App.useApp()
+  const nutHoanTat = useRef<HTMLButtonElement>(null)
+  // SePay: máy chủ bật → tự kiểm tiền mang mã "RSM xxxxxxxx" đã về chưa (mất mạng → thu ngân tự kiểm như cũ)
+  const sePay = useTrangThaiSePay({ enabled: !offline }).data
+  const maRsm = maThamChieu.toUpperCase()
 
   const cash = mode === 'TIEN_MAT' ? total : mode === 'KET_HOP' ? Math.min(cashPart ?? 0, total) : 0
   const nonCashMethod: PhuongThucThanhToan | null =
@@ -51,9 +125,37 @@ function PaymentBody({
   const change = cash > 0 ? tendered - cash : 0
   const valid =
     total > 0 && (cash === 0 || tendered >= cash) && (mode !== 'KET_HOP' || (cash > 0 && nonCash > 0))
+  const theoDoiSePay =
+    !offline &&
+    !!sePay?.bat &&
+    !!tk &&
+    nonCashMethod === 'CHUYEN_KHOAN' &&
+    nonCash > 0 &&
+    /^[0-9A-F]{8}$/.test(maRsm)
+  const tienVe = useTienVeSePay(maRsm, nonCash, theoDoiSePay)
+  const daNhan = theoDoiSePay && daNhanTien(tienVe.data)
+  // Tiền về đủ → đưa con trỏ vào nút Hoàn tất (Enter = in hóa đơn)
+  useEffect(() => {
+    if (daNhan) nutHoanTat.current?.focus()
+  }, [daNhan])
 
   const confirm = () => {
     if (!valid || loading) return
+    if (theoDoiSePay && !daNhan) {
+      modal.confirm({
+        title: 'SePay chưa thấy đủ tiền về',
+        content:
+          'Chỉ hoàn tất khi bạn đã tự thấy tiền về tài khoản (thông báo ngân hàng) — ngân hàng đôi khi báo chậm vài phút.',
+        okText: 'Đã thấy tiền — hoàn tất',
+        cancelText: 'Chờ thêm',
+        onOk: hoanTat,
+      })
+      return
+    }
+    hoanTat()
+  }
+
+  const hoanTat = () => {
     const tt: HoaDonBody['thanhToan'] = []
     if (cash > 0) tt.push({ phuongThuc: 'TIEN_MAT', soTien: cash, maGiaoDich: null })
     if (nonCash > 0 && nonCashMethod)
@@ -182,12 +284,14 @@ function PaymentBody({
                 Nội dung: <b>{noiDung}</b>
               </Typography.Text>
               <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 6 }}>
-                Khách quét bằng app ngân hàng. Chỉ bấm hoàn tất khi đã thấy tiền về tài khoản (thông báo ngân
-                hàng).
+                {theoDoiSePay
+                  ? 'Khách quét bằng app ngân hàng — máy tự báo khi tiền về (SePay).'
+                  : 'Khách quét bằng app ngân hàng. Chỉ bấm hoàn tất khi đã thấy tiền về tài khoản (thông báo ngân hàng).'}
               </Typography.Text>
             </div>
           </Flex>
         ) : null}
+        {theoDoiSePay ? <TienVe q={tienVe} canTra={nonCash} /> : null}
         {nonCashMethod === 'CHUYEN_KHOAN' && nonCash > 0 && !tk ? (
           <Flex gap={16} align="center">
             <QRCode value={`RSMART-DEMO|${maThamChieu}|${nonCash}`} size={140} />
@@ -217,7 +321,14 @@ function PaymentBody({
       </Flex>
       <Flex justify="flex-end" gap={8} style={{ marginTop: 20 }}>
         <Button onClick={onCancel}>Quay lại (Esc)</Button>
-        <Button type="primary" size="large" onClick={confirm} disabled={!valid} loading={loading}>
+        <Button
+          ref={nutHoanTat}
+          type="primary"
+          size="large"
+          onClick={confirm}
+          disabled={!valid}
+          loading={loading}
+        >
           Hoàn tất thanh toán (Enter)
         </Button>
       </Flex>

@@ -36,6 +36,7 @@ export interface ErrorInfo {
 const GROUPS: Record<string, string> = {
   phien: 'Đăng nhập (chỉ backend)',
   troLyHandlers: 'Trợ lý RSMart — Claude dự phòng (chỉ backend)',
+  sePayHandlers: 'SePay — tự xác nhận tiền chuyển khoản (chỉ backend)',
   taiKhoan: 'Tài khoản & phân quyền',
   heThong: 'Cửa hàng & cấu hình',
   danhMuc: 'Danh mục, thương hiệu, đơn vị tính',
@@ -78,7 +79,11 @@ const COMMON_ERRORS: Array<{ status: number; code: string; message: string }> = 
 ]
 
 /** Handler chỉ có ở backend, viết cùng kiểu (đường dẫn so với thư mục web). */
-const BACKEND_HANDLER_FILES = ['../backend/src/auth/phien.ts', '../backend/src/troLy/troLyHandlers.ts']
+const BACKEND_HANDLER_FILES = [
+  '../backend/src/auth/phien.ts',
+  '../backend/src/troLy/troLyHandlers.ts',
+  '../backend/src/sepay/sePayHandlers.ts',
+]
 const BACKEND_APP_FILE = '../backend/src/app.ts'
 
 /** Mã lỗi lớp HTTP của backend: `reply.code(N).send(errorBody('MA', 'thông báo'))`. */

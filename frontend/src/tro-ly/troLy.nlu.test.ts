@@ -190,6 +190,8 @@ const CAU: Array<[string, string]> = [
   ['lập phiếu chi tiền điện', 'hd-so-quy'],
   ['ghi khoản chi trả lương', 'hd-so-quy'],
   ['đối soát chuyển khoản', 'hd-doi-soat'],
+  ['cách bật sepay', 'hd-sepay'],
+  ['may tu bao tien ve duoc ko', 'hd-sepay'],
   ['tải sao kê ngân hàng', 'hd-doi-soat'],
   ['kiểm tra tiền khách chuyển đã vào chưa', 'hd-doi-soat'],
   // ---------- hướng dẫn: báo cáo, AI, thiết lập

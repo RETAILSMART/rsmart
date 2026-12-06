@@ -12,6 +12,8 @@ import { getResponse } from '../../frontend/src/nghiep-vu/handlers/runtime.ts'
 import { authHandlers } from './auth/phien.ts'
 import type { BackendConfig } from './config.ts'
 import { authOptions } from './install.ts'
+import { type SePay, loadSePayConfig, taoSePay } from './sepay/sePay.ts'
+import { sePayHandlers } from './sepay/sePayHandlers.ts'
 import { loadTroLyConfig, taoTroLyClaude, type TroLyClaude } from './troLy/claude.ts'
 import type { GoiApi } from './troLy/congCu.ts'
 import { troLyHandlers } from './troLy/troLyHandlers.ts'
@@ -135,7 +137,7 @@ function serveWeb(app: FastifyInstance, dir: string): void {
 
 export async function buildApp(
   cfg: BackendConfig,
-  options: { logger?: boolean; logLevel?: string; troLy?: TroLyClaude } = {},
+  options: { logger?: boolean; logLevel?: string; troLy?: TroLyClaude; sePay?: SePay } = {},
 ): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger
@@ -174,7 +176,16 @@ export async function buildApp(
         return { status: res.status, body: null }
       }
     }
-  const all = [...authHandlers(authOptions(cfg)), ...troLyHandlers(troLy, goiNoiBo), ...handlers]
+  // SePay: tự xác nhận tiền chuyển khoản + đối soát nền (sepay/sePay.ts); không có khóa → chỉ trả "chưa bật"
+  const sePay = options.sePay ?? taoSePay(loadSePayConfig(), { log: (m) => app.log.info(m) })
+  sePay.batDau()
+  app.addHook('onClose', async () => sePay.dung())
+  const all = [
+    ...authHandlers(authOptions(cfg)),
+    ...troLyHandlers(troLy, goiNoiBo),
+    ...sePayHandlers(sePay),
+    ...handlers,
+  ]
 
   const headers = securityHeaders(cfg.cookieSecure)
   app.addHook('onSend', async (_req, reply, payload) => {

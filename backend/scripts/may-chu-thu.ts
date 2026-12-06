@@ -28,6 +28,7 @@ import {
   setTestPasswords,
 } from '../src/devDatabase.ts'
 import { connectMongo, installBackend } from '../src/install.ts'
+import { taoSePay } from '../src/sepay/sePay.ts'
 
 const systemBinary = process.env.MONGOMS_SYSTEM_BINARY ?? '/opt/homebrew/bin/mongod'
 if (!existsSync(systemBinary)) {
@@ -67,7 +68,16 @@ await loadDemoCustomers(db) // giống dữ liệu demo của web: 300 khách m�
 const mustChange = (process.env.RSMART_THU_BAT_BUOC_DOI ?? '').split(',').filter(Boolean)
 await setTestPasswords(db, mustChange)
 installBackend(client, db, cfg)
-const app = await buildApp(cfg, { logger: process.env.RSMART_THU_LOG === 'true' })
+// SePay: máy chủ thử KHÔNG đọc khóa thật; e2e bật bằng RSMART_THU_SEPAY_URL (máy chủ SePay giả) + khóa thử
+const sePayUrl = process.env.RSMART_THU_SEPAY_URL
+const sePay = taoSePay({
+  apiToken: sePayUrl ? 'khoa-sepay-thu-nghiem-0123456789' : null,
+  webhookKey: sePayUrl ? 'khoa-webhook-thu-nghiem-0123456789' : null,
+  tat: !sePayUrl,
+  baseUrl: sePayUrl ?? 'http://127.0.0.1:9',
+  chuKyGiay: 0,
+})
+const app = await buildApp(cfg, { logger: process.env.RSMART_THU_LOG === 'true', sePay })
 
 if (process.env.RSMART_THU_CHO_KHOI_PHUC === 'true') {
   // Mỗi test e2e bắt đầu từ dữ liệu gốc như bản demo xóa localStorage

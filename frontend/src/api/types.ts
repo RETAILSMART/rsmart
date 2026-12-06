@@ -785,6 +785,8 @@ export type QuyetDinhDoiSoat = 'KHOP' | 'KHOP_TAY' | 'KHONG_KHOP' | 'BO_QUA'
 /** POST /doi-soat-chuyen-khoan — ghi quyết định cho từng dòng (KHOP_TAY: ghép phiếu đúng số tiền; KHONG_KHOP: ghi chú). */
 export interface DoiSoatGhiBody {
   tenFile: string | null
+  /** SEPAY = các dòng lấy từ SePay (nút "Lấy từ SePay"); thiếu = file sao kê. */
+  nguon?: 'SAO_KE' | 'SEPAY'
   dong: Array<DongSaoKeBody & { quyetDinh: QuyetDinhDoiSoat; maPhieu: string | null; ghiChu: string | null }>
 }
 
@@ -804,6 +806,8 @@ export interface DoiSoatTinhTrang {
       ketQua: 'KHOP' | 'KHOP_TAY' | null
       ngayGiaoDichNganHang: LocalDate | null
       maThamChieuNganHang: string | null
+      /** SEPAY = máy chủ tự đối soát qua SePay (DMC-30). */
+      nguonDoiSoat: 'SAO_KE' | 'SEPAY' | null
     }
   >
   dongKhongKhop: Array<{
@@ -820,6 +824,41 @@ export interface DoiSoatTinhTrang {
 export interface DoiSoatNhacViec {
   chuaKhop: number
   tienChuaKhop: Vnd
+}
+
+// ---------- SePay — tự xác nhận tiền chuyển khoản (chỉ backend, 06/12/2026) ----------
+/** GET /sepay/trang-thai — không bao giờ chứa khóa. */
+export interface TrangThaiSePay {
+  /** Máy chủ có khóa SePay (API và / hoặc webhook) và không tắt. */
+  bat: boolean
+  hoiDinhKy: boolean
+  webhook: boolean
+  /** Số tài khoản nhận tiền (Thiết lập › Cửa hàng) mà máy chủ đang theo dõi; null = chưa khai. */
+  soTaiKhoan: string | null
+  lanDongBoCuoi: IsoInstant | null
+  lanWebhookCuoi: IsoInstant | null
+  giaoDichMoiNhat: IsoInstant | null
+  /** Lỗi gần nhất khi gọi SePay (đã bỏ thông tin nhạy cảm); null = ổn. */
+  loiCuoi: string | null
+  /** Số giao dịch tiền vào máy chủ đang giữ (3 ngày gần nhất). */
+  soGiaoDich: number
+}
+
+/** GET /sepay/tien-ve?ma=XXXXXXXX&soTien=N — POS hỏi tiền chuyển khoản mã "RSM xxxxxxxx" đã về chưa. */
+export interface TienVeSePay {
+  /** DU = đủ đúng số; THUA / THIEU = có tiền mang mã nhưng lệch; CHUA_THAY; TAT = máy chủ chưa bật SePay. */
+  trangThai: 'DU' | 'THUA' | 'THIEU' | 'CHUA_THAY' | 'TAT'
+  /** Tổng tiền vào mang mã này (VND). */
+  soTienDaNhan: Vnd
+  thoiDiem: IsoInstant | null
+  nganHang: string | null
+  kiemLuc: IsoInstant
+}
+
+/** POST /sepay/dong-bo — đồng bộ ngay + tự đối soát. */
+export interface DongBoSePayKetQua {
+  giaoDichMoi: number
+  daDoiSoat: number
 }
 
 // ---------- Đặt hàng của khách (DMC-26, chủ dự án chốt 19/11/2026) ----------

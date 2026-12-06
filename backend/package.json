@@ -22,7 +22,8 @@
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run format:check && npm test",
     "tai-khoan:dat-mat-khau": "node scripts/dat-mat-khau.ts",
-    "tro-ly:claude": "node scripts/khoa-claude.ts"
+    "tro-ly:claude": "node scripts/khoa-claude.ts",
+    "sepay:khoa": "node scripts/khoa-sepay.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",

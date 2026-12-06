@@ -24,8 +24,14 @@ export class BusinessError extends Error {
 export const invalid = (message: string, details?: unknown) =>
   new BusinessError(400, 'DU_LIEU_KHONG_HOP_LE', message, details)
 
+/** Người thực hiện "hệ thống" (việc nền của máy chủ — VD đối soát SePay tự động): ghi null vào nguoiTao / Audit_log. */
+export const HE_THONG = 'HE_THONG'
+export const nguoiThucHien = (ctx: Pick<ServiceContext, 'maNguoiDung'>): string | null =>
+  ctx.maNguoiDung === HE_THONG ? null : ctx.maNguoiDung
+
 export interface ServiceContext {
   maCuaHang: string
+  /** Mã người dùng (ND…) hoặc HE_THONG. */
   maNguoiDung: string
   can: (q: Quyen) => boolean
   /** Thời điểm nghiệp vụ (ISO UTC) và ngày nghiệp vụ giờ VN tương ứng. */
@@ -71,7 +77,7 @@ export function audit(
   tx.put('Audit_log', {
     _id: newObjectId(new Date(ctx.now)),
     thoiDiem: ctx.now,
-    maNguoiDung: ctx.maNguoiDung,
+    maNguoiDung: nguoiThucHien(ctx),
     hanhDong: entry.hanhDong,
     doiTuong: { collection: entry.collection, ma: entry.ma },
     truoc: entry.truoc ?? null,

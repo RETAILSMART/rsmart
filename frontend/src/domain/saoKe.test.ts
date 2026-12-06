@@ -139,4 +139,16 @@ describe('Ghép sao kê với phiếu thu chuyển khoản', () => {
     const r2 = ghepSaoKe([d(1, 20_000, 'khong ma')], [p('PT1', 20_000), p('PT3', 20_000)], new Set())
     expect(r2.dong[0]?.ketQua).toBe('KHONG_RO')
   })
+
+  it('mã RSM + đúng tiền của phiếu đã đối soát TRƯỚC (VD SePay tự khớp) → đã đối soát, không gợi ý phiếu khác', () => {
+    const r = ghepSaoKe(
+      [d(1, 20_000, 'CK RSM AAAAAAAA'), d(2, 25_000, 'RSM AAAAAAAA')],
+      [p('PT1', 20_000, ['AAAAAAAA'], '2026-11-19', true), p('PT2', 20_000), p('PT3', 25_000)],
+      new Set(),
+    )
+    expect(r.dong.map((x) => [x.ketQua, x.maPhieu])).toEqual([
+      ['DA_DOI_SOAT', 'PT1'],
+      ['GOI_Y', 'PT3'], // cùng mã nhưng khác số tiền → không coi là cùng khoản
+    ])
+  })
 })

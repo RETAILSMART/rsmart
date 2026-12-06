@@ -8,36 +8,10 @@
  */
 import path from 'node:path'
 import { BACKEND_DIR } from '../src/config.ts'
+import { nhapAn } from '../src/envFile.ts'
 import { ghiKhoaClaude, khoaHopLe } from '../src/troLy/khoa.ts'
 
 const FILE = path.join(BACKEND_DIR, '.env.local')
-
-function promptHidden(question: string): Promise<string> {
-  const { stdin, stdout } = process
-  stdout.write(question)
-  stdin.setRawMode(true)
-  stdin.resume()
-  stdin.setEncoding('utf8')
-  return new Promise((resolve, reject) => {
-    let buf = ''
-    const done = (fn: () => void) => {
-      stdin.setRawMode(false)
-      stdin.pause()
-      stdin.off('data', onData)
-      stdout.write('\n')
-      fn()
-    }
-    const onData = (chunk: string) => {
-      for (const c of chunk) {
-        if (c === '\r' || c === '\n') return done(() => resolve(buf))
-        if (c === '\u0003' || c === '\u0004') return done(() => reject(new Error('Đã hủy.')))
-        if (c === '\u007f' || c === '\b') buf = buf.slice(0, -1)
-        else if (c > ' ') buf += c
-      }
-    }
-    stdin.on('data', onData)
-  })
-}
 
 async function main() {
   if (process.argv.includes('--tat')) {
@@ -46,7 +20,7 @@ async function main() {
     return
   }
   if (!process.stdin.isTTY) throw new Error('Cần chạy trong cửa sổ dòng lệnh để dán khóa (ẩn ký tự).')
-  const khoa = (await promptHidden('Dán khóa Claude API (console.anthropic.com → API Keys): ')).trim()
+  const khoa = (await nhapAn('Dán khóa Claude API (console.anthropic.com → API Keys): ')).trim()
   if (!khoaHopLe(khoa))
     throw new Error('Khóa không đúng dạng — dán lại nguyên khóa (một dòng, không khoảng trắng).')
   ghiKhoaClaude(FILE, khoa)

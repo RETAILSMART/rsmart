@@ -1,7 +1,7 @@
 /**
  * VietQR động (chuẩn EMVCo Merchant-Presented QR, hồ sơ NAPAS "QRIBFTTA" — chuyển nhanh đến tài khoản): mã QR mang sẵn
  * ngân hàng, số tài khoản, SỐ TIỀN và NỘI DUNG; khách quét bằng ứng dụng ngân hàng bất kỳ. Sinh hoàn toàn trên máy (không
- * gọi mạng) → dùng được cả khi POS mất mạng. Không đối soát tự động (thu ngân xác nhận khi thấy tiền về).
+ * gọi mạng) → dùng được cả khi POS mất mạng. Xác nhận tiền về: SePay (máy chủ, nếu bật — api/sepay.ts) hoặc thu ngân.
  */
 import { normalizeVi } from './text.ts'
 

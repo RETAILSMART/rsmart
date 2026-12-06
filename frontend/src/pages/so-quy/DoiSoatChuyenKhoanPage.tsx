@@ -3,7 +3,7 @@
  * .csv, đọc trong trình duyệt) → ghép với phiếu thu chuyển khoản → xác nhận → ghi. Tab "Tình trạng": phiếu đã / chưa thấy
  * tiền theo ngày, tiền vào không thuộc chứng từ.
  */
-import { UploadOutlined } from '@ant-design/icons'
+import { CloudDownloadOutlined, SyncOutlined, UploadOutlined } from '@ant-design/icons'
 import {
   Alert,
   App,
@@ -24,9 +24,11 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../api/client.ts'
 import { useDoiSoatTinhTrang, useGhiDoiSoat, useKiemTraSaoKe } from '../../api/hooks.ts'
+import { layGiaoDichSePay, useDongBoSePay, useTrangThaiSePay } from '../../api/sepay.ts'
 import type {
   DoiSoatDongKetQua,
   DoiSoatKiemTra,
+  DongSaoKeBody,
   PhieuChuyenKhoanView,
   QuyetDinhDoiSoat,
 } from '../../api/types.ts'
@@ -37,7 +39,7 @@ import { BrandTag } from '../../components/BrandTag.tsx'
 import { DateText, MoneyText } from '../../components/format.tsx'
 import { PageContainer } from '../../components/PageContainer.tsx'
 import { QueryError } from '../../components/QueryError.tsx'
-import { addDays } from '../../domain/date.ts'
+import { addDays, formatInstant } from '../../domain/date.ts'
 import { parseCsv, readXlsx } from '../../domain/bangTinh.ts'
 import { type CotMap, type CotSaoKe, docSaoKe, duCot, nhanCot, timTieuDe } from '../../domain/saoKe.ts'
 
@@ -73,13 +75,21 @@ const macDinh = (d: DoiSoatDongKetQua): QuyetDinh =>
       ? { quyetDinh: 'KHOP_TAY', maPhieu: d.phieu?.maPhieu ?? null, ghiChu: '' }
       : { quyetDinh: 'BO_QUA', maPhieu: null, ghiChu: '' }
 
+/** "Lấy từ SePay": số ngày gần nhất (gồm hôm nay). */
+const SO_NGAY_SEPAY = 7
+const TEN_NGUON_SEPAY = 'SePay'
+
 const phieuText = (p: PhieuChuyenKhoanView) =>
   `${p.maChungTu ?? p.maPhieu} · ${p.soTien.toLocaleString('vi-VN')} ₫ · ${NHOM_THU_CHI_LABEL[p.nhomThuChi]}`
 
 function TaiSaoKe({ onDone }: { onDone: () => void }) {
   const { message } = App.useApp()
+  const today = useToday()
   const kiemTra = useKiemTraSaoKe()
   const ghi = useGhiDoiSoat()
+  const sePay = useTrangThaiSePay().data
+  const dongBo = useDongBoSePay()
+  const [dangLaySePay, setDangLaySePay] = useState(false)
   const [table, setTable] = useState<string[][] | null>(null)
   const [tenFile, setTenFile] = useState<string | null>(null)
   const [hangTieuDe, setHangTieuDe] = useState(0)
@@ -112,8 +122,39 @@ function TaiSaoKe({ onDone }: { onDone: () => void }) {
       setLoiDoc('Không có dòng tiền vào nào trong file (kiểm tra cột ghi có / số tiền).')
       return
     }
+    await xemTruocDong(r.dong)
+  }
+
+  /** SePay: lấy tiền vào N ngày gần nhất → cùng luồng xem trước như file sao kê. */
+  const layTuSePay = async () => {
+    setKq(null)
+    setTable(null)
+    setLoiDoc(null)
+    setTenFile(TEN_NGUON_SEPAY)
+    setDangLaySePay(true)
     try {
-      const out = await kiemTra.mutateAsync(r.dong)
+      const dong = await layGiaoDichSePay(addDays(today, -(SO_NGAY_SEPAY - 1)), today)
+      if (!dong.length) setLoiDoc(`SePay chưa có tiền vào nào trong ${SO_NGAY_SEPAY} ngày gần nhất.`)
+      else await xemTruocDong(dong)
+    } catch (e) {
+      setLoiDoc(e instanceof ApiError ? e.message : String(e))
+    } finally {
+      setDangLaySePay(false)
+    }
+  }
+
+  const dongBoNgay = async () => {
+    try {
+      const r = await dongBo.mutateAsync()
+      message.success(`SePay: ${r.giaoDichMoi} giao dịch mới · tự đối soát ${r.daDoiSoat} phiếu`)
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : String(e))
+    }
+  }
+
+  const xemTruocDong = async (dong: DongSaoKeBody[]) => {
+    try {
+      const out = await kiemTra.mutateAsync(dong)
       setKq(out)
       setQd(Object.fromEntries(out.dong.map((d) => [d.hang, macDinh(d)])))
     } catch (e) {
@@ -126,6 +167,7 @@ function TaiSaoKe({ onDone }: { onDone: () => void }) {
     try {
       const r = await ghi.mutateAsync({
         tenFile,
+        nguon: tenFile === TEN_NGUON_SEPAY ? 'SEPAY' : 'SAO_KE',
         dong: kq.dong
           .filter((d) => d.ketQua !== 'DA_DOI_SOAT')
           .map((d) => {
@@ -268,8 +310,40 @@ function TaiSaoKe({ onDone }: { onDone: () => void }) {
             e.target.value = ''
           }}
         />
+        {sePay?.bat ? (
+          <>
+            <Button icon={<CloudDownloadOutlined />} onClick={() => void layTuSePay()} loading={dangLaySePay}>
+              Lấy từ SePay ({SO_NGAY_SEPAY} ngày)
+            </Button>
+            <Button icon={<SyncOutlined />} onClick={() => void dongBoNgay()} loading={dongBo.isPending}>
+              Đồng bộ &amp; tự đối soát ngay
+            </Button>
+          </>
+        ) : null}
         {tenFile ? <Typography.Text type="secondary">{tenFile}</Typography.Text> : null}
       </Space>
+      {sePay?.bat ? (
+        <Alert
+          type={sePay.loiCuoi ? 'warning' : 'success'}
+          showIcon
+          title={
+            sePay.loiCuoi
+              ? `SePay: ${sePay.loiCuoi}`
+              : 'SePay đang bật — tiền chuyển khoản có mã RSM + đúng số tiền được máy chủ tự đối soát (vài phút sau khi bán).'
+          }
+          description={
+            sePay.lanDongBoCuoi || sePay.lanWebhookCuoi
+              ? [
+                  sePay.lanDongBoCuoi ? `Đồng bộ lần cuối ${formatInstant(sePay.lanDongBoCuoi)}` : null,
+                  sePay.lanWebhookCuoi ? `webhook lần cuối ${formatInstant(sePay.lanWebhookCuoi)}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') +
+                '. Khoản không tự khớp (khách trả nợ, chuyển nhầm…): bấm "Lấy từ SePay" để xử lý.'
+              : 'Khoản không tự khớp (khách trả nợ, chuyển nhầm…): bấm "Lấy từ SePay" để xử lý.'
+          }
+        />
+      ) : null}
       {loiDoc ? <Alert type="warning" showIcon title={loiDoc} /> : null}
       {table && !kq ? (
         <Card size="small" title="Chọn cột của sao kê">
@@ -427,7 +501,10 @@ function TinhTrang() {
                 render: (_: unknown, p) =>
                   p.ketQua ? (
                     <span>
-                      <BrandTag tone="green">{p.ketQua === 'KHOP' ? 'Đã khớp' : 'Đã ghép tay'}</BrandTag>{' '}
+                      <BrandTag tone="green">
+                        {p.ketQua === 'KHOP' ? 'Đã khớp' : 'Đã ghép tay'}
+                        {p.nguonDoiSoat === 'SEPAY' ? ' · SePay' : ''}
+                      </BrandTag>{' '}
                       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                         {p.maThamChieuNganHang ?? ''}
                       </Typography.Text>

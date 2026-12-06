@@ -1,6 +1,7 @@
 /**
  * Ghép dòng tiền vào trên sao kê với phiếu thu chuyển khoản (DMC-28) — hàm thuần, dùng chung cho xem trước và ghi:
- *   1. Dòng đã đối soát trước đó (cùng khóa) → DA_DOI_SOAT (bỏ qua — tải lại cùng sao kê không ghi trùng).
+ *   1. Dòng đã đối soát trước đó (cùng khóa, hoặc mã RSM + số tiền của phiếu đã đối soát — VD SePay đã tự khớp) →
+ *      DA_DOI_SOAT (bỏ qua — tải lại cùng sao kê / sao kê sau SePay không ghi trùng).
  *   2. Nội dung có mã "RSM xxxxxxxx" của phiếu chưa khớp: đúng số tiền → KHOP; lệch → LECH_SO_TIEN (người dùng xử lý).
  *   3. Không có mã: đúng MỘT phiếu chưa khớp cùng số tiền, lệch ≤ 1 ngày → GOI_Y (người dùng xác nhận) — POC heuristic.
  *   4. Còn lại → KHONG_RO (tiền vào không thuộc chứng từ nào / cần ghép tay).
@@ -56,6 +57,11 @@ export function ghepSaoKe(
     seenKhoa.add(khoa)
     const maRsm = maRsmTrongNoiDung(d.noiDung)
     const p = maRsm ? byRsm.get(maRsm) : undefined
+    // Mã RSM của phiếu đã đối soát từ TRƯỚC (VD SePay tự khớp, sau đó tải sao kê cùng ngày) → cùng một khoản tiền
+    if (p?.daDoiSoat && p.soTien === d.soTien) {
+      out.push({ dong: d, khoa, ketQua: 'DA_DOI_SOAT', maRsm, maPhieu: p.maPhieu })
+      continue
+    }
     if (p && !used.has(p.maPhieu)) {
       if (p.soTien === d.soTien) {
         used.add(p.maPhieu)

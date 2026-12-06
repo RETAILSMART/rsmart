@@ -1,7 +1,7 @@
 {
  "bsonType": "object",
  "title": "Doi_soat_chuyen_khoan",
- "description": "Đối soát chuyển khoản từ file sao kê ngân hàng (DMC-28, chủ dự án chốt 19/11/2026): mỗi dòng tiền VÀO đã xử lý = 1 document (khóa chống nhập trùng). KHOP / KHOP_TAY trỏ tới phiếu thu chuyển khoản (So_quy) — phiếu đã khớp ⇔ có document trỏ tới; KHONG_KHOP = tiền vào không thuộc chứng từ nào (ghi chú lý do). Không sửa So_quy.",
+ "description": "Đối soát chuyển khoản từ file sao kê ngân hàng (DMC-28, chủ dự án chốt 19/11/2026) hoặc SePay (DMC-30, 06/12/2026): mỗi dòng tiền VÀO đã xử lý = 1 document (khóa chống nhập trùng). KHOP / KHOP_TAY trỏ tới phiếu thu chuyển khoản (So_quy) — phiếu đã khớp ⇔ có document trỏ tới; KHONG_KHOP = tiền vào không thuộc chứng từ nào (ghi chú lý do). Không sửa So_quy.",
  "required": [
   "_id",
   "maCuaHang",
@@ -101,6 +101,14 @@
    "description": "Tên file sao kê đã tải.",
    "maxLength": 200
   },
+  "nguon": {
+   "bsonType": "string",
+   "description": "Nguồn dòng tiền (DMC-30): SAO_KE = file sao kê; SEPAY = giao dịch SePay (API / webhook). Thiếu = SAO_KE.",
+   "enum": [
+    "SAO_KE",
+    "SEPAY"
+   ]
+  },
   "ghiChu": {
    "bsonType": [
     "string",
@@ -109,8 +117,11 @@
    "description": "Ghi chú tự do."
   },
   "nguoiTao": {
-   "bsonType": "string",
-   "description": "Mã người dùng tạo chứng từ.",
+   "bsonType": [
+    "string",
+    "null"
+   ],
+   "description": "Người đối soát; null = hệ thống tự đối soát (giao dịch SePay khớp mã RSM + số tiền — DMC-30).",
    "pattern": "^ND\\d{3}$"
   },
   "thoiDiemTao": {

@@ -113,10 +113,10 @@ export const BAI_HUONG_DAN: BaiHuongDan[] = [
     buoc: [
       'Trên màn hình bán hàng bấm **F9** → chọn **Chuyển khoản** (hoặc **Kết hợp** nếu khách trả một phần tiền mặt).',
       'Máy hiện mã VietQR đúng số tiền, nội dung "RSM …" theo hóa đơn — khách quét bằng app ngân hàng.',
-      'Thấy tiền vào thì bấm **Hoàn tất thanh toán (Enter)**.',
+      'Cửa hàng bật SePay: máy tự báo xanh "Đã nhận đủ …" khi tiền về → bấm **Enter** để hoàn tất. Chưa bật: thấy tiền vào (thông báo ngân hàng) thì bấm **Hoàn tất thanh toán (Enter)**.',
     ],
-    luuY: 'Nếu máy ghi "QR minh họa — KHÔNG phải mã chuyển tiền thật" là cửa hàng chưa khai tài khoản nhận tiền: chủ cửa hàng vào Thiết lập › Cửa hàng. Cuối ngày đối chiếu tiền vào ở Sổ quỹ › Đối soát chuyển khoản.',
-    goiY: ['Đối soát chuyển khoản thế nào?'],
+    luuY: 'Nếu máy ghi "QR minh họa — KHÔNG phải mã chuyển tiền thật" là cửa hàng chưa khai tài khoản nhận tiền: chủ cửa hàng vào Thiết lập › Cửa hàng. Máy báo "còn THIẾU" / "THỪA" thì thu thêm hoặc trả lại khách. Mất mạng: thu ngân tự kiểm tra tiền về như cũ.',
+    goiY: ['Đối soát chuyển khoản thế nào?', 'Bật SePay tự xác nhận tiền về'],
   },
   {
     id: 'hd-mo-ket-ca',
@@ -670,6 +670,34 @@ export const BAI_HUONG_DAN: BaiHuongDan[] = [
       'Máy tự khớp mã "RSM …" trong nội dung với hóa đơn; xem các dòng khớp, chưa thấy tiền, tiền vào không thuộc chứng từ.',
       '**Ghi đối soát** (cần quyền lập phiếu thu/chi).',
     ],
+    luuY: 'Cửa hàng bật SePay: tiền có mã "RSM …" đúng số tiền được máy chủ TỰ đối soát vài phút sau khi bán (tab Tình trạng ghi "Đã khớp · SePay"). Khoản không tự khớp (khách trả nợ, chuyển nhầm…): bấm **Lấy từ SePay** thay vì tải file.',
+  },
+  {
+    id: 'hd-sepay',
+    tieuDe: 'Bật SePay tự xác nhận tiền về',
+    cauMau: [
+      'bật sepay tự xác nhận tiền về',
+      'sepay dùng thế nào',
+      'bật sepay',
+      'kết nối sepay',
+      'tự xác nhận tiền chuyển khoản',
+      'máy tự báo tiền về',
+      'tự động kiểm tra khách đã chuyển khoản chưa',
+      'kết nối ngân hàng tự động',
+      'không cần nhìn điện thoại xem tiền về',
+    ],
+    quyen: ['CAU_HINH_SUA'],
+    manHinh: [
+      { nhan: 'Cửa hàng', duongDan: '/thiet-lap/cua-hang' },
+      { nhan: 'Đối soát chuyển khoản', duongDan: '/so-quy/doi-soat-chuyen-khoan' },
+    ],
+    buoc: [
+      'SePay (my.sepay.vn) đọc tiền vào tài khoản ngân hàng của cửa hàng → POS tự báo "Đã nhận đủ" khi khách chuyển khoản bằng mã VietQR, máy chủ tự đối soát Sổ quỹ.',
+      'Trên my.sepay.vn: liên kết ĐÚNG tài khoản nhận tiền đã khai ở Thiết lập › **Cửa hàng**, rồi tạo API token (Cấu hình Công ty › API Access).',
+      'Người quản trị máy chủ chạy lệnh `npm run sepay:khoa` (máy tại quầy) hoặc `./deploy/rsmart.sh sepay` (VPS) và dán token — không dán vào màn hình hay tin nhắn.',
+      'Kiểm tra ở Thiết lập › **Cửa hàng**: "Tự xác nhận tiền về (SePay): đang bật".',
+    ],
+    luuY: 'Token SePay là khóa bí mật: lộ ra (gửi qua tin nhắn, chụp màn hình…) thì vào my.sepay.vn xóa token cũ, tạo token mới rồi nhập lại bằng lệnh.',
   },
 
   // ---------------------------------------------------------------- báo cáo & AI
@@ -888,7 +916,7 @@ export const BAI_HUONG_DAN: BaiHuongDan[] = [
       { nhan: 'Mẫu in', duongDan: '/thiet-lap/mau-in' },
     ],
     buoc: [
-      'Thiết lập › **Cửa hàng**: tên, địa chỉ, số điện thoại, tài khoản ngân hàng nhận chuyển khoản (VietQR).',
+      'Thiết lập › **Cửa hàng**: tên, địa chỉ, số điện thoại, tài khoản ngân hàng nhận chuyển khoản (VietQR) + trạng thái SePay (tự xác nhận tiền về).',
       'Thiết lập › **Mẫu in**: khổ 58 / 80 mm, thông tin in trên hóa đơn, ghi chú cuối hóa đơn → **Lưu mẫu in**.',
     ],
   },

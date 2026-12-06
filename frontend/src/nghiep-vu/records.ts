@@ -531,8 +531,11 @@ export interface DoiSoatChuyenKhoanRecord {
   maPhieu: string | null
   maChungTu: string | null
   tenFile: string | null
+  /** DMC-30: thiếu = SAO_KE. */
+  nguon?: 'SAO_KE' | 'SEPAY'
   ghiChu: string | null
-  nguoiTao: string
+  /** null = hệ thống tự đối soát (SePay — DMC-30). */
+  nguoiTao: string | null
   thoiDiemTao: IsoInstant
 }
 
