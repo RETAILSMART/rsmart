@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # RSMart trên máy chủ (VPS Ubuntu + Docker). Chạy từ gốc repo hoặc bất kỳ đâu:
 #
-#   ./deploy/rsmart.sh setup <tên-miền>        # lần đầu: tạo deploy/.env (mật khẩu ngẫu nhiên), dựng image, MongoDB + 3 tài khoản
+#   ./deploy/rsmart.sh setup <tên-miền> [--khoa-stdin]  # lần đầu: tạo deploy/.env (mật khẩu ngẫu nhiên), dựng image, MongoDB + 3 tài khoản
 #   ./deploy/rsmart.sh init-db [--ban-that]   # tạo database 'rsmart' từ dữ liệu khởi tạo (--ban-that: bỏ tồn / lô / KM mô phỏng)
 #   ./deploy/rsmart.sh khoi-phuc <file.rsmb>  # HOẶC chuyển dữ liệu từ máy cũ: nạp bản sao lưu vào database 'rsmart' (đang trống)
 #   ./deploy/rsmart.sh up                     # chạy (MongoDB + máy chủ + HTTPS); tự chạy lại khi VPS khởi động lại
@@ -65,10 +65,21 @@ cmd_setup() {
   need_docker
   command -v openssl >/dev/null 2>&1 || die "Cần openssl (sudo apt install openssl)."
   if [ ! -f "$ENV_FILE" ]; then
-    local domain="${1:-}"
+    local domain="" khoa_stdin=0 a
+    for a in "$@"; do
+      case "$a" in
+        --khoa-stdin) khoa_stdin=1 ;;
+        -*) die "Tham số không rõ: $a" ;;
+        *) domain="$a" ;;
+      esac
+    done
     [ -n "$domain" ] || die "Cần tên miền: ./deploy/rsmart.sh setup quanly.rsmart.vn  (thử trên máy: setup localhost)"
     local key=""
-    if [ -t 0 ]; then
+    if [ "$khoa_stdin" = 1 ]; then
+      # Chuyển khóa từ máy cũ không qua màn hình: grep '^RSMART_BACKUP_KEY=' .env.local | cut -d= -f2 | ssh … setup <tên-miền> --khoa-stdin
+      read -r key || true
+      [ -n "$key" ] || die "--khoa-stdin: không nhận được khóa sao lưu."
+    elif [ -t 0 ]; then
       printf 'Dán khóa sao lưu RSMART_BACKUP_KEY của máy cũ (64 ký tự hex) để nạp được bản sao lưu cũ,\n'
       printf 'hoặc Enter để tạo khóa mới: '
       read -r -s key || true; echo

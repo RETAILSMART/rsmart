@@ -112,3 +112,60 @@ Mở `https://quanly.rsmart.vn`. Hệ thống tự chạy lại khi VPS khởi �
 # mở https://localhost:8443 (chứng chỉ nội bộ — trình duyệt cảnh báo, chọn tiếp tục)
 ./deploy/rsmart.sh down            # dừng; dữ liệu giữ trong Docker volume (xóa hẳn: docker compose -p rsmart down -v)
 ```
+
+## 8. Máy chủ miễn phí: Oracle Cloud Always Free + tên miền DuckDNS
+
+Gói Always Free của Oracle có máy ảo ARM (tối đa 4 OCPU, 24 GB RAM, 200 GB ổ đĩa), đủ cho RSMart. Image RSMart dựng
+được trên ARM.
+
+**Trên trang web (chủ cửa hàng làm):**
+
+1. Đăng ký tại oracle.com/cloud/free.
+   - Cần thẻ Visa/Master để xác minh. Thẻ không bị trừ tiền khi dùng trong hạn mức miễn phí.
+   - **Home region** chọn **Singapore**. Vùng này không đổi được sau khi đăng ký.
+2. Nên nâng tài khoản lên **Pay As You Go** (Billing › Upgrade). Vẫn miễn phí nếu ở trong hạn mức Always Free.
+   - Lý do: tài khoản miễn phí thuần có thể bị Oracle **thu hồi máy ảo "rảnh"** (CPU dùng thấp suốt 7 ngày), mà
+     cửa hàng nhỏ thường như vậy.
+   - Đặt thêm Budget báo động 1 USD để biết ngay nếu có gì tính phí.
+3. Compute › Instances › **Create instance**:
+   - **Image:** Ubuntu 24.04 (bản aarch64).
+   - **Shape:** Ampere `VM.Standard.A1.Flex`, 2 OCPU / 12 GB là đủ.
+     - Báo "Out of capacity" thì thử Availability Domain khác, hoặc thử lại sau vài giờ.
+   - **Networking:** để tạo VCN mới, bật **Assign a public IPv4 address**.
+   - **SSH keys:** chọn Paste public key, dán nội dung file `~/.ssh/rsmart_oracle.pub` của máy Mac.
+   - **Boot volume:** 50–100 GB.
+4. Mở cổng web. Vào Networking › Virtual Cloud Networks › (VCN vừa tạo) › Security Lists › Default › **Add Ingress
+   Rules**, thêm 2 dòng:
+   - Source `0.0.0.0/0`, TCP, Destination port `80`.
+   - Source `0.0.0.0/0`, TCP, Destination port `443`.
+5. Giữ IP cố định. Instance › Attached VNICs › IPv4 Addresses › đổi Public IP sang **Reserved public IP**.
+   - Không làm bước này thì IP có thể đổi khi tạo lại máy.
+6. Tạo tên miền ở **duckdns.org**: đăng nhập bằng Google, tạo tên (ví dụ `rsmart-tdt`), dán IP máy ảo vào ô
+   *current ip*, bấm *update ip*.
+
+**Trên máy Mac (dòng lệnh):**
+
+```bash
+# ~/.ssh/config — thêm:
+#   Host rsmart-vps
+#     HostName <IP-máy-ảo>
+#     User ubuntu
+#     IdentityFile ~/.ssh/rsmart_oracle
+scp deploy/oracle-chuan-bi.sh rsmart-vps: && ssh rsmart-vps 'sudo bash oracle-chuan-bi.sh'
+
+# Đưa code lên (máy chủ không cần quyền GitHub); cập nhật về sau: git push vps main && ssh rsmart-vps 'cd /opt/rsmart && ./deploy/rsmart.sh cap-nhat'
+git remote add vps rsmart-vps:/opt/rsmart.git && git push vps main
+ssh rsmart-vps 'git clone -q /opt/rsmart.git /opt/rsmart'
+
+# Dựng, chuyển khóa sao lưu của Mac sang (không hiện ra màn hình)
+grep '^RSMART_BACKUP_KEY=' backend/.env.local | cut -d= -f2 \
+  | ssh rsmart-vps 'cd /opt/rsmart && ./deploy/rsmart.sh setup <tên>.duckdns.org --khoa-stdin'
+
+# Chuyển dữ liệu: tắt máy chủ trên Mac trước, rồi sao lưu, chép lên, khôi phục
+cd backend && npm run tu-khoi-dong -- tat && npm run sao-luu && cd ..
+scp database/local/backups/<file mới nhất>.rsmb rsmart-vps:/tmp/
+ssh rsmart-vps 'cd /opt/rsmart && ./deploy/rsmart.sh khoi-phuc /tmp/<file>.rsmb && ./deploy/rsmart.sh up'
+```
+
+Mật khẩu người dùng RSMart nằm trong database, nên đi cùng bản sao lưu. Bật lại SePay / Claude trên máy chủ:
+`ssh -t rsmart-vps 'cd /opt/rsmart && ./deploy/rsmart.sh sepay'`.
