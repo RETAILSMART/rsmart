@@ -125,6 +125,27 @@ describe('S6 — bộ chạy AI', () => {
     r.stop()
   })
 
+  it('RSMART_AI=off (máy chủ ít RAM): không hẹn giờ, "Chạy AI ngay" báo lý do, không gọi Python', () => {
+    let goi = 0
+    const spawnFn: SpawnFn = () => {
+      goi++
+      return new FakeChild() as never
+    }
+    const r = createAiRunner({
+      rootDir: '/x',
+      python: 'py',
+      aiOutputDir: '/o',
+      schedule: '02:00',
+      tat: 'Lớp AI đang tắt',
+      spawnFn,
+    })
+    expect(r.start('HANG_NGAY', 'ND001')).toEqual({ batDau: false, lyDo: 'Lớp AI đang tắt' })
+    expect(goi).toBe(0)
+    expect(r.status().lichHangNgay).toBeNull()
+    expect(r.status().lanChayTiepTheo).toBeNull()
+    r.stop()
+  })
+
   it('hẹn giờ: báo lần chạy kế tiếp', () => {
     const r = createAiRunner({
       rootDir: '/x',

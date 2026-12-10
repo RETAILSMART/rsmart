@@ -1,0 +1,52 @@
+# RSMart trên Render (gói miễn phí) + MongoDB Atlas (gói M0 miễn phí) — hướng dẫn: deploy/README.md §9.
+# Render › New › Blueprint › chọn kho này → điền các ô "sync: false" (bí mật, KHÔNG ghi vào file này).
+#
+# Giới hạn gói miễn phí (chủ dự án chấp nhận 10/12/2026):
+# - Máy ngủ sau 15 phút không có yêu cầu; mở lại chờ 30–60 giây (giữ thức: UptimeRobot gọi /healthz 5 phút / lần).
+# - 512 MB RAM → TẮT lớp AI (RSMART_AI=off); màn AI không có đề xuất mới.
+# - Không có ổ đĩa giữ lâu → bản sao lưu tự động mất khi máy khởi động lại / deploy lại:
+#   Thiết lập › Sao lưu › "Sao lưu ngay" rồi "Tải về", mỗi tuần.
+services:
+  - type: web
+    name: rsmart
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      # --- Bí mật: điền trên Render ---
+      - key: RSMART_BACKEND_MONGODB_URI # chuỗi kết nối Atlas (mongodb+srv://rsmart_app:…)
+        sync: false
+      - key: RSMART_BACKUP_KEY # 64 ký tự hex — CÙNG khóa với máy Mac (deploy/render-chuyen-du-lieu.sh chép vào clipboard)
+        sync: false
+      - key: SEPAY_API_TOKEN # tùy chọn — để trống = tắt SePay
+        sync: false
+      - key: SEPAY_WEBHOOK_KEY # tùy chọn — chuỗi ngẫu nhiên dài, dán giống hệt vào my.sepay.vn › WebHooks › API Key
+        sync: false
+      - key: ANTHROPIC_API_KEY # tùy chọn — Trợ lý hỏi Claude; để trống = tắt
+        sync: false
+      - key: RSMART_SESSION_SECRET
+        generateValue: true
+      # --- Cấu hình ---
+      - key: PORT
+        value: "3001"
+      - key: RSMART_DB_NAME
+        value: rsmart
+      - key: RSMART_COOKIE_SECURE
+        value: "true"
+      - key: RSMART_TRUST_PROXY
+        value: "true"
+      - key: RSMART_AI
+        value: "off"
+      - key: RSMART_AI_SCHEDULE
+        value: "off"
+      - key: RSMART_BACKUP_SCHEDULE
+        value: "01:30"
+      - key: RSMART_SEPAY_CHU_KY_GIAY
+        value: "120"
+      - key: RSMART_TRO_LY_GIOI_HAN_NGAY
+        value: "200"
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320

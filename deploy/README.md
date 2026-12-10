@@ -169,3 +169,58 @@ ssh rsmart-vps 'cd /opt/rsmart && ./deploy/rsmart.sh khoi-phuc /tmp/<file>.rsmb 
 
 Mật khẩu người dùng RSMart nằm trong database, nên đi cùng bản sao lưu. Bật lại SePay / Claude trên máy chủ:
 `ssh -t rsmart-vps 'cd /opt/rsmart && ./deploy/rsmart.sh sepay'`.
+
+## 9. Miễn phí, không cần máy ảo: Render + MongoDB Atlas (chủ dự án chọn 10/12/2026)
+
+Phân vai: [`render.yaml`](../render.yaml) dựng image `deploy/Dockerfile` trên Render (gói Free, Singapore); database
+là MongoDB Atlas gói M0 miễn phí. Neon không dùng được vì Neon là PostgreSQL, còn RSMart dùng MongoDB.
+
+**Giới hạn của gói miễn phí:**
+
+| Giới hạn | Hệ quả |
+|---|---|
+| Máy ngủ sau 15 phút không có ai dùng | Lần mở đầu tiên chờ 30–60 giây. Muốn giữ máy luôn thức: tạo monitor HTTP trên uptimerobot.com gọi `https://<tên>.onrender.com/healthz` mỗi 5 phút. 750 giờ miễn phí / tháng đủ cho 1 dịch vụ chạy cả tháng |
+| RAM 512 MB | Tắt lớp AI (`RSMART_AI=off`); màn AI không có đề xuất mới. Nút "Chạy AI ngay" báo lý do thay vì chạy |
+| Không có ổ đĩa giữ lâu | Bản sao lưu tự động lúc 01:30 mất khi máy khởi động lại hoặc deploy lại. **Mỗi tuần**: Thiết lập › Sao lưu › **Sao lưu ngay** → **Tải về** |
+| Atlas M0: 512 MB dữ liệu, không có sao lưu tự động | Đủ nhiều năm cho 1 cửa hàng (bản sao lưu hiện tại 228 KB). Bản tải về hằng tuần là bản sao lưu duy nhất |
+
+**Các bước:**
+
+1. **Atlas** (cloud.mongodb.com, đăng nhập bằng Google):
+   - Create cluster: chọn **M0 Free**, nhà cung cấp **AWS**, vùng **Singapore (ap-southeast-1)**.
+   - Database Access › Add New Database User:
+     - Tài khoản `rsmart_app`.
+     - Mật khẩu: bấm Autogenerate rồi chép lại.
+     - Quyền: **Read and write to any database**.
+   - Network Access › Add IP Address › **Allow access from anywhere** (`0.0.0.0/0`). Render miễn phí không có IP
+     cố định; mật khẩu dài ngẫu nhiên là lớp bảo vệ.
+   - Connect › Drivers: chép chuỗi `mongodb+srv://rsmart_app:<db_password>@…`, thay `<db_password>` bằng mật khẩu
+     thật.
+2. **Chuyển dữ liệu từ Mac lên Atlas:** chạy `./deploy/render-chuyen-du-lieu.sh`, dán chuỗi kết nối (nhập ẩn).
+   Script làm lần lượt:
+   - Tắt máy chủ trên Mac.
+   - Sao lưu.
+   - Nạp vào Atlas.
+   - Đối soát sổ kho.
+   - Chép khóa sao lưu vào clipboard.
+3. **Render** (render.com, đăng nhập bằng GitHub, cho phép truy cập kho `rsmart`):
+   - New › **Blueprint** › chọn kho `rsmart` (Render tự đọc `render.yaml`).
+   - Điền các ô bí mật:
+     - `RSMART_BACKEND_MONGODB_URI` = chuỗi Atlas.
+     - `RSMART_BACKUP_KEY` = Cmd+V từ clipboard.
+     - SePay / Claude để trống nếu chưa dùng.
+   - Bấm Apply. Lần dựng đầu mất 10–20 phút.
+   - Mở `https://<tên>.onrender.com`, đăng nhập bằng mật khẩu cũ (mật khẩu đi cùng dữ liệu).
+4. **SePay (tùy chọn):** trên Render › Environment:
+   - Điền `SEPAY_API_TOKEN` (token mới).
+   - Điền `SEPAY_WEBHOOK_KEY` (chuỗi ngẫu nhiên dài, ví dụ lệnh `openssl rand -hex 24`).
+   - Trên my.sepay.vn › WebHooks:
+     - URL `https://<tên>.onrender.com/api/v1/sepay/webhook`.
+     - Chứng thực API Key = đúng chuỗi trên.
+     - Kiểu nội dung JSON.
+
+**Cập nhật phiên bản:** `git push origin main`, Render tự dựng lại.
+- Nhớ **Sao lưu ngay → Tải về** trước khi đẩy.
+- Đổi schema thì chạy validator vào Atlas:
+  `mongosh "<chuỗi Atlas>" --file database/scripts/apply_schema.js` (biến `DB_NAME=rsmart`,
+  `SCHEMA_DIR=database/schema`).

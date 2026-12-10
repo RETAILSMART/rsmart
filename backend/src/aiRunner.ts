@@ -32,6 +32,8 @@ export interface AiRunnerOptions {
   aiOutputDir: string
   /** "HH:mm" giờ VN; null = không hẹn giờ (chỉ chạy tay). */
   schedule: string | null
+  /** Lớp AI tắt trên máy chủ này (RSMART_AI=off — máy chủ ít RAM, ví dụ Render miễn phí): lý do hiện khi bấm "Chạy AI ngay". */
+  tat?: string
   spawnFn?: SpawnFn
   now?: () => Date
   log?: (msg: string) => void
@@ -77,7 +79,7 @@ export function createAiRunner(opts: AiRunnerOptions): AiRunner & { stop(): void
     ketThucLuc: null,
     thanhCong: null,
     thongBao: null,
-    lichHangNgay: opts.schedule,
+    lichHangNgay: opts.tat ? null : opts.schedule,
     lanChayTiepTheo: null,
   }
   let job: DailyJob | null = null
@@ -88,6 +90,7 @@ export function createAiRunner(opts: AiRunnerOptions): AiRunner & { stop(): void
       : [path.join('ai', 'src', 'retrain_real.py'), '--if-due', '--source', 'mongo']
 
   function start(loai: Loai, nguoiChay: string, after?: () => void): { batDau: boolean; lyDo?: string } {
+    if (opts.tat) return { batDau: false, lyDo: opts.tat }
     if (state.dangChay) return { batDau: false, lyDo: 'Đang có một lượt chạy AI — đợi lượt này xong' }
     state = {
       ...state,
@@ -143,7 +146,7 @@ export function createAiRunner(opts: AiRunnerOptions): AiRunner & { stop(): void
   }
 
   // Giờ thực + chạy bù (chủ dự án chốt 18/11/2026): máy tắt / ngủ lúc 02:00 → chạy khi máy chủ chạy lại / máy thức
-  if (opts.schedule) {
+  if (opts.schedule && !opts.tat) {
     const sched = opts.schedule
     job = startDailyJob({
       schedule: sched,
