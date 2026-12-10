@@ -39,7 +39,13 @@ read -r ok; [ "$ok" = "co" ] || die "Đã hủy — chưa đụng gì tới dữ
 
 say "Tắt máy chủ trên Mac..."
 ( cd "$ROOT/backend" && npm run --silent tu-khoi-dong -- tat ) || true
-"$ROOT/database/local/rsmart-mongo.sh" start >/dev/null
+# MongoDB vừa bị dừng có thể chưa tắt hẳn → bật lại tới khi "status" báo đang chạy (tối đa ~60 giây)
+for i in $(seq 1 12); do
+  sleep 5
+  "$ROOT/database/local/rsmart-mongo.sh" status >/dev/null 2>&1 && break
+  "$ROOT/database/local/rsmart-mongo.sh" start >/dev/null 2>&1 || true
+done
+"$ROOT/database/local/rsmart-mongo.sh" status >/dev/null 2>&1 || die "MongoDB trên Mac không bật lại được: ./database/local/rsmart-mongo.sh start"
 
 say "Sao lưu dữ liệu mới nhất..."
 ( cd "$ROOT/backend" && npm run --silent sao-luu )
