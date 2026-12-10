@@ -16,10 +16,14 @@ const aiRunner = createAiRunner({
   python: cfg.aiPython,
   aiOutputDir: cfg.aiOutputDir,
   schedule: cfg.aiSchedule,
-  // RSMART_AI=off: máy chủ ít RAM (Render miễn phí 512 MB) — không hẹn giờ, nút "Chạy AI ngay" báo lý do thay vì chạy Python
+  // RSMART_AI=off: máy chủ ít RAM (Render miễn phí 512 MB) — không hẹn giờ, nút "Chạy AI ngay" báo lý do thay vì chạy Python;
+  // kết quả AI đọc từ collection AI_ket_qua do máy tại cửa hàng đẩy lên (DMC-31)
   tat:
     process.env.RSMART_AI === 'off'
-      ? 'Lớp AI đang tắt trên máy chủ này (không đủ bộ nhớ để chạy dự báo). Chạy AI cần máy chủ ≥ 2 GB RAM.'
+      ? cfg.aiNguon === 'db'
+        ? 'Lớp AI chạy trên máy tính tại cửa hàng lúc 02:00 hằng ngày và tự đẩy kết quả lên đây — máy chủ này không chạy AI. ' +
+          'Muốn chạy ngay: trên máy cửa hàng gõ  cd backend && npm run ai-atlas'
+        : 'Lớp AI đang tắt trên máy chủ này (không đủ bộ nhớ để chạy dự báo). Chạy AI cần máy chủ ≥ 2 GB RAM.'
       : undefined,
   log: (m) => console.log(m),
 })

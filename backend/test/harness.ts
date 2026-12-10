@@ -34,6 +34,8 @@ export async function startBackend(
   dbName: string,
   options: {
     aiOutputDir?: string
+    /** Đọc kết quả AI từ collection AI_ket_qua (DMC-31) thay vì file. */
+    aiNguon?: 'file' | 'db'
     demoCustomers?: boolean
     frozenAi?: boolean
     webDir?: string
@@ -63,6 +65,7 @@ export async function startBackend(
     backupSchedule: null,
     webDir: options.webDir ?? null,
     aiOutputDir: aiOutputDir ?? path.join(ROOT_DIR, 'ai', 'outputs'),
+    aiNguon: options.aiNguon ?? 'file',
     sessionHours: 12,
   }
   const { client, db } = await connectMongo(cfg)

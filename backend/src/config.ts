@@ -40,6 +40,8 @@ export interface BackendConfig {
   cookieSecure: boolean
   /** Thư mục envelope AI (backend chỉ ĐỌC — CLAUDE.md INV-02). */
   aiOutputDir: string
+  /** Đọc kết quả AI từ đâu: 'file' (ai/outputs) | 'db' (collection AI_ket_qua — DMC-31). Mặc định: RSMART_AI=off → db. */
+  aiNguon: 'file' | 'db'
   /** Giờ của một phiên đăng nhập (1 ca làm việc). */
   sessionHours: number
   /** S6: Python của lớp AI và giờ chạy hằng đêm ("HH:mm" giờ VN; null = tắt hẹn giờ — RSMART_AI_SCHEDULE=off). */
@@ -122,6 +124,13 @@ export function loadConfig(overrides: Partial<BackendConfig> = {}): BackendConfi
     cookieSecure: overrides.cookieSecure ?? process.env.RSMART_COOKIE_SECURE === 'true',
     aiOutputDir:
       overrides.aiOutputDir ?? process.env.RSMART_AI_OUTPUT_DIR ?? path.join(ROOT_DIR, 'ai', 'outputs'),
+    aiNguon:
+      overrides.aiNguon ??
+      (process.env.RSMART_AI_NGUON === 'db' || process.env.RSMART_AI_NGUON === 'file'
+        ? process.env.RSMART_AI_NGUON
+        : process.env.RSMART_AI === 'off'
+          ? 'db'
+          : 'file'),
     sessionHours: overrides.sessionHours ?? Number(process.env.RSMART_SESSION_HOURS ?? 12),
     aiPython:
       overrides.aiPython ??

@@ -31,6 +31,8 @@ __pycache__/
 ai/data/raw/
 # Output AI sinh lại được bằng ai/src/export_ai_outputs.py
 ai/outputs/
+# Output AI chạy trên Mac cho máy chủ Render (npm run ai-atlas, DMC-31)
+ai/outputs-atlas/
 # Bản cache dữ liệu rsmart AI đọc lần gần nhất (sẽ chứa dữ liệu vận hành thật — không commit)
 ai/data/processed/rsmart_snapshot.json
 ai/data/processed/thoi_tiet_du_bao.json

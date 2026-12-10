@@ -22,6 +22,7 @@ STR = "string"
 BOOL = "bool"
 DATE = "date"
 OID = "objectId"
+BIN = "binData"
 
 DATE_STR = r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$"
 TIME_STR = r"^([01]\d|2[0-3]):[0-5]\d$"
@@ -997,6 +998,27 @@ coll("AI_phan_hoi", "AI", "Phản hồi của người duyệt với đề xuấ
     "maNguoiDung": ma(P_ND, "Người duyệt."),
     "thoiDiem": F(DATE, "Thời điểm."),
 }, [({"moduleId": 1, "maBanGhi": 1, "generatedAt": -1}, {})])
+
+
+AI_TEN_FILE = [
+    "ai01_demand_forecast.json", "ai02_inventory_alerts.json", "ai03_markdown_recommendations.json",
+    "ai04_replenishment_recommendations.json", "ai05_promotion_effectiveness.json",
+    "export_status.json", "ai_monitoring.json",
+]
+coll("AI_ket_qua", "AI", "Kết quả lớp AI chạy ở máy khác (máy tại cửa hàng) để máy chủ không có ổ đĩa (Render) đọc — DMC-31. "
+     "Lớp AI (Python) vẫn CHỈ ĐỌC DB và ghi file envelope (INV-01/02); công cụ backend `npm run ai-atlas` đẩy nguyên văn "
+     "từng file lên đây (nén gzip), mỗi file một document, ghi đè bản trước.", {
+    "_id": ID,
+    "tenFile": F(STR, "Tên file trong ai/outputs (khóa).", enum=AI_TEN_FILE),
+    "moduleId": F(STR, "Module của envelope; null với file vận hành (export_status / ai_monitoring).",
+                  null=True, enum=["AI-01", "AI-02", "AI-03", "AI-04", "AI-05"]),
+    "noiDungGzip": F(BIN, "Nội dung JSON nguyên văn (UTF-8) nén gzip — giữ đúng định dạng envelope."),
+    "kichThuoc": F(INT, "Số byte JSON trước khi nén.", minimum=2),
+    "sha256": F(STR, "SHA-256 (hex) của JSON trước khi nén — máy chủ dùng để biết nội dung đổi.", pattern=r"^[0-9a-f]{64}$"),
+    "generatedAt": F(DATE, "generatedAt của envelope (null với file vận hành).", null=True),
+    "taiLenLuc": F(DATE, "Thời điểm đẩy lên (UTC)."),
+    "nguon": F(STR, "Nơi chạy lớp AI.", enum=["MAY_CUA_HANG"]),
+}, [({"tenFile": 1}, U)])
 
 
 def build_validators() -> Dict[str, Dict[str, Any]]:

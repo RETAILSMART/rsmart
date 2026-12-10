@@ -23,7 +23,9 @@
     "check": "npm run typecheck && npm run format:check && npm test",
     "tai-khoan:dat-mat-khau": "node scripts/dat-mat-khau.ts",
     "tro-ly:claude": "node scripts/khoa-claude.ts",
-    "sepay:khoa": "node scripts/khoa-sepay.ts"
+    "sepay:khoa": "node scripts/khoa-sepay.ts",
+    "ai-atlas": "node scripts/ai-atlas.ts",
+    "ai-atlas:khoa": "node scripts/ai-atlas.ts khoa"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",

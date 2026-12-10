@@ -4,7 +4,7 @@ Tổng lỗi: **0**
 
 | Mã | Bất biến | Kết quả |
 |---|---|---|
-| I-00 | 5537 document hợp lệ theo $jsonSchema của 33 collection | ✅ Đạt |
+| I-00 | 5537 document hợp lệ theo $jsonSchema của 34 collection | ✅ Đạt |
 | I-01 | Sản phẩm: nhóm lá, thương hiệu, đơn vị, đơn vị quy đổi hợp lệ | ✅ Đạt |
 | I-02 | Cây nhóm hàng: không vòng lặp, capDo & cờ lá đúng | ✅ Đạt |
 | I-03 | 727 mã vạch: đúng số kiểm tra EAN-13, duy nhất toàn hệ thống; PLU ⇔ hàng KG | ✅ Đạt |

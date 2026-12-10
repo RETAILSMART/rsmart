@@ -243,6 +243,7 @@ Số bản ghi chính xác do script ghi *(tự sinh)*:
 | `Khuyen_mai` | 34 |
 | `So_quy` | 0 |
 | `AI_phan_hoi` | 0 |
+| `AI_ket_qua` | 0 |
 <!-- END:SEED_COUNTS -->
 
 ---
@@ -491,7 +492,7 @@ Ba lớp kiểm chứng, mỗi lớp độc lập với lớp kia:
 <!-- BEGIN:CHECK_SEED -->
 | Mã | Bất biến | Kết quả |
 |---|---|---|
-| I-00 | 5537 document hợp lệ theo $jsonSchema của 33 collection | ✅ Đạt |
+| I-00 | 5537 document hợp lệ theo $jsonSchema của 34 collection | ✅ Đạt |
 | I-01 | Sản phẩm: nhóm lá, thương hiệu, đơn vị, đơn vị quy đổi hợp lệ | ✅ Đạt |
 | I-02 | Cây nhóm hàng: không vòng lặp, capDo & cờ lá đúng | ✅ Đạt |
 | I-03 | 727 mã vạch: đúng số kiểm tra EAN-13, duy nhất toàn hệ thống; PLU ⇔ hàng KG | ✅ Đạt |
@@ -1595,5 +1596,23 @@ Phản hồi của người duyệt với đề xuất AI (backend ghi; AI chỉ
 | `thoiDiem` | Date | ✓ |  |  | Thời điểm. |
 
 **Index:** `{moduleId: 1, maBanGhi: 1, generatedAt: -1}`
+
+#### `AI_ket_qua`
+
+Kết quả lớp AI chạy ở máy khác (máy tại cửa hàng) để máy chủ không có ổ đĩa (Render) đọc — DMC-31. Lớp AI (Python) vẫn CHỈ ĐỌC DB và ghi file envelope (INV-01/02); công cụ backend `npm run ai-atlas` đẩy nguyên văn từng file lên đây (nén gzip), mỗi file một document, ghi đè bản trước.
+
+| Field | Kiểu | Bắt buộc | Null | Ràng buộc | Mô tả |
+|---|---|:-:|:-:|---|---|
+| `_id` | ObjectId | ✓ |  |  | Khóa nội bộ MongoDB (ObjectId). |
+| `tenFile` | string | ✓ |  | ∈ {ai01_demand_forecast.json, ai02_inventory_alerts.json, ai03_markdown_recommendations.json, ai04_replenishment_recommendations.json, ai05_promotion_effectiveness.json, export_status.json, ai_monitoring.json} | Tên file trong ai/outputs (khóa). |
+| `moduleId` | string | ✓ | ✓ | ∈ {AI-01, AI-02, AI-03, AI-04, AI-05} | Module của envelope; null với file vận hành (export_status / ai_monitoring). |
+| `noiDungGzip` | binData | ✓ |  |  | Nội dung JSON nguyên văn (UTF-8) nén gzip — giữ đúng định dạng envelope. |
+| `kichThuoc` | int | ✓ |  | ≥ 2 | Số byte JSON trước khi nén. |
+| `sha256` | string | ✓ |  | `^[0-9a-f]{64}$` | SHA-256 (hex) của JSON trước khi nén — máy chủ dùng để biết nội dung đổi. |
+| `generatedAt` | Date | ✓ | ✓ |  | generatedAt của envelope (null với file vận hành). |
+| `taiLenLuc` | Date | ✓ |  |  | Thời điểm đẩy lên (UTC). |
+| `nguon` | string | ✓ |  | ∈ {MAY_CUA_HANG} | Nơi chạy lớp AI. |
+
+**Index:** 🔑 `{tenFile: 1}`
 
 <!-- END:SCHEMA_REFERENCE -->

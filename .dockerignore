@@ -11,6 +11,7 @@
 deploy/.env
 database/local/backups
 ai/outputs
+ai/outputs-atlas
 ai/data/raw
 ai/data/processed/kiotviet
 ai/data/processed/rsmart_snapshot.json

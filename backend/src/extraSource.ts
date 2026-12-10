@@ -1,6 +1,8 @@
 /**
  * Dữ liệu ngoài collection cho backend (frontend/src/nghiep-vu/extraData.ts › ExtraDataSource):
- * - Envelope AI: ĐỌC file ai/outputs/*.json do lớp AI ghi nguyên tử (CLAUDE.md INV-02) — đọc lại khi file đổi.
+ * - Envelope AI: ĐỌC file ai/outputs/*.json do lớp AI ghi nguyên tử (CLAUDE.md INV-02) — đọc lại khi file đổi;
+ *   hoặc (máy chủ không có ổ đĩa / không chạy AI — RSMART_AI_NGUON=db) đọc collection AI_ket_qua do máy tại cửa hàng
+ *   đẩy lên (DMC-31, backend/src/aiKetQua.ts) — cùng nội dung envelope.
  * - Lịch sử bán MÔ PHỎNG cho biểu đồ trước ngày khởi tạo (giống bản demo, có nhãn mô phỏng trên giao diện).
  *   Tự tắt khi database ở chế độ bán thật (không còn mặt hàng MO_PHONG); tắt hẳn bằng RSMART_DEMO_HISTORY=false.
  *   Dựng lỗi → bỏ qua (biểu đồ không có phần mô phỏng), không làm hỏng API.
@@ -25,6 +27,8 @@ export function createExtraSource(
   demoHistory: boolean,
   aiRunner?: AiRunner,
   backup?: BackupService,
+  /** Đọc kết quả AI từ DB thay vì file (taoBoDocKetQua). */
+  docKetQua?: (tenFile: string) => Promise<Record<string, unknown> | null>,
 ): ExtraDataSource {
   const envelopes = new Map<string, { mtimeMs: number; data: RawEnvelope }>()
   type History = { moPhong: SalesHistory; ai01: Ai01History } | null
@@ -60,6 +64,7 @@ export function createExtraSource(
 
   return {
     async envelope(m: AiModule) {
+      if (docKetQua) return (await docKetQua(AI_FILES[m])) as RawEnvelope | null
       const file = path.join(aiOutputDir, AI_FILES[m])
       if (!existsSync(file)) return null
       const { mtimeMs } = statSync(file)
@@ -77,6 +82,7 @@ export function createExtraSource(
     },
     // S6: file vận hành do lớp AI ghi nguyên tử (export_status.json, ai_monitoring.json)
     async aiFile(name) {
+      if (docKetQua) return docKetQua(name)
       const file = path.join(aiOutputDir, name)
       if (!existsSync(file)) return null
       try {

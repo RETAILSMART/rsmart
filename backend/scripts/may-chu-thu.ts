@@ -59,6 +59,7 @@ const cfg: BackendConfig = {
     process.env.RSMART_THU_AI === 'frozen'
       ? mkdtempSync(path.join(tmpdir(), 'rsmart-thu-ai-'))
       : (process.env.RSMART_AI_OUTPUT_DIR ?? path.join(ROOT_DIR, 'ai', 'outputs')),
+  aiNguon: 'file',
   sessionHours: 12,
 }
 if (process.env.RSMART_THU_AI === 'frozen') prepareFrozenAiOutputs(cfg.aiOutputDir)

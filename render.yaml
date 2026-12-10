@@ -3,7 +3,8 @@
 #
 # Giới hạn gói miễn phí (chủ dự án chấp nhận 10/12/2026):
 # - Máy ngủ sau 15 phút không có yêu cầu; mở lại chờ 30–60 giây (giữ thức: UptimeRobot gọi /healthz 5 phút / lần).
-# - 512 MB RAM → TẮT lớp AI (RSMART_AI=off); màn AI không có đề xuất mới.
+# - 512 MB RAM → không chạy Python (RSMART_AI=off). Lớp AI chạy trên Mac tại cửa hàng lúc 02:00 (npm run ai-atlas) và đẩy
+#   kết quả lên collection AI_ket_qua; máy chủ này đọc từ đó (RSMART_AI_NGUON=db — mặc định khi RSMART_AI=off, DMC-31).
 # - Không có ổ đĩa giữ lâu → bản sao lưu tự động mất khi máy khởi động lại / deploy lại:
 #   Thiết lập › Sao lưu › "Sao lưu ngay" rồi "Tải về", mỗi tuần.
 services:

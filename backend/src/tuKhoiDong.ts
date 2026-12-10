@@ -114,3 +114,23 @@ export function mayChuPlist(p: TuKhoiDongPaths): string {
 
 export const plistPath = (p: Pick<TuKhoiDongPaths, 'launchAgentsDir'>, label: string) =>
   path.join(p.launchAgentsDir, `${label}.plist`)
+
+/**
+ * Lớp AI trên máy tại cửa hàng cho máy chủ Render (DMC-31): `npm run ai-atlas` lúc 02:00 giờ máy mỗi ngày.
+ * Mac đang ngủ lúc 02:00 → launchd chạy khi Mac thức lại; Mac TẮT hẳn thì bỏ lượt đó.
+ */
+export const LABEL_AI_ATLAS = 'vn.rsmart.ai-atlas'
+
+export function aiAtlasPlist(p: Omit<TuKhoiDongPaths, 'mongod' | 'mongoHome'>, gio = 2, phut = 0): string {
+  return toPlist({
+    Label: LABEL_AI_ATLAS,
+    ProgramArguments: [p.node, path.join('scripts', 'ai-atlas.ts'), 'chay'],
+    WorkingDirectory: path.join(p.root, 'backend'),
+    EnvironmentVariables: { PATH: LAUNCHD_PATH, TZ: 'Asia/Ho_Chi_Minh' },
+    StartCalendarInterval: { Hour: gio, Minute: phut },
+    RunAtLoad: false,
+    ProcessType: 'Background',
+    StandardOutPath: path.join(p.logDir, 'ai-atlas.out.log'),
+    StandardErrorPath: path.join(p.logDir, 'ai-atlas.err.log'),
+  })
+}

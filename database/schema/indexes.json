@@ -697,5 +697,15 @@
    },
    "options": {}
   }
+ ],
+ "AI_ket_qua": [
+  {
+   "key": {
+    "tenFile": 1
+   },
+   "options": {
+    "unique": true
+   }
+  }
  ]
 }

@@ -14,6 +14,7 @@ import { setPasswordHasher } from '../../frontend/src/nghiep-vu/services/passwor
 import { argon2Hasher } from './auth/password.ts'
 import { type AuthOptions, createSessionResolver } from './auth/phien.ts'
 import type { BackendConfig } from './config.ts'
+import { taoBoDocKetQua } from './aiKetQua.ts'
 import { createExtraSource } from './extraSource.ts'
 import { createMongoDriver } from './mongoDriver.ts'
 
@@ -86,7 +87,13 @@ export function installBackend(
 ): void {
   setDataDriver(createMongoDriver(client, db))
   setExtraDataSource(
-    createExtraSource(cfg.aiOutputDir, process.env.RSMART_DEMO_HISTORY !== 'false', aiRunner, backup),
+    createExtraSource(
+      cfg.aiOutputDir,
+      process.env.RSMART_DEMO_HISTORY !== 'false',
+      aiRunner,
+      backup,
+      cfg.aiNguon === 'db' ? taoBoDocKetQua(db) : undefined,
+    ),
   )
   setAuthConfig({
     resolve: createSessionResolver(authOptions(cfg)),

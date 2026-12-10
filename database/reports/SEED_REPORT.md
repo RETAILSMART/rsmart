@@ -61,6 +61,7 @@ Mốc khởi tạo: **2026-11-12 00:00 giờ VN** (`2026-11-11T17:00:00Z`). Phi�
 | `Khuyen_mai` | 34 |
 | `So_quy` | 0 |
 | `AI_phan_hoi` | 0 |
+| `AI_ket_qua` | 0 |
 
 ## SKU trùng đã gộp (mã bị gộp → mã giữ lại)
 

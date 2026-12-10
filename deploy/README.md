@@ -180,7 +180,7 @@ là MongoDB Atlas gói M0 miễn phí. Neon không dùng được vì Neon là P
 | Giới hạn | Hệ quả |
 |---|---|
 | Máy ngủ sau 15 phút không có ai dùng | Lần mở đầu tiên chờ 30–60 giây. Muốn giữ máy luôn thức: tạo monitor HTTP trên uptimerobot.com gọi `https://<tên>.onrender.com/healthz` mỗi 5 phút. 750 giờ miễn phí / tháng đủ cho 1 dịch vụ chạy cả tháng |
-| RAM 512 MB | Tắt lớp AI (`RSMART_AI=off`); màn AI không có đề xuất mới. Nút "Chạy AI ngay" báo lý do thay vì chạy |
+| RAM 512 MB | Render không chạy Python (`RSMART_AI=off`). Lớp AI chạy trên Mac tại cửa hàng lúc 02:00 (§10) rồi đẩy kết quả lên Atlas; màn AI trên web hiện kết quả đó. Nút "Chạy AI ngay" trên web chỉ ra lệnh chạy tay trên Mac |
 | Không có ổ đĩa giữ lâu | Bản sao lưu tự động lúc 01:30 mất khi máy khởi động lại hoặc deploy lại. **Mỗi tuần**: Thiết lập › Sao lưu › **Sao lưu ngay** → **Tải về** |
 | Atlas M0: 512 MB dữ liệu, không có sao lưu tự động | Đủ nhiều năm cho 1 cửa hàng (bản sao lưu hiện tại 228 KB). Bản tải về hằng tuần là bản sao lưu duy nhất |
 
@@ -224,3 +224,48 @@ là MongoDB Atlas gói M0 miễn phí. Neon không dùng được vì Neon là P
 - Đổi schema thì chạy validator vào Atlas:
   `mongosh "<chuỗi Atlas>" --file database/scripts/apply_schema.js` (biến `DB_NAME=rsmart`,
   `SCHEMA_DIR=database/schema`).
+
+## 10. Lớp AI chạy trên Mac tại cửa hàng (cho Render + Atlas)
+
+Render không có ổ đĩa giữ lâu và không đủ RAM cho Python, nên lớp AI chạy trên Mac:
+
+```
+Mac 02:00:
+  lớp AI (Python) ──đọc, tài khoản rsmart_ai CHỈ ĐỌC──► Atlas
+        │
+        ▼
+  ai/outputs-atlas/*.json  (envelope, ghi nguyên tử như trước)
+        │  npm run ai-atlas (công cụ backend, tài khoản ghi rsmart_app)
+        ▼
+  Atlas › collection AI_ket_qua  ◄──đọc── máy chủ Render ──► màn AI trên web
+```
+
+- **Python không bao giờ ghi DB** (INV-01): gặp tài khoản có quyền ghi thì Python từ chối chạy.
+- Mỗi file envelope được đẩy lên nguyên văn (nén gzip), nên giữ đúng định dạng.
+- Web cập nhật trong vòng 30 giây sau khi đẩy.
+- Lịch sử đầu ra để theo dõi (`history/`) ở lại Mac.
+
+**Cài một lần:**
+
+1. Atlas › Database Access › Add New Database User:
+   - Tài khoản `rsmart_ai`.
+   - Mật khẩu: Autogenerate, rồi chép lại.
+   - Quyền: **Only read any database**.
+2. Trên Mac, lưu 2 chuỗi kết nối:
+   - Lệnh `cd backend && npm run ai-atlas:khoa`. Nhập ẩn; chuỗi lưu trong `backend/.env.local`, không commit.
+   - Chuỗi 1: `mongodb+srv://rsmart_ai:<mật khẩu>@cluster0.….mongodb.net/`.
+   - Chuỗi 2: chuỗi `rsmart_app`, đúng chuỗi đã dán vào Render.
+3. Thử ngay (dùng khi demo): `npm run ai-atlas`. Chạy khoảng 10–30 giây, in từng file "đã cập nhật".
+4. Hẹn giờ 02:00 hằng ngày: `npm run ai-atlas -- lich bat`.
+   - Xem trạng thái: `npm run ai-atlas -- lich trang-thai`.
+   - Tắt: `npm run ai-atlas -- lich tat`.
+   - Nhật ký: `~/Library/Logs/RSMart/ai-atlas.out.log`.
+
+**Lưu ý:**
+
+- Mac phải bật lúc 02:00. Nếu Mac đang ngủ, lượt chạy diễn ra khi Mac thức; nếu Mac tắt hẳn, lượt đó bị bỏ.
+- Muốn Mac tự thức dậy: `sudo pmset repeat wakeorpoweron MTWRFSU 01:58:00`.
+- Kết quả cũ hơn 36 giờ: web gắn cảnh báo "dữ liệu AI cũ" như trước.
+- Thứ Hai lệnh tự thêm bước huấn luyện lại (chỉ chạy khi đủ 90 ngày hóa đơn thật). Ép chạy bước này:
+  `npm run ai-atlas -- chay --huan-luyen`.
+- Đổi mật khẩu Atlas thì chạy lại `npm run ai-atlas:khoa`.
