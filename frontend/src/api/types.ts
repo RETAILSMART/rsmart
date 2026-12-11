@@ -1584,6 +1584,8 @@ export interface AiLuotChay {
   /** Giờ chạy hằng ngày (giờ VN) và lần chạy kế tiếp; null = máy chủ không bật hẹn giờ. */
   lichHangNgay: string | null
   lanChayTiepTheo: IsoInstant | null
+  /** Nơi chạy lớp AI: máy chủ này, hoặc máy tính tại cửa hàng (máy chủ Render không chạy Python — DMC-31). Thiếu = máy chủ. */
+  noiChay?: 'MAY_CHU' | 'MAY_CUA_HANG'
 }
 
 export interface AiChapNhan {

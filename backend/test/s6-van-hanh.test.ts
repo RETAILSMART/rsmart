@@ -146,6 +146,28 @@ describe('S6 — bộ chạy AI', () => {
     r.stop()
   })
 
+  it('máy chủ Render: AI chạy trên máy cửa hàng → báo lịch 02:00 + lần kế tiếp, không chạy Python', () => {
+    let goi = 0
+    const r = createAiRunner({
+      rootDir: '/x',
+      python: 'py',
+      aiOutputDir: '/o',
+      schedule: null,
+      tat: 'AI chạy trên máy cửa hàng',
+      lichMayCuaHang: '02:00',
+      now: () => new Date('2026-12-11T03:41:00Z'), // 10:41 giờ VN
+      spawnFn: () => (goi++, new FakeChild() as never),
+    })
+    expect(r.start('HANG_NGAY', 'ND001').batDau).toBe(false)
+    expect(goi).toBe(0)
+    expect(r.status()).toMatchObject({
+      noiChay: 'MAY_CUA_HANG',
+      lichHangNgay: '02:00',
+      lanChayTiepTheo: '2026-12-11T19:00:00.000Z', // 02:00 ngày 12/12 giờ VN
+    })
+    r.stop()
+  })
+
   it('hẹn giờ: báo lần chạy kế tiếp', () => {
     const r = createAiRunner({
       rootDir: '/x',

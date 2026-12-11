@@ -34,6 +34,8 @@ export interface AiRunnerOptions {
   schedule: string | null
   /** Lớp AI tắt trên máy chủ này (RSMART_AI=off — máy chủ ít RAM, ví dụ Render miễn phí): lý do hiện khi bấm "Chạy AI ngay". */
   tat?: string
+  /** Kèm `tat`: AI chạy trên máy tính tại cửa hàng theo lịch này ("HH:mm" giờ VN) — chỉ để hiển thị, máy chủ không chạy. */
+  lichMayCuaHang?: string
   spawnFn?: SpawnFn
   now?: () => Date
   log?: (msg: string) => void
@@ -79,7 +81,8 @@ export function createAiRunner(opts: AiRunnerOptions): AiRunner & { stop(): void
     ketThucLuc: null,
     thanhCong: null,
     thongBao: null,
-    lichHangNgay: opts.tat ? null : opts.schedule,
+    lichHangNgay: opts.tat ? (opts.lichMayCuaHang ?? null) : opts.schedule,
+    ...(opts.tat && opts.lichMayCuaHang ? { noiChay: 'MAY_CUA_HANG' as const } : {}),
     lanChayTiepTheo: null,
   }
   let job: DailyJob | null = null
@@ -166,7 +169,14 @@ export function createAiRunner(opts: AiRunnerOptions): AiRunner & { stop(): void
 
   return {
     start: (loai, nguoiChay) => start(loai, nguoiChay),
-    status: () => ({ ...state, lanChayTiepTheo: job ? job.nextAt() : null }),
+    status: () => ({
+      ...state,
+      lanChayTiepTheo: job
+        ? job.nextAt()
+        : opts.tat && opts.lichMayCuaHang
+          ? nextRunAt(opts.lichMayCuaHang, now()).toISOString()
+          : null,
+    }),
     stop: () => job?.stop(),
   }
 }

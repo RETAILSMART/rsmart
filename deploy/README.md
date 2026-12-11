@@ -180,7 +180,7 @@ là MongoDB Atlas gói M0 miễn phí. Neon không dùng được vì Neon là P
 | Giới hạn | Hệ quả |
 |---|---|
 | Máy ngủ sau 15 phút không có ai dùng | Lần mở đầu tiên chờ 30–60 giây. Muốn giữ máy luôn thức: tạo monitor HTTP trên uptimerobot.com gọi `https://<tên>.onrender.com/healthz` mỗi 5 phút. 750 giờ miễn phí / tháng đủ cho 1 dịch vụ chạy cả tháng |
-| RAM 512 MB | Render không chạy Python (`RSMART_AI=off`). Lớp AI chạy trên Mac tại cửa hàng lúc 02:00 (§10) rồi đẩy kết quả lên Atlas; màn AI trên web hiện kết quả đó. Nút "Chạy AI ngay" trên web chỉ ra lệnh chạy tay trên Mac |
+| RAM 512 MB | Render không chạy Python (`RSMART_AI=off`). Lớp AI chạy trên Mac tại cửa hàng lúc 02:00 (§10) rồi đẩy kết quả lên Atlas; màn AI trên web hiện kết quả đó. Màn AI › Vận hành AI hiện lịch "02:00 · trên máy tính tại cửa hàng" và lệnh chạy tay thay cho nút "Chạy AI ngay" |
 | Không có ổ đĩa giữ lâu | Bản sao lưu tự động lúc 01:30 mất khi máy khởi động lại hoặc deploy lại. **Mỗi tuần**: Thiết lập › Sao lưu › **Sao lưu ngay** → **Tải về** |
 | Atlas M0: 512 MB dữ liệu, không có sao lưu tự động | Đủ nhiều năm cho 1 cửa hàng (bản sao lưu hiện tại 228 KB). Bản tải về hằng tuần là bản sao lưu duy nhất |
 

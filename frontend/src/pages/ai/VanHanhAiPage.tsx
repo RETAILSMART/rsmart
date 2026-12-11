@@ -99,6 +99,8 @@ export function VanHanhAiPage() {
   const model = useDoiMoHinhDuBao()
   const d = q.data
   const t = (d?.theoDoi ?? null) as TheoDoi | null
+  /** Máy chủ không chạy Python (Render): AI chạy trên máy tại cửa hàng, kết quả đẩy lên DB (DMC-31). */
+  const mayCuaHang = d?.luotChay?.noiChay === 'MAY_CUA_HANG'
   const err = (e: unknown) => message.error(e instanceof Error ? e.message : String(e))
 
   const soSanh = (m: AiModuleDeXuat): string => {
@@ -141,7 +143,9 @@ export function VanHanhAiPage() {
                     )}
                   </Descriptions.Item>
                   <Descriptions.Item label="Chạy hằng ngày">
-                    {d.luotChay.lichHangNgay ? `${d.luotChay.lichHangNgay} (giờ VN)` : 'Chưa bật hẹn giờ'}
+                    {d.luotChay.lichHangNgay
+                      ? `${d.luotChay.lichHangNgay} (giờ VN)${mayCuaHang ? ' · trên máy tính tại cửa hàng' : ''}`
+                      : 'Chưa bật hẹn giờ'}
                   </Descriptions.Item>
                   <Descriptions.Item label="Lần kế tiếp">
                     {d.luotChay.lanChayTiepTheo ? <DateText instant={d.luotChay.lanChayTiepTheo} /> : '—'}
@@ -174,7 +178,20 @@ export function VanHanhAiPage() {
                     .join('')}
                 </Typography.Text>
               ) : null}
-              {canManage ? (
+              {canManage && mayCuaHang ? (
+                <Alert
+                  type="info"
+                  showIcon
+                  title="Máy chủ này không chạy AI — lớp AI chạy trên máy tính tại cửa hàng và tự đẩy kết quả lên đây."
+                  description={
+                    <>
+                      Chạy ngay (ví dụ khi demo): trên máy tính tại cửa hàng gõ{' '}
+                      <Typography.Text code>cd backend && npm run ai-atlas</Typography.Text> — khoảng 30 giây
+                      sau kết quả mới hiện ở các màn AI.
+                    </>
+                  }
+                />
+              ) : canManage ? (
                 <Flex gap={8} wrap>
                   <Button
                     type="primary"

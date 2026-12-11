@@ -25,6 +25,9 @@ const aiRunner = createAiRunner({
           'Muốn chạy ngay: trên máy cửa hàng gõ  cd backend && npm run ai-atlas'
         : 'Lớp AI đang tắt trên máy chủ này (không đủ bộ nhớ để chạy dự báo). Chạy AI cần máy chủ ≥ 2 GB RAM.'
       : undefined,
+  ...(process.env.RSMART_AI === 'off' && cfg.aiNguon === 'db'
+    ? { lichMayCuaHang: process.env.RSMART_AI_LICH_MAY_CUA_HANG ?? '02:00' }
+    : {}),
   log: (m) => console.log(m),
 })
 // Sao lưu MongoDB lúc cfg.backupSchedule (mặc định 01:30 giờ VN), mã hóa, chép ra ngoài (RSMART_BACKUP_SCHEDULE=off để tắt)
