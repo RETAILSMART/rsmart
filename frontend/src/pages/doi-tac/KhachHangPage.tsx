@@ -170,8 +170,7 @@ export function KhachHangFormDrawer({
         <button type="submit" hidden aria-hidden="true" />
       </Form>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        Dữ liệu cá nhân chỉ dùng cho bán hàng tại cửa hàng; khi xuất cho AI mã khách được ẩn danh (CLAUDE.md
-        §17).
+        Dữ liệu cá nhân chỉ dùng cho bán hàng tại cửa hàng; khi xuất cho AI mã khách được ẩn danh.
       </Typography.Text>
     </Drawer>
   )

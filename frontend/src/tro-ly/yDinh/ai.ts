@@ -12,11 +12,10 @@ import {
   KET_QUA_KM,
   LOAI_GIAM_GIA,
   MUC_CANH_BAO,
-  NHAN_LICH_SU,
-  PHUONG_PHAP_TEN,
   UU_TIEN_NHAP,
   loaiGiamGia,
 } from '../../pages/ai/aiLabels.ts'
+import { lyDoTamDung } from '../../pages/ai/aiThongDiep.ts'
 import type { Khoi, NguCanh, Tone, TraLoi, YDinh } from '../types.ts'
 import { khongMotMon, timSanPham } from './hangHoa.ts'
 
@@ -29,19 +28,20 @@ const TEN_MODULE: Record<AiModuleDeXuat, string> = {
   'AI-04': 'Đề xuất nhập hàng',
 }
 
-/** Dòng nguồn của kết quả AI: lúc chạy, dữ liệu tới ngày, mô phỏng, cũ. */
+/** Một dòng nguồn ngắn: cập nhật lúc nào, số bán tới ngày nào; nhãn số liệu ước tính / kết quả cũ (CLAUDE.md §0.8, INV-02). */
 function nguonAi(meta: AiEnvelopeMeta): Khoi[] {
   const out: Khoi[] = []
-  if (meta.isSynthetic) out.push({ loai: 'nhan', noiDung: 'Dữ liệu mô phỏng', tone: 'canh-bao' })
+  if (meta.isSynthetic) out.push({ loai: 'nhan', noiDung: 'Số liệu ước tính', tone: 'canh-bao' })
   if (meta.stale)
     out.push({
       loai: 'luu-y',
       tone: 'canh-bao',
-      noiDung: `Kết quả AI đã cũ hơn ${meta.soGioCanhBao} giờ — AI có thể chưa chạy lại. Xem AI › Vận hành AI.`,
+      noiDung: `Kết quả AI đã cũ (quá ${meta.soGioCanhBao} giờ chưa cập nhật).`,
     })
   out.push({
-    loai: 'van-ban',
-    noiDung: `AI chạy lúc ${formatInstant(meta.generatedAt)} · dữ liệu tới ${meta.dataAsOf ? formatLocalDate(meta.dataAsOf) : '—'}. AI chỉ đề xuất — người quản lý duyệt.`,
+    loai: 'nhan',
+    tone: 'trung-tinh',
+    noiDung: `Cập nhật ${formatInstant(meta.generatedAt)}${meta.dataAsOf ? ` · số bán tới ${formatLocalDate(meta.dataAsOf)}` : ''}`,
   })
   return out
 }
@@ -60,9 +60,11 @@ function chayNgam(ctx: NguCanh, moduleId: AiModuleDeXuat, cheDo: AiCheDoModule |
       }
 }
 
-/** Cảnh báo đầu tiên của envelope (vd. dữ liệu bán cũ hơn 2 ngày → không đề xuất — luật F-04). */
-const canhBaoDau = (meta: AiEnvelopeMeta): Khoi[] =>
-  meta.warnings[0] ? [{ loai: 'luu-y', noiDung: meta.warnings[0] }] : []
+/** Không có đề xuất vì số bán đã cũ → một câu giải thích dễ hiểu (không in cảnh báo kỹ thuật của lớp AI). */
+const canhBaoDau = (meta: AiEnvelopeMeta): Khoi[] => {
+  const lyDo = lyDoTamDung(meta)
+  return lyDo ? [{ loai: 'van-ban', noiDung: lyDo }] : []
+}
 
 // ---------------------------------------------------------------- AI-04 đề xuất nhập hàng
 const qtyNhap = (r: AiDeXuatNhap) =>
@@ -187,10 +189,6 @@ const giamGia: YDinh = {
           ghiChu: ds.length > 8 ? `… và ${ds.length - 8} mục khác.` : undefined,
         },
         ...(dau ? [{ loai: 'van-ban', noiDung: `Lý do (${dau.tenSanPham}): ${dau.reason}` } as Khoi] : []),
-        {
-          loai: 'luu-y',
-          noiDung: 'Giá sau giảm luôn giữ biên lãi tối thiểu và không vượt trần giảm của cửa hàng.',
-        },
         ...nguonAi(meta),
         lien,
       ],
@@ -249,7 +247,7 @@ const canhBao: YDinh = {
           c.runwayDays !== null ? `~${so(c.runwayDays)} ngày` : '—',
           c.stockoutProbability !== null ? phanTram(c.stockoutProbability) : '—',
         ]),
-        ghiChu: `"Khả năng hết" = xác suất hết hàng trước khi kịp nhập (theo dự báo AI).${het.meta.total ? ` ${het.meta.total} mặt hàng đã hết — hỏi "hàng nào đang hết?".` : ''}`,
+        ghiChu: `"Khả năng hết": hết trước khi kịp nhập hàng về.${het.meta.total ? ` ${het.meta.total} mặt hàng đã hết — hỏi "hàng nào đang hết?".` : ''}`,
       })
     else
       khoi.push({ loai: 'van-ban', noiDung: 'Không có mặt hàng nào có nguy cơ hết hàng trước khi kịp nhập.' })
@@ -280,8 +278,6 @@ const duBao: YDinh = {
     const kq = ctx.can('HANG_HOA_XEM') ? await timSanPham(ctx) : ({ loai: 'thieu-ten' } as const)
     if (kq.loai !== 'mot' && kq.loai !== 'thieu-ten') return khongMotMon(kq, (t) => `dự báo ${t}`, 'dự báo')
     const r = await ctx.api.aiDuBao(kq.loai === 'mot' ? kq.sp.maSKU : undefined)
-    const ten = PHUONG_PHAP_TEN[r.phuongPhap as keyof typeof PHUONG_PHAP_TEN] ?? r.phuongPhapTen
-    const ghiChu = `Phương pháp: ${ten} · lịch sử: ${NHAN_LICH_SU[r.nguonLichSu]}.`
     const lien: Khoi = { loai: 'lien-ket', muc: [{ nhan: 'Dự báo nhu cầu', duongDan: '/ai/du-bao' }] }
     if (kq.loai === 'mot') {
       const sku = r.sku
@@ -309,13 +305,13 @@ const duBao: YDinh = {
           },
           {
             loai: 'bang',
-            cot: [{ ten: 'Ngày' }, { ten: 'Dự báo', phai: true }, { ten: 'Mức cao (P90)', phai: true }],
+            cot: [{ ten: 'Ngày' }, { ten: 'Dự báo', phai: true }, { ten: 'Mức cao', phai: true }],
             dong: bay.map((d) => [
               formatLocalDate(d.ngay),
               so(d.expectedUnits),
               d.p90 !== null ? so(d.p90) : '—',
             ]),
-            ghiChu: `Mức cao: 90% khả năng bán không vượt số này. ${ghiChu}`,
+            ghiChu: 'Mức cao: 9/10 ngày bán không vượt số này.',
           },
           ...nguonAi(r.meta),
           lien,
@@ -346,7 +342,7 @@ const duBao: YDinh = {
               formatVnd(n.doanhThu7Ngay),
               n.thayDoiPct === null ? '—' : `${n.thayDoiPct >= 0 ? '+' : ''}${so(n.thayDoiPct)}%`,
             ]),
-          ghiChu: `${ghiChu} Hỏi "dự báo <tên hàng>" để xem từng mặt hàng.`,
+          ghiChu: 'Hỏi "dự báo <tên hàng>" để xem từng mặt hàng.',
         },
         ...nguonAi(r.meta),
         lien,
@@ -400,8 +396,7 @@ const hieuQuaKm: YDinh = {
               KET_QUA_KM[d.outcomeStatus]?.label ?? d.outcomeStatus,
               lai(d.netIncrementalGrossProfit ?? d.incrementalGrossProfit),
             ]),
-          ghiChu:
-            'Lãi ròng tăng thêm = lãi tăng so với khi không chạy khuyến mại − hàng khác bị bán chậm lại − khách mua dồn sớm − hàng tặng. "Chưa kết luận được" khi khoảng tin cậy 95% còn chứa 0.',
+          ghiChu: 'Lãi ròng: đã trừ hàng tặng và phần khách chỉ mua dồn sớm.',
         },
         ...nguonAi(meta),
         lien,

@@ -136,7 +136,7 @@ def classify_promotion_outcome(
     growth_tier = VolumeGrowthTier.UNDEFINED
     if sales_uplift_pct is None:
         growth_tier = VolumeGrowthTier.UNDEFINED
-        notes.append("Baseline bằng 0 hoặc không xác định; không thể tính phần trăm tăng trưởng sản lượng.")
+        notes.append("Trước KM gần như không bán nên không tính được % bán tăng.")
     elif sales_uplift_pct >= (cfg.SALES_UPLIFT_STRONG_THRESHOLD * 100.0 - 1e-5):
         growth_tier = VolumeGrowthTier.STRONG_GROWTH
     elif sales_uplift_pct >= (cfg.SALES_UPLIFT_TARGET_THRESHOLD * 100.0 - 1e-5):
@@ -149,8 +149,13 @@ def classify_promotion_outcome(
     # 4. Critical Financial Safety Override (Takes precedence over volume growth)
     if financial_safety != FinancialSafetyStatus.SAFE:
         notes.append(
-            f"CẢNH BÁO AN TOÀN VỐN: Chương trình vi phạm tiêu chí an toàn tài chính ({financial_safety.value}). "
-            f"Quyền phủ quyết an toàn vốn được áp dụng bất kể mức tăng trưởng sản lượng."
+            {
+                FinancialSafetyStatus.MARGIN_VIOLATION: "Chương trình làm lãi gộp xuống dưới mức tối thiểu",
+                FinancialSafetyStatus.DISCOUNT_CAP_VIOLATION: "Chương trình giảm quá mức giảm tối đa của cửa hàng",
+                FinancialSafetyStatus.LINE_LEVEL_VIOLATION: "Có mặt hàng bị giảm quá mức hoặc lãi dưới mức tối thiểu",
+                FinancialSafetyStatus.CRITICAL_DOUBLE_VIOLATION: "Chương trình vừa giảm quá mức vừa làm lãi dưới mức tối thiểu",
+            }.get(financial_safety, "Chương trình vi phạm an toàn vốn")
+            + " — không tính là hiệu quả dù bán tăng."
         )
         return growth_tier, PromotionOutcomeStatus.FINANCIAL_SAFETY_VIOLATION, notes
 
@@ -161,22 +166,21 @@ def classify_promotion_outcome(
             return growth_tier, PromotionOutcomeStatus.CLEARANCE_NOT_APPLICABLE, notes
         elif clearance_metrics.clearance_status == ClearanceStatus.SUCCESS:
             notes.append(
-                f"Giải phóng cận hạn thành công: Đạt tỷ lệ {clearance_metrics.clearance_rate_pct}% "
-                f"(>= ngưỡng {cfg.CLEARANCE_RATE_TARGET * 100}%)."
+                f"Giải phóng cận hạn thành công: bán được {clearance_metrics.clearance_rate_pct:g}% "
+                f"(mục tiêu ≥ {cfg.CLEARANCE_RATE_TARGET * 100:.0f}%)."
             )
             return growth_tier, PromotionOutcomeStatus.CLEARANCE_SUCCESS, notes
         else:
             notes.append(
-                f"Giải phóng cận hạn chưa đạt mục tiêu: Đạt {clearance_metrics.clearance_rate_pct}%, "
-                f"còn tồn {clearance_metrics.units_remaining_at_expiry} sản phẩm khi hết hạn."
+                f"Giải phóng cận hạn chưa đạt: bán được {clearance_metrics.clearance_rate_pct:g}%, "
+                f"còn {clearance_metrics.units_remaining_at_expiry:g} khi hết hạn."
             )
             return growth_tier, PromotionOutcomeStatus.CLEARANCE_PARTIAL_OR_FAILED, notes
 
     # 6. FIX-01: Zero Baseline Case (Baseline Q = 0)
     if sales_uplift_pct is None:
         notes.append(
-            "Thiếu cơ sở so sánh (Baseline = 0): Sản phẩm mới ra mắt hoặc không có lịch sử bán trước đó. "
-            "Không thể kết luận hiệu quả hay kém hiệu quả tương đối."
+            "Không có số bán trước KM để so sánh (hàng mới) — chưa kết luận được."
         )
         return growth_tier, PromotionOutcomeStatus.INSUFFICIENT_BASELINE, notes
 
@@ -187,10 +191,10 @@ def classify_promotion_outcome(
             notes.append("Tăng trưởng mạnh mẽ cả về sản lượng và lợi nhuận gộp.")
             return growth_tier, PromotionOutcomeStatus.HIGHLY_EFFECTIVE, notes
         elif incremental_gp == 0:
-            notes.append("Sản lượng tăng mạnh nhưng không gia tăng thêm lợi nhuận gộp (Incremental GP = 0).")
+            notes.append("Bán tăng mạnh nhưng không có thêm lãi gộp.")
             return growth_tier, PromotionOutcomeStatus.VOLUME_GROWTH_NO_PROFIT_GAIN, notes
         else:  # incremental_gp < 0
-            notes.append("Bẫy pha loãng lợi nhuận: Sản lượng tăng mạnh nhưng lợi nhuận gộp tạo thêm bị âm.")
+            notes.append("Bán tăng mạnh nhưng lãi gộp tăng thêm bị âm (giảm giá ăn hết lãi).")
             return growth_tier, PromotionOutcomeStatus.MARGIN_DILUTION_TRAP, notes
 
     # Case 7.2: Target met 15% <= uplift < 20%

@@ -93,8 +93,8 @@ def evaluate_existing_promotion(
             # Ambiguity: multiple matching promotions with equal top priority
             promo_ids = ", ".join(p.get("maKhuyenMai", "") for p in top_promos)
             return None, (
-                f"Xung đột khuyến mãi: Có {len(top_promos)} chương trình cùng áp dụng ({promo_ids}) "
-                f"với mức ưu tiên bằng nhau ({max_prio}) mà không đủ căn cứ xác định ưu tiên."
+                f"Xung đột khuyến mãi: {len(top_promos)} chương trình cùng áp dụng ({promo_ids}) với cùng mức ưu tiên — "
+                f"cần chọn một chương trình."
             )
 
         selected_km = top_promos[0]
@@ -115,10 +115,10 @@ def evaluate_existing_promotion(
         if original_price > 0:
             discount_rate = fixed_amt / original_price
         else:
-            return None, "Giá bán hiện tại không hợp lệ (<= 0) khi áp dụng khuyến mãi giảm tiền cố định."
+            return None, "Giá bán hiện tại chưa hợp lệ nên không áp được khuyến mãi giảm tiền."
     else:
         # Unknown promotion calculation rule
-        return None, f"Chưa hỗ trợ định dạng khuyến mãi loại '{promo_type}'."
+        return None, "Loại khuyến mãi này chưa được AI hỗ trợ."
 
     allows_stacking = bool(selected_km.get("choPhepCongDon", False))
     priority = int(selected_km.get("uuTienApDung", 0) or 0)
@@ -139,7 +139,7 @@ def evaluate_existing_promotion(
     if discount_rate > cfg.MAX_DISCOUNT_RATE:
         return promo_info, (
             f"Khuyến mãi hiện hành '{promo_info.promo_id}' ({promo_info.promo_name}) "
-            f"có tỷ lệ giảm {discount_rate*100:.1f}% vượt quá mức trần cấu hình {cfg.MAX_DISCOUNT_RATE*100:.0f}%."
+            f"giảm {discount_rate*100:.0f}%, vượt mức giảm tối đa {cfg.MAX_DISCOUNT_RATE*100:.0f}% của cửa hàng."
         )
 
     # 2. Does it cause gross margin to drop below minimum 5%?
@@ -153,7 +153,7 @@ def evaluate_existing_promotion(
     if promo_margin < cfg.MIN_GROSS_MARGIN:
         return promo_info, (
             f"Khuyến mãi hiện hành '{promo_info.promo_id}' ({promo_info.promo_name}) "
-            f"khiến biên lợi nhuận gộp tụt xuống {promo_margin*100:.2f}% (< {cfg.MIN_GROSS_MARGIN*100:.0f}%)."
+            f"khiến lãi gộp chỉ còn {promo_margin*100:.1f}% (dưới mức tối thiểu {cfg.MIN_GROSS_MARGIN*100:.0f}%)."
         )
 
     return promo_info, None

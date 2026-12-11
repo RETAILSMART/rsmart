@@ -148,7 +148,7 @@ test('Trợ lý C2 — số liệu kinh doanh và AI: doanh thu, lợi nhuận, 
 
   const duBao = await hoi(page, 'dự báo coca lon 330ml tuần tới')
   await expect(duBao).toContainText('Nước ngọt có gas Coca-Cola lon 330ml')
-  await expect(duBao).toContainText('Mức cao (P90)')
+  await expect(duBao).toContainText('Mức cao')
   await shot(page, 'tro-ly-11-du-bao')
   expect(errors).toEqual([])
 })

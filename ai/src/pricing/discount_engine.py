@@ -187,6 +187,11 @@ def _vnd(x: float) -> str:
     return f"{x:,.0f}đ".replace(",", ".")
 
 
+def _pct(x: float) -> str:
+    """0,125 → "12,5%"; 0,15 → "15%" (dấu thập phân kiểu Việt)."""
+    return f"{x * 100:.1f}".rstrip("0").rstrip(".").replace(".", ",") + "%"
+
+
 def analyze_batch_discount(
     batch: NearExpiryBatch,
     allocated_demand: float,
@@ -237,27 +242,27 @@ def analyze_batch_discount(
 
     # 1. Validation exclusions
     if batch.status != "HOAT_DONG":
-        return make_excluded(DiscountStatus.DAMAGED_EXCLUDED, f"Lô hàng có trạng thái không bán được ({batch.status}).")
+        return make_excluded(DiscountStatus.DAMAGED_EXCLUDED, "Lô hàng đang ở trạng thái không bán được.")
 
     if not batch.is_active_product:
-        return make_excluded(DiscountStatus.DISCONTINUED_PRODUCT, "Sản phẩm đã ngừng kinh doanh trên toàn hệ thống.")
+        return make_excluded(DiscountStatus.DISCONTINUED_PRODUCT, "Mặt hàng đã ngừng kinh doanh.")
 
     if days_left <= 0:
-        return make_excluded(DiscountStatus.EXPIRED_EXCLUDED, f"Lô hàng đã hết hạn sử dụng ({days_left} ngày).")
+        return make_excluded(DiscountStatus.EXPIRED_EXCLUDED, "Lô hàng đã hết hạn sử dụng.")
 
     if not (cfg.NEAR_EXPIRY_MIN_DAYS <= days_left <= cfg.NEAR_EXPIRY_MAX_DAYS):
         return make_excluded(
             DiscountStatus.OUT_OF_RANGE_EXCLUDED,
-            f"HSD còn {days_left} ngày, nằm ngoài khoảng theo dõi cận hạn (1-7 ngày)."
+            f"Còn hạn {days_left} ngày — chưa tới diện cận hạn ({cfg.NEAR_EXPIRY_MIN_DAYS}–{cfg.NEAR_EXPIRY_MAX_DAYS} ngày)."
         )
 
     if batch.quantity <= 0:
-        return make_excluded(DiscountStatus.ZERO_STOCK_EXCLUDED, "Số lượng tồn của lô hàng bằng 0.")
+        return make_excluded(DiscountStatus.ZERO_STOCK_EXCLUDED, "Lô hàng đã hết.")
 
     if batch.original_price <= 0 or batch.unit_cost <= 0:
         return make_excluded(
             DiscountStatus.INSUFFICIENT_DATA,
-            f"Dữ liệu giá không hợp lệ: Giá bán={batch.original_price}, Giá vốn={batch.unit_cost}."
+            f"Giá bán / giá vốn chưa hợp lệ ({_vnd(batch.original_price)} / {_vnd(batch.unit_cost)}) — kiểm tra ở Hàng hóa."
         )
 
     # 2. Financial feasibility: max safe discount
@@ -271,8 +276,8 @@ def analyze_batch_discount(
     if max_safe <= 0.0:
         return make_excluded(
             DiscountStatus.NO_SAFE_DISCOUNT,
-            f"Biên lợi nhuận gốc không đủ 5% (Giá bán={batch.original_price:,.0f}, Giá vốn={batch.unit_cost:,.0f}). "
-            f"Không có mức giảm dương nào đảm bảo điều kiện lợi nhuận tối thiểu.",
+            f"Lãi gốc dưới {_pct(cfg.MIN_GROSS_MARGIN)} (giá bán {_vnd(batch.original_price)}, giá vốn "
+            f"{_vnd(batch.unit_cost)}) — không giảm thêm được.",
             risk="HIGH",
         )
 
@@ -310,60 +315,53 @@ def analyze_batch_discount(
         if golden_hour and gh_qty < 0.5:
             heuristic_discount, base_status = 0.0, DiscountStatus.NO_DISCOUNT_NEEDED
             base_reason = (
-                f"Ngày bán cuối: dự kiến bán hết trước {cfg.GOLDEN_HOUR_START} (tồn {batch.quantity:g}, nhu cầu cả ngày "
-                f"{golden_hour['dailyMean']:.1f}) — chưa cần giảm giờ vàng."
+                f"Ngày bán cuối: dự kiến bán hết trước {cfg.GOLDEN_HOUR_START} — chưa cần giảm giờ vàng."
             )
         else:
             opt = optimize_lot(qty, mu, var, batch.original_price, batch.unit_cost, elasticity, max_safe, newer_stock)
             b0, b = opt.base, opt.best
             heuristic_discount = b.discount
             base_status = DiscountStatus.SUGGESTED if b.discount > 0 else DiscountStatus.NO_DISCOUNT_NEEDED
-            scope = (f"khung {cfg.GOLDEN_HOUR_START}–{cfg.GOLDEN_HOUR_END} ngày bán cuối (còn ~{qty:.1f} lúc "
-                     f"{cfg.GOLDEN_HOUR_START}, nhu cầu khung giờ {mu:.1f})" if golden_hour
-                     else f"{days_left} ngày còn lại (nhu cầu dành cho lô {mu:.1f})")
-            eps = f"độ co giãn {elasticity.value:g} ({'số tham khảo theo nhóm' if elasticity.weight == 0 else 'đo trên hóa đơn'})"
+            scope = (f"khung {cfg.GOLDEN_HOUR_START}–{cfg.GOLDEN_HOUR_END} ngày bán cuối" if golden_hour
+                     else f"{days_left} ngày còn hạn")
             if b.discount > 0:
                 base_reason = (
-                    f"Không giảm: bán kỳ vọng {b0.expected_sold:.1f}/{qty:.1f}, dự kiến hủy {b0.expected_left:.1f}. "
-                    f"Giảm {b.discount*100:.1f}% trong {scope}: bán {b.expected_sold:.1f}, hủy {b.expected_left:.1f}, "
-                    f"doanh thu thu hồi {'+' if b.objective >= b0.objective else ''}{_vnd(b.objective - b0.objective)}"
-                    f"{' (đã trừ ăn mòn lô mới ' + _vnd(b.cannibalization) + ')' if b.cannibalization else ''}; {eps}."
+                    f"Giữ giá: dự kiến bán {b0.expected_sold:.0f}/{qty:.0f}, phải hủy {b0.expected_left:.0f}. "
+                    f"Giảm {_pct(b.discount)} trong {scope}: bán {b.expected_sold:.0f}, hủy {b.expected_left:.0f}, "
+                    f"thu về {'thêm ' if b.objective >= b0.objective else ''}{_vnd(abs(b.objective - b0.objective))}"
+                    f"{' (đã trừ phần lô mới bán chậm lại)' if b.cannibalization else ''}."
                 )
             elif b0.expected_left > 0.5:
                 base_reason = (
-                    f"Giảm giá không thu hồi thêm được: trong {scope} bán kỳ vọng {b0.expected_sold:.1f}/{qty:.1f}, "
-                    f"dự kiến hủy {b0.expected_left:.1f}"
-                    f"{' (không có nhu cầu dự báo cho lô)' if mu <= 0 else ''} — cân nhắc xuất hủy / chuyển dùng; {eps}."
+                    f"Giảm giá cũng không bán thêm được: trong {scope} dự kiến bán {b0.expected_sold:.0f}/{qty:.0f}, "
+                    f"phải hủy {b0.expected_left:.0f} — cân nhắc xuất hủy / dùng nội bộ."
                 )
             else:
-                base_reason = f"Không cần giảm: trong {scope} dự kiến bán hết ({b0.expected_sold:.1f}/{qty:.1f}); {eps}."
+                base_reason = f"Không cần giảm: dự kiến bán hết trong {scope}."
             if b.expected_left > 0.5 and b.discount > 0:
-                base_reason += (
-                    f" Ở mức giảm này vẫn dự kiến hủy {b.expected_left:.1f} sản phẩm (không giảm dưới sàn biên lãi "
-                    f"{cfg.MIN_GROSS_MARGIN*100:.0f}%)."
-                )
+                base_reason += f" Vẫn có thể phải hủy khoảng {b.expected_left:.0f} (không giảm sâu hơn để còn lãi)."
     elif ipr <= cfg.IPR_LOW_THRESHOLD:
         heuristic_discount = 0.0
         risk_level = "LOW"
         base_status = DiscountStatus.NO_DISCOUNT_NEEDED
-        base_reason = f"Nhu cầu dự kiến ({allocated_demand:.1f}) đủ hấp thụ lượng tồn ({batch.quantity:.0f}) trước HSD (IPR = {ipr:.2f} <= {cfg.IPR_LOW_THRESHOLD:.2f})."
+        base_reason = f"Dự kiến bán hết {batch.quantity:.0f} trước hạn — chưa cần giảm."
     elif ipr <= cfg.IPR_MEDIUM_THRESHOLD:
         heuristic_discount = min(max_safe, 0.10)
         risk_level = "MEDIUM"
         base_status = DiscountStatus.SUGGESTED
-        base_reason = f"Nguy cơ tồn đọng nhẹ (IPR = {ipr:.2f}). Đề xuất mức giảm kích cầu 10% (trong trần an toàn {max_safe*100:.1f}%)."
+        base_reason = f"Có thể còn tồn khi tới hạn — đề xuất giảm {_pct(heuristic_discount)}."
     elif ipr <= cfg.IPR_HIGH_THRESHOLD:
         target_rate = 0.20 if days_left <= 3 else 0.15
         heuristic_discount = min(max_safe, target_rate)
         risk_level = "HIGH"
         base_status = DiscountStatus.SUGGESTED
-        base_reason = f"Nguy cơ tồn đọng cao (IPR = {ipr:.2f}, còn {days_left} ngày). Đề xuất mức giảm {target_rate*100:.0f}% (trong trần an toàn {max_safe*100:.1f}%)."
+        base_reason = f"Nhiều khả năng còn tồn khi tới hạn (còn {days_left} ngày) — đề xuất giảm {_pct(heuristic_discount)}."
     else:
         # Critical risk: apply max safe discount
         heuristic_discount = max_safe
         risk_level = "CRITICAL"
         base_status = DiscountStatus.SUGGESTED
-        base_reason = f"Nguy cơ tồn đọng rất nghiêm trọng (IPR = {ipr:.2f}). Đề xuất áp dụng trần giảm giá an toàn vốn ({max_safe*100:.1f}%)."
+        base_reason = f"Khó bán hết trước hạn — đề xuất giảm mức cao nhất mà vẫn còn lãi ({_pct(max_safe)})."
 
     # 5. Integrate with active promotion if applicable
     final_target_discount = heuristic_discount
@@ -376,22 +374,22 @@ def analyze_batch_discount(
                 final_target_discount = promo_info.discount_rate
                 base_status = DiscountStatus.PROMOTION_ALREADY_ACTIVE
                 base_reason = (
-                    f"Đang áp dụng khuyến mãi '{promo_info.promo_id}' ({promo_info.discount_rate*100:.1f}%, không cộng dồn), "
-                    f"đã bao phủ hoặc vượt mức đề xuất cận hạn ({heuristic_discount*100:.1f}%). Giữ nguyên khuyến mãi."
+                    f"Đang có khuyến mãi '{promo_info.promo_id}' giảm {_pct(promo_info.discount_rate)}, bằng hoặc cao hơn mức "
+                    f"cần ({_pct(heuristic_discount)}) — giữ nguyên."
                 )
             else:
                 final_target_discount = heuristic_discount
                 base_reason += (
-                    f" [Lưu ý: Đang có KM '{promo_info.promo_id}' {promo_info.discount_rate*100:.1f}% không cộng dồn. "
-                    f"Đề xuất nâng lên {heuristic_discount*100:.1f}% theo diện cận hạn, cần Admin duyệt thay thế]."
+                    f" Đang có KM '{promo_info.promo_id}' giảm {_pct(promo_info.discount_rate)} (không cộng dồn) — duyệt đề xuất "
+                    f"này sẽ thay bằng mức {_pct(heuristic_discount)}."
                 )
         else:
             combined = min(max_safe, cfg.MAX_DISCOUNT_RATE, promo_info.discount_rate + heuristic_discount)
             add_rate = combined - promo_info.discount_rate
             final_target_discount = combined
             base_reason = (
-                f"Cộng dồn KM '{promo_info.promo_id}' ({promo_info.discount_rate*100:.1f}%) với ưu đãi cận hạn {add_rate*100:.1f}%. "
-                f"Tổng mức giảm {combined*100:.1f}% (khống chế trong trần an toàn {max_safe*100:.1f}%)."
+                f"Cộng thêm {_pct(add_rate)} vào KM '{promo_info.promo_id}' đang giảm {_pct(promo_info.discount_rate)} — "
+                f"tổng giảm {_pct(combined)}."
             )
 
     # 6. Apply safe VND rounding
@@ -515,12 +513,11 @@ def analyze_slow_moving(
 
     if original_price <= 0 or unit_cost <= 0:
         return rec(DiscountStatus.INSUFFICIENT_DATA,
-                   f"Dữ liệu giá không hợp lệ: Giá bán={original_price}, Giá vốn={unit_cost}.", approval="KHONG_AP_DUNG")
+                   f"Giá bán / giá vốn chưa hợp lệ ({_vnd(original_price)} / {_vnd(unit_cost)}) — kiểm tra ở Hàng hóa.", approval="KHONG_AP_DUNG")
     max_safe = calculate_max_safe_discount(original_price, unit_cost, cfg.MIN_GROSS_MARGIN, cfg.MAX_DISCOUNT_RATE)
     if max_safe <= 0:
         return rec(DiscountStatus.NO_SAFE_DISCOUNT,
-                   f"Tồn chậm nhưng biên gốc {margin0*100:.1f}% không đủ để giảm mà vẫn giữ sàn "
-                   f"{cfg.MIN_GROSS_MARGIN*100:.0f}% — cân nhắc ngừng nhập.", risk="HIGH", approval="KHONG_AP_DUNG")
+                   f"Tồn chậm nhưng lãi gốc chỉ {_pct(margin0)}, giảm nữa là hết lãi — cân nhắc ngừng nhập.", risk="HIGH", approval="KHONG_AP_DUNG")
     promo_info, conflict = evaluate_existing_promotion(sku, category, current_date, original_price, unit_cost, promotions_data)
     if conflict:
         return rec(DiscountStatus.PROMOTION_CONFLICT, conflict, risk="HIGH", approval="KHONG_AP_DUNG", max_safe=max_safe)
@@ -532,17 +529,16 @@ def analyze_slow_moving(
                                                        cfg.MIN_GROSS_MARGIN, cfg.MAX_DISCOUNT_RATE)
         if promo_info and promo_info.discount_rate >= eff:
             return rec(DiscountStatus.PROMOTION_ALREADY_ACTIVE,
-                       f"Tồn đọng {days_since_last_sale} ngày; đang có KM '{promo_info.promo_id}' "
-                       f"{promo_info.discount_rate*100:.1f}% — giữ nguyên, theo dõi.", approval="KHONG_AP_DUNG",
+                       f"{days_since_last_sale} ngày không bán được; đang có KM '{promo_info.promo_id}' giảm "
+                       f"{_pct(promo_info.discount_rate)} — giữ nguyên, theo dõi.", approval="KHONG_AP_DUNG",
                        max_safe=max_safe)
         return rec(DiscountStatus.SUGGESTED,
-                   f"Tồn đọng: {days_since_last_sale} ngày không bán được, còn {available_qty:g}. Không đo được nhu cầu "
-                   f"nên chưa ước lượng được hiệu quả — đề xuất THỬ giảm {eff*100:.1f}% trong {days} ngày (AI-05 sẽ đo "
-                   f"lại), giải phóng tối đa {_vnd(available_qty * unit_cost)} vốn nếu bán hết.",
+                   f"Tồn đọng: {days_since_last_sale} ngày không bán được, còn {available_qty:g}. Đề xuất thử giảm {_pct(eff)} "
+                   f"trong {days} ngày rồi xem kết quả; bán hết thu về {_vnd(available_qty * unit_cost)} vốn.",
                    discount=eff, price=price, risk="HIGH", max_safe=max_safe, method="TRIAL")
 
     if mu <= 0:
-        return rec(DiscountStatus.INSUFFICIENT_DATA, "Không có dự báo nhu cầu cho mặt hàng.", approval="KHONG_AP_DUNG",
+        return rec(DiscountStatus.INSUFFICIENT_DATA, "Chưa có dự báo sức bán cho mặt hàng này.", approval="KHONG_AP_DUNG",
                    max_safe=max_safe)
     var = daily_var if daily_var and daily_var > 0 else mu
     opt = optimize_slow_moving(available_qty, mu, var, original_price, unit_cost, elasticity, max_safe)
@@ -557,23 +553,22 @@ def analyze_slow_moving(
     )
     risk = "HIGH" if runway0 and runway0 > 2 * cfg.SLOW_MOVING_RUNWAY_DAYS else "MEDIUM"
     if b.discount <= 0:
-        why = ("giảm giá trong trần an toàn không làm bán thêm đáng kể" if r_after > cfg.SLOW_MOVING_TARGET_RUNWAY_DAYS
-               else "tự bán về mức mục tiêu")
+        why = ("giảm giá cũng không bán thêm được đáng kể" if r_after > cfg.SLOW_MOVING_TARGET_RUNWAY_DAYS
+               else "không giảm vẫn tự bán bớt được")
         return rec(DiscountStatus.NO_DISCOUNT_NEEDED,
-                   f"Tồn chậm (đủ bán {runway0:.0f} ngày): {why} — chưa đề xuất giảm; cân nhắc ngừng / giảm nhập.",
+                   f"Tồn chậm (đủ bán {runway0:.0f} ngày): {why} — chưa cần giảm; cân nhắc nhập ít lại.",
                    risk=risk, approval="KHONG_AP_DUNG", **common)
     if promo_info and promo_info.discount_rate >= b.discount:
         return rec(DiscountStatus.PROMOTION_ALREADY_ACTIVE,
-                   f"Tồn chậm (đủ bán {runway0:.0f} ngày); đang có KM '{promo_info.promo_id}' "
-                   f"{promo_info.discount_rate*100:.1f}% ≥ mức cần — giữ nguyên.", risk=risk, approval="KHONG_AP_DUNG",
+                   f"Tồn chậm (đủ bán {runway0:.0f} ngày); đang có KM '{promo_info.promo_id}' giảm "
+                   f"{_pct(promo_info.discount_rate)}, đủ rồi — giữ nguyên.", risk=risk, approval="KHONG_AP_DUNG",
                    **common)
     reach = r_after <= cfg.SLOW_MOVING_TARGET_RUNWAY_DAYS
+    gp = common["expected_gross_profit_impact"]
     reason = (
-        f"Tồn chậm: còn {available_qty:g}, đủ bán {runway0:.0f} ngày. Giảm {b.discount*100:.1f}% trong {days} ngày: bán "
-        f"{b.expected_sold:.1f} thay vì {b0.expected_sold:.1f}, còn đủ bán ~{r_after:.0f} ngày"
-        f"{'' if reach else ' (chưa về ' + str(cfg.SLOW_MOVING_TARGET_RUNWAY_DAYS) + ' ngày ở trần an toàn)'}; "
-        f"giải phóng thêm {_vnd(common['freed_capital_vnd'])} vốn, lãi gộp trong kỳ "
-        f"{'+' if common['expected_gross_profit_impact'] >= 0 else ''}{_vnd(common['expected_gross_profit_impact'])}; "
-        f"độ co giãn {elasticity.value:g} ({'số tham khảo theo nhóm' if elasticity.weight == 0 else 'đo trên hóa đơn'})."
+        f"Tồn chậm: còn {available_qty:g}, đủ bán {runway0:.0f} ngày. Giảm {_pct(b.discount)} trong {days} ngày: bán "
+        f"{b.expected_sold:.0f} thay vì {b0.expected_sold:.0f}, còn đủ bán khoảng {r_after:.0f} ngày"
+        f"{'' if reach else ' (giảm mức cao nhất vẫn chưa về ' + str(cfg.SLOW_MOVING_TARGET_RUNWAY_DAYS) + ' ngày)'}; "
+        f"thu về thêm {_vnd(common['freed_capital_vnd'])} vốn, lãi gộp {'tăng' if gp >= 0 else 'giảm'} {_vnd(abs(gp))}."
     )
     return rec(DiscountStatus.SUGGESTED, reason, discount=b.discount, price=b.price, risk=risk, **common)

@@ -80,7 +80,7 @@ describe('thongDiepAi', () => {
         warnings: ['Dữ liệu bán hàng dừng ở 2026-08-31, cũ hơn ngày đánh giá 73 ngày (tối đa 2) (F-04).'],
       }),
     )
-    expect(t[0]?.noiDung).toMatch(/Số bán chỉ có tới ngày 31\/08\/2026/)
+    expect(t[0]?.noiDung).toMatch(/Từ sau ngày 31\/08\/2026 chưa có hóa đơn bán nào/)
     expect(thongDiepAi(meta({ moduleId: 'AI-02', warnings: ['một câu lạ'] }))).toEqual([])
   })
 })

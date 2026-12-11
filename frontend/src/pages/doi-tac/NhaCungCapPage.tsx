@@ -259,7 +259,7 @@ function NccSanPhamModal({
           </Form.Item>
         </Flex>
         <Flex gap={12}>
-          <Form.Item name="moq" label="Đặt tối thiểu (MOQ, đơn vị cơ bản)" style={{ flex: 1 }}>
+          <Form.Item name="moq" label="Đặt tối thiểu (đơn vị cơ bản)" style={{ flex: 1 }}>
             <QtyInput placeholder="Chưa biết" />
           </Form.Item>
           <Form.Item name="quyCachDongGoi" label="Bội số đóng gói" style={{ flex: 1 }}>
@@ -287,8 +287,8 @@ function NccSanPhamModal({
         </Form.Item>
       </Form>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        Các thông số này là đầu vào của AI đề xuất nhập hàng (AI-04). Lead time "đo từ phiếu nhập" do hệ thống
-        tự tính.
+        Các thông số này là đầu vào của AI đề xuất nhập hàng. Thời gian giao hàng "đo từ phiếu nhập" do hệ
+        thống tự tính.
       </Typography.Text>
     </Modal>
   )
@@ -323,7 +323,7 @@ function NccSanPhamTab({ ncc }: { ncc: NhaCungCap }) {
         ]
       : []),
     {
-      title: 'MOQ',
+      title: 'Đặt tối thiểu',
       dataIndex: 'moq',
       width: 80,
       align: 'right',
@@ -377,8 +377,8 @@ function NccSanPhamTab({ ncc }: { ncc: NhaCungCap }) {
     <Flex vertical gap={8}>
       <Flex justify="space-between" align="center">
         <Typography.Text type="secondary">
-          {q.data?.length ?? 0} mặt hàng · MOQ / quy cách / lịch giao chưa nhập thì AI coi là "chưa biết",
-          thời gian giao ước lượng theo nhóm hàng.
+          {q.data?.length ?? 0} mặt hàng · số lượng tối thiểu / quy cách / lịch giao chưa nhập thì AI coi là
+          "chưa biết", thời gian giao ước lượng theo nhóm hàng.
         </Typography.Text>
         <Button size="small" icon={<PlusOutlined />} onClick={() => setEditing(null)}>
           Thêm hàng
@@ -806,7 +806,7 @@ export function NhaCungCapListPage() {
         meta?.tongHop.coDuLieuMoPhong ? (
           <ProvenanceBanner
             isSynthetic
-            message="Nhà cung cấp mô phỏng — tên theo nhóm hàng chủ lực; MOQ, lịch giao chưa biết, lead time ước lượng."
+            message="Nhà cung cấp mô phỏng — tên theo nhóm hàng chủ lực; số lượng tối thiểu, lịch giao chưa biết, thời gian giao hàng ước lượng."
           />
         ) : null
       }

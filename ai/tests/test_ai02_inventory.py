@@ -251,7 +251,7 @@ class TestAI02Inventory(unittest.TestCase):
 
         # Stockout occurs on day 4 or 5, lead time is 5 days -> Alert level STOCKOUT_RISK
         self.assertIn(res.alert_level, [AlertLevel.STOCKOUT_RISK, AlertLevel.LOW_STOCK])
-        self.assertIn("Lead Time", res.risk_reason)
+        self.assertIn("Hàng về mất 5 ngày", res.risk_reason)
 
     # 8. Insufficient forecast data
     def test_case_08_insufficient_forecast_data(self):

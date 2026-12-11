@@ -210,9 +210,9 @@ describe('Trợ lý — AI (envelope chỉ đọc)', () => {
     const n = r.data.flatMap((g) => g.records).length
     const kq = await hoi('nên nhập hàng gì', env)
     expect(kq.yDinh).toBe('ai-nhap-hang')
-    expect(chu(kq)).toMatch(/AI chạy lúc/)
+    expect(chu(kq)).toMatch(/Cập nhật .* · số bán tới/)
     if (n) expect(chu(kq)).toContain(`**${n}** mặt hàng`)
-    if (r.meta.envelope.isSynthetic) expect(chu(kq)).toContain('Dữ liệu mô phỏng')
+    if (r.meta.envelope.isSynthetic) expect(chu(kq)).toContain('Số liệu ước tính')
   })
 
   it('đề xuất giảm giá, cảnh báo tồn, hiệu quả KM, vận hành AI trả lời không lỗi', async () => {
@@ -226,6 +226,10 @@ describe('Trợ lý — AI (envelope chỉ đọc)', () => {
       const kq = await hoi(c, env)
       expect(kq.yDinh, c).toBe(id)
       expect(chu(kq), c).not.toMatch(/Chưa lấy được số liệu|Có lỗi/)
+      // Trả lời ngắn, lời thường — không lộ cảnh báo kỹ thuật của lớp AI (chủ dự án yêu cầu 11/12/2026)
+      expect(chu(kq), c).not.toMatch(
+        /\b(R10-\d+|F-\d{2}|INV-\d{2})\b|Cau_hinh@|RSMART_MONGO|CHO_PHE_DUYET|P90|AI chỉ đề xuất/,
+      )
     }
     const cb = await troLyApi.aiCanhBao({ mucDo: 'STOCKOUT_RISK', pageSize: 1 })
     expect(chu(await hoi('rủi ro hết hàng', env))).toContain(

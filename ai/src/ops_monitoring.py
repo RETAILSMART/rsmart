@@ -301,22 +301,20 @@ def build_monitoring(snap, history, eval_date: date, out_dir: Optional[Path] = N
     for k, v in (dr.get("features") or {}).items():
         if v["level"] == "LON":
             alerts.append({"code": "AI_DATA_DRIFT", "level": "CAO", "feature": k,
-                           "message": f"Dữ liệu bán 28 ngày gần nhất lệch lớn so với trước đó ({k}, PSI {v['psi']:.2f}) — "
-                                      "dự báo có thể kém chính xác, nên xem lại."})
+                           "message": "Số bán 28 ngày gần đây khác hẳn trước đó — dự báo có thể kém chính xác, nên xem lại."})
     scored = [w for w in weekly if w["wape"] is not None]
     if len(scored) >= 5:
         prev = float(np.median([w["wape"] for w in scored[-5:-1]]))
         last = scored[-1]["wape"]
         if prev > 0 and last > WAPE_SPIKE_RATIO * prev:
             alerts.append({"code": "AI_FORECAST_ERROR_SPIKE", "level": "CAO",
-                           "message": f"Sai số dự báo tuần {scored[-1]['week']} là {last:.1f}% (4 tuần trước trung vị "
-                                      f"{prev:.1f}%) — kiểm tra dữ liệu bán / sự kiện bất thường."})
+                           "message": f"Dự báo tuần {scored[-1]['week']} lệch nhiều hơn hẳn các tuần trước — kiểm tra số bán / sự kiện bất thường."})
     if shadow["AI-02"]["gatePassed"]:
         alerts.append({"code": "AI02_SHADOW_READY", "level": "THONG_TIN",
-                       "message": "Cảnh báo tồn kho (chạy ngầm) đã đạt điều kiện §16.3 trên dữ liệu thật — có thể bật hiện."})
+                       "message": "Cảnh báo tồn kho (đang chạy ngầm) đã đủ chính xác trên số bán thật — có thể bật cho mọi người xem."})
     if (retrain.get("candidate") or {}).get("eligible"):
         alerts.append({"code": "AI_MODEL_CANDIDATE_READY", "level": "THONG_TIN",
-                       "message": "Mô hình huấn luyện lại tốt hơn mô hình đang dùng trên ≥ 8 tuần — quản lý có thể bật."})
+                       "message": "Mô hình dự báo mới tốt hơn mô hình đang dùng suốt 8 tuần — quản lý có thể bật."})
     return {
         "monitoringVersion": MONITORING_VERSION,
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",

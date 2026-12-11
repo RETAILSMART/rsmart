@@ -113,7 +113,7 @@ describe('Vận hành AI (S6)', () => {
     })
     const t = await tongQuan()
     expect(t.canhBaoVanHanh.map((a) => a.ma)).toEqual(['AI_RUN_FAILED', 'AI_DATA_DRIFT'])
-    expect(t.canhBaoVanHanh[0]?.noiDung).toContain('AI-02')
+    expect(t.canhBaoVanHanh[0]?.noiDung).toContain('cảnh báo tồn kho')
     await approve03()
     const v = await vanHanh()
     expect(v.ketQuaChayCuoi?.modules['AI-02']).toEqual({ ok: false, error: 'X' })

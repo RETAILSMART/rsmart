@@ -42,8 +42,8 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
         <Col xs={24} xl={14}>
           <Card
             size="small"
-            title="Dự báo nhu cầu 7 ngày (AI-01)"
-            extra={<Link to={`/ai/du-bao?maSKU=${maSKU}`}>Mở AI-01</Link>}
+            title="Dự báo nhu cầu 7 ngày"
+            extra={<Link to={`/ai/du-bao?maSKU=${maSKU}`}>Mở dự báo</Link>}
           >
             {d.duBao && (d.duBao.lichSu.length || d.duBao.duBao.length) ? (
               <DailyChart
@@ -65,7 +65,7 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
                 ]}
               />
             ) : (
-              <EmptyState title="AI-01 chưa có dự báo cho mặt hàng này" />
+              <EmptyState title="Chưa có dự báo cho mặt hàng này" />
             )}
             {d.duBaoPhuongPhap === 'BASELINE_MA14' ? (
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -76,7 +76,7 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
         </Col>
         <Col xs={24} xl={10}>
           <Flex vertical gap={12}>
-            <Card size="small" title="Cảnh báo tồn kho (AI-02)">
+            <Card size="small" title="Cảnh báo tồn kho">
               {d.canhBao ? (
                 <Flex vertical gap={4}>
                   <span>
@@ -96,10 +96,10 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
             </Card>
             <Card
               size="small"
-              title="Đề xuất nhập hàng (AI-04)"
+              title="Đề xuất nhập hàng"
               extra={
                 d.deXuatNhap ? (
-                  <Link to={`/ai/de-xuat-nhap-hang?cheDo=tat-ca&q=${maSKU}`}>Duyệt ở AI-04</Link>
+                  <Link to={`/ai/de-xuat-nhap-hang?cheDo=tat-ca&q=${maSKU}`}>Duyệt đề xuất</Link>
                 ) : null
               }
             >
@@ -154,8 +154,8 @@ export function SanPhamAiTab({ maSKU }: { maSKU: string }) {
             {d.deXuatGiamGia.length ? (
               <Card
                 size="small"
-                title="Đề xuất giảm giá (AI-03)"
-                extra={<Link to="/ai/de-xuat-giam-gia">Duyệt ở AI-03</Link>}
+                title="Đề xuất giảm giá"
+                extra={<Link to="/ai/de-xuat-giam-gia">Duyệt đề xuất</Link>}
               >
                 {d.deXuatGiamGia.map((r) => (
                   <Flex key={r.maBanGhi} justify="space-between" gap={8} wrap>

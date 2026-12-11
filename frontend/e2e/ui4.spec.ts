@@ -158,7 +158,7 @@ test('các màn hình UI-4: báo cáo, AI, thiết lập', async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}/46-mau-in-1366.png` })
 
   // Chuông thông báo: số cảnh báo AI-02 ưu tiên
-  await page.getByRole('button', { name: /^Thông báo: \d+ cảnh báo/ }).click()
+  await page.getByRole('button', { name: /^Thông báo: \d+ mục/ }).click()
   await expect(page.getByText('Đề xuất nhập hàng chờ duyệt')).toBeVisible()
   expect(errors, errors.join('\n')).toEqual([])
 })

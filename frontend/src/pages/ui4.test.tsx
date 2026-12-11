@@ -106,7 +106,7 @@ describe('AI Center', () => {
     renderApp('/ai/du-bao?maSKU=SP000001')
     const legend = await screen.findByRole('list', { name: /^Chú giải Dự báo / })
     expect(legend).toHaveTextContent('Đã bán (mô phỏng)')
-    expect(legend).toHaveTextContent('Dự báo AI-01 (kỳ vọng)')
+    expect(legend).toHaveTextContent('Dự báo (kỳ vọng)')
     await waitFor(() => expect(tableRows()).toHaveLength(7))
   })
 
@@ -120,7 +120,7 @@ describe('AI Center', () => {
   it('tab AI trong chi tiết hàng hóa hiện đề xuất giảm giá theo lô', async () => {
     renderApp('/hang-hoa/SP000644')
     await userEvent.click(await screen.findByRole('tab', { name: 'AI' }))
-    expect(await screen.findByText('Đề xuất giảm giá (AI-03)')).toBeInTheDocument()
+    expect(await screen.findByText('Đề xuất giảm giá')).toBeInTheDocument()
     expect(screen.getByText('LH202610_0609')).toBeInTheDocument()
   })
 })

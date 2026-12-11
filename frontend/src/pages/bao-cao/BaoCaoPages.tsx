@@ -937,7 +937,7 @@ function HanSuDungTab() {
       />
       <Flex gap={16}>
         <Link to="/hang-hoa/xuat-huy">Lập phiếu xuất hủy lô hết hạn</Link>
-        <Link to="/ai/de-xuat-giam-gia">Đề xuất giảm giá (AI-03)</Link>
+        <Link to="/ai/de-xuat-giam-gia">Đề xuất giảm giá</Link>
       </Flex>
     </Flex>
   )
@@ -1095,7 +1095,7 @@ export function KhachHoiReportPage() {
               ]}
             />
             <Flex gap={16} style={{ marginTop: 8 }}>
-              <Link to="/ai/de-xuat-nhap-hang">Đề xuất nhập hàng (AI-04)</Link>
+              <Link to="/ai/de-xuat-nhap-hang">Đề xuất nhập hàng</Link>
               <Link to="/giao-dich/dat-hang-nhap">Đặt hàng nhập</Link>
             </Flex>
           </Card>

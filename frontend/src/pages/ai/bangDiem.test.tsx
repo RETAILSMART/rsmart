@@ -70,7 +70,7 @@ describe('Bảng điểm phương pháp dự báo (S3)', () => {
   it('Thiết lập: chỉ chọn được phương pháp đạt điều kiện; áp dụng → đang dùng', async () => {
     await useScoreboard()
     renderApp('/thiet-lap/quy-tac-kinh-doanh')
-    expect(await screen.findByText('Phương pháp dự báo chính (AI-01)')).toBeInTheDocument()
+    expect(await screen.findByText('Phương pháp dự báo chính')).toBeInTheDocument()
     expect(
       await screen.findByText(/9 tuần đã chấm; đạt điều kiện: Trung bình 14 ngày × hệ số thứ/),
     ).toBeInTheDocument()

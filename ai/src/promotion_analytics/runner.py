@@ -144,7 +144,7 @@ def run_promotion_evaluations(
         reason = None
         status = PromotionOutcomeStatus.INSUFFICIENT_BASELINE
         if not history.has_real_data:
-            reason = "Chưa có hóa đơn thật trong DB — chưa có số liệu để đánh giá (không dùng doanh số mô phỏng)."
+            reason = "Chưa có hóa đơn thật — chưa có số bán để đánh giá."
         elif w["before_start"] < history.store_start:
             reason = (
                 f"Hóa đơn thật bắt đầu từ {history.store_start.isoformat()} — chưa đủ {cfg.DEFAULT_BEFORE_DAYS} ngày "
@@ -222,7 +222,7 @@ def apply_counterfactual(res: PromotionEvaluationResult, cube, promo: Dict, targ
     res.baseline_method = method
     if r is None:
         res.conclusion_basis = "KHONG_AP_DUNG"
-        res.evaluation_notes.append("Không lập được số liệu nền phản thực (mặt hàng chưa có lịch sử bán trước KM).")
+        res.evaluation_notes.append("Chưa ước tính được mức bán khi không có KM (mặt hàng chưa có số bán trước KM).")
         if res.outcome_status not in _KEEP:
             res.outcome_status = PromotionOutcomeStatus.INCONCLUSIVE
         return
@@ -243,12 +243,11 @@ def apply_counterfactual(res: PromotionEvaluationResult, cube, promo: Dict, targ
     if r.ci is not None:
         res.net_ci_low, res.net_ci_high = round(r.ci[0]), round(r.ci[1])
     res.evaluation_notes.append(
-        f"Số liệu nền phản thực ({method}, lập từ {(start - timedelta(days=1)).isoformat()}): lãi tăng thêm "
-        f"{_vnd(st.incremental_gp)}, ăn mòn hàng cùng nhóm {_vnd(st.cannib_gp)}, kéo cầu sớm {r.post_days} ngày sau "
-        f"{_vnd(st.pull_gp)}, hàng tặng {_vnd(r.gift_cost)} → lãi ròng {_vnd(r.net)}"
-        + (f", khoảng tin cậy 95% [{_vnd(r.ci[0])}; {_vnd(r.ci[1])}] từ {len(r.placebo)} cửa sổ không KM."
-           if r.ci else f"; chưa đủ {cfg.PLACEBO_MIN_WINDOWS} cửa sổ không KM để ước lượng độ bất định "
-                        f"(có {len(r.placebo)}).")
+        f"So với khi không KM: lãi tăng thêm {_vnd(st.incremental_gp)}, hàng cùng nhóm bán chậm lại "
+        f"{_vnd(st.cannib_gp)}, khách mua dồn sớm {_vnd(st.pull_gp)}, hàng tặng {_vnd(r.gift_cost)} → lãi ròng "
+        f"{_vnd(r.net)}"
+        + (f" (95% chắc chắn nằm trong khoảng {_vnd(r.ci[0])} đến {_vnd(r.ci[1])})."
+           if r.ci else "; chưa đủ số bán để biết chắc.")
     )
     if res.outcome_status in _KEEP:
         res.conclusion_basis = "KHONG_AP_DUNG"

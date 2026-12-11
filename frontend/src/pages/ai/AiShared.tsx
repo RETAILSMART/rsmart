@@ -106,9 +106,8 @@ export function AiEnvelopeBanner({ meta }: { meta: AiEnvelopeMeta }) {
           title="Kết quả AI đã cũ"
           content={
             <span style={{ display: 'block', maxWidth: 380 }}>
-              Lần cập nhật cuối quá {meta.soGioCanhBao} giờ — số liệu có thể không còn đúng. AI tự chạy lúc 2
-              giờ sáng mỗi ngày (máy chủ cần bật). Cập nhật ngay:{' '}
-              <Link to="/ai/van-hanh">AI › Vận hành AI</Link> → "Chạy AI ngay".
+              Lần cập nhật cuối đã quá {meta.soGioCanhBao} giờ — số liệu có thể không còn đúng. AI tự chạy lúc
+              2 giờ sáng mỗi ngày; xem nguyên nhân ở <Link to="/ai/van-hanh">AI › Vận hành AI</Link>.
             </span>
           }
         >

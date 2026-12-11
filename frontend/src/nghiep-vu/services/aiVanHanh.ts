@@ -148,6 +148,15 @@ export function chapNhan(phanHoi: readonly AiPhanHoiRecord[], now: string): AiCh
   })
 }
 
+const TEN_MODULE: Record<string, string> = {
+  'AI-01': 'dự báo',
+  'AI-02': 'cảnh báo tồn kho',
+  'AI-03': 'giảm giá',
+  'AI-04': 'nhập hàng',
+  'AI-05': 'hiệu quả KM',
+}
+const tenModule = (ids: string[]) => ids.map((m) => TEN_MODULE[m] ?? m).join(', ')
+
 /** Cảnh báo vận hành cho chuông: lượt chạy lỗi, đầu ra cũ, cảnh báo của lớp theo dõi (lệch dữ liệu, sai số, gợi ý bật). */
 export function canhBaoVanHanh(
   status: Record<string, unknown> | null,
@@ -163,7 +172,7 @@ export function canhBaoVanHanh(
     out.push({
       ma: 'AI_RUN_FAILED',
       mucDo: 'CAO',
-      noiDung: `Lượt chạy AI gần nhất lỗi${failed.length ? ` (${failed.join(', ')})` : ''} — đề xuất đang dùng kết quả cũ.`,
+      noiDung: `Lần chạy AI gần nhất bị lỗi${failed.length ? ` (${tenModule(failed)})` : ''} — đề xuất đang là kết quả cũ.`,
       link: '/ai/van-hanh',
     })
   }
@@ -172,7 +181,7 @@ export function canhBaoVanHanh(
     out.push({
       ma: 'AI_OUTPUT_STALE',
       mucDo: 'TRUNG_BINH',
-      noiDung: `Đầu ra AI đã cũ (${stale.join(', ')}) — kiểm tra lịch chạy hằng đêm.`,
+      noiDung: `Kết quả AI đã cũ (${tenModule(stale)}) — AI chưa chạy lại lúc 2 giờ sáng.`,
       link: '/ai/van-hanh',
     })
   for (const a of (theoDoi?.alerts ?? []) as Array<{ code: string; level: string; message: string }>) {

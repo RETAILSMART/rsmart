@@ -937,7 +937,7 @@ function KhuyenMaiView({ km }: { km: KhuyenMai }) {
       {km.loaiDuLieu === 'MO_PHONG' ? (
         <ProvenanceBanner
           isSynthetic
-          message="Khuyến mại mô phỏng (dữ liệu lịch sử của dự án) — đã kết thúc, chỉ để tham khảo và cho AI-05 đánh giá."
+          message="Khuyến mại mô phỏng (dữ liệu lịch sử của dự án) — đã kết thúc, chỉ để tham khảo và để AI đánh giá hiệu quả."
         />
       ) : null}
       <Descriptions

@@ -56,7 +56,7 @@ export const CHINH_SACH_NHAP: Record<AiDeXuatNhap['policy'], { label: string; gi
 
 export const NGUON_ABC_XYZ: Record<string, string> = {
   RSMART_HOA_DON: 'theo hóa đơn 13 tuần gần nhất',
-  FORECAST_AI01: 'theo dự báo AI-01 (chưa đủ 28 ngày hóa đơn)',
+  FORECAST_AI01: 'theo dự báo (chưa đủ 28 ngày hóa đơn)',
   CHUA_PHAN_LOAI: 'chưa phân loại (mặt hàng mới / thiếu dữ liệu)',
 }
 
@@ -147,7 +147,7 @@ export const nhanDuBao = (phuongPhap: string | null | undefined) =>
     ? 'Dự báo (trung bình 14 ngày)'
     : phuongPhap && phuongPhap in PHUONG_PHAP_TEN && phuongPhap !== 'LGBM_V4'
       ? `Dự báo (${PHUONG_PHAP_TEN[phuongPhap as PhuongPhapDuBao].toLowerCase()})`
-      : 'Dự báo AI-01 (kỳ vọng)'
+      : 'Dự báo (kỳ vọng)'
 
 export const GIAI_THICH_BASELINE =
   'Dự báo chính = trung bình bán 14 ngày gần nhất của mặt hàng (bỏ ngày hết hàng). Mô hình AI chạy song song để so, ' +

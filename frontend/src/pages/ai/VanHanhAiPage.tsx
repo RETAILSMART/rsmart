@@ -231,7 +231,7 @@ export function VanHanhAiPage() {
               pagination={false}
               dataSource={AI_MODULE_DE_XUAT.map((m) => ({ m }))}
               columns={[
-                { title: 'Module', render: (_v, r) => `${TEN[r.m]} (${r.m})`, width: 220 },
+                { title: 'Mục', render: (_v, r) => TEN[r.m], width: 220 },
                 {
                   title: 'Hiện đề xuất',
                   width: 200,
@@ -286,7 +286,7 @@ export function VanHanhAiPage() {
                   pagination={false}
                   dataSource={d.chapNhan}
                   columns={[
-                    { title: 'Module', render: (_v, r) => TEN[r.moduleId] },
+                    { title: 'Mục', render: (_v, r) => TEN[r.moduleId] },
                     {
                       title: 'Duyệt / sửa / từ chối',
                       render: (_v, r) => `${r.duyet} / ${r.sua} / ${r.tuChoi}`,

@@ -240,42 +240,40 @@ def calculate_quantile_recommendation(
     if recommended > 0 and recommended > raw_order_qty and compare_base + recommended > cap_compare * 1.30:
         status = ReplenishmentStatus.REQUIRES_MANAGER_REVIEW
         moq_pack_warning = (
-            f" Cảnh báo: làm tròn theo MOQ ({moq:g}) / quy cách ({pack_size}) làm số lượng đặt ({recommended:g}) vượt "
-            f"ngưỡng hạn dùng an toàn ({cap_compare:.0f} SP) — cần quản lý xem xét."
+            f" Làm tròn theo số lượng tối thiểu / quy cách của nhà cung cấp thành {recommended:g} — vượt "
+            f"ngưỡng hạn dùng an toàn ({cap_compare:.0f}), cần quản lý xem xét."
         )
     if recommended == 0 and inc_window > 0:
         status = ReplenishmentStatus.INCOMING_COVERS_DEMAND
 
     runway_days = 0.0 if available0 <= 0 else (round(available0 / d_avg, 1) if d_avg > 0 else 999.0)
-    cls = f"nhóm {context.abc_xyz}" if context.abc_xyz else "chưa phân loại ABC-XYZ"
     policy_note = (
-        f"Hàng tươi (HSD còn lại khi nhận {shelf_life} ngày ≤ LT + R = {window}): newsvendor, tỷ lệ tới hạn "
-        f"CR = (giá bán − giá vốn)/giá bán = {alpha:.0%} (hàng thừa coi như hủy) → nhu cầu P{alpha*100:.0f} "
-        f"trong {min(review, shelf_life)} ngày bán được = {demand_q:.1f}."
+        f"Hàng tươi (còn hạn khoảng {shelf_life} ngày khi nhận): chỉ nhập đủ bán {min(review, shelf_life)} ngày, "
+        f"khoảng {demand_q:.0f}."
         if perishable else
-        f"Mức phục vụ {alpha:.0%} ({cls}): nhu cầu P{alpha*100:.0f} trong {window} ngày (giao hàng {arrival_days} + chu kỳ "
-        f"{review}) = {demand_q:.1f}, kỳ vọng {mu_w:.1f}; hết hạn dự kiến {expired_window:.0f}."
+        f"Cần khoảng {demand_q:.0f} để đủ bán {window} ngày tới (chờ hàng {arrival_days} ngày + {review} ngày tới lần "
+        f"đặt sau)." + (f" Dự kiến {expired_window:.0f} sẽ hết hạn." if expired_window >= 1 else "")
     )
-    loss_note = f" Lãi gộp có thể mất nếu không nhập ≈ {short_no_order * margin:,.0f}đ.".replace(",", ".") if short_no_order > 0.05 else ""
+    loss_note = f" Không nhập có thể mất khoảng {short_no_order * margin:,.0f}đ lãi gộp.".replace(",", ".") if short_no_order > 0.05 else ""
 
     if available0 <= 0 or p_before >= cfg.URGENT_STOCKOUT_PROBABILITY:
         priority, rank = ReplenishmentPriority.URGENT_REORDER, 1
-        late = " Hàng chờ nhập về muộn — cần giục NCC." if recommended == 0 and inc_window > 0 else ""
+        late = " Hàng đang chờ nhập về muộn — cần giục nhà cung cấp." if recommended == 0 and inc_window > 0 else ""
         reason = (
-            f"Nguy cơ đứt hàng trước khi hàng về: xác suất {p_before:.0%} trong {arrival_days} ngày "
-            f"(tồn khả dụng {available0:g}, nhu cầu kỳ vọng {mu_lt:.1f}). {policy_note}{loss_note}{late}{moq_pack_warning}"
+            f"Xác suất hết hàng trước khi hàng về ({arrival_days} ngày): {p_before:.0%} "
+            f"(còn bán được {available0:g}, dự kiến bán {mu_lt:.0f}). {policy_note}{loss_note}{late}{moq_pack_warning}"
         )
     elif recommended > 0:
         priority, rank = ReplenishmentPriority.REORDER_NOW, 2
         reason = (
-            f"Đặt trong chu kỳ này: vị thế tồn (khả dụng + chờ nhập) {position:g} thấp hơn mức cần {target:.1f}. "
+            f"Nên đặt lần này: tồn + hàng đang về ({position:g}) thấp hơn mức cần ({target:.0f}). "
             f"{policy_note}{loss_note}{moq_pack_warning}"
         )
     elif runway_days > cfg.OVERSTOCK_RUNWAY_DAYS or (target > 0 and available0 > target * 1.5):
         priority, rank = ReplenishmentPriority.OVERSTOCK_RISK, 5
         reason = (
-            f"Tồn kho quá mức: đủ bán {runway_days:.1f} ngày (ngưỡng {cfg.OVERSTOCK_RUNWAY_DAYS:.0f}) hoặc vượt 1,5 × mức "
-            f"cần ({target:.1f}). Tạm dừng nhập."
+            f"Tồn quá nhiều: đủ bán khoảng {runway_days:.0f} ngày. Tạm dừng nhập."
+            if runway_days < 999 else "Tồn quá nhiều so với số bán. Tạm dừng nhập."
         )
     else:
         # Chu kỳ sau: vị thế hiện tại còn đủ cho thêm một chu kỳ R nữa ở cùng mức phục vụ?
@@ -284,13 +282,13 @@ def calculate_quantile_recommendation(
         if not perishable and position - expired_window < need_next:
             priority, rank = ReplenishmentPriority.REORDER_SOON, 3
             reason = (
-                f"Đủ cho chu kỳ này; sẽ cần nhập ở chu kỳ sau (nhu cầu P{alpha*100:.0f} trong {window + review} ngày "
-                f"= {need_next:.1f} > vị thế {position - expired_window:.1f}). {policy_note}"
+                f"Đủ cho lần này; lần đặt sau sẽ cần nhập (cần khoảng {need_next:.0f} cho {window + review} ngày, "
+                f"hiện có {position - expired_window:.0f})."
             )
         else:
             priority, rank = ReplenishmentPriority.NO_REORDER, 4
-            inc = f" Đã có hàng chờ nhập {inc_window:g} về trong kỳ." if inc_window > 0 else ""
-            reason = f"Tồn kho đủ: vị thế {position:g} ≥ mức cần {target:.1f}. {policy_note}{inc}"
+            inc = f" Đã có {inc_window:g} đang về." if inc_window > 0 else ""
+            reason = f"Đủ hàng: hiện có {position:g}, cần khoảng {target:.0f}.{inc}"
 
     factor = context.purchase_unit_factor if context.purchase_unit_factor and context.purchase_unit_factor > 0 else 1.0
     return ReplenishmentRecommendation(
@@ -413,8 +411,9 @@ def calculate_replenishment_recommendation(
 
     if has_data_error:
         # Lỗi kho (lệch Ton_kho/lô, tồn âm) có dạng "SKU …: …"; thiếu dự báo (F-04, cold-start) là lý do riêng
-        prefix = "Lỗi đối chiếu dữ liệu kho: " if data_error_reason.startswith("SKU ") else "Chưa đủ dữ liệu: "
-        return make_error_recommendation(f"{prefix}{data_error_reason}")
+        if data_error_reason.startswith("SKU "):
+            return make_error_recommendation(f"Lỗi số liệu kho: {data_error_reason.split(': ', 1)[-1]}")
+        return make_error_recommendation(data_error_reason[:1].upper() + data_error_reason[1:])
 
     if not context.supplier or not context.supplier.is_active:
         return make_error_recommendation(
@@ -525,9 +524,8 @@ def calculate_replenishment_recommendation(
             # Rounding to MOQ/PackSize creates severe overstock/expiry risk
             status = ReplenishmentStatus.REQUIRES_MANAGER_REVIEW
             moq_pack_warning = (
-                f" Cảnh báo: Làm tròn theo MOQ ({moq:.0f}) và Quy cách đóng gói ({pack_size}) "
-                f"làm số lượng đặt ({candidate_qty:.0f}) vượt ngưỡng hạn dùng an toàn ({shelf_life_cap:.0f} SP). "
-                f"Cần quản lý xem xét phê duyệt."
+                f" Làm tròn theo số lượng tối thiểu / quy cách của nhà cung cấp thành {candidate_qty:.0f} — "
+                f"vượt ngưỡng hạn dùng an toàn ({shelf_life_cap:.0f}), cần quản lý xem xét."
             )
             recommended_order_qty = candidate_qty
         else:
@@ -553,11 +551,10 @@ def calculate_replenishment_recommendation(
     if stockout_before_arrival or (runway_days <= lt_days and not incoming_arrives_before_stockout):
         priority = ReplenishmentPriority.URGENT_REORDER
         priority_rank = 1
-        stockout_msg = f"ở ngày thứ {stockout_day}" if stockout_day else "ngay tại thời điểm hiện tại"
+        stockout_msg = f"sau {stockout_day} ngày" if stockout_day else "ngay bây giờ"
         reason = (
-            f"Nguy cơ đứt hàng khẩn cấp: Tồn kho dự kiến cạn kiệt {stockout_msg} "
-            f"(Runway: {runway_days:.1f} ngày <= Lead Time: {lt_days} ngày). "
-            f"Cần tạo yêu cầu đặt hàng gấp trong 24h.{moq_pack_warning}"
+            f"Sắp hết hàng {stockout_msg}, trong khi hàng về mất {lt_days} ngày. "
+            f"Đặt hàng gấp hôm nay.{moq_pack_warning}"
         )
 
     # Priority 2: REORDER_NOW
@@ -570,9 +567,8 @@ def calculate_replenishment_recommendation(
         priority = ReplenishmentPriority.REORDER_NOW
         priority_rank = 2
         reason = (
-            f"Điểm đặt hàng lại (ROP): Tồn kho dự kiến khi hàng về ({expected_stock_at_arrival:.0f} SP) "
-            f"sẽ chạm hoặc thấp hơn mức tồn kho an toàn ({safety_stock:.0f} SP). "
-            f"Cần đặt hàng ngay hôm nay để hàng về kịp gối đầu.{moq_pack_warning}"
+            f"Nên đặt hôm nay: khi hàng về chỉ còn khoảng {expected_stock_at_arrival:.0f}, "
+            f"dưới mức an toàn ({safety_stock:.0f}).{moq_pack_warning}"
         )
 
     # Priority 3: REORDER_SOON
@@ -584,8 +580,8 @@ def calculate_replenishment_recommendation(
         priority = ReplenishmentPriority.REORDER_SOON
         priority_rank = 3
         reason = (
-            f"Chuẩn bị đặt hàng đợt tới: Tồn kho dự kiến đủ an toàn khi hàng về ({expected_stock_at_arrival:.0f} SP), "
-            f"nhưng sẽ chạm điểm ROP trong chu kỳ {review_period} ngày tới (Runway: {runway_days:.1f} ngày).{moq_pack_warning}"
+            f"Chuẩn bị đặt lần tới: khi hàng về còn khoảng {expected_stock_at_arrival:.0f}, nhưng sẽ xuống thấp "
+            f"trong {review_period} ngày tới (còn bán được khoảng {runway_days:.0f} ngày).{moq_pack_warning}"
         )
 
     # Priority 5: OVERSTOCK_RISK
@@ -597,8 +593,8 @@ def calculate_replenishment_recommendation(
         recommended_order_qty = 0.0
         status = ReplenishmentStatus.NO_ORDER_NEEDED
         reason = (
-            f"Cảnh báo tồn kho quá mức: Số ngày tồn kho (Runway: {runway_days:.1f} ngày) vượt ngưỡng an toàn "
-            f"{cfg.OVERSTOCK_RUNWAY_DAYS:.0f} ngày. Tạm dừng nhập để tránh ứ đọng vốn và nguy cơ cận hạn."
+            f"Tồn quá nhiều: đủ bán khoảng {runway_days:.0f} ngày (ngưỡng {cfg.OVERSTOCK_RUNWAY_DAYS:.0f}). "
+            f"Tạm dừng nhập để tránh đọng vốn và cận hạn."
         )
 
     # Priority 4: NO_REORDER
@@ -609,10 +605,10 @@ def calculate_replenishment_recommendation(
         recommended_order_qty = 0.0
         if status != ReplenishmentStatus.INCOMING_COVERS_DEMAND:
             status = ReplenishmentStatus.NO_ORDER_NEEDED
-        incoming_note = f" (Đã có hàng chờ nhập {confirmed_incoming_total:.0f} SP về đúng hạn)." if confirmed_incoming_total > 0 else ""
+        incoming_note = f" Đã có {confirmed_incoming_total:.0f} đang về đúng hạn." if confirmed_incoming_total > 0 else ""
         reason = (
-            f"Tồn kho an toàn: Đáp ứng đủ trên {runway_days:.1f} ngày (vượt LT + R = {lt_days + review_period} ngày). "
-            f"Chưa cần đặt hàng bổ sung.{incoming_note}"
+            f"Đủ hàng: còn bán được khoảng {runway_days:.0f} ngày, chưa cần đặt.{incoming_note}"
+            if runway_days < 999 else f"Đủ hàng, chưa cần đặt.{incoming_note}"
         )
 
     # Estimated order cost

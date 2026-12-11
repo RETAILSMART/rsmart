@@ -721,7 +721,7 @@ export function tuChoiDeXuat(
 ) {
   assertSameRun(env, input.generatedAt)
   if (env.moduleId !== 'AI-03' && env.moduleId !== 'AI-04')
-    throw invalid('Chỉ đề xuất nhập hàng (AI-04) và giảm giá (AI-03) cần duyệt / từ chối')
+    throw invalid('Chỉ đề xuất nhập hàng và giảm giá cần duyệt / từ chối')
   const lyDo = input.lyDo.trim()
   if (lyDo.length < 3)
     throw invalid('Ghi lý do từ chối (để AI học)', { truongLoi: { lyDo: 'Ít nhất 3 ký tự' } })

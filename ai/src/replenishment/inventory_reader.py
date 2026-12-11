@@ -62,9 +62,9 @@ def build_replenishment_contexts(
 
         batch_sum = sum(b["soLuongTon"] for b in sku_raw_batches)
         if physical_stock < 0 or batch_sum < 0:
-            errors.append(f"SKU {sku}: Tồn kho âm bất thường (Ton_kho={physical_stock}, Lo_hang={batch_sum}).")
+            errors.append(f"SKU {sku}: tồn kho âm bất thường ({physical_stock:g}) — cần kiểm kê lại.")
         elif abs(physical_stock - batch_sum) > 0.01:
-            errors.append(f"SKU {sku}: Lệch tồn kho giữa Ton_kho ({physical_stock}) và tổng Lo_hang ({batch_sum}).")
+            errors.append(f"SKU {sku}: tồn ghi {physical_stock:g} nhưng cộng các lô được {batch_sum:g} — cần kiểm kê lại.")
 
         typed_batches = [
             BatchStock(

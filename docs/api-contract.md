@@ -309,7 +309,7 @@
 | 403 | `NGUOI_DUYET_KHONG_HOP_LE` | … không có quyền duyệt kết ca | `services/banHang.ts` |
 | 403 | `SAI_MAT_KHAU_NGUOI_DUYET` | Mật khẩu người duyệt không đúng. | `handlers/banHang.ts` |
 | 403 | `TAI_KHOAN_KHONG_HOAT_DONG` | Tài khoản chưa được gán vai trò hợp lệ. | `backend/src/auth/phien.ts` |
-| 404 | `CHUA_CO_DAU_RA_AI` | Chưa có đầu ra … — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file …) | `handlers/ai.ts` |
+| 404 | `CHUA_CO_DAU_RA_AI` | Chưa có kết quả … — AI tự chạy lúc 2 giờ sáng mỗi ngày. | `handlers/ai.ts` |
 | 404 | `KHONG_TIM_THAY` | Chưa có thông tin cửa hàng | `handlers/heThong.ts` |
 | 404 | `KHONG_TIM_THAY_CA` | Không tìm thấy ca … | `handlers/banHang.ts`, `services/banHang.ts` |
 | 404 | `KHONG_TIM_THAY_DAT_HANG` | Không tìm thấy đơn đặt … | `handlers/datHang.ts`, `services/banHang.ts`, `services/datHang.ts` |

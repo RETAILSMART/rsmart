@@ -38,7 +38,7 @@ describe('Vận hành AI (S6)', () => {
   it('chế độ ngầm mặc định khi bán thật, số so sánh, bật hiện từng module', async () => {
     await useS6Sources({ realData: true, monitoring: MONITORING, runner: fakeRunner() })
     renderApp('/ai/van-hanh')
-    const row = (await screen.findByText('Cảnh báo tồn kho (AI-02)')).closest('tr') as HTMLElement
+    const row = (await screen.findByText('Cảnh báo tồn kho')).closest('tr') as HTMLElement
     expect(within(row).getByText(/bắt được 85% lần hết hàng thật/)).toBeInTheDocument()
     expect(within(row).getByText('mặc định (chưa ai chọn)')).toBeInTheDocument()
     const sw = within(row).getByRole('switch', { name: 'Hiện đề xuất Cảnh báo tồn kho' })
@@ -73,6 +73,6 @@ describe('Vận hành AI (S6)', () => {
     renderApp('/hang-hoa')
     // đợi dữ liệu chuông tải xong (số trên chuông gồm cảnh báo vận hành) rồi mới mở
     await userEvent.click(await screen.findByRole('button', { name: /Thông báo: [1-9]/ }, { timeout: 4000 }))
-    expect(await screen.findByText(/Lượt chạy AI gần nhất lỗi \(AI-02\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/Lần chạy AI gần nhất bị lỗi \(cảnh báo tồn kho\)/)).toBeInTheDocument()
   })
 })

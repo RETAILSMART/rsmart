@@ -15,19 +15,23 @@ export interface ThongDiepAi {
 const so = (v: unknown) => (typeof v === 'number' ? v.toLocaleString('vi-VN') : null)
 const has = (ws: readonly string[], re: RegExp) => ws.find((w) => re.test(w))
 
+/**
+ * Vì sao AI tạm chưa đề xuất: số bán mới nhất đã cũ quá 2 ngày (luật độ mới dữ liệu, chủ dự án chốt 15/11/2026).
+ * `dataAsOf` = ngày có hóa đơn cuối cùng lúc AI chạy → từ sau ngày đó chưa có hóa đơn bán. null nếu không phải trường hợp này.
+ */
+export function lyDoTamDung(meta: AiEnvelopeMeta): string | null {
+  if (!meta.dataAsOf || !has(meta.warnings, /Dữ liệu bán hàng dừng ở|dữ liệu bán.*cũ|F-04/i)) return null
+  return `Từ sau ngày ${formatLocalDate(meta.dataAsOf)} chưa có hóa đơn bán nào — AI cần số bán của 2 ngày gần nhất nên tạm chưa đề xuất.`
+}
+
 export function thongDiepAi(meta: AiEnvelopeMeta): ThongDiepAi[] {
   const w = meta.warnings
   const s = meta.summary
   const out: ThongDiepAi[] = []
 
-  // Dữ liệu bán cũ → các đề xuất tạm dừng (F-04)
-  const cu = has(w, /Dữ liệu bán hàng dừng ở|dữ liệu bán.*cũ hơn|F-04/i)
-  if (cu && meta.dataAsOf)
-    out.push({
-      loai: 'warning',
-      noiDung: `Số bán chỉ có tới ngày ${formatLocalDate(meta.dataAsOf)} — đã cũ, nên AI tạm không đưa đề xuất để tránh nhập / giảm giá sai.`,
-      viec: { nhan: 'Chạy AI ngay', den: '/ai/van-hanh' },
-    })
+  // Số bán cũ → các đề xuất tạm dừng (luật độ mới dữ liệu)
+  const tamDung = lyDoTamDung(meta)
+  if (tamDung) out.push({ loai: 'warning', noiDung: tamDung })
 
   if (meta.moduleId === 'AI-01') {
     const sh = (s.salesHistory ?? {}) as {

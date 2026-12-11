@@ -103,7 +103,7 @@ def run_replenishment_audit(
         if not daily_demands and not has_err:
             has_err = True
             why = demand_provider.unavailable_reason(ctx.sku, eval_date) if hasattr(demand_provider, "unavailable_reason") else None
-            err_msg = why or f"SKU {ctx.sku}: không có dự báo nhu cầu từ nguồn {demand_provider.get_provenance()}."
+            err_msg = why or "chưa có dự báo nhu cầu cho mặt hàng này."
 
         rec = calculate_replenishment_recommendation(
             context=ctx,

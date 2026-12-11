@@ -375,7 +375,7 @@ function PhuongPhapDuBaoPanel({
   }
   return (
     <Flex vertical gap={8} style={{ marginTop: 8 }}>
-      <Typography.Text strong>Phương pháp dự báo chính (AI-01)</Typography.Text>
+      <Typography.Text strong>Phương pháp dự báo chính</Typography.Text>
       <Typography.Text type="secondary">
         Đang dùng: {PHUONG_PHAP_TEN[hienTai]}
         {ngayDoi ? ` · đổi lúc ${formatInstant(ngayDoi)}${nguoiDoi ? ` bởi ${nguoiDoi}` : ''}` : ''}
@@ -390,7 +390,7 @@ function PhuongPhapDuBaoPanel({
         <Alert
           type="info"
           showIcon
-          title="Chưa có bảng điểm: AI-01 chưa chạy trên hóa đơn thật — dự báo chính là trung bình 14 ngày."
+          title="Chưa có bảng điểm: AI chưa chạy trên hóa đơn thật — dự báo chính là trung bình 14 ngày."
         />
       )}
       <Flex gap={8} wrap>
@@ -412,7 +412,7 @@ function PhuongPhapDuBaoPanel({
       </Flex>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
         Chỉ bật được phương pháp đã thắng trung bình 14 ngày ít nhất 8 tuần trên hóa đơn thật (sai số thấp hơn
-        ≥ 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95). Có ghi nhật ký; về trung bình 14 ngày bất cứ lúc nào.
+        ≥ 5%, lệch ≤ 5%, độ phủ mức cao 0,85–0,95). Có ghi nhật ký; về trung bình 14 ngày bất cứ lúc nào.
         {duocSua ? '' : ' Cần quyền duyệt đề xuất AI.'}
       </Typography.Text>
     </Flex>
@@ -504,7 +504,7 @@ export function QuyTacKinhDoanhPage() {
                     name={['quyTacGiamGia', 'tranGiamToiDaPhanTram']}
                     label="Trần giảm giá tối đa"
                     rules={[{ required: true, type: 'integer', min: 1, max: 99, message: 'Từ 1 đến 99%' }]}
-                    extra="Áp cho khuyến mại và đề xuất AI-03."
+                    extra="Áp cho khuyến mại và đề xuất giảm giá của AI."
                   >
                     <InputNumber min={1} max={99} precision={0} suffix="%" style={{ width: '100%' }} />
                   </Form.Item>

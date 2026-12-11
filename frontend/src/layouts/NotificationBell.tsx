@@ -31,13 +31,6 @@ export function NotificationBell() {
     )
   const d = q.data
   const ops = d?.canhBaoVanHanh ?? []
-  // S6: cảnh báo vận hành AI (lượt chạy lỗi, đầu ra cũ, lệch dữ liệu…) — mức thông tin không cộng vào số
-  const count =
-    (d?.canhBaoUuTien ?? 0) +
-    ops.filter((a) => a.mucDo !== 'THONG_TIN').length +
-    (dh?.quaHen ?? 0) +
-    (dh?.denHanHomNay ?? 0) +
-    (ck?.chuaKhop ? 1 : 0)
   const meta = d?.modules.find((m) => m.moduleId === 'AI-02')?.meta
   const close = () => setOpen(false)
   const items = [
@@ -56,12 +49,15 @@ export function NotificationBell() {
       : []),
     ...(d
       ? [
-          { to: '/ai/canh-bao-ton-kho', label: 'Hết hàng / nguy cơ hết hàng (AI-02)', n: d.canhBaoUuTien },
+          { to: '/ai/canh-bao-ton-kho', label: 'Hết hàng / sắp hết hàng', n: d.canhBaoUuTien },
           { to: '/ai/de-xuat-nhap-hang', label: 'Đề xuất nhập hàng chờ duyệt', n: d.choDuyet.nhapHang },
           { to: '/ai/de-xuat-giam-gia', label: 'Đề xuất giảm giá chờ duyệt', n: d.choDuyet.giamGia },
         ]
       : []),
   ]
+  // Số trên chuông = số DÒNG cần xử lý (không phải số mặt hàng — 112 mặt hàng hết vẫn là 1 dòng, khỏi "99+");
+  // cảnh báo vận hành AI mức thông tin không cộng vào số
+  const count = items.filter((i) => i.n > 0).length + ops.filter((a) => a.mucDo !== 'THONG_TIN').length
   return (
     <Popover
       open={open}
@@ -102,7 +98,7 @@ export function NotificationBell() {
       }
     >
       <Badge count={count} overflowCount={99} size="small" offset={[-4, 4]}>
-        <Button type="text" icon={<BellOutlined />} aria-label={`Thông báo: ${count} cảnh báo cần xử lý`} />
+        <Button type="text" icon={<BellOutlined />} aria-label={`Thông báo: ${count} mục cần xử lý`} />
       </Badge>
     </Popover>
   )

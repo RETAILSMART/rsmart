@@ -791,7 +791,7 @@ export const BAI_HUONG_DAN: BaiHuongDan[] = [
     manHinh: [{ nhan: 'Dự báo nhu cầu', duongDan: '/ai/du-bao' }],
     buoc: [
       'AI › **Dự báo nhu cầu**: mỗi mặt hàng có số bán dự kiến từng ngày tới.',
-      'Cột 9 / 10 ngày (P90): 9 trong 10 ngày bán không vượt mức này — dùng để giữ tồn an toàn.',
+      'Cột 9 / 10 ngày: 9 trong 10 ngày bán không vượt mức này — dùng để giữ tồn an toàn.',
       'Mặc định dự báo = trung bình 14 ngày gần nhất nhân hệ số mùa vụ / lễ tết / thời tiết.',
     ],
     luuY: 'Nhãn "Dữ liệu mô phỏng" nghĩa là cửa hàng chưa đủ ngày bán thật — số chỉ để tham khảo.',

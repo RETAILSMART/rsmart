@@ -84,7 +84,7 @@ export function DuBaoPage() {
       : []
   return (
     <PageContainer
-      title="Dự báo nhu cầu (AI-01)"
+      title="Dự báo nhu cầu"
       description="7 ngày tới mỗi nhóm hàng bán được bao nhiêu, mặt hàng nào có thể thiếu; chọn một mặt hàng để xem biểu đồ từng ngày."
       extra={
         <Flex gap={8} wrap style={{ maxWidth: '100%' }}>
@@ -134,10 +134,10 @@ export function DuBaoPage() {
                 footer={
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {d.nguonLichSu === 'HOA_DON'
-                      ? `Lịch sử: hóa đơn hoàn thành 28 ngày tới ngày dữ liệu cuối của AI-01. ${baseline ? GIAI_THICH_BASELINE : ''}`
+                      ? `Lịch sử: hóa đơn 28 ngày gần nhất mà AI có. ${baseline ? GIAI_THICH_BASELINE : ''}`
                       : d.nguonLichSu === 'KHOI_DONG'
                         ? 'Lịch sử KHỞI ĐỘNG: ngày trước khi mở bán là số mô phỏng (không phải số bán của RSMart), từ ngày mở bán là hóa đơn thật — đủ 28 ngày bán thật thì chỉ dùng hóa đơn.'
-                        : 'Lịch sử là dữ liệu mô phỏng mà AI-01 dùng để huấn luyện (chưa có hóa đơn thật).'}
+                        : 'Lịch sử là số mô phỏng AI dùng để học (chưa có hóa đơn thật).'}
                     {coP90
                       ? ' Đường cam "Ngày bán mạnh": 9 / 10 ngày bán không vượt mức này — dùng để giữ tồn an toàn.'
                       : ''}
@@ -145,7 +145,7 @@ export function DuBaoPage() {
                 }
               />
             ) : (
-              <EmptyState title="AI-01 không có dự báo cho mặt hàng này (có thể là hàng mới, chưa có lịch sử)" />
+              <EmptyState title="Chưa có dự báo cho mặt hàng này (có thể là hàng mới, chưa có lịch sử)" />
             )}
           </Card>
           {sku?.duBao.length ? (
@@ -379,9 +379,9 @@ function BangDiemCard({ bang, dangDung }: { bang: AiBangDiem; dangDung: string }
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
         Mỗi tuần đã qua, AI dự báo lại bằng từng phương pháp (chỉ dùng dữ liệu trước tuần đó) rồi so với bán
         thực, nhóm hàng bán nhanh + vừa. Đạt điều kiện thay trung bình 14 ngày: ≥ {dk.soTuanToiThieu} tuần,
-        sai số ≤ {dk.tyLeWapeToiDa.toLocaleString('vi-VN')} lần, lệch ≤ {dk.lechToiDaPhanTram}%, độ phủ P90{' '}
-        {dk.doPhuP90.map((x) => x.toLocaleString('vi-VN')).join('–')}. Đạt điều kiện chỉ là gợi ý — quản lý
-        bật mới dùng.
+        sai số ≤ {dk.tyLeWapeToiDa.toLocaleString('vi-VN')} lần, lệch ≤ {dk.lechToiDaPhanTram}%, độ phủ mức
+        cao {dk.doPhuP90.map((x) => x.toLocaleString('vi-VN')).join('–')}. Đạt điều kiện chỉ là gợi ý — quản
+        lý bật mới dùng.
       </Typography.Paragraph>
       <Table
         size="small"
@@ -404,7 +404,7 @@ function BangDiemCard({ bang, dangDung }: { bang: AiBangDiem; dangDung: string }
               v === null ? '—' : `${v > 0 ? '+' : ''}${v.toLocaleString('vi-VN')}%`,
           },
           {
-            title: 'Độ phủ P90',
+            title: 'Độ phủ mức cao',
             dataIndex: 'doPhuP90',
             align: 'right',
             render: (v: number | null) => (v === null ? '—' : v.toLocaleString('vi-VN')),
@@ -457,7 +457,7 @@ export function CanhBaoTonKhoPage() {
   const countsPhu = meta?.tongHopPhu ?? {}
   return (
     <PageContainer
-      title="Cảnh báo tồn kho (AI-02)"
+      title="Cảnh báo tồn kho"
       description="Mặt hàng nào sắp hết hoặc còn ít so với sức bán, lô nào sắp hết hạn — xếp theo mức cần xử lý trước."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
@@ -580,7 +580,7 @@ export function CanhBaoTonKhoPage() {
           },
           {
             title: (
-              <Tooltip title="Khả năng hết hàng trước khi kịp nhập (cửa sổ ≥ thời gian giao hàng) và trong chu kỳ đặt tới, tính từ khoảng dự báo P50/P90 của AI-01">
+              <Tooltip title="Khả năng hết hàng trước khi kịp nhập hàng về, và trước lần đặt hàng tới">
                 Khả năng hết hàng
               </Tooltip>
             ),
@@ -666,7 +666,7 @@ export function HieuQuaKhuyenMaiPage() {
   const violations = all.filter((r) => r.financialSafety !== 'SAFE')
   return (
     <PageContainer
-      title="Hiệu quả khuyến mại (AI-05)"
+      title="Hiệu quả khuyến mại"
       description="Mỗi chương trình khuyến mại có giúp bán thêm và lãi thêm không (đã trừ tiền giảm giá và phần bán chậm lại sau khuyến mại)."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}

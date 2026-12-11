@@ -109,11 +109,18 @@ async function metaOf(env: RawEnvelope): Promise<AiEnvelopeMeta> {
   return envelopeMeta(env, cfg?.ai.soGioCanhBaoDuLieuCu ?? 36, serverNow())
 }
 
+const TEN_KET_QUA: Record<AiModule, string> = {
+  'AI-01': 'dự báo nhu cầu',
+  'AI-02': 'cảnh báo tồn kho',
+  'AI-03': 'đề xuất giảm giá',
+  'AI-04': 'đề xuất nhập hàng',
+  'AI-05': 'hiệu quả khuyến mại',
+}
 const noOutput = (m: AiModule) =>
   errorResponse(
     404,
     'CHUA_CO_DAU_RA_AI',
-    `Chưa có đầu ra ${m} — chạy ai/src/export_ai_outputs.py rồi "npm run fixtures" (file ${AI_FILES[m]})`,
+    `Chưa có kết quả ${TEN_KET_QUA[m]} — AI tự chạy lúc 2 giờ sáng mỗi ngày.`,
   )
 
 /** Sao lưu lỗi / quá 26 giờ chưa có bản mới / chưa chép ra ổ ngoài → chuông của chủ cửa hàng (chỉ máy chủ có sao lưu). */

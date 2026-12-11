@@ -75,8 +75,8 @@ class TestAI01Reader(unittest.TestCase):
         self.assertEqual(r.daily_demands("SP_01", date(2026, 11, 16), 7), {})
         self.assertEqual(r.stale_requests, 2)
         reason = r.unavailable_reason("SP_01", date(2026, 11, 16))
-        self.assertIn("2026-08-31", reason)
-        self.assertIn("cũ 77 ngày", reason)
+        self.assertIn("31/08/2026", reason)
+        self.assertIn("(77 ngày)", reason)
         self.assertIsNone(r.unavailable_reason("SP_01", date(2026, 9, 1)))
 
     def test_long_horizon_extends_weekly_profile_only_when_fresh(self):
@@ -90,7 +90,7 @@ class TestAI01Reader(unittest.TestCase):
     def test_cold_start_sku_reason(self):
         r = AI01ForecastReader(envelope=_ai01_envelope())
         self.assertEqual(r.daily_demands("SP000999", date(2026, 9, 1)), {})
-        self.assertIn("cold-start", r.unavailable_reason("SP000999", date(2026, 9, 1)))
+        self.assertIn("Hàng mới", r.unavailable_reason("SP000999", date(2026, 9, 1)))
 
     def test_unknown_sku_returns_empty(self):
         r = AI01ForecastReader(envelope=_ai01_envelope())

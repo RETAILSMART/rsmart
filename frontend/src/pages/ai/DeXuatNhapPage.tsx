@@ -154,7 +154,7 @@ export function DeXuatNhapPage() {
 
   return (
     <PageContainer
-      title="Đề xuất nhập hàng (AI-04)"
+      title="Đề xuất nhập hàng"
       description="Gom theo nhà cung cấp. Sửa số lượng nếu cần, duyệt để tạo đơn đặt hàng nhập nháp, hoặc từ chối kèm lý do."
     >
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}

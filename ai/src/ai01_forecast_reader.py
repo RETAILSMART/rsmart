@@ -85,22 +85,23 @@ class AI01ForecastReader:
     def unavailable_reason(self, sku: str, start_date: date) -> Optional[str]:
         """Lý do không có nhu cầu cho SKU tại ngày đánh giá (None = có dự báo dùng được)."""
         if self.is_stale(start_date):
-            asof = self.data_as_of.isoformat() if self.data_as_of else "không rõ"
+            if not self.data_as_of:
+                return "Chưa có số bán hàng để dự báo."
             return (
-                f"Dự báo AI-01 dựa trên dữ liệu bán tới {asof}, cũ {self.gap_days(start_date)} ngày so với ngày đánh giá "
-                f"(tối đa {self.max_gap_days} ngày) — chưa đủ dữ liệu bán gần đây để tính (F-04)."
+                f"Chưa có hóa đơn bán nào từ sau ngày {self.data_as_of.strftime('%d/%m/%Y')} "
+                f"({self.gap_days(start_date)} ngày) — AI cần số bán của {self.max_gap_days} ngày gần nhất."
             )
         if sku in self.insufficient_history:
             return (
                 f"Mới có {self.insufficient_history[sku]} ngày lịch sử bán thật (cần ≥ {self.min_history_days} ngày) — "
-                "AI-01 chưa dự báo."
+                "chưa dự báo được."
             )
         if sku in self.censored_history:
-            return "Mặt hàng gần như hết hàng suốt 28 ngày qua — không đo được nhu cầu, AI-01 chưa dự báo."
+            return "Mặt hàng gần như hết hàng suốt 28 ngày qua — chưa đo được sức bán."
         if sku in self.cold_start_skus:
-            return "Hàng mới chưa có lịch sử bán (cold-start) — AI-01 chưa dự báo được."
+            return "Hàng mới, chưa có lịch sử bán — chưa dự báo được."
         if not self.has_sku(sku):
-            return "SKU không có trong dự báo AI-01."
+            return "Mặt hàng chưa có trong dự báo."
         return None
 
     def daily_quantiles(
