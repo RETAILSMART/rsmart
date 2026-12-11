@@ -27,6 +27,8 @@ const BIEN_GHI = 'RSMART_ATLAS_GHI_URI'
 const OUT_DIR = path.join(ROOT_DIR, 'ai', 'outputs-atlas')
 const PYTHON = process.env.RSMART_AI_PYTHON ?? path.join(ROOT_DIR, 'ai', '.venv', 'bin', 'python')
 const DB_NAME = 'rsmart'
+/** Kho chứng chỉ gốc của macOS (Python từ Homebrew / python.org không tự dùng Keychain). */
+const CA_MAC = '/etc/ssl/cert.pem'
 
 const [cmd = 'chay', ...args] = process.argv.slice(2)
 const say = (m: string) =>
@@ -71,6 +73,8 @@ function python(script: string, extra: string[], aiUri: string): number {
       RSMART_AI_MONGODB_URI: aiUri,
       RSMART_DB_NAME: DB_NAME,
       RETAILSMART_AI_OUTPUT_DIR: OUT_DIR,
+      // launchd không đọc ~/.zshrc → Python (OpenSSL) không thấy kho chứng chỉ → Atlas báo CERTIFICATE_VERIFY_FAILED
+      ...(!process.env.SSL_CERT_FILE && existsSync(CA_MAC) ? { SSL_CERT_FILE: CA_MAC } : {}),
     },
     maxBuffer: 64 * 1024 * 1024,
   })
@@ -149,7 +153,9 @@ function lich(sub: string) {
   } else {
     const r = launchctl('print', `${domain()}/${LABEL_AI_ATLAS}`)
     if (r.status !== 0) return say('Lịch chạy AI 02:00: CHƯA BẬT (npm run ai-atlas -- lich bat)')
-    const exit = /last exit code = (\S+)/.exec(r.stdout)?.[1] ?? 'chưa chạy lần nào'
+    const ma = /last exit code = (\d+)/.exec(r.stdout)?.[1]
+    const exit =
+      ma === undefined ? 'chưa chạy lần nào' : ma === '0' ? '0 (thành công)' : `${ma} (lỗi — xem nhật ký)`
     say(
       `Lịch chạy AI 02:00: ĐANG BẬT · lần thoát cuối: ${exit} · nhật ký ${path.join(p.logDir, 'ai-atlas.out.log')}`,
     )
