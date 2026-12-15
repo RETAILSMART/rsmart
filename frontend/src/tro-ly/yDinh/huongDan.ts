@@ -694,10 +694,10 @@ export const BAI_HUONG_DAN: BaiHuongDan[] = [
     buoc: [
       'SePay (my.sepay.vn) đọc tiền vào tài khoản ngân hàng của cửa hàng → POS tự báo "Đã nhận đủ" khi khách chuyển khoản bằng mã VietQR, máy chủ tự đối soát Sổ quỹ.',
       'Trên my.sepay.vn: liên kết ĐÚNG tài khoản nhận tiền đã khai ở Thiết lập › **Cửa hàng**, rồi tạo API token (Cấu hình Công ty › API Access).',
-      'Người quản trị máy chủ chạy lệnh `npm run sepay:khoa` (máy tại quầy) hoặc `./deploy/rsmart.sh sepay` (VPS) và dán token — không dán vào màn hình hay tin nhắn.',
+      'Người quản trị hệ thống cài token vào máy chủ — không dán token vào màn hình hay tin nhắn.',
       'Kiểm tra ở Thiết lập › **Cửa hàng**: "Tự xác nhận tiền về (SePay): đang bật".',
     ],
-    luuY: 'Token SePay là khóa bí mật: lộ ra (gửi qua tin nhắn, chụp màn hình…) thì vào my.sepay.vn xóa token cũ, tạo token mới rồi nhập lại bằng lệnh.',
+    luuY: 'Token SePay là khóa bí mật: lộ ra (gửi qua tin nhắn, chụp màn hình…) thì vào my.sepay.vn xóa token cũ, tạo token mới rồi nhờ người quản trị cài lại.',
   },
 
   // ---------------------------------------------------------------- báo cáo & AI
@@ -853,7 +853,7 @@ export const BAI_HUONG_DAN: BaiHuongDan[] = [
     buoc: [
       'Đổi mật khẩu: bấm tên tài khoản ở góc phải trên → **Đổi mật khẩu**. Đăng xuất cũng ở menu này.',
       'Nhân viên quên mật khẩu: nhờ chủ cửa hàng vào Thiết lập › Người dùng › **Đặt mật khẩu tạm**.',
-      'Chủ cửa hàng quên mật khẩu: người quản trị máy chủ chạy lệnh đặt lại mật khẩu (xem hướng dẫn triển khai).',
+      'Chủ cửa hàng quên mật khẩu: liên hệ người quản trị hệ thống để đặt lại.',
     ],
   },
   {
@@ -873,7 +873,7 @@ export const BAI_HUONG_DAN: BaiHuongDan[] = [
     buoc: [
       'Máy chủ tự sao lưu mỗi đêm lúc **01:30**, bản sao lưu được mã hóa.',
       'Thiết lập › **Sao lưu dữ liệu**: xem trạng thái, **Sao lưu ngay**, **Tải về** để giữ một bản ngoài máy chủ.',
-      'Khôi phục do người quản trị máy chủ thực hiện bằng lệnh (cần khóa sao lưu).',
+      'Khôi phục dữ liệu do người quản trị hệ thống thực hiện (cần khóa sao lưu).',
     ],
     luuY: 'Giữ khóa sao lưu ở nơi an toàn — mất khóa thì không mở được bản sao lưu.',
   },

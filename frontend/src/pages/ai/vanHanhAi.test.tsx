@@ -49,15 +49,17 @@ describe('Vận hành AI (S6)', () => {
     expect(screen.getByText('Hóa đơn thật: 40/90 ngày — chưa đến hạn.')).toBeInTheDocument()
   })
 
-  it('máy chủ Render (AI chạy trên máy cửa hàng — DMC-31): hiện lịch máy cửa hàng + cách chạy tay, không có nút chạy', async () => {
+  it('máy chủ Render (AI chạy trên máy cửa hàng — DMC-31): hiện lịch máy cửa hàng, không lộ lệnh kỹ thuật, không có nút chạy', async () => {
     const runner = fakeRunner()
     const status = runner.status
     runner.status = () => ({ ...status(), noiChay: 'MAY_CUA_HANG' as const })
     await useS6Sources({ realData: true, monitoring: MONITORING, runner })
     renderApp('/ai/van-hanh')
     expect(await screen.findByText('02:00 (giờ VN) · trên máy tính tại cửa hàng')).toBeInTheDocument()
-    expect(screen.getByText(/Máy chủ này không chạy AI/)).toBeInTheDocument()
-    expect(screen.getByText('cd backend && npm run ai-atlas')).toBeInTheDocument()
+    expect(
+      screen.getByText(/AI tự chạy lúc 2 giờ sáng mỗi ngày trên máy tính tại cửa hàng/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/npm run|cd backend/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Chạy AI ngay' })).not.toBeInTheDocument()
   })
 

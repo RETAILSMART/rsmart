@@ -209,7 +209,7 @@ export function baoCaoChayThu(
             ? 'DAT'
             : 'CHUA_DAT',
       ghiChu:
-        'Mặt hàng đang kinh doanh có ít nhất một lần bán từ ngày bán đầu tiên (điều kiện dữ liệu cho AI, CLAUDE.md §16.3).',
+        'Mặt hàng đang kinh doanh có ít nhất một lần bán từ ngày bán đầu tiên (điều kiện để AI đủ dữ liệu).',
     },
     {
       ma: 'SO_NGAY_BAN_THAT',

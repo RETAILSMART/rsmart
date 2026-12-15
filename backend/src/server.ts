@@ -21,9 +21,8 @@ const aiRunner = createAiRunner({
   tat:
     process.env.RSMART_AI === 'off'
       ? cfg.aiNguon === 'db'
-        ? 'Lớp AI chạy trên máy tính tại cửa hàng lúc 02:00 hằng ngày và tự đẩy kết quả lên đây — máy chủ này không chạy AI. ' +
-          'Muốn chạy ngay: trên máy cửa hàng gõ  cd backend && npm run ai-atlas'
-        : 'Lớp AI đang tắt trên máy chủ này (không đủ bộ nhớ để chạy dự báo). Chạy AI cần máy chủ ≥ 2 GB RAM.'
+        ? 'AI tự chạy lúc 2 giờ sáng mỗi ngày trên máy tính tại cửa hàng; kết quả mới tự hiện ở các màn AI.'
+        : 'Lớp AI chưa được bật trên hệ thống này — liên hệ người quản trị hệ thống.'
       : undefined,
   ...(process.env.RSMART_AI === 'off' && cfg.aiNguon === 'db'
     ? { lichMayCuaHang: process.env.RSMART_AI_LICH_MAY_CUA_HANG ?? '02:00' }

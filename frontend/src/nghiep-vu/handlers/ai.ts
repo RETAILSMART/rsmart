@@ -769,7 +769,7 @@ export const aiHandlers = [
         return errorResponse(
           409,
           'AI_KHONG_CHAY_DUOC',
-          'Bản demo không chạy được lớp AI — chạy trên máy chủ backend (cd backend && npm run dev)',
+          'Lớp AI chưa được bật trên hệ thống này — liên hệ người quản trị hệ thống.',
         )
       const r = runner.start(loai, session.nguoiDung.maNguoiDung)
       if (!r.batDau) return errorResponse(409, 'AI_DANG_CHAY', r.lyDo ?? 'Đang có một lượt chạy AI')

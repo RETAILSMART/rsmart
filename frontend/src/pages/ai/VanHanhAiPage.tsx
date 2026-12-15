@@ -160,7 +160,7 @@ export function VanHanhAiPage() {
                 <Alert
                   type="info"
                   showIcon
-                  title="Máy chủ chưa bật lớp AI (RSMART_AI_SCHEDULE / RSMART_AI_PYTHON) — khi bật, AI tự chạy lúc 02:00 mỗi đêm."
+                  title="Lớp AI chưa được bật — liên hệ người quản trị hệ thống. Khi bật, AI tự chạy lúc 2 giờ sáng mỗi ngày."
                 />
               )}
               {d.ketQuaChayCuoi ? (
@@ -182,14 +182,7 @@ export function VanHanhAiPage() {
                 <Alert
                   type="info"
                   showIcon
-                  title="Máy chủ này không chạy AI — lớp AI chạy trên máy tính tại cửa hàng và tự đẩy kết quả lên đây."
-                  description={
-                    <>
-                      Chạy ngay (ví dụ khi demo): trên máy tính tại cửa hàng gõ{' '}
-                      <Typography.Text code>cd backend && npm run ai-atlas</Typography.Text> — khoảng 30 giây
-                      sau kết quả mới hiện ở các màn AI.
-                    </>
-                  }
+                  title="AI tự chạy lúc 2 giờ sáng mỗi ngày trên máy tính tại cửa hàng; kết quả mới tự hiện ở các màn AI."
                 />
               ) : canManage ? (
                 <Flex gap={8} wrap>

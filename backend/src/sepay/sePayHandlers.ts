@@ -38,7 +38,7 @@ const chuaBat = () =>
   errorResponse(
     409,
     'SEPAY_CHUA_BAT',
-    'Máy chủ chưa bật SePay (npm run sepay:khoa / ./deploy/rsmart.sh sepay).',
+    'Chưa bật tự xác nhận tiền về (SePay) — liên hệ người quản trị hệ thống.',
   )
 
 function loiSePay(e: unknown): Response {

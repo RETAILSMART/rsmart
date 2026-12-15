@@ -2,7 +2,7 @@
  * Thiết lập › Cửa hàng — trạng thái "Tự xác nhận tiền về (SePay)" dưới tài khoản nhận tiền VietQR. Chỉ hiển thị trạng
  * thái; khóa SePay chỉ nhập trên máy chủ bằng lệnh nhập ẩn (không bao giờ qua giao diện / tin nhắn).
  */
-import { Alert, Typography } from 'antd'
+import { Alert } from 'antd'
 import { useTrangThaiSePay } from '../../api/sepay.ts'
 import { formatInstant } from '../../domain/date.ts'
 
@@ -18,10 +18,8 @@ export function SePayTrangThai({ soTaiKhoanDangNhap }: { soTaiKhoanDangNhap: str
         title="Tự xác nhận tiền về (SePay): chưa bật"
         description={
           <>
-            Liên kết tài khoản này trên my.sepay.vn → tạo API token (Cấu hình Công ty › API Access) → trên máy
-            chủ chạy <Typography.Text code>npm run sepay:khoa</Typography.Text> (máy tại quầy) hoặc{' '}
-            <Typography.Text code>./deploy/rsmart.sh sepay</Typography.Text> (VPS). Không dán khóa vào màn
-            hình hay tin nhắn.
+            Liên kết tài khoản này trên my.sepay.vn, tạo API token (Cấu hình Công ty › API Access) rồi gửi cho
+            người quản trị hệ thống cài đặt. Không dán token vào màn hình hay tin nhắn.
           </>
         }
       />

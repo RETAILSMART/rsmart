@@ -33,11 +33,7 @@ export function SaoLuuPage() {
       {q.isError ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {q.isPending ? <Skeleton active /> : null}
       {q.isSuccess && !d ? (
-        <Alert
-          type="info"
-          showIcon
-          title="Máy chủ chưa bật sao lưu — sao lưu chạy trên máy chủ (cd backend && npm start)."
-        />
+        <Alert type="info" showIcon title="Chưa bật sao lưu tự động — liên hệ người quản trị hệ thống." />
       ) : null}
       {d ? (
         <Flex vertical gap={16}>
@@ -61,7 +57,7 @@ export function SaoLuuPage() {
           <Card size="small" title="Trạng thái">
             <Descriptions size="small" column={{ xs: 1, md: 2 }}>
               <Descriptions.Item label="Tự động">
-                {d.batTuDong ? `Mỗi đêm lúc ${d.lich} (giờ VN)` : 'Tắt (RSMART_BACKUP_SCHEDULE=off)'}
+                {d.batTuDong ? `Mỗi đêm lúc ${d.lich} (giờ VN)` : 'Đang tắt'}
               </Descriptions.Item>
               <Descriptions.Item label="Lần kế tiếp">
                 <DateText instant={d.lanTiepTheo} />
@@ -77,11 +73,7 @@ export function SaoLuuPage() {
                 <span className="rs-mono">{d.thuMuc}</span>
               </Descriptions.Item>
               <Descriptions.Item label="Chép ra ngoài">
-                {d.thuMucNgoai ? (
-                  <span className="rs-mono">{d.thuMucNgoai}</span>
-                ) : (
-                  'Chưa cấu hình (RSMART_BACKUP_COPY_DIR)'
-                )}
+                {d.thuMucNgoai ? <span className="rs-mono">{d.thuMucNgoai}</span> : 'Chưa có'}
               </Descriptions.Item>
               <Descriptions.Item label="Mã khóa">
                 <span className="rs-mono">{d.maKhoa}</span>
@@ -111,14 +103,10 @@ export function SaoLuuPage() {
             title="Giữ khóa sao lưu ở nơi an toàn"
             description={
               <span>
-                Bản sao lưu được mã hóa bằng khóa <b>RSMART_BACKUP_KEY</b> trong file{' '}
-                <span className="rs-mono">backend/.env.local</span> (mã khóa{' '}
-                <span className="rs-mono">{d.maKhoa}</span>). Chép khóa ra giấy hoặc trình quản lý mật khẩu —
-                mất khóa là không khôi phục được dữ liệu. Khôi phục:{' '}
-                <span className="rs-mono">cd backend && npm run khoi-phuc -- &lt;file .rsmb&gt;</span> (mặc
-                định vào một database mới, không đụng dữ liệu đang chạy). Máy chủ đặt trên mạng: mỗi tuần bấm{' '}
-                <b>Tải về</b> bản mới nhất, cất ở máy tại cửa hàng / ổ ngoài (file đã mã hóa, không có khóa
-                thì không đọc được).
+                Bản sao lưu được mã hóa bằng khóa riêng của cửa hàng (mã khóa{' '}
+                <span className="rs-mono">{d.maKhoa}</span>) — mất khóa là không khôi phục được dữ liệu; người
+                quản trị hệ thống giữ khóa này. Mỗi tuần bấm <b>Tải về</b> bản mới nhất, cất ở máy tại cửa
+                hàng hoặc ổ ngoài (file đã mã hóa, không có khóa thì không đọc được).
               </span>
             }
           />

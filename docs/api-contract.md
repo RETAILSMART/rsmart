@@ -328,7 +328,7 @@
 | 404 | `KHONG_TIM_THAY_THUONG_HIEU` | Không tìm thấy thương hiệu … | `services/thietLap.ts` |
 | 409 | `AI_CHUA_CO_LICH_MUA_VU` | Chưa có lịch mùa vụ từ lớp AI — chạy AI trước | `services/muaVu.ts` |
 | 409 | `AI_DANG_CHAY_NGAM` | … đang chạy ngầm — bật "hiện đề xuất" ở AI › Vận hành AI trước khi duyệt / từ chối | `handlers/ai.ts` |
-| 409 | `AI_KHONG_CHAY_DUOC` | Bản demo không chạy được lớp AI — chạy trên máy chủ backend (cd backend && npm run dev) | `handlers/ai.ts` |
+| 409 | `AI_KHONG_CHAY_DUOC` | Lớp AI chưa được bật trên hệ thống này — liên hệ người quản trị hệ thống. | `handlers/ai.ts` |
 | 409 | `CA_DA_DONG` | Ca … đã kết | `services/banHang.ts` |
 | 409 | `CA_DA_KET` | Hóa đơn thuộc ca đã kết — dùng chức năng trả hàng thay vì hủy | `services/banHang.ts` |
 | 409 | `CHUA_MO_CA` | Chưa mở ca — mở ca (nhập tiền đầu ca) trước khi bán hoặc hoàn tiền | `services/banHang.ts` |
@@ -359,7 +359,7 @@
 | 409 | `PHUONG_PHAP_CHUA_DAT_DIEU_KIEN` | Phương pháp này chưa đạt điều kiện trên bảng điểm AI-01 (cần ≥ 8 tuần hóa đơn, sai số thấp hơn trung bình 14 ngày ít nhất 5%, lệch ≤ 5%, độ phủ P90 0,85–0,95) | `services/thietLap.ts` |
 | 409 | `SAI_TRANG_THAI` | Không thể chuyển … từ … sang … | `services/khuyenMai.ts` |
 | 409 | `SAO_LUU_KHONG_KHA_DUNG` | Máy chủ chưa bật sao lưu | `handlers/thietLap.ts` |
-| 409 | `SEPAY_CHUA_BAT` | Máy chủ chưa bật SePay (npm run sepay:khoa / ./deploy/rsmart.sh sepay). | `backend/src/sepay/sePayHandlers.ts` |
+| 409 | `SEPAY_CHUA_BAT` | Chưa bật tự xác nhận tiền về (SePay) — liên hệ người quản trị hệ thống. | `backend/src/sepay/sePayHandlers.ts` |
 | 409 | `TON_KHO_KHONG_DU` | …: thiếu … … | `services/banHang.ts`, `services/inventory.ts` |
 | 409 | `TONG_TIEN_DA_THAY_DOI` | Khuyến mại vừa thay đổi — khách cần trả …, POS đang thu … | `services/banHang.ts` |
 | 409 | `TRUNG_MA_PLU` | Mã PLU … đã dùng cho … | `services/sanPham.ts` |
